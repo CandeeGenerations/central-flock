@@ -131,21 +131,21 @@
   --sidebar-width-icon: 3rem;
 }
 
-/* Staging bar (components/staging-bar.tsx): when <html data-staging> is set, a fixed red bar
-   takes the top of the screen, including the iOS status-bar inset. Full-height containers
-   subtract --staging-bar-h, and the mobile header uses --safe-top instead of the raw inset
-   so it isn't counted twice. Both are no-ops outside staging. */
+/* Environment bar (components/env-bar.tsx): when <html data-env-bar> is set (staging, a PR
+   preview or local dev), a fixed bar takes the top of the screen, including the iOS status-bar
+   inset. Full-height containers subtract --env-bar-h, and the mobile header uses --safe-top
+   instead of the raw inset so it isn't counted twice. Both are no-ops in production. */
 :root {
-  --staging-bar-h: 0px;
+  --env-bar-h: 0px;
   --safe-top: env(safe-area-inset-top);
 }
-:root[data-staging] {
-  --staging-bar-h: calc(1.5rem + env(safe-area-inset-top));
+:root[data-env-bar] {
+  --env-bar-h: calc(1.5rem + env(safe-area-inset-top));
   --safe-top: 0px;
 }
 @media print {
-  :root[data-staging] {
-    --staging-bar-h: 0px;
+  :root[data-env-bar] {
+    --env-bar-h: 0px;
   }
 }
 
@@ -155,7 +155,7 @@
   }
   body {
     @apply bg-background text-foreground;
-    padding-top: var(--staging-bar-h);
+    padding-top: var(--env-bar-h);
   }
   /* The app shell owns the only scroller (see <main> in App.tsx). Pinning the document
      keeps iOS from adding a second one behind it once viewport-fit=cover is in play. */

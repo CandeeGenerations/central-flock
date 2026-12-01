@@ -312,7 +312,7 @@ function AuthGate() {
 
   if (isLoading) {
     return (
-      <div className="flex h-[calc(100dvh-var(--staging-bar-h))] items-center justify-center">
+      <div className="flex h-[calc(100dvh-var(--env-bar-h))] items-center justify-center">
         <Spinner size="lg" />
       </div>
     )
@@ -644,7 +644,7 @@ function AppLayoutInner({
   useRouteVisitLogger()
   return (
     <TooltipProvider delayDuration={150}>
-      <div className="flex h-[calc(100dvh-var(--staging-bar-h))] overflow-hidden">
+      <div className="flex h-[calc(100dvh-var(--env-bar-h))] overflow-hidden">
         {/* Desktop Sidebar */}
         <aside
           className={cn(

@@ -33,7 +33,7 @@ export function LoginPage() {
 
   return (
     <div className={isDark ? 'dark' : ''}>
-      <div className="min-h-[calc(100dvh-var(--staging-bar-h))] flex items-center justify-center bg-background">
+      <div className="min-h-[calc(100dvh-var(--env-bar-h))] flex items-center justify-center bg-background">
         <Card className="w-full max-w-sm">
           <CardHeader className="text-center">
             <img src="/logos/default-monochrome.svg" alt="Central Flock" className="h-8 mx-auto dark:hidden" />

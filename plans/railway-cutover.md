@@ -4,8 +4,9 @@ Status: **Switched 2026-11-25. Production is Railway at `flock.cgen.cc`; the Mac
 and retired. `flock.cgen.cc` was down about 9 minutes (16:22–16:31). The "Verify" list below
 still has hand checks open, and "After the switch" starts on day 14.** This moves **today's
 Express + Vite app** — the TanStack Start rewrite happens afterwards, on Railway (plan decision 18).
-`push-rehearsal-copy.sh` (Phase 2) runs nightly; `backup-dbs-pull.sh`, the iCloud backup for after
-the switch (Phase 4 step 9), is built and tested.
+`backup-dbs-pull.sh` (Phase 4 step 9) is the nightly iCloud backup. The pre-cut-over
+`backup-dbs.sh` and `push-rehearsal-copy.sh` were removed on 2026-12-01; they are in git history
+(e.g. `git show bcc39de:scripts/backup-dbs.sh`).
 
 After the switch the **Mac mini stays on**: it runs cgen-api, the tunnel for `api.cgen.cc`, and the
 iCloud backup pull. Only the `cc.cgen.central-flock` service is retired. Re-read this guide against
@@ -152,7 +153,7 @@ Decisions behind it: [ADR 0043](../docs/adr/0043-railway-hosting-with-mac-work-b
 Each night, the Mac sends Railway a fresh copy of the live data. Railway only accepts it in sandbox mode.
 **Set up and first run done 2026-11-24.**
 
-1. **`scripts/push-rehearsal-copy.sh`** (`bash scripts/push-rehearsal-copy.sh` to run by hand):
+1. **`scripts/push-rehearsal-copy.sh`** (removed 2026-12-01; it was run by hand with `bash scripts/push-rehearsal-copy.sh`):
    - refuses unless Railway's `CENTRAL_FLOCK_SANDBOX` is `1`;
    - takes a `sqlite3 .backup` copy of the live DB, checks its integrity, and packs the iCloud
      upload folders;
@@ -389,7 +390,8 @@ Railway's newer data home:
 5. Set cgen-api's `CENTRAL_FLOCK_BASE_URL` back to `http://localhost:5172` with the old secret and restart it.
 6. Start the Mac app: `launchctl bootstrap "gui/$(id -u)" ~/Library/LaunchAgents/cc.cgen.central-flock.plist`.
 7. Point the backup job back at the Mac copy and reload it (the push line in `backup-dbs.sh` refuses
-   while Railway isn't in sandbox, so it's harmless):
+   while Railway isn't in sandbox, so it's harmless). `backup-dbs.sh` was removed on 2026-12-01, so
+   restore it first: `git show bcc39de:scripts/backup-dbs.sh > scripts/backup-dbs.sh`.
    ```bash
    launchctl bootout "gui/$(id -u)/cc.cgen.central-flock-backup"
    plutil -replace ProgramArguments -json '["/bin/sh","/Users/cgen01/repos/cgen/central-flock/scripts/backup-dbs.sh"]' ~/Library/LaunchAgents/cc.cgen.central-flock-backup.plist
@@ -412,7 +414,10 @@ sandbox-only import (Phase 0). Sandbox mode is on during the import, so nothing 
    ```
    From the iCloud copy instead (if the volume itself is lost): upload the dated folder's two files
    with `railway volume files --volume central-flock-volume upload <file> /incoming/<file> --overwrite`
-   (paths are relative to the volume, which is mounted at `/data`).
+   (paths are relative to the volume, which is mounted at `/data`). No `-e` and `/incoming` are
+   right here, for **production** only: run it with the CLI linked to production, which reads
+   `/data/incoming`. Staging and PR environments read `/preview/incoming` and need `-e <name>`; see
+   [RUNBOOK.md → Load real data into staging](../RUNBOOK.md#load-real-data-into-staging).
 3. **Import:** set `CENTRAL_FLOCK_SANDBOX=1` and deploy. The log should say
    `Sandbox: imported the production copy`. Check the data in the app.
 4. **Back to live:** remove `CENTRAL_FLOCK_SANDBOX` and deploy. Anything scheduled while sandbox was

@@ -22,6 +22,39 @@ A PR branch cut from `main` before this guard merged (PR 32) doesn't have it: me
 it onto `main` before it gets a preview. Railway deletes the environment when the PR is merged or
 closed.
 
+## Load real data into staging
+
+`staging` is a sandbox like a PR environment: it runs from `/data/preview` on its own volume and
+never sends anything. At boot, a sandbox imports `<volume>/preview/incoming/central-flock.db` and
+`uploads.tar.gz` if they are there (`server/db/incoming-import.ts`), then moves them out of
+`incoming`. To load it with real data, upload the newest iCloud backup and redeploy. Run this from
+the repo root on the Mac:
+
+```bash
+D="$HOME/Library/Mobile Documents/com~apple~CloudDocs/Backups/central-flock/<newest date>"
+railway volume -e staging files --volume central-flock-volume upload "$D/central-flock.db" /preview/incoming/central-flock.db --overwrite
+railway volume -e staging files --volume central-flock-volume upload "$D/uploads.tar.gz" /preview/incoming/uploads.tar.gz --overwrite
+railway redeploy --environment staging --service central-flock --yes
+```
+
+- **`-e staging` must come right after `railway volume`.** Put after the subcommand, it fails
+  with `unexpected argument '--environment'`:
+  `railway volume list --environment staging` fails, `railway volume -e staging list` works.
+  Without `-e`, the CLI targets the linked environment, which may be production, and staging's
+  volume has the same name as production's (`central-flock-volume`).
+- **The path is `/preview/incoming`, not `/incoming`,** because staging runs from `/data/preview`.
+  Paths are relative to the volume, which is mounted at `/data`.
+- **Check it worked:** `railway logs --environment staging --service central-flock` shows
+  `Sandbox: imported the production copy from /data/preview/incoming`. After that,
+  `railway volume -e staging files --volume central-flock-volume list /preview/incoming` lists
+  nothing.
+- **The same steps load a PR environment.** Use its environment name (e.g. `central-flock-pr-36`)
+  in place of `staging`. A PR environment has no login, though, so think twice before putting real
+  data in one.
+
+Restoring **production** from a backup is a different procedure: see
+[plans/railway-cutover.md](./plans/railway-cutover.md) → "Restoring from a snapshot".
+
 ## Deploying
 
 `./scripts/deploy.sh` is the only sanctioned path. It performs, in order:

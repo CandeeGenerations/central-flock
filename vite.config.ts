@@ -15,6 +15,10 @@ const webRelease = process.env.VITE_SENTRY_RELEASE ?? sentryRelease
 const railwayEnvironment = process.env.RAILWAY_ENVIRONMENT_NAME
 const previewEnvironment = railwayEnvironment && railwayEnvironment !== 'production' ? railwayEnvironment : undefined
 const webEnvironment = process.env.VITE_SENTRY_ENVIRONMENT ?? previewEnvironment ?? process.env.SENTRY_ENVIRONMENT
+// Red bar on staging (Railway's IS_STAGING=true), blue on a PR environment (any other
+// non-production Railway environment), labelled with its branch when Railway provides one.
+const envBar = process.env.IS_STAGING === 'true' ? 'staging' : previewEnvironment ? 'preview' : undefined
+const previewBranch = process.env.RAILWAY_GIT_BRANCH ?? previewEnvironment
 
 export default defineConfig({
   plugins: [
@@ -35,6 +39,11 @@ export default defineConfig({
       : null,
   ],
   define: {
+    // Which environment bar to show (src/components/env-bar.tsx); local dev is detected at runtime.
+    ...(envBar ? {'import.meta.env.VITE_ENV_BAR': JSON.stringify(envBar)} : {}),
+    ...(envBar === 'preview' && previewBranch
+      ? {'import.meta.env.VITE_ENV_BAR_BRANCH': JSON.stringify(previewBranch)}
+      : {}),
     ...(webRelease ? {'import.meta.env.VITE_SENTRY_RELEASE': JSON.stringify(webRelease)} : {}),
     ...(webEnvironment ? {'import.meta.env.VITE_SENTRY_ENVIRONMENT': JSON.stringify(webEnvironment)} : {}),
   },

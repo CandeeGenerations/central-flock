@@ -312,7 +312,7 @@ function AuthGate() {
 
   if (isLoading) {
     return (
-      <div className="flex h-dvh items-center justify-center">
+      <div className="flex h-[calc(100dvh-var(--env-bar-h))] items-center justify-center">
         <Spinner size="lg" />
       </div>
     )
@@ -644,7 +644,7 @@ function AppLayoutInner({
   useRouteVisitLogger()
   return (
     <TooltipProvider delayDuration={150}>
-      <div className="flex h-dvh overflow-hidden">
+      <div className="flex h-[calc(100dvh-var(--env-bar-h))] overflow-hidden">
         {/* Desktop Sidebar */}
         <aside
           className={cn(
@@ -688,7 +688,7 @@ function AppLayoutInner({
               the status-bar inset, and `top-1/2` would centre the icons against that padding
               instead of against the logo. Fixed side columns keep the logo centred whether or
               not the Prayer Request button is showing. */}
-          <header className="md:hidden grid grid-cols-[2rem_1fr_2rem] items-center gap-2 border-b px-4 pb-3 pt-[calc(max(0.75rem,env(safe-area-inset-top))+1.25rem)] bg-background shrink-0">
+          <header className="md:hidden grid grid-cols-[2rem_1fr_2rem] items-center gap-2 border-b px-4 pb-3 pt-[calc(max(0.75rem,var(--safe-top))+1.25rem)] bg-background shrink-0">
             <div className="flex items-center justify-start">
               <PrayerRequestButton
                 className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground"

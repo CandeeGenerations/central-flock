@@ -2,11 +2,13 @@ import {StrictMode} from 'react'
 import {createRoot} from 'react-dom/client'
 
 import App from './App.tsx'
+import {StagingBar, installStagingMarker} from './components/staging-bar'
 import './index.css'
 import {installPreloadRecovery} from './lib/preload-recovery'
 import {Sentry} from './lib/sentry'
 
 installPreloadRecovery()
+installStagingMarker()
 
 function ErrorFallback() {
   return (
@@ -22,6 +24,7 @@ function ErrorFallback() {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
+    <StagingBar />
     <Sentry.ErrorBoundary fallback={<ErrorFallback />}>
       <App />
     </Sentry.ErrorBoundary>

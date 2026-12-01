@@ -131,12 +131,31 @@
   --sidebar-width-icon: 3rem;
 }
 
+/* Staging bar (components/staging-bar.tsx): when <html data-staging> is set, a fixed red bar
+   takes the top of the screen, including the iOS status-bar inset. Full-height containers
+   subtract --staging-bar-h, and the mobile header uses --safe-top instead of the raw inset
+   so it isn't counted twice. Both are no-ops outside staging. */
+:root {
+  --staging-bar-h: 0px;
+  --safe-top: env(safe-area-inset-top);
+}
+:root[data-staging] {
+  --staging-bar-h: calc(1.5rem + env(safe-area-inset-top));
+  --safe-top: 0px;
+}
+@media print {
+  :root[data-staging] {
+    --staging-bar-h: 0px;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
   body {
     @apply bg-background text-foreground;
+    padding-top: var(--staging-bar-h);
   }
   /* The app shell owns the only scroller (see <main> in App.tsx). Pinning the document
      keeps iOS from adding a second one behind it once viewport-fit=cover is in play. */

@@ -208,7 +208,11 @@ export function CommandPalette({open, onOpenChange}: {open: boolean; onOpenChang
         <DialogDescription className="sr-only">
           Search people, groups, devotions, and jump to any page or action.
         </DialogDescription>
-        <Command shouldFilter={false} loop className="flex flex-col min-w-0 h-[100dvh] sm:h-auto sm:max-h-[85vh]">
+        <Command
+          shouldFilter={false}
+          loop
+          className="flex flex-col min-w-0 h-[calc(100dvh-var(--staging-bar-h))] sm:h-auto sm:max-h-[85vh]"
+        >
           <div className="flex items-center gap-3 border-b px-4 py-3 shrink-0">
             <Search className="h-4 w-4 text-muted-foreground shrink-0" />
             <Command.Input

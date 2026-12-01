@@ -35,6 +35,8 @@ export default defineConfig({
       : null,
   ],
   define: {
+    // Railway's IS_STAGING=true on the staging environment turns on the red staging bar.
+    ...(process.env.IS_STAGING === 'true' ? {'import.meta.env.VITE_IS_STAGING': JSON.stringify('true')} : {}),
     ...(webRelease ? {'import.meta.env.VITE_SENTRY_RELEASE': JSON.stringify(webRelease)} : {}),
     ...(webEnvironment ? {'import.meta.env.VITE_SENTRY_ENVIRONMENT': JSON.stringify(webEnvironment)} : {}),
   },

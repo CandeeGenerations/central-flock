@@ -6,6 +6,7 @@ import {queryOptions} from '@tanstack/react-query'
 // between the login page and the app; invalidate queryKeys.authStatus after logging in or out.
 
 export const authQueries = {
+  /** Whether a password is required and whether this browser is signed in. */
   status: () =>
     queryOptions({
       queryKey: queryKeys.authStatus,

@@ -6,19 +6,10 @@ import {Label} from '@/components/ui/label'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {linreg, trendDelta} from '@/lib/chart-math'
+import {sundaySchoolStatsQueries} from '@/lib/queries/sunday-school'
 import {queryKeys} from '@/lib/query-keys'
 import {QUARTERS, type Quarter, quarterOrdinal} from '@/lib/sunday-school-roll-core'
-import {
-  type DepartmentCount,
-  SS_METRIC_LABELS,
-  type SsMetric,
-  fetchDepartments,
-  fetchGrid,
-  fetchSsSeries,
-  fetchSsSummary,
-  fetchYears,
-  saveCount,
-} from '@/lib/sunday-school-stats-api'
+import {type DepartmentCount, SS_METRIC_LABELS, type SsMetric, saveCount} from '@/lib/sunday-school-stats-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {GraduationCap, TrendingDown, TrendingUp} from 'lucide-react'
 import {useMemo, useState} from 'react'
@@ -53,24 +44,14 @@ export function SundaySchoolStatsPage() {
   const {from, to} = range
   const [yoy, setYoy] = useState(false)
 
-  const {data: departments} = useQuery({
-    queryKey: queryKeys.sundaySchoolDepartments(true),
-    queryFn: () => fetchDepartments(true),
-  })
+  const {data: departments} = useQuery(sundaySchoolStatsQueries.departments(true))
 
-  const {data: series} = useQuery({
-    queryKey: queryKeys.sundaySchoolSeries(metric, departmentId, from, to),
-    queryFn: () => fetchSsSeries({metric, departmentId, from, to}),
-  })
+  const {data: series} = useQuery(sundaySchoolStatsQueries.series(metric, departmentId, from, to))
   const {data: prevSeries} = useQuery({
-    queryKey: queryKeys.sundaySchoolSeries(metric, departmentId, shiftYear(from, -1), shiftYear(to, -1)),
-    queryFn: () => fetchSsSeries({metric, departmentId, from: shiftYear(from, -1), to: shiftYear(to, -1)}),
+    ...sundaySchoolStatsQueries.series(metric, departmentId, shiftYear(from, -1), shiftYear(to, -1)),
     enabled: yoy,
   })
-  const {data: summary} = useQuery({
-    queryKey: queryKeys.sundaySchoolSummary(departmentId),
-    queryFn: () => fetchSsSummary(departmentId),
-  })
+  const {data: summary} = useQuery(sundaySchoolStatsQueries.summary(departmentId))
 
   // Points are already one per Sunday, so unlike Main Services nothing buckets
   // them into weeks first.
@@ -284,19 +265,16 @@ function QuarterGrid() {
   const [year, setYear] = useState(() => new Date().getFullYear())
   const [quarter, setQuarter] = useState<Quarter>(currentQuarter)
 
-  const {data: grid} = useQuery({
-    queryKey: queryKeys.sundaySchoolGrid(year, quarter),
-    queryFn: () => fetchGrid(year, quarter),
-  })
+  const {data: grid} = useQuery(sundaySchoolStatsQueries.grid(year, quarter))
 
   const save = useMutation({
     mutationFn: saveCount,
     onSuccess: () => {
-      qc.invalidateQueries({queryKey: ['sundaySchoolGrid']})
-      qc.invalidateQueries({queryKey: ['sundaySchoolSeries']})
-      qc.invalidateQueries({queryKey: ['sundaySchoolSummary']})
+      qc.invalidateQueries({queryKey: queryKeys.sundaySchoolGrid()})
+      qc.invalidateQueries({queryKey: queryKeys.sundaySchoolSeries()})
+      qc.invalidateQueries({queryKey: queryKeys.sundaySchoolSummary()})
       // A count typed into a year that had none makes it a data year.
-      qc.invalidateQueries({queryKey: ['sundaySchoolYears']})
+      qc.invalidateQueries({queryKey: queryKeys.sundaySchoolYears})
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : 'Save failed'),
   })
@@ -312,7 +290,7 @@ function QuarterGrid() {
   // Years come from the data (plus this year and next), not a rolling window off
   // today — a fixed window offers empty years below the first record and drops
   // real ones off the bottom as time passes.
-  const {data: yearOptions} = useQuery({queryKey: queryKeys.sundaySchoolYears, queryFn: fetchYears})
+  const {data: yearOptions} = useQuery(sundaySchoolStatsQueries.years())
   const years = useMemo(() => {
     const list = yearOptions ?? []
     // Keep the selected year listed even if it has no data yet, so the Select

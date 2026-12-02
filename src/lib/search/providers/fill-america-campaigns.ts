@@ -1,5 +1,6 @@
 import {type CampaignSummary, fetchCampaigns} from '@/lib/fill-america-api'
 import {SEASON_LABELS} from '@/lib/fill-america-core'
+import {queryKeys} from '@/lib/query-keys'
 import type {SearchProvider} from '@/lib/search/registry'
 import {Megaphone} from 'lucide-react'
 
@@ -8,7 +9,9 @@ export const fillAmericaCampaignsProvider: SearchProvider<CampaignSummary> = {
   label: 'Fill America',
   icon: Megaphone,
   priority: 54,
-  queryKey: ['fill-america-campaigns', 'search-index'] as const,
+  // Same entry as fillAmericaQueries.campaigns(), so creating a campaign (which invalidates
+  // queryKeys.fillAmericaCampaigns) refreshes the palette too.
+  queryKey: queryKeys.fillAmericaCampaigns,
   fetch: () => fetchCampaigns(),
   toItems: (rows) =>
     rows.map((c) => ({

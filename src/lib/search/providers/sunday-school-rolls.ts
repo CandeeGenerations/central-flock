@@ -1,6 +1,6 @@
 import {monthEnd, notEnded} from '@/lib/search/current-period'
 import type {SearchProvider} from '@/lib/search/registry'
-import {type SundaySchoolRollSummary, fetchSundaySchoolRolls} from '@/lib/sunday-school-roll-api'
+import {type SundaySchoolRollSummary, fetchSundaySchoolRolls, sundaySchoolRollKeys} from '@/lib/sunday-school-roll-api'
 import {
   type Quarter,
   quarterMonths,
@@ -15,9 +15,10 @@ export const sundaySchoolRollsProvider: SearchProvider<SundaySchoolRollSummary> 
   label: 'Sunday School Rolls',
   icon: ClipboardList,
   priority: 55,
-  queryKey: ['sunday-school-rolls', 'search-index'] as const,
+  // Same entry as sundaySchoolRollQueries.list(); the raw rows are shared, filtered in toItems.
+  queryKey: sundaySchoolRollKeys.list,
   ownsPath: /^(\/schedules\/sunday-school-rolls\/\d+)(?:\/|$)/,
-  fetch: () => fetchSundaySchoolRolls(),
+  fetch: fetchSundaySchoolRolls,
   // This quarter and later only.
   toItems: (rows) =>
     rows

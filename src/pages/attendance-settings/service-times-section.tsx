@@ -11,10 +11,10 @@ import {
   type ServiceTime,
   createServiceTime,
   deleteServiceTime,
-  fetchServiceTimes,
   reorderServiceTimes,
   updateServiceTime,
 } from '@/lib/attendance-api'
+import {attendanceQueries} from '@/lib/queries/attendance'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {ArrowDown, ArrowUp, Pencil, Plus, Trash2} from 'lucide-react'
@@ -30,13 +30,16 @@ function formatTime(t: string) {
 
 export function ServiceTimesSection() {
   const qc = useQueryClient()
-  const key = queryKeys.serviceTimes(true)
-  const {data: times, isLoading} = useQuery({queryKey: key, queryFn: () => fetchServiceTimes(true)})
+  const {data: times, isLoading} = useQuery(attendanceQueries.serviceTimes(true))
 
   const [editing, setEditing] = useState<ServiceTime | null>(null)
   const [creating, setCreating] = useState(false)
 
-  const invalidate = () => qc.invalidateQueries({queryKey: ['serviceTimes']})
+  // A rename relabels the attendance records table, which carries each record's service time name.
+  const invalidate = () => {
+    qc.invalidateQueries({queryKey: queryKeys.serviceTimes()})
+    qc.invalidateQueries({queryKey: queryKeys.attendanceRecords()})
+  }
 
   const saveMutation = useMutation({
     mutationFn: (data: {id?: number; name: string; dayOfWeek: number; time: string}) =>

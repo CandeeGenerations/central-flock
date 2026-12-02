@@ -10,11 +10,11 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/c
 import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {useDebouncedValue} from '@/hooks/use-debounced-value'
+import {sundaySchoolRollQueries} from '@/lib/queries/sunday-school'
 import {
   type SundaySchoolRollSummary,
   createSundaySchoolRoll,
   deleteSundaySchoolRoll,
-  fetchSundaySchoolRolls,
   sundaySchoolRollKeys,
 } from '@/lib/sunday-school-roll-api'
 import {
@@ -55,10 +55,7 @@ export function RollListPage() {
     if (!next && wantsNew) setParams({}, {replace: true})
   }
 
-  const {data: rolls, isLoading} = useQuery({
-    queryKey: sundaySchoolRollKeys.list,
-    queryFn: fetchSundaySchoolRolls,
-  })
+  const {data: rolls, isLoading} = useQuery(sundaySchoolRollQueries.list())
 
   const create = useMutation({
     mutationFn: createSundaySchoolRoll,

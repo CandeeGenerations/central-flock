@@ -14,10 +14,12 @@ import { Route as WebhooksRouteRouteImport } from './routes/webhooks/route'
 import { Route as WebhooksSplatRouteImport } from './routes/webhooks/$'
 import { Route as WebhooksQuotesRouteImport } from './routes/webhooks/quotes'
 import { Route as WebhooksSermonsRouteImport } from './routes/webhooks/sermons'
+import { Route as ApiPeopleExportRouteImport } from './routes/api/people.export'
 import { Route as WebhooksAttendanceTokenRouteImport } from './routes/webhooks/attendance/$token'
 import { Route as WebhooksNurseryDayRouteImport } from './routes/webhooks/nursery.day'
 import { Route as WebhooksRsvpTokenRouteImport } from './routes/webhooks/rsvp/$token'
 import { Route as WebhooksSermonsSpeakerKeysRouteImport } from './routes/webhooks/sermons.speaker-keys'
+import { Route as ApiGroupsIdExportRouteImport } from './routes/api/groups.$id.export'
 import { Route as WebhooksAttendanceTokenRecordRouteImport } from './routes/webhooks/attendance/$token.record'
 import { Route as WebhooksAttendanceTokenWeekWeekStartRouteImport } from './routes/webhooks/attendance/$token.week.$weekStart'
 import { Route as WebhooksAttendanceTokenRecordServiceTimeIdDateRouteImport } from './routes/webhooks/attendance/$token.record.$serviceTimeId.$date'
@@ -47,6 +49,11 @@ const WebhooksSermonsRoute = WebhooksSermonsRouteImport.update({
   path: '/sermons',
   getParentRoute: () => WebhooksRouteRoute,
 } as any)
+const ApiPeopleExportRoute = ApiPeopleExportRouteImport.update({
+  id: '/api/people/export',
+  path: '/api/people/export',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WebhooksAttendanceTokenRoute = WebhooksAttendanceTokenRouteImport.update({
   id: '/attendance/$token',
   path: '/attendance/$token',
@@ -68,6 +75,11 @@ const WebhooksSermonsSpeakerKeysRoute =
     path: '/speaker-keys',
     getParentRoute: () => WebhooksSermonsRoute,
   } as any)
+const ApiGroupsIdExportRoute = ApiGroupsIdExportRouteImport.update({
+  id: '/api/groups/$id/export',
+  path: '/api/groups/$id/export',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WebhooksAttendanceTokenRecordRoute =
   WebhooksAttendanceTokenRecordRouteImport.update({
     id: '/record',
@@ -93,10 +105,12 @@ export interface FileRoutesByFullPath {
   '/webhooks/$': typeof WebhooksSplatRoute
   '/webhooks/quotes': typeof WebhooksQuotesRoute
   '/webhooks/sermons': typeof WebhooksSermonsRouteWithChildren
+  '/api/people/export': typeof ApiPeopleExportRoute
   '/webhooks/attendance/$token': typeof WebhooksAttendanceTokenRouteWithChildren
   '/webhooks/nursery/day': typeof WebhooksNurseryDayRoute
   '/webhooks/rsvp/$token': typeof WebhooksRsvpTokenRoute
   '/webhooks/sermons/speaker-keys': typeof WebhooksSermonsSpeakerKeysRoute
+  '/api/groups/$id/export': typeof ApiGroupsIdExportRoute
   '/webhooks/attendance/$token/record': typeof WebhooksAttendanceTokenRecordRouteWithChildren
   '/webhooks/attendance/$token/week/$weekStart': typeof WebhooksAttendanceTokenWeekWeekStartRoute
   '/webhooks/attendance/$token/record/$serviceTimeId/$date': typeof WebhooksAttendanceTokenRecordServiceTimeIdDateRoute
@@ -107,10 +121,12 @@ export interface FileRoutesByTo {
   '/webhooks/$': typeof WebhooksSplatRoute
   '/webhooks/quotes': typeof WebhooksQuotesRoute
   '/webhooks/sermons': typeof WebhooksSermonsRouteWithChildren
+  '/api/people/export': typeof ApiPeopleExportRoute
   '/webhooks/attendance/$token': typeof WebhooksAttendanceTokenRouteWithChildren
   '/webhooks/nursery/day': typeof WebhooksNurseryDayRoute
   '/webhooks/rsvp/$token': typeof WebhooksRsvpTokenRoute
   '/webhooks/sermons/speaker-keys': typeof WebhooksSermonsSpeakerKeysRoute
+  '/api/groups/$id/export': typeof ApiGroupsIdExportRoute
   '/webhooks/attendance/$token/record': typeof WebhooksAttendanceTokenRecordRouteWithChildren
   '/webhooks/attendance/$token/week/$weekStart': typeof WebhooksAttendanceTokenWeekWeekStartRoute
   '/webhooks/attendance/$token/record/$serviceTimeId/$date': typeof WebhooksAttendanceTokenRecordServiceTimeIdDateRoute
@@ -122,10 +138,12 @@ export interface FileRoutesById {
   '/webhooks/$': typeof WebhooksSplatRoute
   '/webhooks/quotes': typeof WebhooksQuotesRoute
   '/webhooks/sermons': typeof WebhooksSermonsRouteWithChildren
+  '/api/people/export': typeof ApiPeopleExportRoute
   '/webhooks/attendance/$token': typeof WebhooksAttendanceTokenRouteWithChildren
   '/webhooks/nursery/day': typeof WebhooksNurseryDayRoute
   '/webhooks/rsvp/$token': typeof WebhooksRsvpTokenRoute
   '/webhooks/sermons/speaker-keys': typeof WebhooksSermonsSpeakerKeysRoute
+  '/api/groups/$id/export': typeof ApiGroupsIdExportRoute
   '/webhooks/attendance/$token/record': typeof WebhooksAttendanceTokenRecordRouteWithChildren
   '/webhooks/attendance/$token/week/$weekStart': typeof WebhooksAttendanceTokenWeekWeekStartRoute
   '/webhooks/attendance/$token/record/$serviceTimeId/$date': typeof WebhooksAttendanceTokenRecordServiceTimeIdDateRoute
@@ -138,10 +156,12 @@ export interface FileRouteTypes {
     | '/webhooks/$'
     | '/webhooks/quotes'
     | '/webhooks/sermons'
+    | '/api/people/export'
     | '/webhooks/attendance/$token'
     | '/webhooks/nursery/day'
     | '/webhooks/rsvp/$token'
     | '/webhooks/sermons/speaker-keys'
+    | '/api/groups/$id/export'
     | '/webhooks/attendance/$token/record'
     | '/webhooks/attendance/$token/week/$weekStart'
     | '/webhooks/attendance/$token/record/$serviceTimeId/$date'
@@ -152,10 +172,12 @@ export interface FileRouteTypes {
     | '/webhooks/$'
     | '/webhooks/quotes'
     | '/webhooks/sermons'
+    | '/api/people/export'
     | '/webhooks/attendance/$token'
     | '/webhooks/nursery/day'
     | '/webhooks/rsvp/$token'
     | '/webhooks/sermons/speaker-keys'
+    | '/api/groups/$id/export'
     | '/webhooks/attendance/$token/record'
     | '/webhooks/attendance/$token/week/$weekStart'
     | '/webhooks/attendance/$token/record/$serviceTimeId/$date'
@@ -166,10 +188,12 @@ export interface FileRouteTypes {
     | '/webhooks/$'
     | '/webhooks/quotes'
     | '/webhooks/sermons'
+    | '/api/people/export'
     | '/webhooks/attendance/$token'
     | '/webhooks/nursery/day'
     | '/webhooks/rsvp/$token'
     | '/webhooks/sermons/speaker-keys'
+    | '/api/groups/$id/export'
     | '/webhooks/attendance/$token/record'
     | '/webhooks/attendance/$token/week/$weekStart'
     | '/webhooks/attendance/$token/record/$serviceTimeId/$date'
@@ -178,6 +202,8 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   WebhooksRouteRoute: typeof WebhooksRouteRouteWithChildren
   SplatRoute: typeof SplatRoute
+  ApiPeopleExportRoute: typeof ApiPeopleExportRoute
+  ApiGroupsIdExportRoute: typeof ApiGroupsIdExportRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -217,6 +243,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WebhooksSermonsRouteImport
       parentRoute: typeof WebhooksRouteRoute
     }
+    '/api/people/export': {
+      id: '/api/people/export'
+      path: '/api/people/export'
+      fullPath: '/api/people/export'
+      preLoaderRoute: typeof ApiPeopleExportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/webhooks/attendance/$token': {
       id: '/webhooks/attendance/$token'
       path: '/attendance/$token'
@@ -244,6 +277,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/webhooks/sermons/speaker-keys'
       preLoaderRoute: typeof WebhooksSermonsSpeakerKeysRouteImport
       parentRoute: typeof WebhooksSermonsRoute
+    }
+    '/api/groups/$id/export': {
+      id: '/api/groups/$id/export'
+      path: '/api/groups/$id/export'
+      fullPath: '/api/groups/$id/export'
+      preLoaderRoute: typeof ApiGroupsIdExportRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/webhooks/attendance/$token/record': {
       id: '/webhooks/attendance/$token/record'
@@ -339,6 +379,8 @@ const WebhooksRouteRouteWithChildren = WebhooksRouteRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   WebhooksRouteRoute: WebhooksRouteRouteWithChildren,
   SplatRoute: SplatRoute,
+  ApiPeopleExportRoute: ApiPeopleExportRoute,
+  ApiGroupsIdExportRoute: ApiGroupsIdExportRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

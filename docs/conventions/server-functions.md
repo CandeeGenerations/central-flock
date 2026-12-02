@@ -22,9 +22,18 @@ step 3; `/api` moves over one section per PR, and Express goes in step 5.
   - errors as `/api` answered them: a `SandboxBlockedError` keeps its message (409) and stays out of
     Sentry; anything else goes to Sentry and reaches the client as an `Error` with only the message;
     no answer at all, or a gateway error page, reads "Server unreachable".
+- **Expected failures** (a 404, a 400 from a check, a 409 duplicate) are `HttpError(status, message)`
+  (`server/lib/http-error.ts`) thrown by the service: `asyncHandler` answers it as `{error: message}`
+  with that status, and the server-function middleware keeps both, so the UI reads the same message
+  either way. Neither reports it to Sentry.
+- **Validators** check only what the Express route relied on (`server/start/server-fn-input.ts`):
+  an object body, `Number(id)` as `Number(req.params.id)` read it, string query values. What Express
+  let through reaches the service, which answers it as before.
 - **Server routes** for anything called by URL from outside the app: `/webhooks/*` (cgen-api), the
   Connections OAuth callbacks, file downloads (the CSV exports) and `/uploads/*`. Put the logic in a
-  transport-free function (input → `{status, body}`) as `server/webhooks/` does.
+  transport-free function (input → `{status, body}`) as `server/webhooks/` does. A server route under
+  `/api` (the CSV exports in `src/routes/api/`) also needs its path in `startApiPaths` in
+  `vite.start.config.ts`; otherwise Nitro sends it to Express with the rest of `/api/**`.
 
 Example, the step 3 pilot:
 

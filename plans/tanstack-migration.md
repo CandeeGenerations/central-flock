@@ -79,6 +79,14 @@ Decisions 11, 12, 15, 16, 20–23 and ADR 0044. `main` takes fixes only from the
 
 1. Scaffold Start in SPA mode beside the existing code; one server start-up hook for schedulers,
    queue and recoveries (sandbox-aware, double-start guarded).
+   **Done 2026-12-02** (`@tanstack/react-start` 1.170.0, `@tanstack/react-router` 1.170.46, `nitro`
+   3.0.261103-rc, all pinned). `vite.start.config.ts` builds Start in SPA mode with Nitro: one process
+   serves the pages and hands `/api`, `/webhooks` and `/uploads` to the same Express app
+   (`server/app.ts`, mounted by `server/start/express-bridge.ts`). The catch-all route
+   `src/routes/$.tsx` hosts the whole legacy app, so every page works under Start already; sections
+   leave it in step 4. The start-up hook is `runStartup()` in `server/startup.ts`, called by the
+   Express entry and by the Nitro plugin, skipped at build time. Scripts: `dev:start`,
+   `build:start`, `start:start`; `build`/`start` still run the legacy app until the switch.
 2. `query-keys.ts` → `queryOptions` factories per domain.
 3. Port endpoints to server functions / server routes, keeping `/webhooks/*` paths byte-identical.
 4. Port routes to TanStack Router file routes, section by section on sub-branches (one agent per

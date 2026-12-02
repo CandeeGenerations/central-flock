@@ -107,12 +107,15 @@ Decisions 11, 12, 15, 16, 20–23 and ADR 0044. `main` takes fixes only from the
      them on production after the merge (a web error shows `src/...tsx` frames).
 
 2. `query-keys.ts` → `queryOptions` factories per domain.
-   **In progress.** Pattern and pilot done 2026-12-02: `src/lib/queries/people.ts` and `groups.ts`,
-   every People and Groups read converted, convention in
-   [docs/conventions/data-loading.md](../docs/conventions/data-loading.md). The pilot fixed split
-   cache keys (`['person', 5]` vs `queryKeys.person(5)` = `['person', '5']`, same for groups), which
-   left the schedule editor, person picker and household settings stale after a save. Remaining
-   sections convert one PR each.
+   **Done 2026-12-02.** Pilot (People, Groups) in #48, then the other sections in parallel, one PR
+   per group: Sermons, Quotes and Hymns (#49), Devotions (#50), RSVP, Specials and Events Story
+   (#51), Messages, Templates, Contacts and Settings (#52), Attendance, Sunday School, Fill America
+   and Home (#53), Schedules, Music, Nursery, Workers' notes and Calendar (#54), and a final pass.
+   Every read goes through a factory in `src/lib/queries/`, a lint rule blocks inline query keys and
+   `queryFn`s (`lint/query-rules.js`), and the convention is
+   [docs/conventions/data-loading.md](../docs/conventions/data-loading.md). Along the way the PRs
+   fixed about 30 stale-screen bugs where the same data sat under two keys or a save didn't
+   refresh a view showing it (listed in each PR).
 3. Port endpoints to server functions / server routes, keeping `/webhooks/*` paths byte-identical.
 4. Port routes to TanStack Router file routes, section by section on sub-branches (one agent per
    section), with Zod-validated search params and loaders using `ensureQueryData`. Carry over

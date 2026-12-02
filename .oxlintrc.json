@@ -38,6 +38,28 @@
       "rules": {
         "no-restricted-globals": "off"
       }
+    },
+    {
+      "files": ["src/**/*.ts", "src/**/*.tsx"],
+      "rules": {
+        "central-flock/no-inline-query-key": "error",
+        "central-flock/no-query-fn-outside-factories": "error"
+      }
+    },
+    {
+      "files": [
+        "src/lib/queries/**",
+        "src/lib/query-keys.ts",
+        "src/lib/*-api.ts",
+        "src/**/*.test.ts",
+        "src/**/*.test.tsx",
+        "src/lib/search/use-search-index.ts"
+      ],
+      "rules": {
+        "central-flock/no-inline-query-key": "off",
+        "central-flock/no-query-fn-outside-factories": "off"
+      }
     }
-  ]
+  ],
+  "jsPlugins": ["./lint/query-rules.js"]
 }

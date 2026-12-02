@@ -9,6 +9,7 @@ import {useServiceTimes} from '@/hooks/use-service-times'
 import {formatDate} from '@/lib/date'
 import {specialsQueries} from '@/lib/queries/specials'
 import {queryKeys} from '@/lib/query-keys'
+import {schedulesKeys} from '@/lib/schedules-api'
 import {
   SPECIAL_STATUS_LABELS,
   SPECIAL_TYPE_LABELS,
@@ -74,6 +75,8 @@ function SpecialEditor({data}: SpecialEditorProps) {
     onSuccess: () => {
       toast.success('Saved')
       qc.invalidateQueries({queryKey: queryKeys.specials})
+      // Special Music cells on the schedules show this Special.
+      qc.invalidateQueries({queryKey: schedulesKeys.allCells})
     },
     onError: (err: Error) => toast.error(err.message),
   })
@@ -94,6 +97,7 @@ function SpecialEditor({data}: SpecialEditorProps) {
       // Not the whole prefix: that would refetch this (now deleted) special before we navigate away.
       qc.invalidateQueries({queryKey: queryKeys.specialsList()})
       qc.invalidateQueries({queryKey: queryKeys.specialsByPerson()})
+      qc.invalidateQueries({queryKey: schedulesKeys.allCells})
       navigate('/music/specials')
     },
     onError: (err: Error) => toast.error(err.message),

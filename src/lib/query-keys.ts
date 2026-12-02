@@ -12,7 +12,11 @@ export const queryKeys = {
   statsOverTimeRange: (from?: string, to?: string) => ['stats-over-time', from ?? '', to ?? ''] as const,
   people: ['people'] as const,
   duplicates: ['duplicates'] as const,
-  person: (id: string | number) => ['person', String(id)] as const,
+  // No id: the prefix of every person's detail, for saves that can change several people at once.
+  person: (id?: string | number) => {
+    if (id !== undefined) return ['person', String(id)] as const
+    return ['person'] as const
+  },
   groups: ['groups'] as const,
   group: (id: string | number) => ['group', String(id)] as const,
   messages: (search?: string) => {
@@ -59,7 +63,8 @@ export const queryKeys = {
     ['events-story', 'prepare', week, postDate ?? 'default'] as const,
   eventsStoryWeeks: ['events-story', 'weeks'] as const,
   eventsStoryDay: (date: string) => ['events-story', 'day', date] as const,
-  nonMembers: (groupId: string | number, search?: string) => {
+  nonMembers: (groupId?: string | number, search?: string) => {
+    if (groupId === undefined) return ['nonMembers'] as const
     if (search !== undefined) return ['nonMembers', String(groupId), search] as const
     return ['nonMembers', String(groupId)] as const
   },
@@ -112,6 +117,8 @@ export const queryKeys = {
     return ['calendarPrintPage'] as const
   },
   calendarPrintDefaultSchedule: ['calendarPrintDefaultSchedule'] as const,
+  // The palette's list of printable months, keyed by the current month so it rolls forward.
+  calendarPrintMonthsSearchIndex: (year: number, month: number) => ['calendar-print-months', year, month] as const,
   calendarPrintHistory: ['calendarPrintHistory'] as const,
   /** One year-copy preview; with no years, the prefix of every preview. */
   calendarPrintYearCopyPreview: (from?: number, to?: number) => {

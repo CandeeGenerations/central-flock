@@ -20,3 +20,15 @@ describe('query factories', () => {
     expect(key.slice(0, queryKeys.people.length)).toEqual([...queryKeys.people])
   })
 })
+
+describe('prefix keys for invalidating a whole family', () => {
+  it('queryKeys.person() covers every person detail', () => {
+    const prefix = queryKeys.person()
+    expect(peopleQueries.detail(5).queryKey.slice(0, prefix.length)).toEqual([...prefix])
+  })
+
+  it('queryKeys.nonMembers() covers every group and search', () => {
+    const prefix = queryKeys.nonMembers()
+    expect(groupsQueries.nonMembers(7, 'a').queryKey.slice(0, prefix.length)).toEqual([...prefix])
+  })
+})

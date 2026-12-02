@@ -63,6 +63,8 @@ export function ContactsImportPage() {
       setImportResult(result)
       setSelected(new Set())
       queryClient.invalidateQueries({queryKey: queryKeys.people})
+      // With skip-duplicates off, the import can update existing people, so refresh their pages too.
+      queryClient.invalidateQueries({queryKey: queryKeys.person()})
       queryClient.invalidateQueries({queryKey: queryKeys.macContacts})
       toast.success(`Imported ${result.created} contacts`)
     },

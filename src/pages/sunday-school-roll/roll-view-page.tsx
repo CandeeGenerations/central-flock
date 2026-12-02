@@ -9,8 +9,8 @@ import {PageSpinner} from '@/components/ui/spinner'
 import {UnsavedChangesDialog} from '@/components/unsaved-changes-dialog'
 import {useUnsavedChanges} from '@/hooks/use-unsaved-changes'
 import {exportFixedPagePdf} from '@/lib/fixed-page-pdf'
+import {schedulesQueries} from '@/lib/queries/schedules'
 import {sundaySchoolRollQueries} from '@/lib/queries/sunday-school'
-import {fetchSchedulesSettings, schedulesKeys} from '@/lib/schedules-api'
 import {
   type RollSheet,
   deleteSundaySchoolRoll,
@@ -74,7 +74,7 @@ export function RollViewPage() {
     ...sundaySchoolRollQueries.detail(rollId),
     enabled: Number.isFinite(rollId),
   })
-  const {data: settings} = useQuery({queryKey: schedulesKeys.settings, queryFn: fetchSchedulesSettings})
+  const {data: settings} = useQuery(schedulesQueries.settings())
 
   // Reseed the working copy whenever the server row changes. Same pattern as
   // the Music Schedule service editor.

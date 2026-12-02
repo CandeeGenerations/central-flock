@@ -46,7 +46,28 @@ const {data: person} = useQuery({...peopleQueries.detail(id ?? 0), enabled: !!id
 - Call a fetch function in `queryFn` directly in a component. Add a factory method.
 - Put a query outside its section's prefix, which stops invalidation from reaching it.
 
+## Enforced by lint
+
+`lint/query-rules.js`, registered in `.oxlintrc.json`, fails `pnpm lint` on:
+
+- **`central-flock/no-inline-query-key`:** a `queryKey: [...]` array written by hand. Building on a
+  key entry is fine, as the command palette's providers do: `[...queryKeys.people, 'search-index']`.
+- **`central-flock/no-query-fn-outside-factories`:** a `queryFn` outside `src/lib/queries/`.
+
+Exempt: `src/lib/queries/`, `src/lib/query-keys.ts`, the `src/lib/*-api.ts` files (some sections
+keep their own keys objects there, such as `schedulesKeys`), tests, and
+`src/lib/search/use-search-index.ts`, which runs the palette providers' `fetch` functions.
+
+## Where keys live
+
+Most sections' keys are in `queryKeys`. A few sections keep theirs next to their API functions and
+the factories build on those: `schedulesKeys`, `musicScheduleKeys`, `musicScanKeys`,
+`workersNotesKeys`, `nurseryKeys` and `sundaySchoolRollKeys`. Key functions that take an id or
+filters return the section's prefix when called with none (`queryKeys.person()`,
+`queryKeys.nonMembers()`), for invalidating all of them.
+
 ## Status
 
-People and Groups are converted. The other sections still use `queryKeys` with inline `queryFn`s;
-each moves to a factory in turn (step 2), before its routes are ported (step 4).
+Every section is on factories (Phase 4 step 2, done 2026-12-02): `src/lib/queries/` has one file per
+section. Some older sections, Devotions in particular, still spread their keys over several
+prefixes; that's recorded in the factory files and fine to tidy up when a section is next touched.

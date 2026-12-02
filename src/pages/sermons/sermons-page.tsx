@@ -16,9 +16,11 @@ import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {usePersistedState} from '@/hooks/use-persisted-state'
+import {useServiceTimes} from '@/hooks/use-service-times'
 import {useProgressOperation} from '@/hooks/use-sse'
-import {fetchServiceTimes} from '@/lib/attendance-api'
-import {type SermonListItem, createSermon, deleteSermon, listSermonSeries, listSermons} from '@/lib/sermons-api'
+import {sermonsQueries} from '@/lib/queries/sermons'
+import {queryKeys} from '@/lib/query-keys'
+import {type SermonListItem, createSermon, deleteSermon} from '@/lib/sermons-api'
 import {cn} from '@/lib/utils'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {FileText, Plus, Trash2, Upload, X} from 'lucide-react'
@@ -96,16 +98,14 @@ export function SermonsPage() {
   const [fileName, setFileName] = useState('')
   const [dragging, setDragging] = useState(false)
 
-  const {data, isLoading} = useQuery({
-    queryKey: ['sermons', 'list', debouncedSearch, page],
-    queryFn: () => listSermons({q: debouncedSearch || undefined, page, pageSize: PAGE_SIZE}),
-  })
+  const {data, isLoading} = useQuery(sermonsQueries.list({q: debouncedSearch || undefined, page, pageSize: PAGE_SIZE}))
 
-  const {data: serviceTimes} = useQuery({queryKey: ['service-times'], queryFn: () => fetchServiceTimes()})
+  // The shared Service Times cache, so editing a Service Time in Attendance settings reaches this page.
+  const serviceTimes = useServiceTimes().active
 
   // The series list is just the distinct values already on sermons — picking an existing one keeps
   // the spelling consistent, and the "Add …" row covers the first sermon of a new series.
-  const {data: seriesOptions} = useQuery({queryKey: ['sermons', 'series'], queryFn: () => listSermonSeries()})
+  const {data: seriesOptions} = useQuery(sermonsQueries.series())
 
   const createMutation = useMutation({
     mutationFn: () =>
@@ -120,7 +120,7 @@ export function SermonsPage() {
         }),
       ),
     onSuccess: (res) => {
-      queryClient.invalidateQueries({queryKey: ['sermons']})
+      queryClient.invalidateQueries({queryKey: queryKeys.sermons})
       if (res.skippedQuotes > 0) {
         toast.success(`Sermon added — ${res.skippedQuotes} quote(s) skipped as unverifiable`)
       } else {
@@ -139,7 +139,7 @@ export function SermonsPage() {
   const deleteMutation = useMutation({
     mutationFn: (id: number) => deleteSermon(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: ['sermons']})
+      queryClient.invalidateQueries({queryKey: queryKeys.sermons})
       toast.success('Sermon deleted')
       setPendingDelete(null)
     },
@@ -171,7 +171,7 @@ export function SermonsPage() {
   // Remembered service + remembered date do not go together: the service is the
   // same every week, the date never is. Opening the dialog re-derives it.
   function dateForService(id: number): string | null {
-    const st = (serviceTimes ?? []).find((s) => s.id === id)
+    const st = serviceTimes.find((s) => s.id === id)
     return st ? lastOccurrenceIso(st.dayOfWeek) : null
   }
 
@@ -306,7 +306,7 @@ export function SermonsPage() {
                   <SelectValue placeholder="Select service…" />
                 </SelectTrigger>
                 <SelectContent>
-                  {(serviceTimes ?? []).map((st) => (
+                  {serviceTimes.map((st) => (
                     <SelectItem key={st.id} value={String(st.id)}>
                       {st.name}
                     </SelectItem>

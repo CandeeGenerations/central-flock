@@ -8,7 +8,9 @@ import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {usePersistedState} from '@/hooks/use-persisted-state'
-import {type QuoteSearch, deleteSearch, listSearches} from '@/lib/quotes-api'
+import {quotesQueries} from '@/lib/queries/quotes'
+import {queryKeys} from '@/lib/query-keys'
+import {type QuoteSearch, deleteSearch} from '@/lib/quotes-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Plus, Trash2} from 'lucide-react'
 import {useState} from 'react'
@@ -28,15 +30,12 @@ export function QuoteSearchesPage() {
   const [page, setPage] = usePersistedState('qsearches.page', 1)
   const [pendingDelete, setPendingDelete] = useState<QuoteSearch | null>(null)
 
-  const {data, isLoading} = useQuery({
-    queryKey: ['quotes', 'searches', 'list', debouncedSearch, page],
-    queryFn: () => listSearches({q: debouncedSearch || undefined, page, pageSize: 20}),
-  })
+  const {data, isLoading} = useQuery(quotesQueries.searches({q: debouncedSearch || undefined, page, pageSize: 20}))
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => deleteSearch(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: ['quotes', 'searches']})
+      queryClient.invalidateQueries({queryKey: queryKeys.quoteSearches})
       toast.success('Search deleted')
       setPendingDelete(null)
     },

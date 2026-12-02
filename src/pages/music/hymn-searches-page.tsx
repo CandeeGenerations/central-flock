@@ -8,7 +8,9 @@ import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {usePersistedState} from '@/hooks/use-persisted-state'
-import {type HymnSearchListItem, deleteHymnSearch, listHymnSearches} from '@/lib/hymns-api'
+import {type HymnSearchListItem, deleteHymnSearch} from '@/lib/hymns-api'
+import {hymnsQueries} from '@/lib/queries/hymns'
+import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Plus, Trash2} from 'lucide-react'
 import {useState} from 'react'
@@ -34,15 +36,12 @@ export function HymnSearchesPage() {
   const [page, setPage] = usePersistedState('hymns.searches.page', 1)
   const [pendingDelete, setPendingDelete] = useState<HymnSearchListItem | null>(null)
 
-  const {data, isLoading} = useQuery({
-    queryKey: ['hymns', 'searches', 'list', debouncedSearch, page],
-    queryFn: () => listHymnSearches({q: debouncedSearch || undefined, page, pageSize: 20}),
-  })
+  const {data, isLoading} = useQuery(hymnsQueries.searches({q: debouncedSearch || undefined, page, pageSize: 20}))
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => deleteHymnSearch(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: ['hymns', 'searches']})
+      queryClient.invalidateQueries({queryKey: queryKeys.hymnSearches})
       toast.success('Search deleted')
       setPendingDelete(null)
     },

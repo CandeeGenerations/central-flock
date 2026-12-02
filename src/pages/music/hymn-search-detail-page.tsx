@@ -4,7 +4,9 @@ import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
 import {PageSpinner} from '@/components/ui/spinner'
-import {type HymnalFilter, deleteHymnSearch, getHymnSearch} from '@/lib/hymns-api'
+import {type HymnalFilter, deleteHymnSearch} from '@/lib/hymns-api'
+import {hymnsQueries} from '@/lib/queries/hymns'
+import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {ArrowLeft, Trash2} from 'lucide-react'
 import {useState} from 'react'
@@ -28,16 +30,12 @@ export function HymnSearchDetailPage() {
   const queryClient = useQueryClient()
   const [deleteOpen, setDeleteOpen] = useState(false)
 
-  const {data, isLoading} = useQuery({
-    queryKey: ['hymns', 'search', Number(id)],
-    queryFn: () => getHymnSearch(Number(id)),
-    enabled: !!id,
-  })
+  const {data, isLoading} = useQuery({...hymnsQueries.search(id ?? 0), enabled: !!id})
 
   const deleteMutation = useMutation({
     mutationFn: () => deleteHymnSearch(Number(id)),
     onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: ['hymns', 'searches']})
+      queryClient.invalidateQueries({queryKey: queryKeys.hymnSearches})
       toast.success('Search deleted')
       navigate('/music/hymns/searches')
     },

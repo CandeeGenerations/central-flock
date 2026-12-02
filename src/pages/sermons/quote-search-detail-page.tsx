@@ -5,7 +5,9 @@ import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Tabs, TabsContent, TabsList, TabsTrigger} from '@/components/ui/tabs'
-import {deleteSearch, getSearch, runMusicSearch, runQuotesForSearch, runResearch} from '@/lib/quotes-api'
+import {quotesQueries} from '@/lib/queries/quotes'
+import {queryKeys} from '@/lib/query-keys'
+import {deleteSearch, runMusicSearch, runQuotesForSearch, runResearch} from '@/lib/quotes-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {ArrowLeft, ArrowRight, RefreshCw, Trash2} from 'lucide-react'
 import {useState} from 'react'
@@ -33,11 +35,7 @@ export function QuoteSearchDetailPage() {
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [tab, setTab] = useState<'quotes' | 'lyrics'>('quotes')
 
-  const {data, isLoading} = useQuery({
-    queryKey: ['quotes', 'search', Number(id)],
-    queryFn: () => getSearch(Number(id)),
-    enabled: !!id,
-  })
+  const {data, isLoading} = useQuery({...quotesQueries.search(id ?? 0), enabled: !!id})
 
   const hasQuotes = data?.synthesis != null
   const hasMusic = data?.musicResults != null
@@ -49,6 +47,7 @@ export function QuoteSearchDetailPage() {
       return res.searchId
     },
     onSuccess: (newId) => {
+      queryClient.invalidateQueries({queryKey: queryKeys.quoteSearches})
       toast.success('New search saved')
       navigate(`/sermons/searches/${newId}`)
     },
@@ -58,7 +57,7 @@ export function QuoteSearchDetailPage() {
   const addMusicMutation = useMutation({
     mutationFn: () => runMusicSearch(Number(id)),
     onSuccess: (res) => {
-      queryClient.invalidateQueries({queryKey: ['quotes', 'search', Number(id)]})
+      queryClient.invalidateQueries({queryKey: queryKeys.quoteSearch(id ?? 0)})
       toast.success(
         res.musicResults.length ? `Lyrics ready — ${res.musicResults.length} songs` : 'Music search found nothing',
       )
@@ -69,7 +68,7 @@ export function QuoteSearchDetailPage() {
   const addQuotesMutation = useMutation({
     mutationFn: () => runQuotesForSearch(Number(id)),
     onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: ['quotes', 'search', Number(id)]})
+      queryClient.invalidateQueries({queryKey: queryKeys.quoteSearch(id ?? 0)})
       toast.success('Quotes added')
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : 'Research failed'),
@@ -78,7 +77,7 @@ export function QuoteSearchDetailPage() {
   const deleteMutation = useMutation({
     mutationFn: () => deleteSearch(Number(id)),
     onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: ['quotes', 'searches']})
+      queryClient.invalidateQueries({queryKey: queryKeys.quoteSearches})
       toast.success('Search deleted')
       navigate('/sermons/searches')
     },

@@ -1,3 +1,4 @@
+import {queryKeys} from '@/lib/query-keys'
 import type {SearchProvider} from '@/lib/search/registry'
 import {type SermonListItem, listSermons} from '@/lib/sermons-api'
 import {ScrollText} from 'lucide-react'
@@ -7,7 +8,7 @@ export const sermonsProvider: SearchProvider<SermonListItem> = {
   label: 'Sermons',
   icon: ScrollText,
   priority: 77,
-  queryKey: ['sermons', 'search-index'] as const,
+  queryKey: [...queryKeys.sermons, 'search-index'] as const,
   fetch: async () => {
     const res = await listSermons({pageSize: 500})
     return res.data

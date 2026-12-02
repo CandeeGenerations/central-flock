@@ -3,7 +3,9 @@ import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader} from '@/components/ui/card'
 import {PageSpinner} from '@/components/ui/spinner'
-import {deleteQuote, getQuote} from '@/lib/quotes-api'
+import {quotesQueries} from '@/lib/queries/quotes'
+import {queryKeys} from '@/lib/query-keys'
+import {deleteQuote} from '@/lib/quotes-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {ArrowLeft, Copy, Edit, Trash2} from 'lucide-react'
 import {useState} from 'react'
@@ -21,16 +23,12 @@ export function QuoteDetailPage() {
   const [editOpen, setEditOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
 
-  const {data: quote, isLoading} = useQuery({
-    queryKey: ['quote', Number(id)],
-    queryFn: () => getQuote(Number(id)),
-    enabled: !!id,
-  })
+  const {data: quote, isLoading} = useQuery({...quotesQueries.detail(id ?? 0), enabled: !!id})
 
   const deleteMutation = useMutation({
     mutationFn: () => deleteQuote(Number(id)),
     onSuccess: () => {
-      qc.invalidateQueries({queryKey: ['quotes']})
+      qc.invalidateQueries({queryKey: queryKeys.quotes})
       toast.success('Quote deleted')
       navigate('/sermons/quotes')
     },

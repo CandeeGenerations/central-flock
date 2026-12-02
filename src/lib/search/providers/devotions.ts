@@ -1,4 +1,5 @@
 import {type Devotion, fetchDevotions} from '@/lib/devotion-api'
+import {queryKeys} from '@/lib/query-keys'
 import type {SearchProvider} from '@/lib/search/registry'
 import {BookOpen} from 'lucide-react'
 
@@ -7,7 +8,7 @@ export const devotionsProvider: SearchProvider<Devotion> = {
   label: 'Devotions',
   icon: BookOpen,
   priority: 85,
-  queryKey: ['devotions', 'search-index'] as const,
+  queryKey: [...queryKeys.devotions, 'search-index'] as const,
   fetch: async () => {
     const res = await fetchDevotions({limit: 5000})
     return res.data

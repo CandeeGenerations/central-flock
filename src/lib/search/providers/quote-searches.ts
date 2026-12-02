@@ -1,3 +1,4 @@
+import {queryKeys} from '@/lib/query-keys'
 import {type QuoteSearch, listSearches} from '@/lib/quotes-api'
 import type {SearchProvider} from '@/lib/search/registry'
 import {History} from 'lucide-react'
@@ -7,7 +8,7 @@ export const quoteSearchesProvider: SearchProvider<QuoteSearch> = {
   label: 'Quote Searches',
   icon: History,
   priority: 61,
-  queryKey: ['quotes', 'searches', 'search-index'] as const,
+  queryKey: [...queryKeys.quoteSearches, 'search-index'] as const,
   fetch: () => listSearches({pageSize: 100}).then((r) => r.searches),
   toItems: (rows) =>
     rows.map((s) => ({

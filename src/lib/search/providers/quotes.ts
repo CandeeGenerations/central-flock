@@ -1,3 +1,4 @@
+import {queryKeys} from '@/lib/query-keys'
 import {type Quote, listQuotes} from '@/lib/quotes-api'
 import type {SearchProvider} from '@/lib/search/registry'
 import {Quote as QuoteIcon} from 'lucide-react'
@@ -7,7 +8,7 @@ export const quotesProvider: SearchProvider<Quote> = {
   label: 'Quotes',
   icon: QuoteIcon,
   priority: 78,
-  queryKey: ['quotes', 'search-index'] as const,
+  queryKey: [...queryKeys.quotes, 'search-index'] as const,
   fetch: async () => {
     const res = await listQuotes({pageSize: 1000, sort: 'capturedAt', dir: 'desc'})
     return res.quotes

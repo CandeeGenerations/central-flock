@@ -1,7 +1,8 @@
 import {Badge} from '@/components/ui/badge'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {PageSpinner} from '@/components/ui/spinner'
-import {type DevotionStats, fetchDevotionStats} from '@/lib/devotion-api'
+import {type DevotionStats} from '@/lib/devotion-api'
+import {devotionsQueries} from '@/lib/queries/devotions'
 import {useQuery} from '@tanstack/react-query'
 import {AlertTriangle, ArrowRight, BookOpen, CheckCircle2, Hash, PieChartIcon} from 'lucide-react'
 import {Link} from 'react-router-dom'
@@ -35,35 +36,14 @@ const PIPELINE_STEPS = [
   {key: 'podcast', label: 'Podcast'},
 ] as const
 
-interface AuditSummary {
-  issueCount: number
-  totalDevotions: number
-}
-
-function fetchAuditSummary() {
-  return fetch('/api/devotions/audit', {credentials: 'include'}).then((r) => r.json()) as Promise<AuditSummary>
-}
-
-function fetchDuplicateScriptureCount() {
-  return fetch('/api/devotions/scriptures/duplicates', {credentials: 'include'})
-    .then((r) => r.json())
-    .then((data: {reference: string}[]) => data.length)
-}
-
 export function DevotionStatsPage() {
-  const {data: stats, isLoading: statsLoading} = useQuery({
-    queryKey: ['devotion-stats'],
-    queryFn: fetchDevotionStats,
-  })
+  const {data: stats, isLoading: statsLoading} = useQuery(devotionsQueries.stats())
 
-  const {data: audit} = useQuery({
-    queryKey: ['devotion-audit-summary'],
-    queryFn: fetchAuditSummary,
-  })
+  const {data: audit} = useQuery(devotionsQueries.audit())
 
   const {data: dupScriptureCount} = useQuery({
-    queryKey: ['scripture-duplicate-count'],
-    queryFn: fetchDuplicateScriptureCount,
+    ...devotionsQueries.scriptureDuplicates(),
+    select: (groups) => groups.length,
   })
 
   if (statsLoading || !stats) return <PageSpinner />

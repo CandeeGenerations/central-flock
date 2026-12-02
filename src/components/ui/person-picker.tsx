@@ -1,6 +1,6 @@
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover'
 import {useDebouncedValue} from '@/hooks/use-debounced-value'
-import {fetchPeople, fetchPerson} from '@/lib/api'
+import {peopleQueries} from '@/lib/queries/people'
 import {cn} from '@/lib/utils'
 import {useQuery} from '@tanstack/react-query'
 import {ChevronDownIcon, X} from 'lucide-react'
@@ -33,19 +33,16 @@ export function PersonPicker({
   const inputRef = useRef<HTMLInputElement>(null)
 
   const {data: selected} = useQuery({
-    queryKey: ['person', value],
-    queryFn: () => fetchPerson(value as number),
+    ...peopleQueries.detail(value ?? 0),
     enabled: value != null,
   })
 
   const {data: results} = useQuery({
-    queryKey: ['people-search', debouncedSearch, preachersOnly],
-    queryFn: () =>
-      fetchPeople({
-        search: debouncedSearch || undefined,
-        limit: 20,
-        isPreacher: preachersOnly ? '1' : undefined,
-      }),
+    ...peopleQueries.list({
+      search: debouncedSearch || undefined,
+      limit: 20,
+      isPreacher: preachersOnly ? '1' : undefined,
+    }),
     enabled: open,
   })
 

@@ -23,10 +23,7 @@ import {
   deleteDrafts,
   fetchDraft,
   fetchGlobalVariables,
-  fetchGroup,
-  fetchGroups,
   fetchMessage,
-  fetchPeople,
   fetchTemplates,
   sendMessage,
   updateDraft,
@@ -35,6 +32,8 @@ import {
 import type {Draft, TemplateVariable} from '@/lib/api'
 import {BATCH_DEFAULTS} from '@/lib/constants'
 import {formatFullName, renderTemplate} from '@/lib/format'
+import {groupsQueries} from '@/lib/queries/groups'
+import {peopleQueries} from '@/lib/queries/people'
 import {queryKeys} from '@/lib/query-keys'
 import {addRsvpEntries, checkMissingRsvpEntries, fetchRsvpListContext} from '@/lib/rsvp-api'
 import type {RsvpListContext} from '@/lib/rsvp-api'
@@ -352,13 +351,9 @@ export function MessageComposePage() {
 
   const isEditMode = !!editMessageId
 
-  const {data: groups} = useQuery({queryKey: queryKeys.groups, queryFn: fetchGroups})
+  const {data: groups} = useQuery(groupsQueries.list())
   const groupDetailQueries = useQueries({
-    queries: selectedGroupIds.map((id) => ({
-      queryKey: queryKeys.group(String(id)),
-      queryFn: () => fetchGroup(id),
-      enabled: recipientMode === 'group',
-    })),
+    queries: selectedGroupIds.map((id) => ({...groupsQueries.detail(id), enabled: recipientMode === 'group'})),
   })
   const selectedGroupDetails = useMemo(
     () => groupDetailQueries.map((q) => q.data).filter((g): g is NonNullable<typeof g> => !!g),
@@ -377,10 +372,7 @@ export function MessageComposePage() {
     }
     return out
   }, [selectedGroupDetails])
-  const {data: allPeople} = useQuery({
-    queryKey: [...queryKeys.people, 'all'],
-    queryFn: () => fetchPeople({limit: 1000}),
-  })
+  const {data: allPeople} = useQuery(peopleQueries.list({limit: 1000}))
   const {data: globalVariables} = useQuery({
     queryKey: queryKeys.globalVariables(),
     queryFn: () => fetchGlobalVariables(),

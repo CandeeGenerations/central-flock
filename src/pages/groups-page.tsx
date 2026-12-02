@@ -12,8 +12,9 @@ import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/compon
 import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {PRAYER_REQUEST_GROUP_WARNING, usePrayerRequest} from '@/hooks/use-prayer-request'
-import {createGroup, deleteGroup, duplicateGroup, fetchGroups} from '@/lib/api'
+import {createGroup, deleteGroup, duplicateGroup} from '@/lib/api'
 import {formatDate} from '@/lib/date'
+import {groupsQueries} from '@/lib/queries/groups'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {ArrowDown, ArrowUp, ArrowUpDown, Copy, MessageSquare, Plus, Trash2} from 'lucide-react'
@@ -56,10 +57,7 @@ export function GroupsPage() {
     name: string
   } | null>(null)
 
-  const {data: groups, isLoading} = useQuery({
-    queryKey: queryKeys.groups,
-    queryFn: fetchGroups,
-  })
+  const {data: groups, isLoading} = useQuery(groupsQueries.list())
 
   const filteredGroups = useMemo(() => {
     if (!groups) return []

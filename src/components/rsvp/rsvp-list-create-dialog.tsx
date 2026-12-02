@@ -6,8 +6,8 @@ import {Label} from '@/components/ui/label'
 import {MultiSelect} from '@/components/ui/multi-select'
 import {SearchableSelect} from '@/components/ui/searchable-select'
 import {Tabs, TabsContent, TabsList, TabsTrigger} from '@/components/ui/tabs'
-import {fetchGroups} from '@/lib/api'
 import {formatDate, formatDateTime, localDateFromUTC, localTimeFromUTC} from '@/lib/date'
+import {groupsQueries} from '@/lib/queries/groups'
 import {queryKeys} from '@/lib/query-keys'
 import {createRsvpList, fetchRsvpCalendarEvents} from '@/lib/rsvp-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
@@ -51,7 +51,7 @@ function CreateForm({onOpenChange, prefillGroupId, prefillCalendarEventUid, pref
   const [eventTitleOverride, setEventTitleOverride] = useState('')
   const [groupIds, setGroupIds] = useState<string[]>(prefillGroupId ? [String(prefillGroupId)] : [])
 
-  const {data: groups} = useQuery({queryKey: queryKeys.groups, queryFn: fetchGroups})
+  const {data: groups} = useQuery(groupsQueries.list())
   const {data: calendarEvents} = useQuery({
     queryKey: queryKeys.rsvpCalendarEvents,
     queryFn: () => fetchRsvpCalendarEvents(180),

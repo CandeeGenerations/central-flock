@@ -49,6 +49,7 @@ Schema is in `server/db/schema.ts` using Drizzle ORM. Tables: `people`, `groups`
 - Seed data: a new table or feature adds fake rows to `server/db/seed.ts` in the same change, 555-0100–0199 numbers only — see `docs/conventions/seed-data.md`.
 - Background jobs start only from the one start-up hook, `runStartup()` in `server/startup.ts`, after the sandbox check; production stays at 1 replica — see `docs/conventions/schedulers.md`.
 - Deploys: a merge to `main` deploys to Railway; PR environments are sandboxes on seed data — see `docs/conventions/deploy-and-staging.md`.
+- Data loading: every TanStack Query read goes through a `queryOptions` factory in `src/lib/queries/<section>.ts` with keys from `queryKeys`; no inline query keys — see `docs/conventions/data-loading.md`.
 - API client with typed helpers in `src/lib/api.ts`
 - Express routes in `server/routes/` (people, groups, messages, drafts, templates, global-variables, import, contacts)
 - Claude models are configured only in `server/lib/ai-models.ts`; changing it (or the SDK version) triggers `pnpm test:ai` in pre-commit — see RUNBOOK.md → Upgrading Claude models. All Claude calls go through `createMessage` in `server/lib/anthropic-client.ts`; a new AI feature should too, and should get a case in `server/test/ai-smoke.ai.test.ts`.

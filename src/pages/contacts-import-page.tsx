@@ -14,6 +14,7 @@ import {
   undismissContact,
   updatePerson,
 } from '@/lib/api'
+import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {
   ArrowLeft,
@@ -72,7 +73,7 @@ export function ContactsImportPage() {
     onSuccess: (result) => {
       setImportResult(result)
       setSelected(new Set())
-      queryClient.invalidateQueries({queryKey: ['people']})
+      queryClient.invalidateQueries({queryKey: queryKeys.people})
       queryClient.invalidateQueries({queryKey: ['mac-contacts']})
       toast.success(`Imported ${result.created} contacts`)
     },
@@ -104,7 +105,7 @@ export function ContactsImportPage() {
       })
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: ['people']})
+      queryClient.invalidateQueries({queryKey: queryKeys.people})
       queryClient.invalidateQueries({queryKey: ['mac-contacts']})
       toast.success('Contact updated')
     },

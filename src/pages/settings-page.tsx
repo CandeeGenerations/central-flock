@@ -8,7 +8,8 @@ import {PersonPicker} from '@/components/ui/person-picker'
 import {SearchableSelect} from '@/components/ui/searchable-select'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PRAYER_REQUEST_GROUP_KEY, PRAYER_REQUEST_TEMPLATE_KEY} from '@/hooks/use-prayer-request'
-import {fetchAvailableCalendars, fetchGroups, fetchSettings, fetchTemplates, updateSetting} from '@/lib/api'
+import {fetchAvailableCalendars, fetchSettings, fetchTemplates, updateSetting} from '@/lib/api'
+import {groupsQueries} from '@/lib/queries/groups'
 import {queryKeys} from '@/lib/query-keys'
 import {type ThemeMode, useTheme} from '@/lib/theme-context'
 import {cn} from '@/lib/utils'
@@ -35,7 +36,7 @@ export function SettingsPage() {
     },
   })
 
-  const {data: groups} = useQuery({queryKey: queryKeys.groups, queryFn: fetchGroups})
+  const {data: groups} = useQuery(groupsQueries.list())
   const {data: templates} = useQuery({queryKey: queryKeys.templates(), queryFn: () => fetchTemplates()})
 
   const [testingWebhook, setTestingWebhook] = useState(false)

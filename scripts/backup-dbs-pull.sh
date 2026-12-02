@@ -1,7 +1,7 @@
 #!/bin/bash
-# The iCloud backup after cut-over (plans/railway-cutover.md, Phase 4 step 9).
-# Railway is production then, so instead of copying the Mac's DB (backup-dbs.sh)
-# this downloads Railway's own nightly snapshot into iCloud:
+# The nightly iCloud backup (plans/railway-cutover.md, Phase 4 step 9).
+# Production runs on Railway, so this downloads Railway's own nightly snapshot
+# into iCloud:
 #
 #   <iCloud>/Backups/central-flock/<date>/central-flock.db
 #   <iCloud>/Backups/central-flock/<date>/uploads.tar.gz
@@ -15,11 +15,11 @@
 #    so a night counts once both final files are in its folder.
 # 2. Downloads both files with the Railway CLI (no ssh needed).
 # 3. Checks the DB's integrity before it replaces anything in iCloud.
-# 4. Keeps the newest KEEP dated folders, like backup-dbs.sh, without listing
+# 4. Keeps the newest KEEP dated folders, without listing
 #    the iCloud folder (see the note at step 4).
 # Alerts n8n when the snapshot is stale, missing or broken.
 #
-# Uses the Railway CLI's saved login, as push-rehearsal-copy.sh does.
+# Uses the Railway CLI's saved login (railway login, as this Mac user).
 # BACKUP_DEST overrides the iCloud folder (for testing).
 
 set -euo pipefail

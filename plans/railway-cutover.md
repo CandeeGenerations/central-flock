@@ -437,7 +437,7 @@ sandbox-only import (Phase 0). Sandbox mode is on during the import, so nothing 
       are on, based on production; every non-production environment is forced into sandbox mode on
       fake data anyway (`server/lib/preview-env.ts`, RUNBOOK → PR preview environments). Bot PR
       environments stay off. A preview gets a web address only if production has a Railway domain.
-- [ ] Update `RUNBOOK.md`, `CLAUDE.md` (no more "the service runs `pnpm dev`", "production is the
+- [x] Update `RUNBOOK.md`, `CLAUDE.md` (no more "the service runs `pnpm dev`", "production is the
       only DB", post-commit deploy) and the auto-memory deployment notes.
 - [x] Retire the Mac post-commit deploy hook (`.husky/post-commit`) in favour of Railway's GitHub deploys.
       Done with `.husky/post-merge` too (it had no Mac guard, so every `git pull` on `main` still ran `deploy.sh`).

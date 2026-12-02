@@ -117,6 +117,40 @@ Decisions 11, 12, 15, 16, 20–23 and ADR 0044. `main` takes fixes only from the
    fixed about 30 stale-screen bugs where the same data sat under two keys or a save didn't
    refresh a view showing it (listed in each PR).
 3. Port endpoints to server functions / server routes, keeping `/webhooks/*` paths byte-identical.
+   **Design, settled 2026-12-02** (the only caller outside Central Flock is cgen-api, and only on
+   `/webhooks/*`; nothing outside the app calls `/api`):
+   - **`/webhooks/*` → Start server routes, byte-identical.** The 10 endpoints in
+     `server/routes/*-webhook.ts` (quotes, sermons incl. speaker keys, attendance, nursery day, RSVP)
+     keep their paths, methods, status codes, JSON bodies, `X-Internal-Secret` check (constant-time)
+     and the 120/minute rate limit, so cgen-api changes nothing. The handler logic moves into
+     transport-free functions (input → status + body) that the Express routers and the Start server
+     routes both call until Express goes, and a replay check sends the same requests to both and
+     compares the responses.
+   - **`/api/*` → server functions, one section per PR.** The client functions in `src/lib/*-api.ts`
+     keep their names and signatures and call the server function inside, so the `queryOptions`
+     factories from step 2 don't change. Logic moves out of the Express handlers into services both
+     can call while the section is in flight.
+   - **Stay server routes:** the Connections OAuth callbacks (Canva and Metricool redirect the
+     browser to them), file responses (the CSV exports) and `/uploads/*`.
+   - **Shared plumbing first** (one PR): a server-function middleware for the login check (the JWT
+     cookie), error handling that keeps today's behaviour (Sentry capture, `SandboxBlockedError` →
+     409 with its message, a 401 that sends the browser to `/login`), and the webhooks.
+   - **While both exist:** server functions live at their own `/_serverFn` path, so they never
+     clash with Express's `/api`. A section's Express router is removed when its server functions
+     land; Express itself goes in step 5.
+   - **`API_KEY`** (the `x-api-key` bypass in `requireAuth`) has no caller; it is dropped with
+     Express in step 5 rather than carried into the server-function middleware.
+
+   **Shared plumbing: done 2026-12-02.** `/webhooks/*` are Start server routes
+   (`src/routes/webhooks/`) over transport-free handlers in `server/webhooks/` that the Express
+   routers also call; `scripts/webhooks-replay.ts` found no difference in 66 cases, rate limit
+   included. Every server function runs through the global middleware in `src/start.ts` (login,
+   errors, the client fetch); Home's summary (`getHome`) is the first one. Convention:
+   [docs/conventions/server-functions.md](../docs/conventions/server-functions.md). Two findings: Start
+   answers a failed server function with HTTP 200 unless the status is set (the middleware sets it),
+   and the SSR build needs `strictExecutionOrder` so a shared Rolldown helper can't open the database
+   at build time. Next: one PR per section moving its `/api` routes.
+
 4. Port routes to TanStack Router file routes, section by section on sub-branches (one agent per
    section), with Zod-validated search params and loaders using `ensureQueryData`. Carry over
    ADR 0036's daily-core vs lazy-cluster split.

@@ -7,13 +7,14 @@ import {defineConfig} from 'vite'
 import legacy, {sentryUploadPlugin} from './vite.config'
 
 // TanStack Start in SPA mode (plans/tanstack-migration.md, Phase 4; ADR 0044), built beside the legacy
-// Vite + Express app until the port is done. One Node process: Nitro serves the pages and hands
-// /api, /webhooks and /uploads to the in-process Express app, and the start-up plugin runs the
-// schedulers once.
+// Vite + Express app until the port is done. One Node process: Nitro serves the pages, Start serves
+// /webhooks (server routes in src/routes/webhooks/) and server functions (/_serverFn), /api and
+// /uploads go to the in-process Express app, and the start-up plugin runs the schedulers once.
 //
 //   pnpm dev:start     dev server with both halves on one port
 //   pnpm build:start   → .output/  (node .output/server/index.mjs)
-const expressPaths = ['/api/**', '/webhooks/**', '/uploads/**']
+// /webhooks left Express in Phase 4 step 3; /api leaves section by section, /uploads stays a server route.
+const expressPaths = ['/api/**', '/uploads/**']
 
 export default defineConfig({
   plugins: [
@@ -42,9 +43,23 @@ export default defineConfig({
     // Web source maps → Sentry, as the legacy build does; the client build lands in .output/public.
     sentryUploadPlugin('./.output/public/**'),
   ],
-  // Same build-time values (environment bar, Sentry release and environment) and `@` alias as the legacy app.
-  define: legacy.define,
+  // Same build-time values (environment bar, Sentry release and environment) and `@` alias as the legacy app,
+  // plus the flag that sends src/lib/*-api.ts functions to their server functions (src/lib/server-fn.ts).
+  define: {...legacy.define, 'import.meta.env.TANSTACK_START': 'true'},
   resolve: legacy.resolve,
   server: {host: legacy.server?.host, allowedHosts: legacy.server?.allowedHosts},
   build: {sourcemap: 'hidden'},
+  environments: {
+    ssr: {
+      build: {
+        rolldownOptions: {
+          // The server routes and server functions import server code (and through it the database,
+          // which opens on import) lazily. Without this, Rolldown can put a shared helper in the
+          // database's chunk, and loading the router to prerender the shell would open the database
+          // at build time. Modules run in source order, so only a request that needs one opens it.
+          output: {strictExecutionOrder: true},
+        },
+      },
+    },
+  },
 })

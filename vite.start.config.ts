@@ -13,8 +13,12 @@ import legacy, {sentryUploadPlugin} from './vite.config'
 //
 //   pnpm dev:start     dev server with both halves on one port
 //   pnpm build:start   → .output/  (node .output/server/index.mjs)
-// /webhooks left Express in Phase 4 step 3; /api leaves section by section, /uploads stays a server route.
+// /webhooks left Express in Phase 4 step 3; /api leaves section by section (server functions, plus
+// server routes for the CSV downloads in startApiPaths), /uploads stays a server route.
 const expressPaths = ['/api/**', '/uploads/**']
+// Paths under /api that Start serves (server routes in src/routes/api/). More specific than /api/**,
+// so Nitro's router picks these first and hands the request to Start (server/start/start-bridge.ts).
+const startApiPaths = ['/api/people/export', '/api/groups/:id/export']
 
 export default defineConfig({
   plugins: [
@@ -31,12 +35,15 @@ export default defineConfig({
       plugins: ['./server/start/startup-plugin.ts'],
       // lazy: Express (and the database it opens) loads on the first matching request, never while
       // the build prerenders the shell.
-      handlers: expressPaths.map((route) => ({
-        route,
-        handler: './server/start/express-bridge.ts',
-        format: 'node',
-        lazy: true,
-      })),
+      handlers: [
+        ...expressPaths.map((route) => ({
+          route,
+          handler: './server/start/express-bridge.ts',
+          format: 'node' as const,
+          lazy: true,
+        })),
+        ...startApiPaths.map((route) => ({route, handler: './server/start/start-bridge.ts', lazy: true})),
+      ],
     }),
     react(),
     tailwindcss(),

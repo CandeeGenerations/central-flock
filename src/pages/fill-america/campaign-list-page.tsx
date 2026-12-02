@@ -10,7 +10,7 @@ import {SearchInput} from '@/components/ui/search-input'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
-import {type CampaignSummary, createCampaign, fetchCampaigns} from '@/lib/fill-america-api'
+import {type CampaignSummary, createCampaign} from '@/lib/fill-america-api'
 import {
   SEASONS,
   SEASON_LABELS,
@@ -20,7 +20,7 @@ import {
   defaultTitle,
   weekLabel,
 } from '@/lib/fill-america-core'
-import {queryKeys} from '@/lib/query-keys'
+import {fillAmericaQueries, invalidateFillAmericaTotals} from '@/lib/queries/fill-america'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {ArrowRight, Megaphone, Plus} from 'lucide-react'
 import {useMemo, useState} from 'react'
@@ -116,10 +116,7 @@ export function FillAmericaCampaignListPage() {
     if (!next && wantsNew) setParams({}, {replace: true})
   }
 
-  const {data: campaigns, isLoading} = useQuery({
-    queryKey: queryKeys.fillAmericaCampaigns,
-    queryFn: fetchCampaigns,
-  })
+  const {data: campaigns, isLoading} = useQuery(fillAmericaQueries.campaigns())
 
   if (isLoading) return <PageSpinner />
 
@@ -351,7 +348,8 @@ function NewCampaignDialog({
         doorHangerGoal: goal.trim() === '' ? null : Number(goal),
       }),
     onSuccess: (row) => {
-      qc.invalidateQueries({queryKey: queryKeys.fillAmericaCampaigns})
+      // A new campaign is a new point on the dashboard's campaign axis, so its charts go too.
+      invalidateFillAmericaTotals(qc)
       onClose()
       onCreated(row.id)
     },

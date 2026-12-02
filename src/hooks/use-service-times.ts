@@ -1,6 +1,5 @@
-import {fetchServiceTimes} from '@/lib/attendance-api'
 import type {ServiceTime} from '@/lib/attendance-api'
-import {queryKeys} from '@/lib/query-keys'
+import {attendanceQueries} from '@/lib/queries/attendance'
 import {useQuery} from '@tanstack/react-query'
 import {useMemo} from 'react'
 
@@ -10,8 +9,7 @@ import {useMemo} from 'react'
 // history that references it.
 export function useServiceTimes() {
   const {data} = useQuery({
-    queryKey: queryKeys.serviceTimes(true),
-    queryFn: () => fetchServiceTimes(true),
+    ...attendanceQueries.serviceTimes(true),
     staleTime: 5 * 60 * 1000,
   })
 

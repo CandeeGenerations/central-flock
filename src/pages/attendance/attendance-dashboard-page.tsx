@@ -7,19 +7,10 @@ import {Label} from '@/components/ui/label'
 import {Pagination} from '@/components/ui/pagination'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
-import {
-  type Metric,
-  type RecordEdit,
-  type ServiceRecordRow,
-  fetchRecordHistory,
-  fetchRecords,
-  fetchSeries,
-  fetchServiceTimes,
-  fetchSummary,
-  updateRecord,
-} from '@/lib/attendance-api'
+import {type Metric, type RecordEdit, type ServiceRecordRow, updateRecord} from '@/lib/attendance-api'
 import {linreg} from '@/lib/chart-math'
 import {formatDate} from '@/lib/date'
+import {attendanceQueries} from '@/lib/queries/attendance'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Church, History, Pencil, TrendingDown, TrendingUp} from 'lucide-react'
@@ -73,24 +64,14 @@ export function AttendanceDashboardPage() {
   const {from, to} = range
   const [yoy, setYoy] = useState(false)
 
-  const {data: serviceTimes} = useQuery({
-    queryKey: queryKeys.serviceTimes(true),
-    queryFn: () => fetchServiceTimes(true),
-  })
+  const {data: serviceTimes} = useQuery(attendanceQueries.serviceTimes(true))
 
-  const {data: series} = useQuery({
-    queryKey: queryKeys.attendanceSeries(metric, serviceTimeId, from, to),
-    queryFn: () => fetchSeries({metric, serviceTimeId, from, to}),
-  })
+  const {data: series} = useQuery(attendanceQueries.series(metric, serviceTimeId, from, to))
   const {data: prevSeries} = useQuery({
-    queryKey: queryKeys.attendanceSeries(metric, serviceTimeId, shiftYear(from, -1), shiftYear(to, -1)),
-    queryFn: () => fetchSeries({metric, serviceTimeId, from: shiftYear(from, -1), to: shiftYear(to, -1)}),
+    ...attendanceQueries.series(metric, serviceTimeId, shiftYear(from, -1), shiftYear(to, -1)),
     enabled: yoy,
   })
-  const {data: summary} = useQuery({
-    queryKey: queryKeys.attendanceSummary(serviceTimeId),
-    queryFn: () => fetchSummary(serviceTimeId),
-  })
+  const {data: summary} = useQuery(attendanceQueries.summary(serviceTimeId))
 
   const {chartData, delta} = useMemo(() => {
     const pts = toWeekly(series?.points ?? [])
@@ -297,10 +278,7 @@ const RECORDS_PAGE_SIZE = 25
 
 function RecordsTable({serviceTimeId, from, to}: {serviceTimeId: number | null; from: string; to: string}) {
   const qc = useQueryClient()
-  const {data: records} = useQuery({
-    queryKey: queryKeys.attendanceRecords(serviceTimeId, from, to),
-    queryFn: () => fetchRecords({serviceTimeId, from, to, limit: 1000}),
-  })
+  const {data: records} = useQuery(attendanceQueries.records(serviceTimeId, from, to))
   const [editing, setEditing] = useState<ServiceRecordRow | null>(null)
   const [historyRecord, setHistoryRecord] = useState<ServiceRecordRow | null>(null)
   const [page, setPage] = useState(1)
@@ -316,9 +294,11 @@ function RecordsTable({serviceTimeId, from, to}: {serviceTimeId: number | null; 
     mutationFn: (data: {id: number; attendance: number | null; streaming: number | null}) =>
       updateRecord(data.id, {attendance: data.attendance, streaming: data.streaming}),
     onSuccess: () => {
-      qc.invalidateQueries({queryKey: ['attendanceRecords']})
-      qc.invalidateQueries({queryKey: ['attendanceSeries']})
-      qc.invalidateQueries({queryKey: ['attendanceSummary']})
+      qc.invalidateQueries({queryKey: queryKeys.attendanceRecords()})
+      qc.invalidateQueries({queryKey: queryKeys.attendanceSeries()})
+      qc.invalidateQueries({queryKey: queryKeys.attendanceSummary()})
+      // The correction is logged as an Admin edit, so the record's history changes too.
+      qc.invalidateQueries({queryKey: queryKeys.attendanceRecordHistory()})
       setEditing(null)
       toast.success('Record updated')
     },
@@ -392,8 +372,7 @@ function RecordsTable({serviceTimeId, from, to}: {serviceTimeId: number | null; 
 
 function HistoryDialog({record, onClose}: {record: ServiceRecordRow | null; onClose: () => void}) {
   const {data: edits, isLoading} = useQuery({
-    queryKey: queryKeys.attendanceRecordHistory(record?.id ?? 0),
-    queryFn: () => fetchRecordHistory(record!.id),
+    ...attendanceQueries.recordHistory(record?.id ?? 0),
     enabled: !!record,
   })
   return (

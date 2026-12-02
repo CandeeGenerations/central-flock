@@ -48,7 +48,8 @@ export interface SundaySchoolRoll extends Omit<SundaySchoolRollSummary, 'sheetCo
 export const sundaySchoolRollKeys = {
   all: ['sunday-school-rolls'] as const,
   list: ['sunday-school-rolls', 'list'] as const,
-  detail: (id: number) => ['sunday-school-rolls', 'detail', id] as const,
+  // Numeric, as before; a route param string normalises to the same entry.
+  detail: (id: number | string) => ['sunday-school-rolls', 'detail', Number(id)] as const,
 }
 
 export const fetchSundaySchoolRolls = () => request<SundaySchoolRollSummary[]>('/')

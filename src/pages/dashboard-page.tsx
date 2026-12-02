@@ -4,9 +4,8 @@ import {Calendar} from '@/components/ui/calendar'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover'
 import {PageSpinner} from '@/components/ui/spinner'
-import {fetchStats, fetchStatsOverTime} from '@/lib/api'
+import {homeQueries} from '@/lib/queries/home'
 import {rsvpQueries} from '@/lib/queries/rsvp'
-import {queryKeys} from '@/lib/query-keys'
 import {cn} from '@/lib/utils'
 import {useQuery} from '@tanstack/react-query'
 import {
@@ -137,19 +136,11 @@ export function DashboardPage() {
     return getPresetRange(preset)
   }, [preset, customRange])
 
-  const {data: stats, isLoading} = useQuery({
-    queryKey: queryKeys.stats,
-    queryFn: fetchStats,
-  })
+  const {data: stats, isLoading} = useQuery(homeQueries.stats())
 
-  const {data: overTime} = useQuery({
-    queryKey: [...queryKeys.statsOverTime, chartParams.from, chartParams.to],
-    queryFn: () => fetchStatsOverTime(chartParams),
-  })
+  const {data: overTime} = useQuery(homeQueries.statsOverTime(chartParams.from, chartParams.to))
 
-  const {data: activeRsvpLists} = useQuery({
-    ...rsvpQueries.lists(false),
-  })
+  const {data: activeRsvpLists} = useQuery(rsvpQueries.lists(false))
 
   if (isLoading || !stats) return <PageSpinner />
 

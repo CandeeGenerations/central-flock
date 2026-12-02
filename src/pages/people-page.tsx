@@ -15,17 +15,10 @@ import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/c
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {usePersistedState} from '@/hooks/use-persisted-state'
-import {
-  type Person,
-  createPerson,
-  deletePerson,
-  exportPeopleCSV,
-  fetchDuplicates,
-  fetchGroups,
-  fetchPeople,
-  togglePersonStatus,
-} from '@/lib/api'
+import {type Person, createPerson, deletePerson, exportPeopleCSV, togglePersonStatus} from '@/lib/api'
 import {formatDate} from '@/lib/date'
+import {groupsQueries} from '@/lib/queries/groups'
+import {peopleQueries} from '@/lib/queries/people'
 import {queryKeys} from '@/lib/query-keys'
 import {cn, maskPhoneDisplay, phoneToE164} from '@/lib/utils'
 import {keepPreviousData, useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
@@ -100,30 +93,24 @@ export function PeoplePage() {
   })
 
   const {data, isLoading} = useQuery({
-    queryKey: [...queryKeys.people, debouncedSearch, statusFilter, page, sort, sortDir],
-    queryFn: () =>
-      fetchPeople({
-        search: debouncedSearch || undefined,
-        status: statusFilter === 'all' ? undefined : statusFilter,
-        page,
-        limit: 50,
-        sort,
-        sortDir,
-      }),
+    ...peopleQueries.list({
+      search: debouncedSearch || undefined,
+      status: statusFilter === 'all' ? undefined : statusFilter,
+      page,
+      limit: 50,
+      sort,
+      sortDir,
+    }),
     // Keep the current rows on screen while a new search loads, so the search box stays mounted and focused.
     placeholderData: keepPreviousData,
   })
 
   const {data: duplicatesData, isLoading: duplicatesLoading} = useQuery({
-    queryKey: queryKeys.duplicates,
-    queryFn: fetchDuplicates,
+    ...peopleQueries.duplicates(),
     enabled: duplicatesOpen,
   })
 
-  const {data: groups} = useQuery({
-    queryKey: queryKeys.groups,
-    queryFn: fetchGroups,
-  })
+  const {data: groups} = useQuery(groupsQueries.list())
 
   const groupResults = useMemo(() => {
     if (!groups) return []

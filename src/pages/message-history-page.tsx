@@ -20,12 +20,12 @@ import {
   duplicateMessage,
   fetchDrafts,
   fetchMessages,
-  fetchPeople,
   resendFailedMessage,
 } from '@/lib/api'
 import type {Draft, Message, Person, TemplateVariable} from '@/lib/api'
 import {formatDateTime} from '@/lib/date'
 import {formatFullName} from '@/lib/format'
+import {peopleQueries} from '@/lib/queries/people'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {AlertCircle, Copy, FileText, Pencil, Plus, RotateCcw, Trash2} from 'lucide-react'
@@ -185,8 +185,7 @@ export function MessageHistoryPage() {
 
   // Birthdays & Anniversaries
   const {data: upcomingPeople} = useQuery({
-    queryKey: [...queryKeys.people, 'upcoming'],
-    queryFn: () => fetchPeople({limit: 1000}),
+    ...peopleQueries.list({limit: 1000}),
     enabled: activeTab === 'upcoming',
   })
 

@@ -5,8 +5,9 @@ import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {useServiceTimes} from '@/hooks/use-service-times'
-import {fetchGroup, fetchPerson} from '@/lib/api'
 import {formatDate} from '@/lib/date'
+import {groupsQueries} from '@/lib/queries/groups'
+import {peopleQueries} from '@/lib/queries/people'
 import {type SpecialMusicCell, fetchSchedulesSettings, schedulesKeys} from '@/lib/schedules-api'
 import {SPECIAL_TYPE_LABELS, type Special, type SpecialType, specialsApi} from '@/lib/specials-api'
 import {useMutation, useQueries, useQuery, useQueryClient} from '@tanstack/react-query'
@@ -63,10 +64,7 @@ export function ScheduleCellEditor({date, serviceTimeId, cell, scheduleId, onClo
   const {data: settings} = useQuery({queryKey: schedulesKeys.settings, queryFn: fetchSchedulesSettings})
   const singerGroupIds = settings?.specialMusic.singerGroupIds ?? []
   const groupQueries = useQueries({
-    queries: singerGroupIds.map((gid) => ({
-      queryKey: ['group', gid],
-      queryFn: () => fetchGroup(gid),
-    })),
+    queries: singerGroupIds.map((gid) => groupsQueries.detail(gid)),
   })
   const restrictToPersonIds: number[] | undefined = singerGroupIds.length
     ? [...new Set(groupQueries.flatMap((q) => (q.data?.members ?? []).map((m) => m.id)))]
@@ -75,10 +73,7 @@ export function ScheduleCellEditor({date, serviceTimeId, cell, scheduleId, onClo
   // Fetch the linked performers so we can render the per-performer
   // last-name-display row even for performers that were just added.
   const personQueries = useQueries({
-    queries: performerIds.map((pid) => ({
-      queryKey: ['person', pid],
-      queryFn: () => fetchPerson(pid),
-    })),
+    queries: performerIds.map((pid) => peopleQueries.detail(pid)),
   })
   const performerInfo = performerIds.map((pid, i) => {
     const data = personQueries[i]?.data

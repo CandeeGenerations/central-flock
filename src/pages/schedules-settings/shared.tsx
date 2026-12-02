@@ -4,7 +4,8 @@ import {Label} from '@/components/ui/label'
 import {MultiSelect} from '@/components/ui/multi-select'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {Textarea} from '@/components/ui/textarea'
-import {type GroupWithMembers, fetchGroup} from '@/lib/api'
+import {type GroupWithMembers} from '@/lib/api'
+import {groupsQueries} from '@/lib/queries/groups'
 import {
   type FooterBlock,
   type Household,
@@ -288,7 +289,7 @@ export function HouseholdsSection({singerGroupIds}: {singerGroupIds: number[]}) 
   const queryClient = useQueryClient()
   const {data: households} = useQuery({queryKey: schedulesKeys.households, queryFn: fetchHouseholds})
   const groupQueries = useQueries({
-    queries: singerGroupIds.map((gid) => ({queryKey: ['group', gid], queryFn: () => fetchGroup(gid)})),
+    queries: singerGroupIds.map((gid) => groupsQueries.detail(gid)),
   })
   const singerPool: {id: number; firstName: string | null; lastName: string | null}[] = [
     ...new Map(

@@ -13,17 +13,9 @@ import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/c
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {PRAYER_REQUEST_GROUP_WARNING, usePrayerRequest} from '@/hooks/use-prayer-request'
-import {
-  type Person,
-  addGroupMembers,
-  deleteGroup,
-  exportGroupCSV,
-  fetchGroup,
-  fetchNonMembers,
-  removeGroupMembers,
-  updateGroup,
-} from '@/lib/api'
+import {type Person, addGroupMembers, deleteGroup, exportGroupCSV, removeGroupMembers, updateGroup} from '@/lib/api'
 import {formatFullName} from '@/lib/format'
+import {groupsQueries} from '@/lib/queries/groups'
 import {queryKeys} from '@/lib/query-keys'
 import {cn} from '@/lib/utils'
 import {useInfiniteQuery, useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
@@ -65,8 +57,7 @@ export function GroupDetailPage() {
   const membersPageSize = 25
 
   const {data: group, isLoading} = useQuery({
-    queryKey: queryKeys.group(id!),
-    queryFn: () => fetchGroup(groupId),
+    ...groupsQueries.detail(groupId),
     enabled: !!id,
   })
 
@@ -78,18 +69,7 @@ export function GroupDetailPage() {
     hasNextPage,
     isFetchingNextPage,
   } = useInfiniteQuery({
-    queryKey: queryKeys.nonMembers(id!, debouncedMemberSearch || undefined),
-    queryFn: ({pageParam}) =>
-      fetchNonMembers(groupId, {
-        search: debouncedMemberSearch || undefined,
-        page: pageParam,
-        limit: 30,
-      }),
-    initialPageParam: 1,
-    getNextPageParam: (lastPage) => {
-      const totalPages = Math.ceil(lastPage.total / lastPage.limit)
-      return lastPage.page < totalPages ? lastPage.page + 1 : undefined
-    },
+    ...groupsQueries.nonMembers(groupId, debouncedMemberSearch || undefined),
     enabled: addMembersOpen,
   })
 

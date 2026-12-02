@@ -5,6 +5,7 @@ import {Checkbox} from '@/components/ui/checkbox'
 import {Label} from '@/components/ui/label'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {type ImportPreview, executeImport, previewImport} from '@/lib/api'
+import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQueryClient} from '@tanstack/react-query'
 import {CheckCircle, FileText, Upload} from 'lucide-react'
 import {useRef, useState} from 'react'
@@ -39,8 +40,8 @@ export function ImportPage() {
     },
     onSuccess: (data) => {
       setImportResult(data)
-      queryClient.invalidateQueries({queryKey: ['people']})
-      queryClient.invalidateQueries({queryKey: ['groups']})
+      queryClient.invalidateQueries({queryKey: queryKeys.people})
+      queryClient.invalidateQueries({queryKey: queryKeys.groups})
       toast.success(`Imported ${data.peopleCreated} people, ${data.groupsCreated} groups`)
     },
     onError: (err: Error) => toast.error(err.message),

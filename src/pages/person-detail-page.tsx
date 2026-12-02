@@ -14,17 +14,10 @@ import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/c
 import {Textarea} from '@/components/ui/textarea'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {useDebouncedValue} from '@/hooks/use-debounced-value'
-import {
-  type Person,
-  addGroupMembers,
-  createMacContact,
-  deletePerson,
-  fetchGroups,
-  fetchPerson,
-  removeGroupMembers,
-  updatePerson,
-} from '@/lib/api'
+import {type Person, addGroupMembers, createMacContact, deletePerson, removeGroupMembers, updatePerson} from '@/lib/api'
 import {formatFullName} from '@/lib/format'
+import {groupsQueries} from '@/lib/queries/groups'
+import {peopleQueries} from '@/lib/queries/people'
 import {queryKeys} from '@/lib/query-keys'
 import {cn, maskPhoneDisplay, phoneToE164} from '@/lib/utils'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
@@ -49,8 +42,7 @@ export function PersonDetailPage() {
   const [removeAllConfirmOpen, setRemoveAllConfirmOpen] = useState(false)
 
   const {data: person, isLoading} = useQuery({
-    queryKey: queryKeys.person(id!),
-    queryFn: () => fetchPerson(Number(id)),
+    ...peopleQueries.detail(id ?? 0),
     enabled: !!id,
   })
 
@@ -81,8 +73,7 @@ export function PersonDetailPage() {
   })
 
   const {data: allGroups} = useQuery({
-    queryKey: queryKeys.groups,
-    queryFn: fetchGroups,
+    ...groupsQueries.list(),
     enabled: addGroupOpen,
   })
 

@@ -128,12 +128,18 @@ export interface LineInput {
   boothOneLine: boolean
 }
 
+// Every music schedule key starts with 'music-schedules'. Reads go through musicScheduleQueries
+// (src/lib/queries/music-schedule.ts).
 export const musicScheduleKeys = {
   all: ['music-schedules'] as const,
+  /** Prefix of every week list (each year and all years). */
+  lists: ['music-schedules', 'list'] as const,
   list: (year?: number) => ['music-schedules', 'list', year ?? 'all'] as const,
   years: ['music-schedules', 'years'] as const,
-  detail: (id: number) => ['music-schedules', 'detail', id] as const,
+  detail: (id: number | string) => ['music-schedules', 'detail', Number(id)] as const,
   hymns: (q: string) => ['music-schedules', 'hymns', q] as const,
+  copySources: (excludeServiceId: number | string) =>
+    ['music-schedules', 'copy-sources', Number(excludeServiceId)] as const,
 }
 
 export const fetchMusicWeeks = (year?: number) => request<MusicWeekSummary[]>(year ? `/?year=${year}` : '/')

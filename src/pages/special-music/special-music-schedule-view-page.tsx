@@ -14,13 +14,12 @@ import {PageSpinner} from '@/components/ui/spinner'
 import {describeExportError, useScheduleExport} from '@/hooks/use-schedule-export'
 import {useServiceTimes} from '@/hooks/use-service-times'
 import {formatDate} from '@/lib/date'
+import {schedulesQueries} from '@/lib/queries/schedules'
+import {queryKeys} from '@/lib/query-keys'
 import {
   type Household,
   type SpecialMusicCell,
   clearSpecialMusicCells,
-  fetchHouseholds,
-  fetchSchedulesSettings,
-  fetchSpecialMusicCells,
   schedulesKeys,
   updateSchedule,
 } from '@/lib/schedules-api'
@@ -128,12 +127,11 @@ export function SpecialMusicScheduleViewPage() {
   const {exporting, generateImage, exportJpg, exportPackPdf, whileExporting} = useScheduleExport(pageRef)
 
   const {data, isLoading} = useQuery({
-    queryKey: schedulesKeys.cells(scheduleId),
-    queryFn: () => fetchSpecialMusicCells(scheduleId),
+    ...schedulesQueries.cells(scheduleId),
     enabled: !!scheduleId,
   })
-  const {data: settings} = useQuery({queryKey: schedulesKeys.settings, queryFn: fetchSchedulesSettings})
-  const {data: households} = useQuery({queryKey: schedulesKeys.households, queryFn: fetchHouseholds})
+  const {data: settings} = useQuery(schedulesQueries.settings())
+  const {data: households} = useQuery(schedulesQueries.households())
 
   const finalizeMutation = useMutation({
     mutationFn: () => updateSchedule(scheduleId, {status: 'final'}),
@@ -171,6 +169,8 @@ export function SpecialMusicScheduleViewPage() {
     onSuccess: ({deleted}) => {
       queryClient.invalidateQueries({queryKey: schedulesKeys.cells(scheduleId)})
       queryClient.invalidateQueries({queryKey: schedulesKeys.list('special_music')})
+      // The cleared cells were Specials.
+      queryClient.invalidateQueries({queryKey: queryKeys.specials})
       setClearOpen(false)
       toast.success(deleted === 0 ? 'Nothing to clear' : `Cleared ${deleted} entr${deleted === 1 ? 'y' : 'ies'}`)
     },

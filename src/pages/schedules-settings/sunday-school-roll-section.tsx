@@ -3,7 +3,8 @@ import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {PageSpinner} from '@/components/ui/spinner'
-import {fetchSchedulesSettings, schedulesKeys, updateSchedulesSettings} from '@/lib/schedules-api'
+import {schedulesQueries} from '@/lib/queries/schedules'
+import {schedulesKeys, updateSchedulesSettings} from '@/lib/schedules-api'
 import {rollSheetTitle} from '@/lib/sunday-school-roll-core'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {useEffect, useState} from 'react'
@@ -11,7 +12,7 @@ import {toast} from 'sonner'
 
 export function SundaySchoolRollSettingsSection() {
   const queryClient = useQueryClient()
-  const {data: settings} = useQuery({queryKey: schedulesKeys.settings, queryFn: fetchSchedulesSettings})
+  const {data: settings} = useQuery(schedulesQueries.settings())
   const [prefix, setPrefix] = useState('')
 
   // oxlint-disable-next-line react/set-state-in-effect

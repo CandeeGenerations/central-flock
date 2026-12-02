@@ -6,12 +6,8 @@ import {Label} from '@/components/ui/label'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Textarea} from '@/components/ui/textarea'
 import type {PrayerSheetMinistryItem, PrayerSheetSettings} from '@/lib/api'
-import {
-  fetchPrayerSheetMinistryItems,
-  fetchPrayerSheetSettings,
-  updatePrayerSheetMinistryItems,
-  updatePrayerSheetSettings,
-} from '@/lib/api'
+import {updatePrayerSheetMinistryItems, updatePrayerSheetSettings} from '@/lib/api'
+import {prayerSheetQueries} from '@/lib/queries/prayer-sheet'
 import {queryKeys} from '@/lib/query-keys'
 import {cn} from '@/lib/utils'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
@@ -58,14 +54,8 @@ function ministryToDraft(items: PrayerSheetMinistryItem[]): DraftItem[] {
 export function PrayerSheetSettingsSection() {
   const queryClient = useQueryClient()
 
-  const {data: settings, isLoading: settingsLoading} = useQuery({
-    queryKey: queryKeys.prayerSheetSettings,
-    queryFn: fetchPrayerSheetSettings,
-  })
-  const {data: ministryItems, isLoading: ministryLoading} = useQuery({
-    queryKey: queryKeys.prayerSheetMinistryItems,
-    queryFn: fetchPrayerSheetMinistryItems,
-  })
+  const {data: settings, isLoading: settingsLoading} = useQuery(prayerSheetQueries.settings())
+  const {data: ministryItems, isLoading: ministryLoading} = useQuery(prayerSheetQueries.ministryItems())
 
   // ── Settings form state ──
   const [title, setTitle] = useState('')

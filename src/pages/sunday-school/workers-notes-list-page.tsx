@@ -11,11 +11,11 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/c
 import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {useDebouncedValue} from '@/hooks/use-debounced-value'
+import {workersNotesQueries} from '@/lib/queries/workers-notes'
 import {
   type WorkersNotesEditionSummary,
   createWorkersNotesEdition,
   deleteWorkersNotesEdition,
-  fetchWorkersNotesEditions,
   workersNotesKeys,
 } from '@/lib/workers-notes-api'
 import {type WorkersNotesTerm, termLabel, termRangeLabel} from '@/lib/workers-notes-core'
@@ -61,10 +61,7 @@ export function WorkersNotesListPage() {
   const [page, setPage] = useState(1)
   const [deleteTarget, setDeleteTarget] = useState<WorkersNotesEditionSummary | null>(null)
 
-  const {data: editions, isLoading} = useQuery({
-    queryKey: workersNotesKeys.list,
-    queryFn: fetchWorkersNotesEditions,
-  })
+  const {data: editions, isLoading} = useQuery(workersNotesQueries.list())
 
   const create = useMutation({
     mutationFn: createWorkersNotesEdition,

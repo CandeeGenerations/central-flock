@@ -226,16 +226,21 @@ export const fetchSpecialMusicCells = (scheduleId: number) =>
     `/schedules/${scheduleId}/cells`,
   )
 
+// Every Schedules key starts with 'schedules'. Ids may be route param strings or numbers; the keys
+// store numbers, so both share one cache entry. Reads go through schedulesQueries
+// (src/lib/queries/schedules.ts).
 export const schedulesKeys = {
+  all: ['schedules'] as const,
   settings: ['schedules', 'settings'] as const,
   households: ['schedules', 'households'] as const,
   list: (type?: ScheduleType) => ['schedules', 'list', type ?? 'all'] as const,
-  schedule: (id: number) => ['schedules', 'detail', id] as const,
-  cells: (id: number) => ['schedules', 'cells', id] as const,
+  schedule: (id: number | string) => ['schedules', 'detail', Number(id)] as const,
+  cells: (id: number | string) => ['schedules', 'cells', Number(id)] as const,
   fairBoothList: ['schedules', 'fair-booth', 'list'] as const,
-  fairBooth: (id: number) => ['schedules', 'fair-booth', id] as const,
-  fairBoothReminders: (id: number) => ['schedules', 'fair-booth', id, 'reminders'] as const,
-  fairBoothReminderPreview: (runId: number) => ['schedules', 'fair-booth', 'reminder-preview', runId] as const,
+  fairBooth: (id: number | string) => ['schedules', 'fair-booth', Number(id)] as const,
+  fairBoothReminders: (id: number | string) => ['schedules', 'fair-booth', Number(id), 'reminders'] as const,
+  fairBoothReminderPreview: (runId: number | string) =>
+    ['schedules', 'fair-booth', 'reminder-preview', Number(runId)] as const,
 }
 
 // ── Fair Booth ─────────────────────────────────────────────────────────

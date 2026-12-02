@@ -13,12 +13,11 @@ import {SearchableSelect} from '@/components/ui/searchable-select'
 import {Spinner} from '@/components/ui/spinner'
 import type {Template} from '@/lib/api'
 import {formatShiftDate} from '@/lib/fair-booth-render'
+import {schedulesQueries} from '@/lib/queries/schedules'
 import {templatesQueries} from '@/lib/queries/templates'
 import {
   type FairBoothReminderRun,
   cancelFairBoothReminder,
-  fetchFairBoothReminderPreview,
-  fetchFairBoothReminders,
   queueFairBoothReminders,
   rescheduleFairBoothReminder,
   schedulesKeys,
@@ -63,10 +62,7 @@ export function FairBoothRemindersCard({scheduleId}: Props) {
   const [previewRunId, setPreviewRunId] = useState<number | null>(null)
   const [templateId, setTemplateId] = useState<string>('')
 
-  const {data, isLoading} = useQuery({
-    queryKey: schedulesKeys.fairBoothReminders(scheduleId),
-    queryFn: () => fetchFairBoothReminders(scheduleId),
-  })
+  const {data, isLoading} = useQuery(schedulesQueries.fairBoothReminders(scheduleId))
   const {data: templates} = useQuery(templatesQueries.list())
 
   const invalidate = () => qc.invalidateQueries({queryKey: schedulesKeys.fairBoothReminders(scheduleId)})
@@ -227,8 +223,7 @@ interface PreviewProps {
 // preview of the logic, not a promise about the recipient list.
 function ReminderPreviewDialog({runId, sendTime, onClose}: PreviewProps) {
   const {data, isLoading} = useQuery({
-    queryKey: schedulesKeys.fairBoothReminderPreview(runId),
-    queryFn: () => fetchFairBoothReminderPreview(runId),
+    ...schedulesQueries.fairBoothReminderPreview(runId),
     staleTime: 0,
   })
 

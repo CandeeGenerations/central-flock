@@ -5,10 +5,9 @@ import {Label} from '@/components/ui/label'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
+import {workersNotesQueries} from '@/lib/queries/workers-notes'
 import {
   type LessonRowPayload,
-  fetchBettyLukensStories,
-  fetchWorkersNotesEdition,
   saveWorkersNotesLessons,
   updateWorkersNotesEdition,
   workersNotesKeys,
@@ -34,11 +33,10 @@ export function WorkersNotesLessonsPage() {
   const queryClient = useQueryClient()
 
   const {data: edition} = useQuery({
-    queryKey: workersNotesKeys.detail(editionId),
-    queryFn: () => fetchWorkersNotesEdition(editionId),
+    ...workersNotesQueries.detail(editionId),
     enabled: Number.isFinite(editionId),
   })
-  const {data: stories} = useQuery({queryKey: workersNotesKeys.stories, queryFn: fetchBettyLukensStories})
+  const {data: stories} = useQuery(workersNotesQueries.stories())
 
   const save = useMutation({
     mutationFn: ({rows, start}: {rows: LessonRowPayload[]; start: number}) =>

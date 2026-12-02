@@ -1,4 +1,4 @@
-import {type Schedule, fetchSchedules} from '@/lib/schedules-api'
+import {type Schedule, fetchSchedules, schedulesKeys} from '@/lib/schedules-api'
 import {notEnded} from '@/lib/search/current-period'
 import type {SearchProvider} from '@/lib/search/registry'
 import {Music} from 'lucide-react'
@@ -8,7 +8,8 @@ export const specialMusicSchedulesProvider: SearchProvider<Schedule> = {
   label: 'Special Music Schedules',
   icon: Music,
   priority: 54,
-  queryKey: ['special-music-schedules', 'search-index'] as const,
+  // Same entry as schedulesQueries.list('special_music'), which the schedule screens invalidate.
+  queryKey: schedulesKeys.list('special_music'),
   ownsPath: /^(\/special-music\/\d+)(?:\/|$)/,
   fetch: () => fetchSchedules('special_music'),
   // Ranges that haven't ended (this quarter and later).

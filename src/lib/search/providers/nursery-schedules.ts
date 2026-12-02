@@ -1,4 +1,5 @@
 import {type NurserySchedule, fetchNurserySchedules} from '@/lib/nursery-api'
+import {nurseryKeys} from '@/lib/nursery-query-keys'
 import {monthEnd, notEnded} from '@/lib/search/current-period'
 import type {SearchProvider} from '@/lib/search/registry'
 import {Calendar} from 'lucide-react'
@@ -23,7 +24,8 @@ export const nurserySchedulesProvider: SearchProvider<NurserySchedule> = {
   label: 'Nursery Schedules',
   icon: Calendar,
   priority: 55,
-  queryKey: ['nursery-schedules', 'search-index'] as const,
+  // Same entry as nurseryQueries.schedules().
+  queryKey: nurseryKeys.schedules,
   ownsPath: /^(\/nursery\/\d+)(?:\/|$)/,
   fetch: fetchNurserySchedules,
   // This month and later only.

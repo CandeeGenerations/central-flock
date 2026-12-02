@@ -25,7 +25,7 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 export const musicScanKeys = {
   all: ['music-scans'] as const,
   list: ['music-scans', 'list'] as const,
-  detail: (id: number) => ['music-scans', 'detail', id] as const,
+  detail: (id: number | string) => ['music-scans', 'detail', Number(id)] as const,
 }
 
 export const fetchMusicScans = () => request<MusicScanListItem[]>('/')

@@ -4,8 +4,9 @@ import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
-import {fetchServiceTimes} from '@/lib/attendance-api'
-import {fetchSchedulesSettings, schedulesKeys, uploadSchedulesLogo} from '@/lib/schedules-api'
+import {useServiceTimes} from '@/hooks/use-service-times'
+import {schedulesQueries} from '@/lib/queries/schedules'
+import {schedulesKeys, uploadSchedulesLogo} from '@/lib/schedules-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {ImagePlus, Trash2} from 'lucide-react'
 import {useEffect, useRef, useState} from 'react'
@@ -21,8 +22,10 @@ import {TypeDefaultsCard, saveType} from './shared'
  */
 export function MusicScheduleSettingsSection() {
   const queryClient = useQueryClient()
-  const {data: settings} = useQuery({queryKey: schedulesKeys.settings, queryFn: fetchSchedulesSettings})
-  const {data: times} = useQuery({queryKey: ['service-times'], queryFn: () => fetchServiceTimes()})
+  const {data: settings} = useQuery(schedulesQueries.settings())
+  // Same entry as Attendance settings (queryKeys.serviceTimes(true)), so adding or renaming a Service
+  // Time refreshes these headings.
+  const {active} = useServiceTimes()
 
   const graphicInputRef = useRef<HTMLInputElement>(null)
   const uploadGraphic = useMutation({
@@ -41,7 +44,6 @@ export function MusicScheduleSettingsSection() {
   if (!settings) return <PageSpinner />
 
   const dirty = JSON.stringify(headings) !== JSON.stringify(settings.musicSchedule.serviceHeadings)
-  const active = (times ?? []).filter((t) => t.active)
 
   return (
     <div className="max-w-2xl space-y-4">

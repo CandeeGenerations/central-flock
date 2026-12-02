@@ -236,6 +236,13 @@ export interface HymnRow {
   title: string
   firstLine: string | null
   refrainLine: string | null
+  author: string | null
+  composer: string | null
+  tune: string | null
+  meter: string | null
+  topics: string[]
+  scriptureRefs: string[]
+  notes: string | null
 }
 
 interface HymnsResponse {

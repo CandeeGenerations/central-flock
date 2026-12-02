@@ -6,13 +6,13 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/c
 import {Textarea} from '@/components/ui/textarea'
 import {type GroupWithMembers} from '@/lib/api'
 import {groupsQueries} from '@/lib/queries/groups'
+import {schedulesQueries} from '@/lib/queries/schedules'
 import {
   type FooterBlock,
   type Household,
   type SchedulesSettings,
   createHousehold,
   deleteHousehold,
-  fetchHouseholds,
   schedulesKeys,
   updateHousehold,
   updateSchedulesSettings,
@@ -287,7 +287,7 @@ export function TypeDefaultsCard({titleLabel, titlePrefix, footerBlocks, middleS
 
 export function HouseholdsSection({singerGroupIds}: {singerGroupIds: number[]}) {
   const queryClient = useQueryClient()
-  const {data: households} = useQuery({queryKey: schedulesKeys.households, queryFn: fetchHouseholds})
+  const {data: households} = useQuery(schedulesQueries.households())
   const groupQueries = useQueries({
     queries: singerGroupIds.map((gid) => groupsQueries.detail(gid)),
   })

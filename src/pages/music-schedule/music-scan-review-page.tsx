@@ -10,7 +10,7 @@ import {Label} from '@/components/ui/label'
 import {Sheet, SheetContent, SheetHeader, SheetTitle} from '@/components/ui/sheet'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Tabs, TabsContent, TabsList, TabsTrigger} from '@/components/ui/tabs'
-import {applyMusicScan, discardMusicScan, fetchMusicScan, musicScanKeys, updateMusicScan} from '@/lib/music-scan-api'
+import {applyMusicScan, discardMusicScan, musicScanKeys, updateMusicScan} from '@/lib/music-scan-api'
 import {isRowChoice, rowLine, rowsToLines} from '@/lib/music-scan-rows'
 import type {
   MusicScan,
@@ -22,6 +22,7 @@ import type {
 } from '@/lib/music-scan-types'
 import {type MusicService, musicScheduleKeys} from '@/lib/music-schedule-api'
 import {ROLE_LABELS, hymnRef, toTitleCase, weekLabel} from '@/lib/music-schedule-core'
+import {musicScanQueries} from '@/lib/queries/music-scans'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {AlertTriangle, ArrowLeft, Check, Images, StickyNote} from 'lucide-react'
 import {useState} from 'react'
@@ -50,8 +51,7 @@ export function MusicScanReviewPage() {
   const [tab, setTab] = useState<string>()
 
   const {data: scan, isLoading} = useQuery({
-    queryKey: musicScanKeys.detail(scanId),
-    queryFn: () => fetchMusicScan(scanId),
+    ...musicScanQueries.detail(scanId),
     enabled: Number.isFinite(scanId),
   })
 

@@ -4,8 +4,8 @@
 import {invalidateCalendarPrint} from '@/components/calendar-print/history-controls'
 import {Button} from '@/components/ui/button'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
-import {type YearCopyResult, fetchYearCopyPreview, runYearCopy, undoCalendarPrint} from '@/lib/api'
-import {queryKeys} from '@/lib/query-keys'
+import {type YearCopyResult, runYearCopy, undoCalendarPrint} from '@/lib/api'
+import {calendarQueries} from '@/lib/queries/calendar'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {useState} from 'react'
 import {toast} from 'sonner'
@@ -52,8 +52,7 @@ export function YearCopyDialog({
   }
 
   const previewQuery = useQuery({
-    queryKey: queryKeys.calendarPrintYearCopyPreview(fromYear, toYear),
-    queryFn: () => fetchYearCopyPreview(fromYear, toYear),
+    ...calendarQueries.printYearCopyPreview(fromYear, toYear),
     enabled: open && !result,
   })
 

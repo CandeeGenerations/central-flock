@@ -1,6 +1,6 @@
 import {monthEnd, notEnded} from '@/lib/search/current-period'
 import type {SearchProvider} from '@/lib/search/registry'
-import {type WorkersNotesEditionSummary, fetchWorkersNotesEditions} from '@/lib/workers-notes-api'
+import {type WorkersNotesEditionSummary, fetchWorkersNotesEditions, workersNotesKeys} from '@/lib/workers-notes-api'
 import {type WorkersNotesTerm, termMonths, termRangeLabel} from '@/lib/workers-notes-core'
 import {GraduationCap} from 'lucide-react'
 
@@ -9,7 +9,8 @@ export const workersNotesProvider: SearchProvider<WorkersNotesEditionSummary> = 
   label: "Workers' Notes",
   icon: GraduationCap,
   priority: 56,
-  queryKey: ['workers-notes', 'search-index'] as const,
+  // Same entry as workersNotesQueries.list().
+  queryKey: workersNotesKeys.list,
   ownsPath: /^(\/schedules\/sunday-school\/\d+)(?:\/|$)/,
   fetch: () => fetchWorkersNotesEditions(),
   // This term and later only (a term is four months).

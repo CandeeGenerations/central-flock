@@ -75,7 +75,7 @@ export function PhotoImportDialog({open, onOpenChange}: {open: boolean; onOpenCh
     if (!preview) return
     try {
       const edition = await start(() => importPrayerSheetPhoto(preview.split(',')[1], 'image/jpeg'))
-      queryClient.invalidateQueries({queryKey: ['prayerSheetEditions']})
+      queryClient.invalidateQueries({queryKey: queryKeys.prayerSheetEditionsAll})
       queryClient.invalidateQueries({queryKey: queryKeys.prayerSheetEditionYears})
       const entryCount = edition.sundays.reduce((n, s) => n + s.entries.length, 0)
       toast.success(`Imported ${edition.sundays.length} Sundays and ${entryCount} requests`)

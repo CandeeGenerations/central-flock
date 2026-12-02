@@ -91,9 +91,9 @@ export interface LessonRowPayload {
 export const workersNotesKeys = {
   all: ['workers-notes'] as const,
   list: ['workers-notes', 'list'] as const,
-  detail: (id: number) => ['workers-notes', 'detail', id] as const,
+  detail: (id: number | string) => ['workers-notes', 'detail', Number(id)] as const,
   themes: ['workers-notes', 'themes'] as const,
-  theme: (year: number) => ['workers-notes', 'themes', year] as const,
+  theme: (year: number | string) => ['workers-notes', 'themes', Number(year)] as const,
   stories: ['workers-notes', 'stories'] as const,
   hymns: (q: string) => ['workers-notes', 'hymns', q] as const,
 }

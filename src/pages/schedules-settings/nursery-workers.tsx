@@ -9,15 +9,9 @@ import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import type {NurseryWorker} from '@/lib/nursery-api'
-import {
-  createNurseryWorker,
-  deleteNurseryWorker,
-  fetchNurseryWorkers,
-  fetchServiceConfig,
-  updateNurseryWorker,
-  updateWorkerServices,
-} from '@/lib/nursery-api'
+import {createNurseryWorker, deleteNurseryWorker, updateNurseryWorker, updateWorkerServices} from '@/lib/nursery-api'
 import {nurseryKeys} from '@/lib/nursery-query-keys'
+import {nurseryQueries} from '@/lib/queries/nursery'
 import {cn} from '@/lib/utils'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Pencil, Plus, Trash2} from 'lucide-react'
@@ -49,8 +43,8 @@ export function NurseryWorkersPane() {
   const debouncedSearch = useDebouncedValue(search, 250)
   const [page, setPage] = useState(1)
 
-  const {data: workers, isLoading} = useQuery({queryKey: nurseryKeys.workers, queryFn: fetchNurseryWorkers})
-  const {data: serviceConfig} = useQuery({queryKey: nurseryKeys.serviceConfig, queryFn: fetchServiceConfig})
+  const {data: workers, isLoading} = useQuery(nurseryQueries.workers())
+  const {data: serviceConfig} = useQuery(nurseryQueries.serviceConfig())
   const serviceLabels = useMemo(() => {
     const map = new Map<number, string>()
     serviceConfig?.forEach((c) => map.set(c.serviceTimeId, shortServiceLabel(c.label)))
@@ -98,6 +92,8 @@ export function NurseryWorkersPane() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({queryKey: nurseryKeys.workers})
+      // Schedules show worker names.
+      queryClient.invalidateQueries({queryKey: nurseryKeys.schedule()})
       setEditingWorker(null)
       toast.success('Worker updated')
     },
@@ -108,6 +104,8 @@ export function NurseryWorkersPane() {
     mutationFn: (id: number) => deleteNurseryWorker(id),
     onSuccess: () => {
       queryClient.invalidateQueries({queryKey: nurseryKeys.workers})
+      // Schedules show worker names.
+      queryClient.invalidateQueries({queryKey: nurseryKeys.schedule()})
       setDeleteTarget(null)
       toast.success('Worker deleted')
     },

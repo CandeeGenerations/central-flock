@@ -14,16 +14,11 @@ import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {Tooltip, TooltipContent, TooltipTrigger} from '@/components/ui/tooltip'
 import {useDebouncedValue} from '@/hooks/use-debounced-value'
-import {discardMusicScan, fetchMusicScans, musicScanKeys} from '@/lib/music-scan-api'
-import {
-  type MusicWeekSummary,
-  createMusicWeek,
-  deleteMusicWeek,
-  fetchMusicWeekYears,
-  fetchMusicWeeks,
-  musicScheduleKeys,
-} from '@/lib/music-schedule-api'
+import {discardMusicScan, musicScanKeys} from '@/lib/music-scan-api'
+import {type MusicWeekSummary, createMusicWeek, deleteMusicWeek, musicScheduleKeys} from '@/lib/music-schedule-api'
 import {addDays, toIso, weekLabel, weekStartFor} from '@/lib/music-schedule-core'
+import {musicScanQueries} from '@/lib/queries/music-scans'
+import {musicScheduleQueries} from '@/lib/queries/music-schedule'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {AlertTriangle, Camera, Plus, ScanLine, Trash2} from 'lucide-react'
 import {useState} from 'react'
@@ -76,19 +71,16 @@ export function MusicSchedulesListPage() {
     setScanOpenState(open)
     if (!open && searchParams.has('scan')) setSearchParams({}, {replace: true})
   }
-  const {data: scans} = useQuery({queryKey: musicScanKeys.list, queryFn: fetchMusicScans})
+  const {data: scans} = useQuery(musicScanQueries.list())
   const discard = useMutation({
     mutationFn: (id: number) => discardMusicScan(id),
     onSuccess: () => queryClient.invalidateQueries({queryKey: musicScanKeys.all}),
     onError: (e) => toast.error(e instanceof Error ? e.message : 'Failed to discard'),
   })
 
-  const {data: years} = useQuery({queryKey: musicScheduleKeys.years, queryFn: fetchMusicWeekYears})
-  const {data: weeks, isLoading} = useQuery({
-    queryKey: musicScheduleKeys.list(year === 'all' ? undefined : Number(year)),
-    queryFn: () => fetchMusicWeeks(year === 'all' ? undefined : Number(year)),
-  })
-  const {data: allWeeks} = useQuery({queryKey: musicScheduleKeys.list(), queryFn: () => fetchMusicWeeks()})
+  const {data: years} = useQuery(musicScheduleQueries.years())
+  const {data: weeks, isLoading} = useQuery(musicScheduleQueries.list(year === 'all' ? undefined : Number(year)))
+  const {data: allWeeks} = useQuery(musicScheduleQueries.list())
 
   const create = useMutation({
     mutationFn: (weekStart: string) => createMusicWeek(weekStart),

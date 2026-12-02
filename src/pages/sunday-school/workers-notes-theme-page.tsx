@@ -1,5 +1,6 @@
 import {PageSpinner} from '@/components/ui/spinner'
-import {fetchWorkersNotesEdition, saveYearlyTheme, workersNotesKeys} from '@/lib/workers-notes-api'
+import {workersNotesQueries} from '@/lib/queries/workers-notes'
+import {saveYearlyTheme, workersNotesKeys} from '@/lib/workers-notes-api'
 import {type ThemeFields, ThemeForm} from '@/pages/schedules-settings/sunday-school-themes'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {useParams} from 'react-router-dom'
@@ -17,8 +18,7 @@ export function WorkersNotesThemePage() {
   const queryClient = useQueryClient()
 
   const {data: edition} = useQuery({
-    queryKey: workersNotesKeys.detail(editionId),
-    queryFn: () => fetchWorkersNotesEdition(editionId),
+    ...workersNotesQueries.detail(editionId),
     enabled: Number.isFinite(editionId),
   })
 

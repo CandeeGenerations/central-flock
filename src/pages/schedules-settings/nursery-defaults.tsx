@@ -2,9 +2,10 @@ import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Label} from '@/components/ui/label'
 import {PageSpinner} from '@/components/ui/spinner'
-import {fetchServiceConfig, updateServiceConfig} from '@/lib/nursery-api'
+import {updateServiceConfig} from '@/lib/nursery-api'
 import {nurseryKeys} from '@/lib/nursery-query-keys'
-import {fetchSchedulesSettings, schedulesKeys} from '@/lib/schedules-api'
+import {nurseryQueries} from '@/lib/queries/nursery'
+import {schedulesQueries} from '@/lib/queries/schedules'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {toast} from 'sonner'
 
@@ -12,8 +13,8 @@ import {TypeDefaultsCard, saveType} from './shared'
 
 export function NurseryDefaultsPane() {
   const queryClient = useQueryClient()
-  const {data: settings} = useQuery({queryKey: schedulesKeys.settings, queryFn: fetchSchedulesSettings})
-  const {data: serviceConfig} = useQuery({queryKey: nurseryKeys.serviceConfig, queryFn: fetchServiceConfig})
+  const {data: settings} = useQuery(schedulesQueries.settings())
+  const {data: serviceConfig} = useQuery(nurseryQueries.serviceConfig())
   const updateConfigMutation = useMutation({
     mutationFn: ({serviceTimeId, workerCount}: {serviceTimeId: number; workerCount: number}) =>
       updateServiceConfig(serviceTimeId, workerCount),

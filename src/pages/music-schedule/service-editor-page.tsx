@@ -15,12 +15,11 @@ import {Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle} from '@/
 import {PageSpinner} from '@/components/ui/spinner'
 import {UnsavedChangesDialog} from '@/components/unsaved-changes-dialog'
 import {combineStatus, useAutosave} from '@/hooks/use-autosave'
+import {useServiceTimes} from '@/hooks/use-service-times'
 import {useUnsavedChanges} from '@/hooks/use-unsaved-changes'
-import {fetchServiceTimes} from '@/lib/attendance-api'
 import {
   type MusicService,
   type MusicWeek,
-  fetchMusicWeek,
   musicScheduleKeys,
   rewriteBoothLine,
   saveBoothLines,
@@ -29,6 +28,7 @@ import {
   updateMusicService,
 } from '@/lib/music-schedule-api'
 import {type MusicBoothSlot, formatServiceTime} from '@/lib/music-schedule-core'
+import {musicScheduleQueries} from '@/lib/queries/music-schedule'
 import {cn} from '@/lib/utils'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {ArrowLeft, Eye, Highlighter, Info, RefreshCw} from 'lucide-react'
@@ -53,8 +53,7 @@ export function MusicServiceEditorPage() {
   const svcId = Number(serviceId)
 
   const {data: week} = useQuery({
-    queryKey: musicScheduleKeys.detail(weekId),
-    queryFn: () => fetchMusicWeek(weekId),
+    ...musicScheduleQueries.detail(weekId),
     enabled: Number.isFinite(weekId),
   })
   const service = week?.services.find((s) => s.id === svcId)
@@ -68,7 +67,8 @@ function ServiceEditor({week, initial}: {week: MusicWeek; initial: MusicService}
   const svcId = initial.id
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const {data: serviceTimes} = useQuery({queryKey: ['service-times'], queryFn: () => fetchServiceTimes()})
+  // Active Service Times, from the same entry Attendance settings invalidates (queryKeys.serviceTimes).
+  const {active: serviceTimes} = useServiceTimes()
 
   // The live service from the query, for what this page doesn't edit (date, defaults).
   const service = week.services.find((s) => s.id === svcId) ?? initial
@@ -83,7 +83,12 @@ function ServiceEditor({week, initial}: {week: MusicWeek; initial: MusicService}
   const [previewOpen, setPreviewOpen] = useState(false)
   const [copyOpen, setCopyOpen] = useState(false)
 
-  const refreshWeek = () => queryClient.invalidateQueries({queryKey: musicScheduleKeys.detail(weekId)})
+  // The week lists show each week's episode numbers and service count, so a service save refreshes
+  // them as well as the week.
+  const refreshWeek = () => {
+    queryClient.invalidateQueries({queryKey: musicScheduleKeys.lists})
+    return queryClient.invalidateQueries({queryKey: musicScheduleKeys.detail(weekId)})
+  }
 
   const linesSave = useAutosave<Draft[]>({
     save: (ls) => saveMusicLines(weekId, svcId, ls.map(toInput)).then(refreshWeek),
@@ -196,8 +201,7 @@ function ServiceEditor({week, initial}: {week: MusicWeek; initial: MusicService}
   /** Take the server's copy again — after something on the server rewrote this service. */
   const reseed = async (what: {lines?: boolean; booth?: boolean; fields?: boolean}) => {
     const fresh = await queryClient.fetchQuery({
-      queryKey: musicScheduleKeys.detail(weekId),
-      queryFn: () => fetchMusicWeek(weekId),
+      ...musicScheduleQueries.detail(weekId),
     })
     const s = fresh.services.find((x) => x.id === svcId)
     if (!s) return
@@ -307,7 +311,7 @@ function ServiceEditor({week, initial}: {week: MusicWeek; initial: MusicService}
           <ServiceSettings
             service={service}
             fields={fields}
-            serviceTimes={serviceTimes ?? []}
+            serviceTimes={serviceTimes}
             onChange={changeFields}
             onServiceTime={switchServiceTime}
             onCopyOrder={() => setCopyOpen(true)}

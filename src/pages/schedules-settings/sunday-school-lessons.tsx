@@ -6,12 +6,8 @@ import {Label} from '@/components/ui/label'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {Textarea} from '@/components/ui/textarea'
-import {
-  type BettyLukensStory,
-  fetchBettyLukensStories,
-  saveBettyLukensStory,
-  workersNotesKeys,
-} from '@/lib/workers-notes-api'
+import {workersNotesQueries} from '@/lib/queries/workers-notes'
+import {type BettyLukensStory, saveBettyLukensStory, workersNotesKeys} from '@/lib/workers-notes-api'
 import {MAX_LESSON_NUMBER} from '@/lib/workers-notes-core'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {useMemo, useState} from 'react'
@@ -26,7 +22,7 @@ export function SundaySchoolLessonsPane() {
   const [editing, setEditing] = useState<BettyLukensStory | null>(null)
   const [draft, setDraft] = useState({title: '', page: '', lastPoints: ''})
 
-  const {data: stories, isLoading} = useQuery({queryKey: workersNotesKeys.stories, queryFn: fetchBettyLukensStories})
+  const {data: stories, isLoading} = useQuery(workersNotesQueries.stories())
 
   const save = useMutation({
     mutationFn: ({number, ...body}: {number: number; title: string; page: number | null; lastPoints: string | null}) =>

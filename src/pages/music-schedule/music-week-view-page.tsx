@@ -22,11 +22,11 @@ import {
   type MusicService,
   copyMusicWeek,
   deleteMusicWeek,
-  fetchMusicWeek,
   musicScheduleKeys,
   updateMusicWeek,
 } from '@/lib/music-schedule-api'
 import {addDays, weekLabel, weekStartFor, weekWarnings} from '@/lib/music-schedule-core'
+import {musicScheduleQueries} from '@/lib/queries/music-schedule'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {AlertTriangle, Copy, ListMusic, Trash2} from 'lucide-react'
 import {type ReactElement, useEffect, useMemo, useRef, useState} from 'react'
@@ -69,8 +69,7 @@ export function MusicWeekViewPage() {
   const midweekRefs = useRef<HTMLDivElement[]>([])
 
   const {data: week, isLoading} = useQuery({
-    queryKey: musicScheduleKeys.detail(weekId),
-    queryFn: () => fetchMusicWeek(weekId),
+    ...musicScheduleQueries.detail(weekId),
     enabled: Number.isFinite(weekId),
   })
 

@@ -99,10 +99,25 @@ export const queryKeys = {
     return ['gwendolynDevotions'] as const
   },
   gwendolynDevotional: (id: string | number) => ['gwendolynDevotional', Number(id)] as const,
-  calendarPrintPage: (year: number, month: number) => ['calendarPrintPage', year, month] as const,
+  // Calendar (src/lib/queries/calendar.ts). Every synced-events read starts with 'calendar-events',
+  // so invalidating calendarEvents() after a sync refreshes the page and the palette's index.
+  calendarEvents: (days?: number) => {
+    if (days !== undefined) return ['calendar-events', days] as const
+    return ['calendar-events'] as const
+  },
+  calendarEventsSearchIndex: (days: number) => ['calendar-events', days, 'search-index'] as const,
+  /** One month's print page; with no year and month, the prefix of every month. */
+  calendarPrintPage: (year?: number, month?: number) => {
+    if (year !== undefined && month !== undefined) return ['calendarPrintPage', year, month] as const
+    return ['calendarPrintPage'] as const
+  },
   calendarPrintDefaultSchedule: ['calendarPrintDefaultSchedule'] as const,
   calendarPrintHistory: ['calendarPrintHistory'] as const,
-  calendarPrintYearCopyPreview: (from: number, to: number) => ['calendarPrintYearCopyPreview', from, to] as const,
+  /** One year-copy preview; with no years, the prefix of every preview. */
+  calendarPrintYearCopyPreview: (from?: number, to?: number) => {
+    if (from !== undefined && to !== undefined) return ['calendarPrintYearCopyPreview', from, to] as const
+    return ['calendarPrintYearCopyPreview'] as const
+  },
   rsvpLists: (archived?: boolean) => {
     if (archived !== undefined) return ['rsvpLists', archived] as const
     return ['rsvpLists'] as const
@@ -127,6 +142,7 @@ export const queryKeys = {
   },
   specialRepeatWarnings: (input: object) => ['specials', 'repeat-warnings', input] as const,
   // Hymns read by the Specials song picker; under 'hymns' so a hymns invalidation reaches them.
+  // The command palette's hymns index reads the same rows under the same key.
   hymnsAll: ['hymns', 'all'] as const,
   hymnById: (hymnId: number | string) => ['hymns', 'by-id', String(hymnId)] as const,
   sermons: ['sermons'] as const,
@@ -205,10 +221,14 @@ export const queryKeys = {
     if (scope !== undefined) return ['fillAmericaLeaderboard', scope, season ?? 'all', from ?? '', to ?? ''] as const
     return ['fillAmericaLeaderboard'] as const
   },
+  // Prayer sheet (src/lib/queries/prayer-sheet.ts). prayerSheetEditionsAll is the prefix of every
+  // editions page and the palette's index; invalidate it after an edition is added, changed or removed.
+  prayerSheetEditionsAll: ['prayerSheetEditions'] as const,
   prayerSheetEditions: (page?: number, year?: number, search?: string) =>
     ['prayerSheetEditions', page ?? 1, year ?? 0, search ?? ''] as const,
+  prayerSheetEditionsSearchIndex: ['prayerSheetEditions', 'search-index'] as const,
   prayerSheetEditionYears: ['prayerSheetEditionYears'] as const,
-  prayerSheetEdition: (id: number) => ['prayerSheetEdition', id] as const,
+  prayerSheetEdition: (id: number | string) => ['prayerSheetEdition', Number(id)] as const,
   prayerSheetSettings: ['prayerSheetSettings'] as const,
   prayerSheetMinistryItems: ['prayerSheetMinistryItems'] as const,
 }

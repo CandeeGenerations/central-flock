@@ -14,14 +14,11 @@ import {
   type StoryCandidate,
   type StoryLineDraft,
   draftEventsStoryRun,
-  fetchEventsStoryDay,
-  fetchEventsStoryWeeks,
-  prepareEventsStory,
   saveEventsStoryRun,
   startConnection,
   startEventsStoryRun,
 } from '@/lib/api'
-import {queryKeys} from '@/lib/query-keys'
+import {eventsStoryQueries} from '@/lib/queries/events-story'
 import {cn} from '@/lib/utils'
 import {useMutation, useQuery} from '@tanstack/react-query'
 import {AlertTriangle, CheckCircle2, XCircle} from 'lucide-react'
@@ -125,7 +122,7 @@ function WeekPicker({
   onPick: (week: string) => void
   onCancel: () => void
 }) {
-  const weeks = useQuery({queryKey: queryKeys.eventsStoryWeeks, queryFn: fetchEventsStoryWeeks})
+  const weeks = useQuery(eventsStoryQueries.weeks())
   return (
     <Card>
       <CardHeader>
@@ -198,13 +195,9 @@ function WeekFlow({
   // "Check again" / "Try again" re-check the Connections instead of using the server's recent check.
   const fresh = useRef(false)
   const prepare = useQuery({
-    queryKey: [...queryKeys.eventsStoryPrepare, week, resume?.postDate ?? 'default'],
-    queryFn: () => {
-      const opts = resume ? {date: resume.postDate} : {week}
-      const result = prepareEventsStory({...opts, fresh: fresh.current})
-      fresh.current = false
-      return result
-    },
+    // The factory reads `fresh` only inside its queryFn (at fetch time), never during render.
+    // oxlint-disable-next-line react/refs
+    ...eventsStoryQueries.prepare(week, resume?.postDate, fresh),
     // Fetched once per week; focus/remounts reuse it (the server caches the slow parts too).
     staleTime: Infinity,
     gcTime: 30 * 60_000,
@@ -221,8 +214,7 @@ function WeekFlow({
   const overridden = Boolean(effectiveDate && effectiveDate !== prepare.data?.postDate)
 
   const day = useQuery({
-    queryKey: queryKeys.eventsStoryDay(effectiveDate ?? ''),
-    queryFn: () => fetchEventsStoryDay(effectiveDate!),
+    ...eventsStoryQueries.day(effectiveDate ?? ''),
     enabled: Boolean(prepare.data?.ready && overridden && effectiveDate),
     staleTime: Infinity,
     gcTime: 30 * 60_000,

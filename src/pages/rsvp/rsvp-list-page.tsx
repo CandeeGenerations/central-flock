@@ -9,8 +9,7 @@ import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {formatDate} from '@/lib/date'
-import {queryKeys} from '@/lib/query-keys'
-import {fetchRsvpLists} from '@/lib/rsvp-api'
+import {rsvpQueries} from '@/lib/queries/rsvp'
 import {useQuery} from '@tanstack/react-query'
 import {GitMerge, Plus} from 'lucide-react'
 import {useMemo, useState} from 'react'
@@ -25,10 +24,7 @@ export function RsvpListPage() {
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
   const [mergeOpen, setMergeOpen] = useState(false)
 
-  const {data, isLoading} = useQuery({
-    queryKey: queryKeys.rsvpLists(showPast),
-    queryFn: () => fetchRsvpLists(showPast),
-  })
+  const {data, isLoading} = useQuery(rsvpQueries.lists(showPast))
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()

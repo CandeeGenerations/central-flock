@@ -28,7 +28,9 @@ export const specialsProvider: SearchProvider<Special> = {
   label: 'Specials',
   icon: Sparkles,
   priority: 92,
-  queryKey: queryKeys.specials,
+  // Same key as specialsQueries.list(), so the palette shares the song picker's cache entry and
+  // a special's save (which invalidates queryKeys.specials) refreshes it.
+  queryKey: queryKeys.specialsList({}),
   fetch: () => specialsApi.list({}),
   toItems: (rows) =>
     rows.map((s) => ({

@@ -14,6 +14,7 @@ import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/compon
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {formatDate, formatDateTime, localTimeFromUTC} from '@/lib/date'
 import {formatFullName} from '@/lib/format'
+import {rsvpQueries} from '@/lib/queries/rsvp'
 import {queryKeys} from '@/lib/query-keys'
 import {
   type RsvpEntry,
@@ -21,7 +22,6 @@ import {
   STATUS_LABELS,
   bulkUpdateRsvpEntries,
   deleteRsvpList,
-  fetchRsvpList,
   updateRsvpEntry,
 } from '@/lib/rsvp-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
@@ -53,8 +53,7 @@ export function RsvpDetailPage() {
   const [removeConfirmOpen, setRemoveConfirmOpen] = useState(false)
 
   const {data: list, isLoading} = useQuery({
-    queryKey: queryKeys.rsvpList(listId),
-    queryFn: () => fetchRsvpList(listId),
+    ...rsvpQueries.detail(listId),
     enabled: Number.isFinite(listId),
   })
 
@@ -87,7 +86,7 @@ export function RsvpDetailPage() {
     mutationFn: ({entryId, status}: {entryId: number; status: RsvpStatus}) => updateRsvpEntry(entryId, {status}),
     onSuccess: () => {
       queryClient.invalidateQueries({queryKey: queryKeys.rsvpList(listId)})
-      queryClient.invalidateQueries({queryKey: ['rsvpLists']})
+      queryClient.invalidateQueries({queryKey: queryKeys.rsvpLists()})
     },
     onError: (err: Error) => toast.error(err.message),
   })
@@ -97,8 +96,9 @@ export function RsvpDetailPage() {
       bulkUpdateRsvpEntries(body.ids, {status: body.status, removeFromList: body.removeFromList}),
     onSuccess: () => {
       queryClient.invalidateQueries({queryKey: queryKeys.rsvpList(listId)})
-      queryClient.invalidateQueries({queryKey: ['rsvpLists']})
-      queryClient.invalidateQueries({queryKey: ['rsvpNonEntries', String(listId)]})
+      queryClient.invalidateQueries({queryKey: queryKeys.rsvpLists()})
+      queryClient.invalidateQueries({queryKey: queryKeys.rsvpNonEntries(listId)})
+      queryClient.invalidateQueries({queryKey: queryKeys.rsvpListContext(listId)})
       setSelectedIds(new Set())
     },
     onError: (err: Error) => toast.error(err.message),
@@ -107,7 +107,7 @@ export function RsvpDetailPage() {
   const deleteListMutation = useMutation({
     mutationFn: () => deleteRsvpList(listId),
     onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: ['rsvpLists']})
+      queryClient.invalidateQueries({queryKey: queryKeys.rsvpLists()})
       toast.success('RSVP list deleted')
       navigate('/rsvp')
     },

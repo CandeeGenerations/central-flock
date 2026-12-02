@@ -7,12 +7,11 @@ import {Pagination} from '@/components/ui/pagination'
 import {
   approveEventsStoryRun,
   discardEventsStoryRun,
-  fetchEventsStoryRuns,
-  fetchOpenEventsStoryRun,
   redraftEventsStoryRun,
   reopenEventsStoryRun,
   retryEventsStoryRun,
 } from '@/lib/api'
+import {eventsStoryQueries} from '@/lib/queries/events-story'
 import {queryKeys} from '@/lib/query-keys'
 import {keepPreviousData, useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {ExternalLink, Images, Plus} from 'lucide-react'
@@ -37,8 +36,7 @@ export function EventsStoryPage() {
 
   // The open run; polled every second while the server is drafting or scheduling it.
   const open = useQuery({
-    queryKey: queryKeys.eventsStoryOpenRun,
-    queryFn: fetchOpenEventsStoryRun,
+    ...eventsStoryQueries.openRun(),
     refetchInterval: (q) => {
       const s = q.state.data?.status
       return s === 'drafting' || s === 'scheduling' ? 1000 : false
@@ -48,20 +46,19 @@ export function EventsStoryPage() {
 
   const [page, setPage] = useState(1)
   const past = useQuery({
-    queryKey: queryKeys.eventsStoryRuns(page, PAGE_SIZE),
-    queryFn: () => fetchEventsStoryRuns(page, PAGE_SIZE),
+    ...eventsStoryQueries.runs(page, PAGE_SIZE),
     placeholderData: keepPreviousData,
   })
   // A run finishing scheduling moves into Past Stories.
   const lastStatus = useRef(current?.status)
   useEffect(() => {
     if (lastStatus.current && lastStatus.current !== current?.status) {
-      void queryClient.invalidateQueries({queryKey: ['events-story', 'runs']})
+      void queryClient.invalidateQueries({queryKey: queryKeys.eventsStoryRuns()})
     }
     lastStatus.current = current?.status
   }, [current?.status, queryClient])
   const editing = current?.status === 'editing' ? current : undefined
-  const refresh = () => queryClient.invalidateQueries({queryKey: ['events-story']})
+  const refresh = () => queryClient.invalidateQueries({queryKey: queryKeys.eventsStory})
 
   const onError = (error: Error) => toast.error(error.message)
   const discard = useMutation({mutationFn: discardEventsStoryRun, onSuccess: () => refresh(), onError})

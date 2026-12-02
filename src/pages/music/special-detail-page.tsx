@@ -7,6 +7,8 @@ import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {PageSpinner} from '@/components/ui/spinner'
 import {useServiceTimes} from '@/hooks/use-service-times'
 import {formatDate} from '@/lib/date'
+import {specialsQueries} from '@/lib/queries/specials'
+import {queryKeys} from '@/lib/query-keys'
 import {
   SPECIAL_STATUS_LABELS,
   SPECIAL_TYPE_LABELS,
@@ -71,8 +73,7 @@ function SpecialEditor({data}: SpecialEditorProps) {
     mutationFn: (state: SpecialFormState) => specialsApi.update(id, toCreateBody(state)),
     onSuccess: () => {
       toast.success('Saved')
-      qc.invalidateQueries({queryKey: ['special', id]})
-      qc.invalidateQueries({queryKey: ['specials-list']})
+      qc.invalidateQueries({queryKey: queryKeys.specials})
     },
     onError: (err: Error) => toast.error(err.message),
   })
@@ -81,8 +82,7 @@ function SpecialEditor({data}: SpecialEditorProps) {
     mutationFn: () => specialsApi.markReviewed(id),
     onSuccess: () => {
       toast.success('Marked reviewed')
-      qc.invalidateQueries({queryKey: ['special', id]})
-      qc.invalidateQueries({queryKey: ['specials-list']})
+      qc.invalidateQueries({queryKey: queryKeys.specials})
     },
     onError: (err: Error) => toast.error(err.message),
   })
@@ -91,7 +91,9 @@ function SpecialEditor({data}: SpecialEditorProps) {
     mutationFn: () => specialsApi.remove(id),
     onSuccess: () => {
       toast.success('Deleted')
-      qc.invalidateQueries({queryKey: ['specials-list']})
+      // Not the whole prefix: that would refetch this (now deleted) special before we navigate away.
+      qc.invalidateQueries({queryKey: queryKeys.specialsList()})
+      qc.invalidateQueries({queryKey: queryKeys.specialsByPerson()})
       navigate('/music/specials')
     },
     onError: (err: Error) => toast.error(err.message),
@@ -102,7 +104,7 @@ function SpecialEditor({data}: SpecialEditorProps) {
       specialsApi.uploadSheetMusic(id, fileName, fileData),
     onSuccess: () => {
       toast.success('Sheet music uploaded')
-      qc.invalidateQueries({queryKey: ['special', id]})
+      qc.invalidateQueries({queryKey: queryKeys.special(id)})
     },
     onError: (err: Error) => toast.error(err.message),
   })
@@ -111,7 +113,7 @@ function SpecialEditor({data}: SpecialEditorProps) {
     mutationFn: () => specialsApi.removeSheetMusic(id),
     onSuccess: () => {
       toast.success('Sheet music removed')
-      qc.invalidateQueries({queryKey: ['special', id]})
+      qc.invalidateQueries({queryKey: queryKeys.special(id)})
     },
     onError: (err: Error) => toast.error(err.message),
   })
@@ -307,10 +309,7 @@ export function SpecialDetailPage() {
   const {id: idStr} = useParams<{id: string}>()
   const id = Number(idStr)
 
-  const {data, isLoading, error} = useQuery({
-    queryKey: ['special', id],
-    queryFn: () => specialsApi.get(id),
-  })
+  const {data, isLoading, error} = useQuery(specialsQueries.detail(id))
 
   if (isLoading) return <PageSpinner />
   if (error) return <div className="p-6 text-destructive">Failed to load: {error.message}</div>

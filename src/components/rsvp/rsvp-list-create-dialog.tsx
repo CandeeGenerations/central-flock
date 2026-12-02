@@ -8,8 +8,9 @@ import {SearchableSelect} from '@/components/ui/searchable-select'
 import {Tabs, TabsContent, TabsList, TabsTrigger} from '@/components/ui/tabs'
 import {formatDate, formatDateTime, localDateFromUTC, localTimeFromUTC} from '@/lib/date'
 import {groupsQueries} from '@/lib/queries/groups'
+import {rsvpQueries} from '@/lib/queries/rsvp'
 import {queryKeys} from '@/lib/query-keys'
-import {createRsvpList, fetchRsvpCalendarEvents} from '@/lib/rsvp-api'
+import {createRsvpList} from '@/lib/rsvp-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {useState} from 'react'
 import {useNavigate} from 'react-router-dom'
@@ -53,8 +54,7 @@ function CreateForm({onOpenChange, prefillGroupId, prefillCalendarEventUid, pref
 
   const {data: groups} = useQuery(groupsQueries.list())
   const {data: calendarEvents} = useQuery({
-    queryKey: queryKeys.rsvpCalendarEvents,
-    queryFn: () => fetchRsvpCalendarEvents(180),
+    ...rsvpQueries.calendarEvents(),
     enabled: mode === 'calendar',
   })
 
@@ -93,7 +93,7 @@ function CreateForm({onOpenChange, prefillGroupId, prefillCalendarEventUid, pref
         seedGroupIds: groupIds.map((g) => Number(g)),
       }),
     onSuccess: (list) => {
-      queryClient.invalidateQueries({queryKey: ['rsvpLists']})
+      queryClient.invalidateQueries({queryKey: queryKeys.rsvpLists()})
       toast.success('RSVP list created')
       onOpenChange(false)
       navigate(`/rsvp/${list.id}`)

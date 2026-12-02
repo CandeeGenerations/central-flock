@@ -9,6 +9,7 @@ import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {useServiceTimes} from '@/hooks/use-service-times'
 import {formatDate} from '@/lib/date'
+import {specialsQueries} from '@/lib/queries/specials'
 import {
   SPECIAL_STATUS_LABELS,
   SPECIAL_TYPE_LABELS,
@@ -17,7 +18,6 @@ import {
   type SpecialType,
   parseGuestPerformers,
   performerDisplayName,
-  specialsApi,
 } from '@/lib/specials-api'
 import {useQuery} from '@tanstack/react-query'
 import {FileText, Music, Plus, Video} from 'lucide-react'
@@ -57,16 +57,14 @@ export function SpecialsListPage() {
   const serviceTimeIds = services.map(Number).filter(Number.isInteger)
   const serviceOptions = serviceTimes.active.map((st) => ({value: String(st.id), label: st.name}))
 
-  const {data, isLoading} = useQuery({
-    queryKey: ['specials-list', statuses, serviceTimeIds, types, debouncedSearch],
-    queryFn: () =>
-      specialsApi.list({
-        status: statuses.length > 0 ? statuses : undefined,
-        serviceTimeIds: serviceTimeIds.length > 0 ? serviceTimeIds : undefined,
-        type: types.length > 0 ? types : undefined,
-        q: debouncedSearch || undefined,
-      }),
-  })
+  const {data, isLoading} = useQuery(
+    specialsQueries.list({
+      status: statuses.length > 0 ? statuses : undefined,
+      serviceTimeIds: serviceTimeIds.length > 0 ? serviceTimeIds : undefined,
+      type: types.length > 0 ? types : undefined,
+      q: debouncedSearch || undefined,
+    }),
+  )
 
   const rows = data ?? []
 

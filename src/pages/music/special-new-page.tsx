@@ -7,6 +7,7 @@ import {
 } from '@/components/specials/special-form'
 import {YoutubeExtractCard} from '@/components/specials/youtube-extract-card'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
+import {queryKeys} from '@/lib/query-keys'
 import {type YoutubeExtraction, specialsApi} from '@/lib/specials-api'
 import {useMutation, useQueryClient} from '@tanstack/react-query'
 import {useState} from 'react'
@@ -22,7 +23,7 @@ export function SpecialNewPage() {
     mutationFn: () => specialsApi.create(toCreateBody(state)),
     onSuccess: (created) => {
       toast.success('Special created')
-      qc.invalidateQueries({queryKey: ['specials-list']})
+      qc.invalidateQueries({queryKey: queryKeys.specials})
       navigate(`/music/specials/${created.id}`)
     },
     onError: (err: Error) => toast.error(err.message),

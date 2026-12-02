@@ -5,8 +5,8 @@ import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover'
 import {PageSpinner} from '@/components/ui/spinner'
 import {fetchStats, fetchStatsOverTime} from '@/lib/api'
+import {rsvpQueries} from '@/lib/queries/rsvp'
 import {queryKeys} from '@/lib/query-keys'
-import {fetchRsvpLists} from '@/lib/rsvp-api'
 import {cn} from '@/lib/utils'
 import {useQuery} from '@tanstack/react-query'
 import {
@@ -148,8 +148,7 @@ export function DashboardPage() {
   })
 
   const {data: activeRsvpLists} = useQuery({
-    queryKey: queryKeys.rsvpLists(false),
-    queryFn: () => fetchRsvpLists(false),
+    ...rsvpQueries.lists(false),
   })
 
   if (isLoading || !stats) return <PageSpinner />

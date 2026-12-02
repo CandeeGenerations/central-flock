@@ -1,3 +1,4 @@
+import {queryKeys} from '@/lib/query-keys'
 import type {SearchProvider} from '@/lib/search/registry'
 import {Printer} from 'lucide-react'
 
@@ -29,7 +30,7 @@ export const calendarPrintMonthsProvider: SearchProvider<PrintMonth> = {
   icon: Printer,
   priority: 70,
   // Keyed by month so the list rolls forward when the month changes.
-  queryKey: ['calendar-print-months', new Date().getFullYear(), new Date().getMonth()] as const,
+  queryKey: queryKeys.calendarPrintMonthsSearchIndex(new Date().getFullYear(), new Date().getMonth()),
   fetch: async () => {
     const now = new Date()
     const year = now.getFullYear()

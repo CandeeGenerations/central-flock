@@ -236,6 +236,8 @@ export const schedulesKeys = {
   list: (type?: ScheduleType) => ['schedules', 'list', type ?? 'all'] as const,
   schedule: (id: number | string) => ['schedules', 'detail', Number(id)] as const,
   cells: (id: number | string) => ['schedules', 'cells', Number(id)] as const,
+  // Every schedule's cells, e.g. after a Special changes, since Special Music cells show Specials.
+  allCells: ['schedules', 'cells'] as const,
   fairBoothList: ['schedules', 'fair-booth', 'list'] as const,
   fairBooth: (id: number | string) => ['schedules', 'fair-booth', Number(id)] as const,
   fairBoothReminders: (id: number | string) => ['schedules', 'fair-booth', Number(id), 'reminders'] as const,

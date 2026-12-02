@@ -148,7 +148,7 @@ export function GroupDetailPage() {
     mutationFn: (personIds: number[]) => addGroupMembers(groupId, personIds),
     onSuccess: () => {
       invalidateGroupMembership()
-      queryClient.invalidateQueries({queryKey: ['nonMembers']})
+      queryClient.invalidateQueries({queryKey: queryKeys.nonMembers()})
       setSelectedIds(new Set())
       setSelectedPeople([])
       setMemberSearch('')

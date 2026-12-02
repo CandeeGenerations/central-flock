@@ -87,6 +87,31 @@ Decisions 11, 12, 15, 16, 20–23 and ADR 0044. `main` takes fixes only from the
    leave it in step 4. The start-up hook is `runStartup()` in `server/startup.ts`, called by the
    Express entry and by the Nitro plugin, skipped at build time. Scripts: `dev:start`,
    `build:start`, `start:start`; `build`/`start` still run the legacy app until the switch.
+
+   **Still open from step 1: Sentry in the Start build.** Do this before staging (or anything real)
+   runs `build:start`/`start:start`:
+   - **Server errors aren't reported.** `start:start` preloads `server/lib/sentry.ts`, which runs
+     `Sentry.init` on the `@sentry/node` in `node_modules`. But Nitro bundles its own copy into
+     `.output/server/_libs/` (`sentry__core.mjs`, `sentry__server-utils.mjs`), and the Express app it
+     mounts imports that copy (checked in `.output/server/_routes/api/[...].mjs`). So
+     `Sentry.setupExpressErrorHandler` reports to an uninitialised client, and Express errors under
+     Start never reach Sentry. **Fix:** keep `@sentry/node` (and its `@sentry/*` deps) external in
+     the `nitro()` config in `vite.start.config.ts`, so the bundle imports the same `node_modules`
+     copy the preload initialised, and check that `.output/server` resolves it at run time. Then the
+     http/express instrumentation from the preload applies too.
+   - **Web source maps aren't uploaded.** `vite.config.ts` adds `sentryVitePlugin` when
+     `SENTRY_AUTH_TOKEN` and `SENTRY_ORG` are set; `vite.start.config.ts` doesn't. **Fix:** add the
+     same plugin (project `central-flock-web`, release = the short `RAILWAY_GIT_COMMIT_SHA`, as in
+     `vite.config.ts`), with `sourcemaps.assets` pointing at `./.output/public/**`. The web release
+     and environment already come through, because the Start config reuses `legacy.define`.
+   - **Verify** on staging or a PR environment, with the Railway environment set to
+     `pnpm build:start` / `pnpm start:start`:
+     - a deliberate server error from an `/api` route shows up in the `central-flock-server`
+       project, tagged with that environment and the short-SHA release;
+     - a web error shows original `src/...tsx` frames in `central-flock-web`, and the release lists
+       uploaded source maps;
+     - the boot log shows the start-up hook ran once.
+
 2. `query-keys.ts` → `queryOptions` factories per domain.
 3. Port endpoints to server functions / server routes, keeping `/webhooks/*` paths byte-identical.
 4. Port routes to TanStack Router file routes, section by section on sub-branches (one agent per

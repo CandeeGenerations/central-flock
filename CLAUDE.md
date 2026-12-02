@@ -18,13 +18,13 @@ Central Flock is a macOS desktop app for managing contacts and sending personali
 
 ## Operations
 
-See [RUNBOOK.md](./RUNBOOK.md) for the deploy procedure, destructive-migration handling, and rollback steps. There is no dev/test DB — production is the only DB.
+Production runs on Railway at `https://flock.cgen.cc`; a merge to `main` deploys it. Its database is `/data/central-flock.db` on the Railway volume, and it is the only live data. Test on a PR environment (fake seed data), `staging` (a copy of production) or locally with `CENTRAL_FLOCK_SANDBOX=1`. See [RUNBOOK.md](./RUNBOOK.md) for deploys, destructive migrations, rollback and backups.
 
 ## Architecture
 
 - **Frontend:** `src/` — React 19, React Router, TailwindCSS 4, Radix UI, TanStack React Query
 - **Backend:** `server/` — Express 5, Drizzle ORM, better-sqlite3
-- **Database:** SQLite file at `./central-flock.db`, schema in `server/db/schema.ts`
+- **Database:** SQLite, `/data/central-flock.db` on Railway (`CENTRAL_FLOCK_DB_PATH`); the repo's `./central-flock.db` is the Mac copy frozen at the 2026-11-25 switch and is only a local default. Schema in `server/db/schema.ts`
 - **API proxy:** Vite proxies `/api` requests to `http://localhost:5172` in dev
 - **Path alias:** `@` maps to `./src` (configured in `vite.config.ts` and `tsconfig.app.json`)
 - **macOS integration:** AppleScript in `server/services/applescript.ts` for Messages and Contacts
@@ -40,7 +40,7 @@ See [RUNBOOK.md](./RUNBOOK.md) for the deploy procedure, destructive-migration h
 
 ## Database
 
-Schema is in `server/db/schema.ts` using Drizzle ORM. Tables: `people`, `groups`, `people_groups` (junction), `messages`, `message_recipients`, `drafts`, `templates`, `global_variables`. SQLite with WAL mode and foreign keys enabled (`server/db/index.ts`). After schema changes, run `pnpm db:migrate` to push.
+Schema is in `server/db/schema.ts` using Drizzle ORM. Tables: `people`, `groups`, `people_groups` (junction), `messages`, `message_recipients`, `drafts`, `templates`, `global_variables`. SQLite with WAL mode and foreign keys enabled (`server/db/index.ts`). After schema changes, run `pnpm db:generate` and commit the migration; Railway applies pending migrations at start-up (`pnpm start` runs `db:migrate`).
 
 ## Key Patterns
 

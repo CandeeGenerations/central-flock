@@ -20,11 +20,11 @@ and [plans/railway-cutover.md](../../plans/railway-cutover.md).
 
 ## Test copies
 
-| Environment         | Data                                      | Status                                    |
-| ------------------- | ----------------------------------------- | ----------------------------------------- |
-| PR environment      | Fake seed data, under `/data/preview`     | On: one per PR, deleted on merge or close |
-| `staging` (planned) | A nightly copy of production              | Not created yet (migration decision 22)   |
-| Local               | Your own file via `CENTRAL_FLOCK_DB_PATH` | Any time, with `CENTRAL_FLOCK_SANDBOX=1`  |
+| Environment    | Data                                      | Status                                        |
+| -------------- | ----------------------------------------- | --------------------------------------------- |
+| PR environment | Fake seed data, under `/data/preview`     | On: one per PR, deleted on merge or close     |
+| `staging`      | A copy of production, loaded by hand      | On; see RUNBOOK → Load real data into staging |
+| Local          | Your own file via `CENTRAL_FLOCK_DB_PATH` | Any time, with `CENTRAL_FLOCK_SANDBOX=1`      |
 
 Any Railway environment that isn't `production` is forced into sandbox mode at start-up
 (`server/lib/preview-env.ts`), whatever its variables say. Secrets that reach outside

@@ -25,7 +25,28 @@ async function fetchOrUnreachable(input: RequestInfo, init?: RequestInit): Promi
   }
 }
 
-async function request<T>(url: string, options?: RequestInit): Promise<T> {
+// Statuses that mean the request never reached the app: gateway errors from Railway's edge
+// (502/503/504) and Cloudflare's origin errors (520–530).
+function isGatewayStatus(status: number): boolean {
+  return status === 502 || status === 503 || status === 504 || (status >= 520 && status <= 530)
+}
+
+// Message for a 5xx response. Gateway errors, and any 5xx without a JSON `{error}` body (an HTML
+// error page, a proxy error), mean the app wasn't reached, so they share one "Server unreachable"
+// message and group together in Sentry. A 5xx the app answered itself with `{error: '...'}` keeps
+// that message, so the page shows what actually failed.
+async function serverErrorMessage(res: Response): Promise<string> {
+  if (isGatewayStatus(res.status)) return 'Server unreachable'
+  try {
+    const body = JSON.parse(await res.text()) as {error?: unknown} | null
+    if (body && typeof body.error === 'string' && body.error) return body.error
+  } catch {
+    // Not JSON: fall through.
+  }
+  return 'Server unreachable'
+}
+
+export async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const res = await fetchOrUnreachable(`${BASE_URL}${url}`, {
     credentials: 'include',
     headers: {'Content-Type': 'application/json'},
@@ -35,10 +56,8 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
     window.location.href = '/login'
     throw new Error('Unauthorized')
   }
-  // Treat 5xx (origin down, Cloudflare 502/504, etc.) as "Server unreachable" so
-  // the error is grouped under one clear message in Sentry rather than per-status.
   if (res.status >= 500) {
-    throw new Error('Server unreachable')
+    throw new Error(await serverErrorMessage(res))
   }
   if (!res.ok) {
     const body = (await readJson(res).catch(() => ({}))) as {error?: string}
@@ -76,7 +95,7 @@ export function logout() {
 
 export async function checkAuthStatus(): Promise<AuthStatus> {
   const res = await fetchOrUnreachable(`${BASE_URL}/auth/status`, {credentials: 'include'})
-  if (res.status >= 500) throw new Error('Server unreachable')
+  if (res.status >= 500) throw new Error(await serverErrorMessage(res))
   return (await readJson(res)) as AuthStatus
 }
 
@@ -835,9 +854,10 @@ export async function approveEventsStoryRun(
     const body = (await readJson(res)) as {suggestion: {postDate: string; postMinute: number} | null}
     return {ok: false, late: true, suggestion: body.suggestion}
   }
+  if (res.status >= 500) throw new Error(await serverErrorMessage(res))
   if (!res.ok) {
     const body = (await readJson(res).catch(() => ({}))) as {error?: string}
-    throw new Error(res.status >= 500 ? 'Server unreachable' : body.error || `Request failed: ${res.status}`)
+    throw new Error(body.error || `Request failed: ${res.status}`)
   }
   return {ok: true, run: (await readJson(res)) as EventsStoryRun}
 }

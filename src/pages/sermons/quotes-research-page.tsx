@@ -6,8 +6,9 @@ import {Checkbox} from '@/components/ui/checkbox'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {Tabs, TabsContent, TabsList, TabsTrigger} from '@/components/ui/tabs'
+import {queryKeys} from '@/lib/query-keys'
 import {type MusicResult, type ResearchResult, runMusicSearch, runResearch} from '@/lib/quotes-api'
-import {useMutation} from '@tanstack/react-query'
+import {useMutation, useQueryClient} from '@tanstack/react-query'
 import {ArrowRight} from 'lucide-react'
 import {useState} from 'react'
 import {Link} from 'react-router-dom'
@@ -93,9 +94,12 @@ export function QuotesResearchPage() {
     onError: (err) => toast.error(err instanceof Error ? err.message : 'Music search failed'),
   })
 
+  const queryClient = useQueryClient()
   const mutation = useMutation({
     mutationFn: (t: string) => runResearch(t, {includeQuotes, includeMusic}),
     onSuccess: (data) => {
+      // Each run is saved as a search, so the searches page and the palette refresh.
+      queryClient.invalidateQueries({queryKey: queryKeys.quoteSearches})
       setResult(data)
       setTab(includeQuotes ? 'quotes' : 'lyrics')
       if (includeMusic) musicMutation.mutate(data.searchId)

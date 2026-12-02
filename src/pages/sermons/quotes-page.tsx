@@ -9,7 +9,7 @@ import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/c
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {usePersistedState} from '@/hooks/use-persisted-state'
-import {listAuthors, listQuotes} from '@/lib/quotes-api'
+import {quotesQueries} from '@/lib/queries/quotes'
 import {useQuery} from '@tanstack/react-query'
 import {ArrowDown, ArrowUp, ArrowUpDown, Plus, X} from 'lucide-react'
 import {useState} from 'react'
@@ -62,23 +62,18 @@ export function QuotesPage() {
 
   const hasFilters = !!debouncedSearch || !!authorFilter
 
-  const {data, isLoading} = useQuery({
-    queryKey: ['quotes', 'list', debouncedSearch, authorFilter, page, pageSize, sortField, sortDir],
-    queryFn: () =>
-      listQuotes({
-        q: debouncedSearch || undefined,
-        author: authorFilter || undefined,
-        page,
-        pageSize,
-        sort: sortField,
-        dir: sortDir,
-      }),
-  })
+  const {data, isLoading} = useQuery(
+    quotesQueries.list({
+      q: debouncedSearch || undefined,
+      author: authorFilter || undefined,
+      page,
+      pageSize,
+      sort: sortField,
+      dir: sortDir,
+    }),
+  )
 
-  const {data: authors} = useQuery({
-    queryKey: ['quotes', 'authors'],
-    queryFn: listAuthors,
-  })
+  const {data: authors} = useQuery(quotesQueries.authors())
 
   const clearFilters = () => {
     setSearch('')

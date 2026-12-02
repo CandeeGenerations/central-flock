@@ -59,6 +59,15 @@ export const queryKeys = {
     return ['rsvpNonEntries', String(listId)] as const
   },
   specials: ['specials'] as const,
+  sermons: ['sermons'] as const,
+  sermon: (id: string | number) => ['sermons', 'detail', String(id)] as const,
+  sermonSeries: ['sermons', 'series'] as const,
+  quotes: ['quotes'] as const,
+  quote: (id: string | number) => ['quote', String(id)] as const,
+  quoteSearches: ['quotes', 'searches'] as const,
+  quoteSearch: (id: string | number) => ['quotes', 'search', String(id)] as const,
+  hymnSearches: ['hymns', 'searches'] as const,
+  hymnSearch: (id: string | number) => ['hymns', 'search', String(id)] as const,
   serviceTimes: (includeInactive: boolean) => ['serviceTimes', includeInactive] as const,
   attendanceRecords: (serviceTimeId: number | null, from?: string, to?: string) =>
     ['attendanceRecords', serviceTimeId ?? 'all', from ?? '', to ?? ''] as const,

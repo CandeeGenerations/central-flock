@@ -5,6 +5,7 @@ import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {ScrollArea} from '@/components/ui/scroll-area'
 import {Textarea} from '@/components/ui/textarea'
+import {queryKeys} from '@/lib/query-keys'
 import {
   type Quote,
   type QuoteCreateInput,
@@ -74,8 +75,8 @@ function QuoteFormDialogInner({open, onOpenChange, quote}: QuoteFormDialogProps)
       }
     },
     onSuccess: () => {
-      qc.invalidateQueries({queryKey: ['quotes']})
-      if (isEdit && quote) qc.invalidateQueries({queryKey: ['quote', quote.id]})
+      qc.invalidateQueries({queryKey: queryKeys.quotes})
+      if (isEdit && quote) qc.invalidateQueries({queryKey: queryKeys.quote(quote.id)})
       toast.success(isEdit ? 'Quote updated' : 'Quote added')
       onOpenChange(false)
     },

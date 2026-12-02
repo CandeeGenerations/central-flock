@@ -2,7 +2,9 @@ import {RankBadge, SensitiveBadge} from '@/components/sermons/rank-badges'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
 import {Textarea} from '@/components/ui/textarea'
-import {type SocialQuote, getQuoteContext, promoteSocialQuote, updateSocialQuote} from '@/lib/sermons-api'
+import {sermonsQueries} from '@/lib/queries/sermons'
+import {queryKeys} from '@/lib/query-keys'
+import {type SocialQuote, promoteSocialQuote, updateSocialQuote} from '@/lib/sermons-api'
 import {cn} from '@/lib/utils'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {BookmarkPlus, Check, Copy, Heart, Pencil, X} from 'lucide-react'
@@ -27,7 +29,7 @@ export function SocialQuoteCard({sermonId, quote}: {sermonId: number; quote: Soc
         ? quote.polishedText
         : quote.editedText || quote.cleanedText
 
-  const invalidate = () => queryClient.invalidateQueries({queryKey: ['sermons', 'detail', sermonId]})
+  const invalidate = () => queryClient.invalidateQueries({queryKey: queryKeys.sermon(sermonId)})
 
   const saveMutation = useMutation({
     mutationFn: (data: {editedText?: string | null; used?: boolean; favorite?: boolean}) =>
@@ -43,14 +45,15 @@ export function SocialQuoteCard({sermonId, quote}: {sermonId: number; quote: Soc
     mutationFn: () => promoteSocialQuote(sermonId, quote.id),
     onSuccess: () => {
       invalidate()
+      // The promoted quote is a new row in the corpus, so the Quotes list and its search index refresh too.
+      queryClient.invalidateQueries({queryKey: queryKeys.quotes})
       toast.success('Added to your quote corpus')
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : 'Could not add to corpus'),
   })
 
   const {data: context, isLoading: contextLoading} = useQuery({
-    queryKey: ['sermons', 'quote-context', sermonId, quote.id],
-    queryFn: () => getQuoteContext(sermonId, quote.id),
+    ...sermonsQueries.quoteContext(sermonId, quote.id),
     enabled: showContext,
   })
 

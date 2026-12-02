@@ -5,9 +5,11 @@ import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {Textarea} from '@/components/ui/textarea'
 import {usePersistedState} from '@/hooks/use-persisted-state'
-import {type HymnSuggestionResult, type HymnalFilter, listHymnSearches, runHymnSuggestion} from '@/lib/hymns-api'
+import {type HymnSuggestionResult, type HymnalFilter, runHymnSuggestion} from '@/lib/hymns-api'
+import {hymnsQueries} from '@/lib/queries/hymns'
+import {queryKeys} from '@/lib/query-keys'
 import {cn} from '@/lib/utils'
-import {useMutation, useQuery} from '@tanstack/react-query'
+import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Sparkles} from 'lucide-react'
 import {useState} from 'react'
 import {Link} from 'react-router-dom'
@@ -27,14 +29,16 @@ export function HymnsPrepPage() {
   const [hymnalFilter, setHymnalFilter] = usePersistedState<HymnalFilter>('hymns.prep.filter', 'both')
   const [result, setResult] = useState<HymnSuggestionResult | null>(null)
 
-  const {data: recentSearches} = useQuery({
-    queryKey: ['hymns', 'searches', 'recent'],
-    queryFn: () => listHymnSearches({pageSize: 8}),
-  })
+  const queryClient = useQueryClient()
+  const {data: recentSearches} = useQuery(hymnsQueries.searches({pageSize: 8}))
 
   const mutation = useMutation({
     mutationFn: () => runHymnSuggestion({title, scriptureText, theme, audience, hymnalFilter}),
-    onSuccess: (data) => setResult(data),
+    onSuccess: (data) => {
+      setResult(data)
+      // Each suggestion is saved as a search, so the recent list, the searches page and the palette refresh.
+      queryClient.invalidateQueries({queryKey: queryKeys.hymnSearches})
+    },
     onError: (err) => toast.error(err instanceof Error ? err.message : 'Suggestion failed'),
   })
 

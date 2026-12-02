@@ -18,23 +18,17 @@ import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {usePrayerRequest} from '@/hooks/use-prayer-request'
 import {useSetToggle} from '@/hooks/use-set-toggle'
 import {useUnsentAutosave} from '@/hooks/use-unsent-message'
-import {
-  createDraft,
-  deleteDrafts,
-  fetchDraft,
-  fetchGlobalVariables,
-  fetchMessage,
-  fetchTemplates,
-  sendMessage,
-  updateDraft,
-  updateMessage,
-} from '@/lib/api'
+import {createDraft, deleteDrafts, sendMessage, updateDraft, updateMessage} from '@/lib/api'
 import type {Draft, TemplateVariable} from '@/lib/api'
 import {BATCH_DEFAULTS} from '@/lib/constants'
 import {formatFullName, renderTemplate} from '@/lib/format'
+import {draftsQueries} from '@/lib/queries/drafts'
+import {globalVariablesQueries} from '@/lib/queries/global-variables'
 import {groupsQueries} from '@/lib/queries/groups'
+import {messagesQueries} from '@/lib/queries/messages'
 import {peopleQueries} from '@/lib/queries/people'
 import {rsvpQueries} from '@/lib/queries/rsvp'
+import {templatesQueries} from '@/lib/queries/templates'
 import {queryKeys} from '@/lib/query-keys'
 import {addRsvpEntries, checkMissingRsvpEntries} from '@/lib/rsvp-api'
 import {clearUnsent, readUnsent, unsentKey} from '@/lib/unsent-message'
@@ -208,14 +202,10 @@ export function MessageComposePage() {
   const toggleIndividual = useSetToggle(setSelectedIndividualIds)
 
   const {data: draftData} = useQuery({
-    queryKey: queryKeys.draft(currentDraftId!),
-    queryFn: () => fetchDraft(currentDraftId!),
+    ...draftsQueries.detail(currentDraftId ?? 0),
     enabled: !!currentDraftId,
   })
-  const {data: templatesList} = useQuery({
-    queryKey: queryKeys.templates(),
-    queryFn: () => fetchTemplates(),
-  })
+  const {data: templatesList} = useQuery(templatesQueries.list())
 
   // Populate form from loaded draft (render-time state adjustment — React-recommended pattern)
   const [loadedDraftId, setLoadedDraftId] = useState<number | null>(null)
@@ -280,8 +270,7 @@ export function MessageComposePage() {
 
   // Edit mode: fetch existing message and populate form
   const {data: editMessageData} = useQuery({
-    queryKey: queryKeys.message(editMessageId!),
-    queryFn: () => fetchMessage(Number(editMessageId)),
+    ...messagesQueries.detail(editMessageId ?? 0),
     enabled: !!editMessageId,
   })
 
@@ -369,10 +358,7 @@ export function MessageComposePage() {
     return out
   }, [selectedGroupDetails])
   const {data: allPeople} = useQuery(peopleQueries.list({limit: 1000}))
-  const {data: globalVariables} = useQuery({
-    queryKey: queryKeys.globalVariables(),
-    queryFn: () => fetchGlobalVariables(),
-  })
+  const {data: globalVariables} = useQuery(globalVariablesQueries.list())
 
   const handleTemplateSelect = (templateId: string) => {
     setSelectedTemplateId(templateId)
@@ -857,7 +843,7 @@ export function MessageComposePage() {
         setCurrentDraftId(draft.id)
         setSearchParams({draftId: String(draft.id)}, {replace: true})
       }
-      queryClient.invalidateQueries({queryKey: ['drafts']})
+      queryClient.invalidateQueries({queryKey: queryKeys.drafts()})
       queryClient.setQueryData(queryKeys.draft(draft.id), (old: Draft | undefined) =>
         old ? {...old, ...draft} : draft,
       )

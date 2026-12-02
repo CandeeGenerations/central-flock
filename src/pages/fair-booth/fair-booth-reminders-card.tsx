@@ -11,8 +11,9 @@ import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {SearchableSelect} from '@/components/ui/searchable-select'
 import {Spinner} from '@/components/ui/spinner'
-import {type Template, fetchTemplates} from '@/lib/api'
+import type {Template} from '@/lib/api'
 import {formatShiftDate} from '@/lib/fair-booth-render'
+import {templatesQueries} from '@/lib/queries/templates'
 import {
   type FairBoothReminderRun,
   cancelFairBoothReminder,
@@ -66,7 +67,7 @@ export function FairBoothRemindersCard({scheduleId}: Props) {
     queryKey: schedulesKeys.fairBoothReminders(scheduleId),
     queryFn: () => fetchFairBoothReminders(scheduleId),
   })
-  const {data: templates} = useQuery({queryKey: ['templates', ''], queryFn: () => fetchTemplates()})
+  const {data: templates} = useQuery(templatesQueries.list())
 
   const invalidate = () => qc.invalidateQueries({queryKey: schedulesKeys.fairBoothReminders(scheduleId)})
 

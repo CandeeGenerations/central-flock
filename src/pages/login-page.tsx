@@ -2,6 +2,7 @@ import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader} from '@/components/ui/card'
 import {Input} from '@/components/ui/input'
 import {login} from '@/lib/api'
+import {queryKeys} from '@/lib/query-keys'
 import {useQueryClient} from '@tanstack/react-query'
 import {useState} from 'react'
 
@@ -23,7 +24,7 @@ export function LoginPage() {
 
     try {
       await login(password)
-      queryClient.invalidateQueries({queryKey: ['auth-status']})
+      queryClient.invalidateQueries({queryKey: queryKeys.authStatus})
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed')
     } finally {

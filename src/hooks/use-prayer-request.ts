@@ -1,6 +1,6 @@
-import {fetchSettings, fetchTemplates} from '@/lib/api'
 import {groupsQueries} from '@/lib/queries/groups'
-import {queryKeys} from '@/lib/query-keys'
+import {settingsQueries} from '@/lib/queries/settings'
+import {templatesQueries} from '@/lib/queries/templates'
 import {useQuery} from '@tanstack/react-query'
 import {useMemo} from 'react'
 
@@ -34,13 +34,9 @@ function parseId(raw: string | undefined): number | null {
 }
 
 export function usePrayerRequest(): PrayerRequestConfig {
-  const {data: settings} = useQuery({queryKey: queryKeys.settings, queryFn: fetchSettings, staleTime: 5 * 60 * 1000})
+  const {data: settings} = useQuery({...settingsQueries.all(), staleTime: 5 * 60 * 1000})
   const {data: groups} = useQuery({...groupsQueries.list(), staleTime: 5 * 60 * 1000})
-  const {data: templates} = useQuery({
-    queryKey: queryKeys.templates(),
-    queryFn: () => fetchTemplates(),
-    staleTime: 5 * 60 * 1000,
-  })
+  const {data: templates} = useQuery({...templatesQueries.list(), staleTime: 5 * 60 * 1000})
 
   return useMemo(() => {
     const groupId = parseId(settings?.[PRAYER_REQUEST_GROUP_KEY])

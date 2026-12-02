@@ -1,3 +1,20 @@
+import {viaServerFn} from '@/lib/server-fn'
+import {
+  checkGwendolynBlocksFn,
+  createGwendolynDevotionalFn,
+  deleteGwendolynDevotionalFn,
+  getGwendolynDevotionalById,
+  getGwendolynDevotionalsPage,
+  parseGwendolynDevotionalFn,
+  regenerateGwendolynHashtagsFn,
+  scheduleGwendolynMessageFn,
+  updateGwendolynDevotionalFn,
+  updateGwendolynStatusFn,
+} from '@/lib/server-fns/gwendolyn-devotions.functions'
+
+// Gwendolyn's devotionals' API. Under TanStack Start each call is a server function
+// (src/lib/server-fns/gwendolyn-devotions.functions.ts); the legacy build calls /api/gwendolyn-devotions.
+
 const BASE_URL = '/api'
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
@@ -17,13 +34,17 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   return res.json()
 }
 
-function buildQueryString(params?: Record<string, string | number | undefined>): string {
-  if (!params) return ''
-  const searchParams = new URLSearchParams()
-  for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== '') searchParams.set(key, String(value))
+// The values a query string would carry: set ones only, as text, as buildQueryString sends them.
+function queryParams(params?: Record<string, string | number | undefined>): Record<string, string> {
+  const query: Record<string, string> = {}
+  for (const [key, value] of Object.entries(params ?? {})) {
+    if (value !== undefined && value !== '') query[key] = String(value)
   }
-  const qs = searchParams.toString()
+  return query
+}
+
+function buildQueryString(params?: Record<string, string | number | undefined>): string {
+  const qs = new URLSearchParams(queryParams(params)).toString()
   return qs ? `?${qs}` : ''
 }
 
@@ -115,18 +136,28 @@ export function fetchGwendolynDevotionals(params?: {
   sort?: string
   sortDir?: string
 }): Promise<GwendolynListResponse> {
-  return request<GwendolynListResponse>(`/gwendolyn-devotions${buildQueryString(params)}`)
+  return viaServerFn<GwendolynListResponse>(
+    () => getGwendolynDevotionalsPage({data: queryParams(params)}),
+    () => request<GwendolynListResponse>(`/gwendolyn-devotions${buildQueryString(params)}`),
+  )
 }
 
 export function fetchGwendolynDevotional(id: number): Promise<GwendolynDevotional> {
-  return request<GwendolynDevotional>(`/gwendolyn-devotions/${id}`)
+  return viaServerFn<GwendolynDevotional>(
+    () => getGwendolynDevotionalById({data: {id}}),
+    () => request<GwendolynDevotional>(`/gwendolyn-devotions/${id}`),
+  )
 }
 
 export function parseGwendolynDevotional(rawText: string): Promise<ParseResult> {
-  return request<ParseResult>('/gwendolyn-devotions/parse', {
-    method: 'POST',
-    body: JSON.stringify({rawText}),
-  })
+  return viaServerFn<ParseResult>(
+    () => parseGwendolynDevotionalFn({data: {rawText}}),
+    () =>
+      request<ParseResult>('/gwendolyn-devotions/parse', {
+        method: 'POST',
+        body: JSON.stringify({rawText}),
+      }),
+  )
 }
 
 // Each block carries its lead-in (the point before it), which may name the reference
@@ -134,7 +165,10 @@ export function checkGwendolynBlocks(
   blocks: (DevotionalBlock & {leadIn?: string})[],
   ai = false,
 ): Promise<{checks: (BlockCheck | null)[]}> {
-  return request('/gwendolyn-devotions/check', {method: 'POST', body: JSON.stringify({blocks, ai})})
+  return viaServerFn<{checks: (BlockCheck | null)[]}>(
+    () => checkGwendolynBlocksFn({data: {blocks, ai}}),
+    () => request('/gwendolyn-devotions/check', {method: 'POST', body: JSON.stringify({blocks, ai})}),
+  )
 }
 
 export type GwendolynDevotionalInput = Pick<GwendolynDevotional, 'title' | 'date' | 'blocks' | 'hashtags' | 'status'>
@@ -142,42 +176,63 @@ export type GwendolynDevotionalInput = Pick<GwendolynDevotional, 'title' | 'date
 export function createGwendolynDevotional(
   data: GwendolynDevotionalInput & {rawInput?: string | null},
 ): Promise<GwendolynDevotional> {
-  return request<GwendolynDevotional>('/gwendolyn-devotions', {
-    method: 'POST',
-    body: JSON.stringify(data),
-  })
+  return viaServerFn<GwendolynDevotional>(
+    () => createGwendolynDevotionalFn({data: {...data}}),
+    () =>
+      request<GwendolynDevotional>('/gwendolyn-devotions', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+  )
 }
 
 export function updateGwendolynDevotional(
   id: number,
   data: Partial<GwendolynDevotionalInput>,
 ): Promise<GwendolynDevotional> {
-  return request<GwendolynDevotional>(`/gwendolyn-devotions/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  })
+  return viaServerFn<GwendolynDevotional>(
+    () => updateGwendolynDevotionalFn({data: {id, data: {...data}}}),
+    () =>
+      request<GwendolynDevotional>(`/gwendolyn-devotions/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      }),
+  )
 }
 
 export function updateGwendolynStatus(id: number, status: GwendolynStatus): Promise<GwendolynDevotional> {
-  return request<GwendolynDevotional>(`/gwendolyn-devotions/${id}/status`, {
-    method: 'PATCH',
-    body: JSON.stringify({status}),
-  })
+  return viaServerFn<GwendolynDevotional>(
+    () => updateGwendolynStatusFn({data: {id, status}}),
+    () =>
+      request<GwendolynDevotional>(`/gwendolyn-devotions/${id}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({status}),
+      }),
+  )
 }
 
 export function regenerateGwendolynHashtags(id: number): Promise<{hashtags: string}> {
-  return request<{hashtags: string}>(`/gwendolyn-devotions/${id}/regenerate-hashtags`, {method: 'POST'})
+  return viaServerFn<{hashtags: string}>(
+    () => regenerateGwendolynHashtagsFn({data: {id}}),
+    () => request<{hashtags: string}>(`/gwendolyn-devotions/${id}/regenerate-hashtags`, {method: 'POST'}),
+  )
 }
 
 export function deleteGwendolynDevotional(id: number): Promise<void> {
-  return request<void>(`/gwendolyn-devotions/${id}`, {method: 'DELETE'})
+  return viaServerFn<void>(
+    async () => void (await deleteGwendolynDevotionalFn({data: {id}})),
+    () => request<void>(`/gwendolyn-devotions/${id}`, {method: 'DELETE'}),
+  )
 }
 
 export function scheduleGwendolynMessage(
   id: number,
   data: {scheduledAt: string; content?: string},
 ): Promise<{messageId: number; url: string; scheduledAt: string}> {
-  return request(`/gwendolyn-devotions/${id}/schedule-message`, {method: 'POST', body: JSON.stringify(data)})
+  return viaServerFn<{messageId: number; url: string; scheduledAt: string}>(
+    () => scheduleGwendolynMessageFn({data: {id, ...data}}),
+    () => request(`/gwendolyn-devotions/${id}/schedule-message`, {method: 'POST', body: JSON.stringify(data)}),
+  )
 }
 
 // Copy builders

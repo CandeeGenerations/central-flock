@@ -70,12 +70,22 @@ interface BibleIndex {
   positions: Map<string, number[]>
 }
 
-const DATA_PATH = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'bible', 'akjv.json')
+// Beside this module when it runs from source (tsx, the legacy entry). The TanStack Start build bundles
+// it into .output/server/<chunk dir>/, where that path doesn't exist; that build runs from the repo
+// root (`pnpm start:start`), so fall back to the source copy there.
+const SOURCE_PATH = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'bible', 'akjv.json')
+const REPO_PATH = path.join(process.cwd(), 'server', 'data', 'bible', 'akjv.json')
+const DATA_PATH = fs.existsSync(SOURCE_PATH) || !fs.existsSync(REPO_PATH) ? SOURCE_PATH : REPO_PATH
 
-let index: BibleIndex | null = null
+// Built once per process. The TanStack Start build loads server modules twice (Nitro's copy for the
+// Express bridge, the SSR copy for server functions), so the index lives on globalThis rather than in a
+// module variable, or each copy would read and index the whole text.
+const INDEX_KEY = Symbol.for('central-flock.bible-text-index')
+const holder = globalThis as {[INDEX_KEY]?: BibleIndex}
 
 function bible(): BibleIndex {
-  if (index) return index
+  const cached = holder[INDEX_KEY]
+  if (cached) return cached
   const data = JSON.parse(fs.readFileSync(DATA_PATH, 'utf8')) as {books: {name: string; chapters: string[][]}[]}
 
   const books: Book[] = []
@@ -114,7 +124,7 @@ function bible(): BibleIndex {
   })
   verseFirstWord.push(words.length)
 
-  index = {
+  const index: BibleIndex = {
     books,
     byAlias: buildAliases(books),
     verseBook: Int16Array.from(verseBook),
@@ -127,6 +137,7 @@ function bible(): BibleIndex {
     verseFirstWord: Int32Array.from(verseFirstWord),
     positions,
   }
+  holder[INDEX_KEY] = index
   return index
 }
 

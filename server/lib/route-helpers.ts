@@ -4,6 +4,7 @@ import type {Request, Response} from 'express'
 
 import {db, schema} from '../db/index.js'
 import {parseErrorMessage} from './error-message.js'
+import {HttpError} from './http-error.js'
 import {SandboxBlockedError} from './sandbox.js'
 
 export function asyncHandler(
@@ -13,6 +14,10 @@ export function asyncHandler(
     fn(req, res).catch((error) => {
       if (error instanceof SandboxBlockedError) {
         res.status(409).json({error: error.message})
+        return
+      }
+      if (error instanceof HttpError) {
+        res.status(error.status).json({error: error.message})
         return
       }
       Sentry.captureException(error)

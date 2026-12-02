@@ -10,17 +10,11 @@ import {InlineSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {usePersistedState} from '@/hooks/use-persisted-state'
-import {
-  cancelMessage,
-  createTemplate,
-  fetchMessage,
-  resendFailedMessage,
-  resumeMessage,
-  sendNowMessage,
-} from '@/lib/api'
+import {cancelMessage, createTemplate, resendFailedMessage, resumeMessage, sendNowMessage} from '@/lib/api'
 import type {TemplateVariable} from '@/lib/api'
 import {formatDateTime} from '@/lib/date'
 import {formatFullName} from '@/lib/format'
+import {messagesQueries} from '@/lib/queries/messages'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {AlertCircle, ArrowLeft, Copy, ExternalLink, FileText, Pencil, Play, RotateCcw, XCircle} from 'lucide-react'
@@ -233,8 +227,7 @@ export function MessageDetailPage() {
   const pageSize = 25
 
   const {data: message, isLoading} = useQuery({
-    queryKey: queryKeys.message(id!),
-    queryFn: () => fetchMessage(Number(id)),
+    ...messagesQueries.detail(id ?? 0),
     enabled: !!id,
     refetchInterval: (query) => {
       const msg = query.state.data

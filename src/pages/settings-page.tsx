@@ -8,8 +8,10 @@ import {PersonPicker} from '@/components/ui/person-picker'
 import {SearchableSelect} from '@/components/ui/searchable-select'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PRAYER_REQUEST_GROUP_KEY, PRAYER_REQUEST_TEMPLATE_KEY} from '@/hooks/use-prayer-request'
-import {fetchAvailableCalendars, fetchSettings, fetchTemplates, updateSetting} from '@/lib/api'
+import {updateSetting} from '@/lib/api'
 import {groupsQueries} from '@/lib/queries/groups'
+import {settingsQueries} from '@/lib/queries/settings'
+import {templatesQueries} from '@/lib/queries/templates'
 import {queryKeys} from '@/lib/query-keys'
 import {type ThemeMode, useTheme} from '@/lib/theme-context'
 import {cn} from '@/lib/utils'
@@ -20,10 +22,7 @@ import {toast} from 'sonner'
 
 export function SettingsPage() {
   const queryClient = useQueryClient()
-  const {data: settings} = useQuery({
-    queryKey: queryKeys.settings,
-    queryFn: fetchSettings,
-  })
+  const {data: settings} = useQuery(settingsQueries.all())
 
   const mutation = useMutation({
     mutationFn: ({key, value}: {key: string; value: string}) => updateSetting(key, value),
@@ -37,7 +36,7 @@ export function SettingsPage() {
   })
 
   const {data: groups} = useQuery(groupsQueries.list())
-  const {data: templates} = useQuery({queryKey: queryKeys.templates(), queryFn: () => fetchTemplates()})
+  const {data: templates} = useQuery(templatesQueries.list())
 
   const [testingWebhook, setTestingWebhook] = useState(false)
 
@@ -366,8 +365,7 @@ export function SettingsPage() {
 
 function ChurchCalendarsCard({selectedNames, onSave}: {selectedNames: string[]; onSave: (names: string[]) => void}) {
   const {data, isLoading, error, refetch, isFetching} = useQuery({
-    queryKey: ['available-calendars'],
-    queryFn: fetchAvailableCalendars,
+    ...settingsQueries.availableCalendars(),
     retry: false,
     staleTime: 60_000,
   })

@@ -1,5 +1,5 @@
 import {type Message, fetchMessages} from '@/lib/api'
-import {queryKeys} from '@/lib/query-keys'
+import {messagesQueries} from '@/lib/queries/messages'
 import type {SearchProvider} from '@/lib/search/registry'
 import {MessageSquare} from 'lucide-react'
 
@@ -8,7 +8,8 @@ export const messagesProvider: SearchProvider<Message> = {
   label: 'Messages',
   icon: MessageSquare,
   priority: 80,
-  queryKey: queryKeys.messages(),
+  // Same entry as messagesQueries.list(), so the palette shares the screens' cache and their invalidations.
+  queryKey: messagesQueries.list().queryKey,
   fetch: () => fetchMessages(),
   toItems: (rows) =>
     rows.map((m) => {

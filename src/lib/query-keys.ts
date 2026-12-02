@@ -19,24 +19,33 @@ export const queryKeys = {
     if (search !== undefined) return ['messages', search] as const
     return ['messages'] as const
   },
-  message: (id: string | number) => ['message', String(id)] as const,
+  /** One message; with no id, the prefix of every message detail. */
+  message: (id?: string | number) => {
+    if (id !== undefined) return ['message', String(id)] as const
+    return ['message'] as const
+  },
   drafts: (search?: string) => {
     if (search !== undefined) return ['drafts', search] as const
     return ['drafts'] as const
   },
-  draft: (id: number) => ['draft', id] as const,
+  draft: (id: string | number) => ['draft', String(id)] as const,
   templates: (search?: string) => {
     if (search !== undefined) return ['templates', search] as const
     return ['templates'] as const
   },
-  template: (id: number) => ['template', id] as const,
+  template: (id: string | number) => ['template', String(id)] as const,
   globalVariables: (search?: string) => {
     if (search !== undefined) return ['globalVariables', search] as const
     return ['globalVariables'] as const
   },
-  globalVariable: (id: number) => ['globalVariable', id] as const,
+  globalVariable: (id: string | number) => ['globalVariable', String(id)] as const,
+  // Mac Contacts import. Kept on the keys the import screen used before the factories.
+  macContacts: ['mac-contacts'] as const,
+  dismissedContacts: ['dismissed-contacts'] as const,
   settings: ['settings'] as const,
+  availableCalendars: ['available-calendars'] as const,
   connections: ['connections'] as const,
+  /** Login state; gates the whole app (AuthGate in src/App.tsx). */
   /** Every Events Story key; invalidating it refreshes the open run, past runs, weeks and days. */
   eventsStory: ['events-story'] as const,
   eventsStoryRuns: (page?: number, pageSize?: number) => {

@@ -17,12 +17,12 @@ import {
   deleteGlobalVariables,
   deleteTemplates,
   duplicateTemplate,
-  fetchGlobalVariables,
-  fetchTemplates,
   updateGlobalVariable,
 } from '@/lib/api'
 import type {GlobalVariable, TemplateVariable} from '@/lib/api'
 import {formatDateTime} from '@/lib/date'
+import {globalVariablesQueries} from '@/lib/queries/global-variables'
+import {templatesQueries} from '@/lib/queries/templates'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {ArrowDown, ArrowUp, ArrowUpDown, Calendar, Check, Copy, Pencil, Plus, Trash2, Type, X} from 'lucide-react'
@@ -44,10 +44,7 @@ export function TemplatesPage() {
   const [page, setPage] = useState(1)
   const pageSize = 25
 
-  const {data: templates, isLoading} = useQuery({
-    queryKey: queryKeys.templates(debouncedSearch || undefined),
-    queryFn: () => fetchTemplates({search: debouncedSearch || undefined}),
-  })
+  const {data: templates, isLoading} = useQuery(templatesQueries.list(debouncedSearch))
 
   const sortedTemplates = useMemo(() => {
     if (!templates) return undefined
@@ -65,10 +62,7 @@ export function TemplatesPage() {
 
   const totalTemplates = sortedTemplates?.length ?? 0
 
-  const {data: globalVariables} = useQuery({
-    queryKey: queryKeys.globalVariables(),
-    queryFn: () => fetchGlobalVariables(),
-  })
+  const {data: globalVariables} = useQuery(globalVariablesQueries.list())
 
   const deleteMutation = useMutation({
     mutationFn: () => deleteTemplates([...selectedIds]),
@@ -385,10 +379,7 @@ function VariablesTab() {
   const [page, setPage] = useState(1)
   const pageSize = 25
 
-  const {data: variables, isLoading} = useQuery({
-    queryKey: queryKeys.globalVariables(debouncedSearch || undefined),
-    queryFn: () => fetchGlobalVariables({search: debouncedSearch || undefined}),
-  })
+  const {data: variables, isLoading} = useQuery(globalVariablesQueries.list(debouncedSearch))
 
   const sortedVariables = useMemo(() => {
     if (!variables) return undefined

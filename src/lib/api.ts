@@ -32,7 +32,19 @@ import {
   getGlobalVariablesFn,
   updateGlobalVariableFn,
 } from '@/lib/server-fns/global-variables.functions'
+import {
+  addGroupMembersFn,
+  createGroupFn,
+  deleteGroupFn,
+  duplicateGroupFn,
+  getGroup,
+  getGroups,
+  getNonMembers,
+  removeGroupMembersFn,
+  updateGroupFn,
+} from '@/lib/server-fns/groups.functions'
 import {getHome} from '@/lib/server-fns/home.functions'
+import {executeImportFn, previewImportFn} from '@/lib/server-fns/import.functions'
 import {
   cancelMessageFn,
   deleteMessagesFn,
@@ -46,6 +58,15 @@ import {
   sendMessageNowFn,
   updateMessageFn,
 } from '@/lib/server-fns/messages.functions'
+import {
+  createPersonFn,
+  deletePersonFn,
+  getDuplicatePeople,
+  getPeople,
+  getPerson,
+  togglePersonStatusFn,
+  updatePersonFn,
+} from '@/lib/server-fns/people.functions'
 import {getSettingsFn, testWebhookFn, updateSettingFn} from '@/lib/server-fns/settings.functions'
 import {getStatsFn, getStatsOverTimeFn} from '@/lib/server-fns/stats.functions'
 import {
@@ -117,13 +138,18 @@ export async function request<T>(url: string, options?: RequestInit): Promise<T>
 }
 
 function buildQueryString(params?: Record<string, string | number | undefined>): string {
-  if (!params) return ''
-  const searchParams = new URLSearchParams()
-  for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== '') searchParams.set(key, String(value))
-  }
-  const qs = searchParams.toString()
+  const qs = new URLSearchParams(queryParams(params)).toString()
   return qs ? `?${qs}` : ''
+}
+
+// The query values a server function gets: what buildQueryString would put in the URL (strings, no
+// empty or undefined values), so it reads them as the Express route read req.query.
+function queryParams(params?: Record<string, string | number | undefined>): Record<string, string> {
+  const query: Record<string, string> = {}
+  for (const [key, value] of Object.entries(params ?? {})) {
+    if (value !== undefined && value !== '') query[key] = String(value)
+  }
+  return query
 }
 
 // Auth
@@ -188,7 +214,10 @@ export interface DuplicateResults {
 }
 
 export function fetchDuplicates() {
-  return request<DuplicateResults>('/people/duplicates')
+  return viaServerFn<DuplicateResults>(
+    () => getDuplicatePeople(),
+    () => request<DuplicateResults>('/people/duplicates'),
+  )
 }
 
 export function fetchPeople(params?: {
@@ -201,33 +230,53 @@ export function fetchPeople(params?: {
   sort?: string
   sortDir?: string
 }) {
-  return request<PeopleResponse>(`/people${buildQueryString(params)}`)
+  return viaServerFn<PeopleResponse>(
+    () => getPeople({data: queryParams(params)}),
+    () => request<PeopleResponse>(`/people${buildQueryString(params)}`),
+  )
 }
 
 export function fetchPerson(id: number) {
-  return request<Person>(`/people/${id}`)
+  return viaServerFn<Person>(
+    () => getPerson({data: {id}}),
+    () => request<Person>(`/people/${id}`),
+  )
 }
 
 export function createPerson(data: Partial<Person> & {groupIds?: number[]}) {
-  return request<Person>('/people', {
-    method: 'POST',
-    body: JSON.stringify(data),
-  })
+  return viaServerFn<Person>(
+    () => createPersonFn({data}),
+    () =>
+      request<Person>('/people', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+  )
 }
 
 export function updatePerson(id: number, data: Partial<Person>) {
-  return request<Person>(`/people/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  })
+  return viaServerFn<Person>(
+    () => updatePersonFn({data: {id, body: data}}),
+    () =>
+      request<Person>(`/people/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      }),
+  )
 }
 
 export function deletePerson(id: number) {
-  return request(`/people/${id}`, {method: 'DELETE'})
+  return viaServerFn<unknown>(
+    () => deletePersonFn({data: {id}}),
+    () => request(`/people/${id}`, {method: 'DELETE'}),
+  )
 }
 
 export function togglePersonStatus(id: number) {
-  return request<Person>(`/people/${id}/status`, {method: 'PATCH'})
+  return viaServerFn<Person>(
+    () => togglePersonStatusFn({data: {id}}),
+    () => request<Person>(`/people/${id}/status`, {method: 'PATCH'}),
+  )
 }
 
 export async function exportPeopleCSV() {
@@ -251,37 +300,62 @@ export interface GroupWithMembers extends Group {
 }
 
 export function fetchGroups() {
-  return request<Group[]>('/groups')
+  return viaServerFn<Group[]>(
+    () => getGroups(),
+    () => request<Group[]>('/groups'),
+  )
 }
 
 export function fetchGroup(id: number) {
-  return request<GroupWithMembers>(`/groups/${id}`)
+  return viaServerFn<GroupWithMembers>(
+    // The members carry only the columns the list shows, as /api/groups/:id always sent them; the
+    // client type has long claimed whole people, so this keeps it rather than change every caller.
+    () => getGroup({data: {id}}) as Promise<GroupWithMembers>,
+    () => request<GroupWithMembers>(`/groups/${id}`),
+  )
 }
 
 export function createGroup(data: {name: string; description?: string}) {
-  return request<Group>('/groups', {method: 'POST', body: JSON.stringify(data)})
+  return viaServerFn<Group>(
+    () => createGroupFn({data}),
+    () => request<Group>('/groups', {method: 'POST', body: JSON.stringify(data)}),
+  )
 }
 
 export function updateGroup(id: number, data: {name?: string; description?: string}) {
-  return request<Group>(`/groups/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  })
+  return viaServerFn<Group>(
+    () => updateGroupFn({data: {id, body: data}}),
+    () =>
+      request<Group>(`/groups/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      }),
+  )
 }
 
 export function deleteGroup(id: number) {
-  return request(`/groups/${id}`, {method: 'DELETE'})
+  return viaServerFn<unknown>(
+    () => deleteGroupFn({data: {id}}),
+    () => request(`/groups/${id}`, {method: 'DELETE'}),
+  )
 }
 
 export function duplicateGroup(id: number) {
-  return request<Group>(`/groups/${id}/duplicate`, {method: 'POST'})
+  return viaServerFn<Group>(
+    () => duplicateGroupFn({data: {id}}),
+    () => request<Group>(`/groups/${id}/duplicate`, {method: 'POST'}),
+  )
 }
 
 export function addGroupMembers(groupId: number, personIds: number[]) {
-  return request(`/groups/${groupId}/members`, {
-    method: 'POST',
-    body: JSON.stringify({personIds}),
-  })
+  return viaServerFn<unknown>(
+    () => addGroupMembersFn({data: {id: groupId, personIds}}),
+    () =>
+      request(`/groups/${groupId}/members`, {
+        method: 'POST',
+        body: JSON.stringify({personIds}),
+      }),
+  )
 }
 
 export async function exportGroupCSV(groupId: number) {
@@ -292,10 +366,14 @@ export async function exportGroupCSV(groupId: number) {
 }
 
 export function removeGroupMembers(groupId: number, personIds: number[]) {
-  return request(`/groups/${groupId}/members`, {
-    method: 'DELETE',
-    body: JSON.stringify({personIds}),
-  })
+  return viaServerFn<unknown>(
+    () => removeGroupMembersFn({data: {id: groupId, personIds}}),
+    () =>
+      request(`/groups/${groupId}/members`, {
+        method: 'DELETE',
+        body: JSON.stringify({personIds}),
+      }),
+  )
 }
 
 export interface NonMembersResponse {
@@ -306,7 +384,10 @@ export interface NonMembersResponse {
 }
 
 export function fetchNonMembers(groupId: number, params?: {search?: string; page?: number; limit?: number}) {
-  return request<NonMembersResponse>(`/groups/${groupId}/non-members${buildQueryString(params)}`)
+  return viaServerFn<NonMembersResponse>(
+    () => getNonMembers({data: {id: groupId, query: queryParams(params)}}),
+    () => request<NonMembersResponse>(`/groups/${groupId}/non-members${buildQueryString(params)}`),
+  )
 }
 
 // Messages
@@ -700,23 +781,34 @@ export interface ImportPreview {
 }
 
 export function previewImport(csvData: string) {
-  return request<ImportPreview>('/import/preview', {
-    method: 'POST',
-    body: JSON.stringify({csvData}),
-  })
+  return viaServerFn<ImportPreview>(
+    // A plain JSON Response, not a serialized result: see previewImportFn.
+    async () => (await (await previewImportFn({data: {csvData}})).json()) as ImportPreview,
+    () =>
+      request<ImportPreview>('/import/preview', {
+        method: 'POST',
+        body: JSON.stringify({csvData}),
+      }),
+  )
+}
+
+export interface ImportResult {
+  peopleCreated: number
+  peopleUpdated: number
+  peopleSkipped: number
+  groupsCreated: number
+  membershipsCreated: number
 }
 
 export function executeImport(people: ImportPreview['people'], skipDuplicates = true) {
-  return request<{
-    peopleCreated: number
-    peopleUpdated: number
-    peopleSkipped: number
-    groupsCreated: number
-    membershipsCreated: number
-  }>('/import/execute', {
-    method: 'POST',
-    body: JSON.stringify({people, skipDuplicates}),
-  })
+  return viaServerFn<ImportResult>(
+    () => executeImportFn({data: {people, skipDuplicates}}),
+    () =>
+      request<ImportResult>('/import/execute', {
+        method: 'POST',
+        body: JSON.stringify({people, skipDuplicates}),
+      }),
+  )
 }
 
 // Contacts - Import from macOS

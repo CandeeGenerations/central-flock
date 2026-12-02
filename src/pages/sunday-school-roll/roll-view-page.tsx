@@ -9,11 +9,11 @@ import {PageSpinner} from '@/components/ui/spinner'
 import {UnsavedChangesDialog} from '@/components/unsaved-changes-dialog'
 import {useUnsavedChanges} from '@/hooks/use-unsaved-changes'
 import {exportFixedPagePdf} from '@/lib/fixed-page-pdf'
+import {sundaySchoolRollQueries} from '@/lib/queries/sunday-school'
 import {fetchSchedulesSettings, schedulesKeys} from '@/lib/schedules-api'
 import {
   type RollSheet,
   deleteSundaySchoolRoll,
-  fetchSundaySchoolRoll,
   saveRollSheets,
   sundaySchoolRollKeys,
   updateSundaySchoolRoll,
@@ -71,8 +71,7 @@ export function RollViewPage() {
   const pageRefs = useRef<(HTMLDivElement | null)[]>([])
 
   const {data: roll, isLoading} = useQuery({
-    queryKey: sundaySchoolRollKeys.detail(rollId),
-    queryFn: () => fetchSundaySchoolRoll(rollId),
+    ...sundaySchoolRollQueries.detail(rollId),
     enabled: Number.isFinite(rollId),
   })
   const {data: settings} = useQuery({queryKey: schedulesKeys.settings, queryFn: fetchSchedulesSettings})

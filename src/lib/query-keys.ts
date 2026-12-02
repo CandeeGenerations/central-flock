@@ -1,8 +1,15 @@
 export const queryKeys = {
   home: ['home'] as const,
+  /** Whether a password is required and set; read by the shell, login and the home page. */
+  authStatus: ['auth-status'] as const,
+  /** Every usage (frecency) key starts with this. */
+  usage: ['usage'] as const,
   usageRecents: ['usage', 'recents'] as const,
+  usageSections: ['usage', 'sections'] as const,
   stats: ['stats'] as const,
+  /** Every stats-over-time range; with no range, the prefix of them all. */
   statsOverTime: ['stats-over-time'] as const,
+  statsOverTimeRange: (from?: string, to?: string) => ['stats-over-time', from ?? '', to ?? ''] as const,
   people: ['people'] as const,
   duplicates: ['duplicates'] as const,
   person: (id: string | number) => ['person', String(id)] as const,
@@ -12,24 +19,33 @@ export const queryKeys = {
     if (search !== undefined) return ['messages', search] as const
     return ['messages'] as const
   },
-  message: (id: string | number) => ['message', String(id)] as const,
+  /** One message; with no id, the prefix of every message detail. */
+  message: (id?: string | number) => {
+    if (id !== undefined) return ['message', String(id)] as const
+    return ['message'] as const
+  },
   drafts: (search?: string) => {
     if (search !== undefined) return ['drafts', search] as const
     return ['drafts'] as const
   },
-  draft: (id: number) => ['draft', id] as const,
+  draft: (id: string | number) => ['draft', String(id)] as const,
   templates: (search?: string) => {
     if (search !== undefined) return ['templates', search] as const
     return ['templates'] as const
   },
-  template: (id: number) => ['template', id] as const,
+  template: (id: string | number) => ['template', String(id)] as const,
   globalVariables: (search?: string) => {
     if (search !== undefined) return ['globalVariables', search] as const
     return ['globalVariables'] as const
   },
-  globalVariable: (id: number) => ['globalVariable', id] as const,
+  globalVariable: (id: string | number) => ['globalVariable', String(id)] as const,
+  // Mac Contacts import. Kept on the keys the import screen used before the factories.
+  macContacts: ['mac-contacts'] as const,
+  dismissedContacts: ['dismissed-contacts'] as const,
   settings: ['settings'] as const,
+  availableCalendars: ['available-calendars'] as const,
   connections: ['connections'] as const,
+  /** Login state; gates the whole app (AuthGate in src/App.tsx). */
   /** Every Events Story key; invalidating it refreshes the open run, past runs, weeks and days. */
   eventsStory: ['events-story'] as const,
   eventsStoryRuns: (page?: number, pageSize?: number) => {
@@ -138,29 +154,73 @@ export const queryKeys = {
   quoteSearch: (id: string | number) => ['quotes', 'search', String(id)] as const,
   hymnSearches: ['hymns', 'searches'] as const,
   hymnSearch: (id: string | number) => ['hymns', 'search', String(id)] as const,
-  serviceTimes: (includeInactive: boolean) => ['serviceTimes', includeInactive] as const,
-  attendanceRecords: (serviceTimeId: number | null, from?: string, to?: string) =>
-    ['attendanceRecords', serviceTimeId ?? 'all', from ?? '', to ?? ''] as const,
-  attendanceSeries: (metric: string, serviceTimeId: string, from?: string, to?: string) =>
-    ['attendanceSeries', metric, serviceTimeId, from ?? '', to ?? ''] as const,
-  attendanceSummary: (serviceTimeId: string) => ['attendanceSummary', serviceTimeId] as const,
+  // Attendance, Sunday School stats and Fill America (src/lib/queries/attendance.ts, sunday-school.ts,
+  // fill-america.ts). With no arguments each function returns the prefix every variant shares, for
+  // invalidation.
+  serviceTimes: (includeInactive?: boolean) => {
+    if (includeInactive !== undefined) return ['serviceTimes', includeInactive] as const
+    return ['serviceTimes'] as const
+  },
+  /** `serviceTimeId` null is every service time; leave it out for the prefix of every records query. */
+  attendanceRecords: (serviceTimeId?: number | null, from?: string, to?: string) => {
+    if (serviceTimeId !== undefined) return ['attendanceRecords', serviceTimeId ?? 'all', from ?? '', to ?? ''] as const
+    return ['attendanceRecords'] as const
+  },
+  attendanceSeries: (metric?: string, serviceTimeId?: string, from?: string, to?: string) => {
+    if (metric !== undefined) return ['attendanceSeries', metric, serviceTimeId ?? 'all', from ?? '', to ?? ''] as const
+    return ['attendanceSeries'] as const
+  },
+  attendanceSummary: (serviceTimeId?: string) => {
+    if (serviceTimeId !== undefined) return ['attendanceSummary', serviceTimeId] as const
+    return ['attendanceSummary'] as const
+  },
   attendanceRecorders: ['attendanceRecorders'] as const,
   attendanceConfig: ['attendanceConfig'] as const,
-  attendanceRecordHistory: (recordId: number) => ['attendanceRecordHistory', recordId] as const,
-  sundaySchoolDepartments: (includeInactive: boolean) => ['sundaySchoolDepartments', includeInactive] as const,
+  attendanceRecordHistory: (recordId?: number | string) => {
+    if (recordId !== undefined) return ['attendanceRecordHistory', Number(recordId)] as const
+    return ['attendanceRecordHistory'] as const
+  },
+  sundaySchoolDepartments: (includeInactive?: boolean) => {
+    if (includeInactive !== undefined) return ['sundaySchoolDepartments', includeInactive] as const
+    return ['sundaySchoolDepartments'] as const
+  },
   sundaySchoolYears: ['sundaySchoolYears'] as const,
-  sundaySchoolGrid: (year: number, quarter: number) => ['sundaySchoolGrid', year, quarter] as const,
-  sundaySchoolSeries: (metric: string, departmentId: string, from?: string, to?: string) =>
-    ['sundaySchoolSeries', metric, departmentId, from ?? '', to ?? ''] as const,
-  sundaySchoolSummary: (departmentId: string) => ['sundaySchoolSummary', departmentId] as const,
-  fillAmericaHouseholds: (includeInactive: boolean) => ['fillAmericaHouseholds', includeInactive] as const,
+  sundaySchoolGrid: (year?: number, quarter?: number) => {
+    if (year !== undefined && quarter !== undefined) return ['sundaySchoolGrid', year, quarter] as const
+    return ['sundaySchoolGrid'] as const
+  },
+  sundaySchoolSeries: (metric?: string, departmentId?: string, from?: string, to?: string) => {
+    if (metric !== undefined)
+      return ['sundaySchoolSeries', metric, departmentId ?? 'all', from ?? '', to ?? ''] as const
+    return ['sundaySchoolSeries'] as const
+  },
+  sundaySchoolSummary: (departmentId?: string) => {
+    if (departmentId !== undefined) return ['sundaySchoolSummary', departmentId] as const
+    return ['sundaySchoolSummary'] as const
+  },
+  fillAmericaHouseholds: (includeInactive?: boolean) => {
+    if (includeInactive !== undefined) return ['fillAmericaHouseholds', includeInactive] as const
+    return ['fillAmericaHouseholds'] as const
+  },
   fillAmericaCampaigns: ['fillAmericaCampaigns'] as const,
-  fillAmericaCampaign: (id: string | number) => ['fillAmericaCampaign', String(id)] as const,
-  fillAmericaSeries: (metric: string, householdId: string, season: string, from?: string, to?: string) =>
-    ['fillAmericaSeries', metric, householdId, season, from ?? '', to ?? ''] as const,
-  fillAmericaSummary: (householdId: string) => ['fillAmericaSummary', householdId] as const,
-  fillAmericaLeaderboard: (scope: string, season: string, from?: string, to?: string) =>
-    ['fillAmericaLeaderboard', scope, season, from ?? '', to ?? ''] as const,
+  fillAmericaCampaign: (id?: string | number) => {
+    if (id !== undefined) return ['fillAmericaCampaign', String(id)] as const
+    return ['fillAmericaCampaign'] as const
+  },
+  fillAmericaSeries: (metric?: string, householdId?: string, season?: string, from?: string, to?: string) => {
+    if (metric !== undefined) {
+      return ['fillAmericaSeries', metric, householdId ?? 'all', season ?? 'all', from ?? '', to ?? ''] as const
+    }
+    return ['fillAmericaSeries'] as const
+  },
+  fillAmericaSummary: (householdId?: string) => {
+    if (householdId !== undefined) return ['fillAmericaSummary', householdId] as const
+    return ['fillAmericaSummary'] as const
+  },
+  fillAmericaLeaderboard: (scope?: 'household' | 'effort', season?: string, from?: string, to?: string) => {
+    if (scope !== undefined) return ['fillAmericaLeaderboard', scope, season ?? 'all', from ?? '', to ?? ''] as const
+    return ['fillAmericaLeaderboard'] as const
+  },
   // Prayer sheet (src/lib/queries/prayer-sheet.ts). prayerSheetEditionsAll is the prefix of every
   // editions page and the palette's index; invalidate it after an edition is added, changed or removed.
   prayerSheetEditionsAll: ['prayerSheetEditions'] as const,

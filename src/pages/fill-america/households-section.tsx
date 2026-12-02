@@ -9,10 +9,10 @@ import {
   type Household,
   createHousehold,
   deleteHousehold,
-  fetchHouseholds,
   reorderHouseholds,
   updateHousehold,
 } from '@/lib/fill-america-api'
+import {fillAmericaQueries, invalidateFillAmericaTotals} from '@/lib/queries/fill-america'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {ArrowDown, ArrowUp, Pencil, Plus, Trash2} from 'lucide-react'
@@ -21,18 +21,16 @@ import {toast} from 'sonner'
 
 export function FillAmericaHouseholdsSection() {
   const qc = useQueryClient()
-  const key = queryKeys.fillAmericaHouseholds(true)
-  const {data: departments, isLoading} = useQuery({queryKey: key, queryFn: () => fetchHouseholds(true)})
+  const {data: departments, isLoading} = useQuery(fillAmericaQueries.households(true))
 
   const [editing, setEditing] = useState<Household | null>(null)
   const [creating, setCreating] = useState(false)
 
-  // A household name shows on every campaign roster it appears on, so the
-  // campaign caches go too.
+  // A household name shows on every campaign roster and dashboard leaderboard it
+  // appears on, so those caches go too.
   const invalidate = () => {
-    qc.invalidateQueries({queryKey: ['fillAmericaHouseholds']})
-    qc.invalidateQueries({queryKey: ['fillAmericaCampaigns']})
-    qc.invalidateQueries({queryKey: ['fillAmericaCampaign']})
+    qc.invalidateQueries({queryKey: queryKeys.fillAmericaHouseholds()})
+    invalidateFillAmericaTotals(qc)
   }
 
   const saveMutation = useMutation({

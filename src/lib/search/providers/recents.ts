@@ -1,3 +1,4 @@
+import {queryKeys} from '@/lib/query-keys'
 import type {SearchProvider} from '@/lib/search/registry'
 import {type RecentEntity, fetchRecents} from '@/lib/usage-api'
 import {Clock} from 'lucide-react'
@@ -7,7 +8,8 @@ export const recentsProvider: SearchProvider<RecentEntity> = {
   label: 'Recent',
   icon: Clock,
   priority: 1000,
-  queryKey: ['usage-recents', 'search-index'] as const,
+  // Same entry as usageQueries.recents(), which the home page's Recent strip reads.
+  queryKey: queryKeys.usageRecents,
   fetch: fetchRecents,
   toItems: (rows) =>
     rows.map((r) => ({

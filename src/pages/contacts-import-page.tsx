@@ -5,15 +5,8 @@ import {Checkbox} from '@/components/ui/checkbox'
 import {Input} from '@/components/ui/input'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
-import {
-  type MacContactMatch,
-  dismissContacts,
-  fetchDismissedContacts,
-  fetchMacContacts,
-  importMacContacts,
-  undismissContact,
-  updatePerson,
-} from '@/lib/api'
+import {type MacContactMatch, dismissContacts, importMacContacts, undismissContact, updatePerson} from '@/lib/api'
+import {contactsQueries} from '@/lib/queries/contacts'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {
@@ -42,14 +35,10 @@ export function ContactsImportPage() {
   const [statusFilter, setStatusFilter] = useState<'all' | 'new' | 'exists' | 'differs' | 'importable'>('importable')
   const [importResult, setImportResult] = useState<{created: number; updated: number; skipped: number} | null>(null)
 
-  const {data, isLoading, error} = useQuery({
-    queryKey: ['mac-contacts'],
-    queryFn: fetchMacContacts,
-  })
+  const {data, isLoading, error} = useQuery(contactsQueries.mac())
 
   const {data: dismissedData} = useQuery({
-    queryKey: ['dismissed-contacts'],
-    queryFn: fetchDismissedContacts,
+    ...contactsQueries.dismissed(),
     enabled: showDismissed,
   })
 
@@ -74,7 +63,7 @@ export function ContactsImportPage() {
       setImportResult(result)
       setSelected(new Set())
       queryClient.invalidateQueries({queryKey: queryKeys.people})
-      queryClient.invalidateQueries({queryKey: ['mac-contacts']})
+      queryClient.invalidateQueries({queryKey: queryKeys.macContacts})
       toast.success(`Imported ${result.created} contacts`)
     },
     onError: (err: Error) => toast.error(err.message),
@@ -89,8 +78,8 @@ export function ContactsImportPage() {
         contacts.forEach((c) => next.delete(c.id))
         return next
       })
-      queryClient.invalidateQueries({queryKey: ['mac-contacts']})
-      queryClient.invalidateQueries({queryKey: ['dismissed-contacts']})
+      queryClient.invalidateQueries({queryKey: queryKeys.macContacts})
+      queryClient.invalidateQueries({queryKey: queryKeys.dismissedContacts})
       toast.success(`Dismissed ${contacts.length} contact${contacts.length !== 1 ? 's' : ''}`)
     },
     onError: (err: Error) => toast.error(err.message),
@@ -104,9 +93,10 @@ export function ContactsImportPage() {
         lastName: contact.lastName || null,
       })
     },
-    onSuccess: () => {
+    onSuccess: (_person, contact) => {
       queryClient.invalidateQueries({queryKey: queryKeys.people})
-      queryClient.invalidateQueries({queryKey: ['mac-contacts']})
+      queryClient.invalidateQueries({queryKey: queryKeys.person(contact.existingPersonId!)})
+      queryClient.invalidateQueries({queryKey: queryKeys.macContacts})
       toast.success('Contact updated')
     },
     onError: (err: Error) => toast.error(err.message),
@@ -115,8 +105,8 @@ export function ContactsImportPage() {
   const undismissMutation = useMutation({
     mutationFn: undismissContact,
     onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: ['mac-contacts']})
-      queryClient.invalidateQueries({queryKey: ['dismissed-contacts']})
+      queryClient.invalidateQueries({queryKey: queryKeys.macContacts})
+      queryClient.invalidateQueries({queryKey: queryKeys.dismissedContacts})
       toast.success('Contact restored')
     },
     onError: (err: Error) => toast.error(err.message),

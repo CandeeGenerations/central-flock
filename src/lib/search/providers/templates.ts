@@ -1,5 +1,5 @@
 import {type Template, fetchTemplates} from '@/lib/api'
-import {queryKeys} from '@/lib/query-keys'
+import {templatesQueries} from '@/lib/queries/templates'
 import type {SearchProvider} from '@/lib/search/registry'
 import {FileText} from 'lucide-react'
 
@@ -8,7 +8,8 @@ export const templatesProvider: SearchProvider<Template> = {
   label: 'Templates',
   icon: FileText,
   priority: 75,
-  queryKey: queryKeys.templates(),
+  // Same entry as templatesQueries.list(), so the palette shares the screens' cache and their invalidations.
+  queryKey: templatesQueries.list().queryKey,
   fetch: () => fetchTemplates(),
   toItems: (rows) =>
     rows.map((t) => ({

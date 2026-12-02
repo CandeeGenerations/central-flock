@@ -8,16 +8,17 @@ import {
   type HomeResponse,
   type HomeScheduledMessage,
   type HomeUpcomingChurchEvent,
-  checkAuthStatus,
-  fetchHome,
   logout,
 } from '@/lib/api'
 import {localDateFromUTC, localTimeFromUTC} from '@/lib/date'
+import {authQueries} from '@/lib/queries/auth'
+import {homeQueries} from '@/lib/queries/home'
 import {rsvpQueries} from '@/lib/queries/rsvp'
+import {usageQueries} from '@/lib/queries/usage'
 import {queryKeys} from '@/lib/query-keys'
 import {type RsvpListSummary} from '@/lib/rsvp-api'
 import {dismissUnsent, listUnsent, unsentComposeHref} from '@/lib/unsent-message'
-import {type RecentEntity, fetchRecents} from '@/lib/usage-api'
+import {type RecentEntity} from '@/lib/usage-api'
 import {cn} from '@/lib/utils'
 import {useQuery, useQueryClient} from '@tanstack/react-query'
 import {
@@ -67,9 +68,9 @@ function daysLabel(days: number): string {
 
 export function HomePage() {
   const queryClient = useQueryClient()
-  const {data, isLoading} = useQuery({queryKey: queryKeys.home, queryFn: fetchHome})
-  const {data: authStatus} = useQuery({queryKey: ['auth-status'], queryFn: checkAuthStatus})
-  const {data: recents} = useQuery({queryKey: queryKeys.usageRecents, queryFn: fetchRecents})
+  const {data, isLoading} = useQuery(homeQueries.home())
+  const {data: authStatus} = useQuery(authQueries.status())
+  const {data: recents} = useQuery(usageQueries.recents())
 
   if (isLoading || !data) return <PageSpinner />
 
@@ -219,7 +220,7 @@ export function HomePage() {
             className="w-full"
             onClick={async () => {
               await logout()
-              queryClient.invalidateQueries({queryKey: ['auth-status']})
+              queryClient.invalidateQueries({queryKey: queryKeys.authStatus})
             }}
           >
             <LogOut className="h-4 w-4 mr-2" />

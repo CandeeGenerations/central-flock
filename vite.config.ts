@@ -1,8 +1,9 @@
 import {sentryVitePlugin} from '@sentry/vite-plugin'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
+import {readFileSync} from 'node:fs'
 import path from 'path'
-import {defineConfig} from 'vite'
+import {type Plugin, defineConfig} from 'vite'
 
 // Source maps are uploaded to Sentry on build when SENTRY_AUTH_TOKEN is set.
 // Run as: SENTRY_RELEASE=$(git rev-parse --short HEAD) pnpm build
@@ -40,8 +41,29 @@ export function sentryUploadPlugin(assets: string) {
   })
 }
 
+/**
+ * The legacy build has no TanStack Start compiler, so a server function would ship its server code
+ * to the browser. Every `*.functions.ts` module becomes a stub whose exports throw; nothing calls
+ * them, since `viaServerFn` (src/lib/server-fn.ts) takes the Express route outside the Start build.
+ * Also used by vitest. Goes with the legacy build in Phase 4 step 5.
+ */
+export function stubServerFunctions(): Plugin {
+  return {
+    name: 'central-flock:stub-server-functions',
+    enforce: 'pre',
+    load(id) {
+      const file = id.split('?')[0]
+      if (!file.endsWith('.functions.ts')) return null
+      const names = [...readFileSync(file, 'utf8').matchAll(/^export const (\w+)/gm)].map((m) => m[1])
+      const stub = (name: string) =>
+        `export const ${name} = () => Promise.reject(new Error('${name} is a server function; it needs the TanStack Start build'))`
+      return names.map(stub).join('\n')
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), sentryUploadPlugin('./dist/**')],
+  plugins: [stubServerFunctions(), react(), tailwindcss(), sentryUploadPlugin('./dist/**')],
   define: {
     // Which environment bar to show (src/components/env-bar.tsx); local dev is detected at runtime.
     ...(envBar ? {'import.meta.env.VITE_ENV_BAR': JSON.stringify(envBar)} : {}),

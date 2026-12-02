@@ -1,5 +1,7 @@
 import type {RepeatRule} from '@/lib/repeat-rules'
 import {saveExportedFile} from '@/lib/save-exported-file'
+import {isGatewayStatus, viaServerFn} from '@/lib/server-fn'
+import {getHome} from '@/lib/server-fns/home.functions'
 
 const BASE_URL = '/api'
 
@@ -23,12 +25,6 @@ async function fetchOrUnreachable(input: RequestInfo, init?: RequestInit): Promi
   } catch {
     throw new Error('Server unreachable')
   }
-}
-
-// Statuses that mean the request never reached the app: gateway errors from Railway's edge
-// (502/503/504) and Cloudflare's origin errors (520–530).
-function isGatewayStatus(status: number): boolean {
-  return status === 502 || status === 503 || status === 504 || (status >= 520 && status <= 530)
 }
 
 // Message for a 5xx response. Gateway errors, and any 5xx without a JSON `{error}` body (an HTML
@@ -996,8 +992,12 @@ export interface HomeResponse {
   pinnedItems: HomePinnedItem[]
 }
 
-export function fetchHome() {
-  return request<HomeResponse>('/home')
+// A server function under Start (the step 3 pilot); GET /api/home stays for the legacy build.
+export function fetchHome(): Promise<HomeResponse> {
+  return viaServerFn(
+    () => getHome(),
+    () => request<HomeResponse>('/home'),
+  )
 }
 
 export function pinHomeItem(type: string, itemId: number) {

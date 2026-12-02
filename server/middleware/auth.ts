@@ -10,21 +10,30 @@ function isValidApiKey(req: Request): boolean {
   return typeof header === 'string' && header === apiKey
 }
 
+/**
+ * The login check on the session cookie (the JWT the login route sets as `token`). Always true when
+ * auth is off (no AUTH_PASSWORD_HASH or JWT_SECRET). Shared by requireAuth and the server-function
+ * middleware (src/start.ts), which doesn't carry over the x-api-key bypass: nothing calls it.
+ */
+export function sessionTokenValid(token: unknown): boolean {
+  if (!authEnabled) return true
+  if (!token || typeof token !== 'string') return false
+  try {
+    jwt.verify(token, process.env.JWT_SECRET!)
+    return true
+  } catch {
+    return false
+  }
+}
+
 export function requireAuth(req: Request, res: Response, next: NextFunction) {
   if (!authEnabled) return next()
 
   if (isValidApiKey(req)) return next()
 
-  const token = req.cookies?.token
-  if (!token) {
+  if (!sessionTokenValid(req.cookies?.token)) {
     res.status(401).json({error: 'Unauthorized'})
     return
   }
-
-  try {
-    jwt.verify(token, process.env.JWT_SECRET!)
-    next()
-  } catch {
-    res.status(401).json({error: 'Unauthorized'})
-  }
+  next()
 }

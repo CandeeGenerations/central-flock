@@ -140,6 +140,17 @@ Decisions 11, 12, 15, 16, 20–23 and ADR 0044. `main` takes fixes only from the
      land; Express itself goes in step 5.
    - **`API_KEY`** (the `x-api-key` bypass in `requireAuth`) has no caller; it is dropped with
      Express in step 5 rather than carried into the server-function middleware.
+
+   **Shared plumbing: done 2026-12-02.** `/webhooks/*` are Start server routes
+   (`src/routes/webhooks/`) over transport-free handlers in `server/webhooks/` that the Express
+   routers also call; `scripts/webhooks-replay.ts` found no difference in 66 cases, rate limit
+   included. Every server function runs through the global middleware in `src/start.ts` (login,
+   errors, the client fetch); Home's summary (`getHome`) is the first one. Convention:
+   [docs/conventions/server-functions.md](../docs/conventions/server-functions.md). Two findings: Start
+   answers a failed server function with HTTP 200 unless the status is set (the middleware sets it),
+   and the SSR build needs `strictExecutionOrder` so a shared Rolldown helper can't open the database
+   at build time. Next: one PR per section moving its `/api` routes.
+
 4. Port routes to TanStack Router file routes, section by section on sub-branches (one agent per
    section), with Zod-validated search params and loaders using `ensureQueryData`. Carry over
    ADR 0036's daily-core vs lazy-cluster split.

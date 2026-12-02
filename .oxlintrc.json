@@ -43,7 +43,14 @@
       "files": ["src/**/*.ts", "src/**/*.tsx"],
       "rules": {
         "central-flock/no-inline-query-key": "error",
-        "central-flock/no-query-fn-outside-factories": "error"
+        "central-flock/no-query-fn-outside-factories": "error",
+        "central-flock-server/no-static-server-import": "error"
+      }
+    },
+    {
+      "files": ["src/lib/repeat-rules.ts", "src/lib/fair-booth-render.ts"],
+      "rules": {
+        "central-flock-server/no-static-server-import": "off"
       }
     },
     {
@@ -61,5 +68,5 @@
       }
     }
   ],
-  "jsPlugins": ["./lint/query-rules.js"]
+  "jsPlugins": ["./lint/query-rules.js", "./lint/server-fn-rules.js"]
 }

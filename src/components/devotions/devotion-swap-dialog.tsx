@@ -4,7 +4,9 @@ import {SearchInput} from '@/components/ui/search-input'
 import {Spinner} from '@/components/ui/spinner'
 import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {formatDate} from '@/lib/date'
-import {type Devotion, checkDevotionSwap, fetchDevotions, swapDevotions} from '@/lib/devotion-api'
+import {type Devotion, swapDevotions} from '@/lib/devotion-api'
+import {devotionsQueries} from '@/lib/queries/devotions'
+import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {AlertTriangle, ArrowRightLeft} from 'lucide-react'
 import {useState} from 'react'
@@ -38,22 +40,22 @@ export function DevotionSwapDialog({
   }
 
   const {data: results, isFetching} = useQuery({
-    queryKey: ['devotions', 'swap-picker', debounced],
-    queryFn: () => fetchDevotions({search: debounced || undefined, limit: 20, sort: 'number', sortDir: 'desc'}),
+    ...devotionsQueries.swapPicker(debounced),
     enabled: open && !target,
   })
 
   const {data: check} = useQuery({
-    queryKey: ['devotion-swap-check', devotion.id, target?.id],
-    queryFn: () => checkDevotionSwap(devotion.id, target!.id),
+    ...devotionsQueries.swapCheck(devotion.id, target?.id ?? 0),
     enabled: !!target,
   })
 
   const swapMut = useMutation({
     mutationFn: () => swapDevotions(devotion.id, target!.id),
     onSuccess: () => {
-      qc.invalidateQueries({queryKey: ['devotions']})
-      qc.invalidateQueries({queryKey: ['passages-pool']})
+      qc.invalidateQueries({queryKey: queryKeys.devotions})
+      // Both devotions' detail pages show swapped content now.
+      qc.invalidateQueries({queryKey: queryKeys.devotion()})
+      qc.invalidateQueries({queryKey: queryKeys.passagesPool()})
       toast.success('Devotions swapped')
       close()
     },

@@ -19,12 +19,12 @@ import {
   buildCopyContent,
   buildCopyTitle,
   deleteGwendolynDevotional,
-  fetchGwendolynDevotional,
   regenerateGwendolynHashtags,
   scheduleGwendolynMessage,
   updateGwendolynDevotional,
   updateGwendolynStatus,
 } from '@/lib/gwendolyn-devotion-api'
+import {gwendolynDevotionsQueries} from '@/lib/queries/gwendolyn-devotions'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {ArrowLeft, Copy, Edit, MessageSquare, Trash2} from 'lucide-react'
@@ -87,8 +87,7 @@ export function GwendolynDetailPage() {
   const [scheduleContent, setScheduleContent] = useState('')
 
   const {data: devotional, isLoading} = useQuery({
-    queryKey: queryKeys.gwendolynDevotional(Number(id)),
-    queryFn: () => fetchGwendolynDevotional(Number(id)),
+    ...gwendolynDevotionsQueries.detail(id ?? 0),
     enabled: !!id,
   })
 
@@ -131,7 +130,7 @@ export function GwendolynDetailPage() {
   const scheduleMutation = useMutation({
     mutationFn: (data: {scheduledAt: string; content?: string}) => scheduleGwendolynMessage(Number(id), data),
     onSuccess: () => {
-      qc.invalidateQueries({queryKey: ['messages']})
+      qc.invalidateQueries({queryKey: queryKeys.messages()})
       setScheduleOpen(false)
       toast.success('Message scheduled')
     },

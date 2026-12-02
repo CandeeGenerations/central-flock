@@ -8,7 +8,9 @@ import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Textarea} from '@/components/ui/textarea'
-import {type PoolPassage, deletePoolPassage, fetchPool, youtubeSearchUrl} from '@/lib/devotion-api'
+import {type PoolPassage, deletePoolPassage, youtubeSearchUrl} from '@/lib/devotion-api'
+import {devotionsQueries} from '@/lib/queries/devotions'
+import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {ArrowLeft, ExternalLink, Maximize2, Save, Trash2} from 'lucide-react'
 import {useState} from 'react'
@@ -29,31 +31,12 @@ const TYPE_LABELS: Record<string, string> = {
   revisit: 'Revisit',
 }
 
-interface ScriptureMatch {
-  reference: string
-  count: number
-  devotions: {
-    id: number
-    number: number
-    date: string
-    devotionType: string
-    guestSpeaker: string | null
-    bibleReference: string
-  }[]
-}
-
 interface PassageForm {
   title: string
   bibleReference: string
   talkingPoints: string
   subcode: string
   recorded: boolean
-}
-
-function fetchScriptureLookup(search: string) {
-  return fetch(`/api/devotions/scriptures/lookup?search=${encodeURIComponent(search)}`, {credentials: 'include'}).then(
-    (r) => r.json(),
-  ) as Promise<ScriptureMatch[]>
 }
 
 async function updatePoolPassage(id: number, data: PassageForm): Promise<PoolPassage> {
@@ -87,10 +70,7 @@ export function DevotionPassageDetailPage() {
   const [loadedPassageId, setLoadedPassageId] = useState<number | null>(null)
 
   // Fetch all pool passages and find the one we need
-  const {data: passages, isLoading} = useQuery({
-    queryKey: ['passages-pool', 'all'],
-    queryFn: () => fetchPool(),
-  })
+  const {data: passages, isLoading} = useQuery(devotionsQueries.passagesPool('all'))
 
   const passage = passages?.find((p) => p.id === Number(id))
 
@@ -107,15 +87,14 @@ export function DevotionPassageDetailPage() {
 
   // Scripture lookup for this passage's reference
   const {data: scriptureMatches} = useQuery({
-    queryKey: ['scripture-lookup', passage?.bibleReference],
-    queryFn: () => fetchScriptureLookup(passage!.bibleReference),
+    ...devotionsQueries.scriptureLookup(passage?.bibleReference ?? ''),
     enabled: !!passage?.bibleReference && passage.bibleReference.length >= 2,
   })
 
   const saveMutation = useMutation({
     mutationFn: () => updatePoolPassage(Number(id), form),
     onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: ['passages-pool']})
+      queryClient.invalidateQueries({queryKey: queryKeys.passagesPool()})
       toast.success('Passage updated')
     },
     onError: (err: Error) => toast.error(err.message),
@@ -124,7 +103,7 @@ export function DevotionPassageDetailPage() {
   const deleteMutation = useMutation({
     mutationFn: () => deletePoolPassage(Number(id)),
     onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: ['passages-pool']})
+      queryClient.invalidateQueries({queryKey: queryKeys.passagesPool()})
       navigate('/devotions/passages')
       toast.success('Passage deleted')
     },

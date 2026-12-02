@@ -1,4 +1,5 @@
 import {type GwendolynDevotional, fetchGwendolynDevotionals} from '@/lib/gwendolyn-devotion-api'
+import {queryKeys} from '@/lib/query-keys'
 import type {SearchProvider} from '@/lib/search/registry'
 import {Smartphone} from 'lucide-react'
 
@@ -7,7 +8,7 @@ export const gwendolynDevotionsProvider: SearchProvider<GwendolynDevotional> = {
   label: 'Gwendolyn Devotions',
   icon: Smartphone,
   priority: 60,
-  queryKey: ['gwendolyn-devotions', 'search-index'] as const,
+  queryKey: [...queryKeys.gwendolynDevotions(), 'search-index'] as const,
   fetch: async () => {
     const res = await fetchGwendolynDevotionals({limit: 2000})
     return res.data

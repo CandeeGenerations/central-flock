@@ -3,6 +3,8 @@ import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {PageSpinner} from '@/components/ui/spinner'
 import {fixChainRoot} from '@/lib/devotion-api'
+import {devotionsQueries} from '@/lib/queries/devotions'
+import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Wrench} from 'lucide-react'
 import {useState} from 'react'
@@ -13,63 +15,16 @@ function fmtDate(d: string) {
   return new Date(d + 'T00:00:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'})
 }
 
-interface AuditResult {
-  missingNumbers: number[]
-  missingDates: {after: string; before: string; days: number}[]
-  duplicateDates: {date: string; devotions: {id: number; number: number}[]}[]
-  noReference: {id: number; number: number; date: string; devotionType: string; guestSpeaker: string | null}[]
-  guestsNoNumber: {id: number; number: number; date: string; guestSpeaker: string | null}[]
-  guestsNoSpeaker: {id: number; number: number; date: string}[]
-  speakerGaps: {speaker: string; missing: number[]; duplicates: number[]; range: string}[]
-  brokenChains: {
-    id: number
-    number: number
-    date: string
-    bibleReference: string | null
-    referencedDevotions: number[]
-    missing: {number: number; date: string; type: string}[]
-  }[]
-  mismatchedRevisits: {
-    id: number
-    number: number
-    date: string
-    bibleReference: string
-    originalNumber: number
-    originalDate: string
-    originalBibleReference: string | null
-  }[]
-  chainLineageIssues: {
-    id: number
-    number: number
-    date: string
-    rootNumber: number | null
-    issueType: 'root-not-found' | 'root-is-revisit' | 'inconsistent-root' | 'missing-siblings'
-    detail: string
-    related: {number: number; date: string}[]
-  }[]
-  totalDevotions: number
-  numberRange: {min: number; max: number}
-  issueCount: number
-}
-
-function fetchAudit() {
-  return fetch('/api/devotions/audit', {credentials: 'include'}).then((r) => r.json()) as Promise<AuditResult>
-}
-
 export function DevotionAuditPage() {
   const qc = useQueryClient()
-  const {data: audit, isLoading} = useQuery({
-    queryKey: ['devotion-audit'],
-    queryFn: fetchAudit,
-    refetchOnMount: 'always',
-  })
+  const {data: audit, isLoading} = useQuery({...devotionsQueries.audit(), refetchOnMount: 'always'})
 
   const fixRootMutation = useMutation({
     mutationFn: (id: number) => fixChainRoot(id),
     onSuccess: (data, id) => {
-      qc.invalidateQueries({queryKey: ['devotion-audit']})
-      qc.invalidateQueries({queryKey: ['devotion', String(id)]})
-      qc.invalidateQueries({queryKey: ['devotion-chain-audit', String(id)]})
+      qc.invalidateQueries({queryKey: queryKeys.devotionAudit})
+      qc.invalidateQueries({queryKey: queryKeys.devotion(id)})
+      qc.invalidateQueries({queryKey: queryKeys.devotionChainAudit(id)})
       const tail = data.newChain[data.newChain.length - 1]
       toast.success(
         data.resolved

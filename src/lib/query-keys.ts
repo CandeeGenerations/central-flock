@@ -40,13 +40,42 @@ export const queryKeys = {
     if (search !== undefined) return ['nonMembers', String(groupId), search] as const
     return ['nonMembers', String(groupId)] as const
   },
+  // Devotions. Kept on the keys the screens used before the factories (src/lib/queries/devotions.ts).
+  devotions: ['devotions'] as const,
+  /** One devotion; with no id, the prefix of every devotion detail. */
+  devotion: (id?: string | number) => {
+    if (id !== undefined) return ['devotion', String(id)] as const
+    return ['devotion'] as const
+  },
+  devotionNextNumber: ['devotion-next-number'] as const,
+  devotionMonths: ['devotion-months'] as const,
+  devotionStats: ['devotion-stats'] as const,
+  devotionAudit: ['devotion-audit'] as const,
+  devotionChain: (numbers?: number[]) => {
+    if (numbers !== undefined) return ['devotion-chain', numbers.join(',')] as const
+    return ['devotion-chain'] as const
+  },
+  devotionChainAudit: (id: string | number) => ['devotion-chain-audit', String(id)] as const,
+  devotionSwapCheck: (id: number, targetId: number) => ['devotion-swap-check', id, targetId] as const,
+  scriptureLookup: (search?: string, includeRevisits = false) => {
+    if (search !== undefined) return ['scripture-lookup', search, includeRevisits] as const
+    return ['scripture-lookup'] as const
+  },
+  scriptureDuplicates: ['scripture-duplicates'] as const,
+  passagesPool: (filter?: 'all' | 'available' | 'used' | 'search-index') => {
+    if (filter !== undefined) return ['passages-pool', filter] as const
+    return ['passages-pool'] as const
+  },
+  scanDrafts: ['scan-drafts'] as const,
+  scanDraft: (id: string | number) => ['scan-drafts', String(id)] as const,
+  tylerPrevious: ['tyler-previous'] as const,
   gwendolynDevotions: (search?: string, status?: string, page?: number, size?: number | 'all') => {
     if (search !== undefined || status !== undefined) {
       return ['gwendolynDevotions', search ?? '', status ?? '', page ?? 1, size ?? 25] as const
     }
     return ['gwendolynDevotions'] as const
   },
-  gwendolynDevotional: (id: number) => ['gwendolynDevotional', id] as const,
+  gwendolynDevotional: (id: string | number) => ['gwendolynDevotional', Number(id)] as const,
   calendarPrintPage: (year: number, month: number) => ['calendarPrintPage', year, month] as const,
   calendarPrintDefaultSchedule: ['calendarPrintDefaultSchedule'] as const,
   calendarPrintHistory: ['calendarPrintHistory'] as const,

@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react'
 import {nitro} from 'nitro/vite'
 import {defineConfig} from 'vite'
 
-import legacy from './vite.config'
+import legacy, {sentryUploadPlugin} from './vite.config'
 
 // TanStack Start in SPA mode (plans/tanstack-migration.md, Phase 4; ADR 0044), built beside the legacy
 // Vite + Express app until the port is done. One Node process: Nitro serves the pages and hands
@@ -22,6 +22,11 @@ export default defineConfig({
     nitro({
       // Start renders the pages. Without this Nitro would pick up the legacy index.html as its template.
       renderer: false,
+      // Keep these as real packages in .output/server/node_modules instead of bundling them.
+      // start:start preloads server/lib/sentry.ts, which hooks express as it loads; a bundled
+      // Express can't be hooked, and every request would be traced as a bare `GET` with no route
+      // or middleware spans. (Errors are reported either way: the client lives on globalThis.)
+      traceDeps: ['@sentry/node*', 'express'],
       plugins: ['./server/start/startup-plugin.ts'],
       // lazy: Express (and the database it opens) loads on the first matching request, never while
       // the build prerenders the shell.
@@ -34,6 +39,8 @@ export default defineConfig({
     }),
     react(),
     tailwindcss(),
+    // Web source maps → Sentry, as the legacy build does; the client build lands in .output/public.
+    sentryUploadPlugin('./.output/public/**'),
   ],
   // Same build-time values (environment bar, Sentry release and environment) and `@` alias as the legacy app.
   define: legacy.define,

@@ -88,29 +88,23 @@ Decisions 11, 12, 15, 16, 20–23 and ADR 0044. `main` takes fixes only from the
    Express entry and by the Nitro plugin, skipped at build time. Scripts: `dev:start`,
    `build:start`, `start:start`; `build`/`start` still run the legacy app until the switch.
 
-   **Still open from step 1: Sentry in the Start build.** Do this before staging (or anything real)
-   runs `build:start`/`start:start`:
-   - **Server errors aren't reported.** `start:start` preloads `server/lib/sentry.ts`, which runs
-     `Sentry.init` on the `@sentry/node` in `node_modules`. But Nitro bundles its own copy into
-     `.output/server/_libs/` (`sentry__core.mjs`, `sentry__server-utils.mjs`), and the Express app it
-     mounts imports that copy (checked in `.output/server/_routes/api/[...].mjs`). So
-     `Sentry.setupExpressErrorHandler` reports to an uninitialised client, and Express errors under
-     Start never reach Sentry. **Fix:** keep `@sentry/node` (and its `@sentry/*` deps) external in
-     the `nitro()` config in `vite.start.config.ts`, so the bundle imports the same `node_modules`
-     copy the preload initialised, and check that `.output/server` resolves it at run time. Then the
-     http/express instrumentation from the preload applies too.
-   - **Web source maps aren't uploaded.** `vite.config.ts` adds `sentryVitePlugin` when
-     `SENTRY_AUTH_TOKEN` and `SENTRY_ORG` are set; `vite.start.config.ts` doesn't. **Fix:** add the
-     same plugin (project `central-flock-web`, release = the short `RAILWAY_GIT_COMMIT_SHA`, as in
-     `vite.config.ts`), with `sourcemaps.assets` pointing at `./.output/public/**`. The web release
-     and environment already come through, because the Start config reuses `legacy.define`.
-   - **Verify** on staging or a PR environment, with the Railway environment set to
-     `pnpm build:start` / `pnpm start:start`:
-     - a deliberate server error from an `/api` route shows up in the `central-flock-server`
-       project, tagged with that environment and the short-SHA release;
-     - a web error shows original `src/...tsx` frames in `central-flock-web`, and the release lists
-       uploaded source maps;
-     - the boot log shows the start-up hook ran once.
+   **Sentry in the Start build: done 2026-12-02** (follow-up PR to step 1). Tested by pointing
+   `SENTRY_DSN_SERVER` at a local capture endpoint and causing a 500 on `/api`:
+   - **Server errors were already reported**, with the right environment and release. The Sentry
+     SDK keeps its client on `globalThis`, so Nitro's bundled copy of `@sentry/node` used the client
+     the `start:start` preload set up.
+   - **Express tracing was lost.** With Express bundled, the preload's instrumentation couldn't hook
+     it, so every request was a bare `GET` span. `traceDeps: ['@sentry/node*', 'express']` in the
+     `nitro()` config keeps both as real packages in `.output/server/node_modules`; requests now
+     carry the middleware and route spans (`corsMiddleware`, `requireAuth`, `GET /api/templates`), as
+     under the legacy server.
+   - **Web source maps** now upload from the Start build too: `sentryUploadPlugin()`, shared from
+     `vite.config.ts`, with `./.output/public/**` as the assets. Checked offline with a placeholder
+     token: every client script gets a Sentry debug ID and the build still succeeds.
+   - Still to check: on staging, once it runs `pnpm build:start` / `pnpm start:start`, a real
+     `/api` error reaches `central-flock-server` tagged `staging` with the short-SHA release. Source
+     maps can't be checked there, because staging doesn't get the sealed `SENTRY_AUTH_TOKEN`; check
+     them on production after the merge (a web error shows `src/...tsx` frames).
 
 2. `query-keys.ts` → `queryOptions` factories per domain.
 3. Port endpoints to server functions / server routes, keeping `/webhooks/*` paths byte-identical.

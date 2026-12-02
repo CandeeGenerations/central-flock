@@ -20,24 +20,28 @@ const webEnvironment = process.env.VITE_SENTRY_ENVIRONMENT ?? previewEnvironment
 const envBar = process.env.IS_STAGING === 'true' ? 'staging' : previewEnvironment ? 'preview' : undefined
 const previewBranch = process.env.RAILWAY_GIT_BRANCH ?? previewEnvironment
 
+/**
+ * Uploads the client source maps to Sentry's web project, when SENTRY_AUTH_TOKEN and SENTRY_ORG are
+ * set (they are on Railway production, sealed). Shared with vite.start.config.ts, which passes its
+ * own output folder.
+ */
+export function sentryUploadPlugin(assets: string) {
+  if (!sentryEnabled) return null
+  return sentryVitePlugin({
+    org: process.env.SENTRY_ORG,
+    project: process.env.SENTRY_PROJECT_WEB ?? 'central-flock-web',
+    authToken: process.env.SENTRY_AUTH_TOKEN,
+    release: {name: sentryRelease},
+    sourcemaps: {assets},
+    // The upload report is ~20 lines of debug-id tables on every deploy
+    // and nobody reads it; failures still surface as build errors.
+    silent: true,
+    telemetry: false,
+  })
+}
+
 export default defineConfig({
-  plugins: [
-    react(),
-    tailwindcss(),
-    sentryEnabled
-      ? sentryVitePlugin({
-          org: process.env.SENTRY_ORG,
-          project: process.env.SENTRY_PROJECT_WEB ?? 'central-flock-web',
-          authToken: process.env.SENTRY_AUTH_TOKEN,
-          release: {name: sentryRelease},
-          sourcemaps: {assets: './dist/**'},
-          // The upload report is ~20 lines of debug-id tables on every deploy
-          // and nobody reads it; failures still surface as build errors.
-          silent: true,
-          telemetry: false,
-        })
-      : null,
-  ],
+  plugins: [react(), tailwindcss(), sentryUploadPlugin('./dist/**')],
   define: {
     // Which environment bar to show (src/components/env-bar.tsx); local dev is detected at runtime.
     ...(envBar ? {'import.meta.env.VITE_ENV_BAR': JSON.stringify(envBar)} : {}),

@@ -87,6 +87,25 @@ Decisions 11, 12, 15, 16, 20–23 and ADR 0044. `main` takes fixes only from the
    leave it in step 4. The start-up hook is `runStartup()` in `server/startup.ts`, called by the
    Express entry and by the Nitro plugin, skipped at build time. Scripts: `dev:start`,
    `build:start`, `start:start`; `build`/`start` still run the legacy app until the switch.
+
+   **Sentry in the Start build: done 2026-12-02** (follow-up PR to step 1). Tested by pointing
+   `SENTRY_DSN_SERVER` at a local capture endpoint and causing a 500 on `/api`:
+   - **Server errors were already reported**, with the right environment and release. The Sentry
+     SDK keeps its client on `globalThis`, so Nitro's bundled copy of `@sentry/node` used the client
+     the `start:start` preload set up.
+   - **Express tracing was lost.** With Express bundled, the preload's instrumentation couldn't hook
+     it, so every request was a bare `GET` span. `traceDeps: ['@sentry/node*', 'express']` in the
+     `nitro()` config keeps both as real packages in `.output/server/node_modules`; requests now
+     carry the middleware and route spans (`corsMiddleware`, `requireAuth`, `GET /api/templates`), as
+     under the legacy server.
+   - **Web source maps** now upload from the Start build too: `sentryUploadPlugin()`, shared from
+     `vite.config.ts`, with `./.output/public/**` as the assets. Checked offline with a placeholder
+     token: every client script gets a Sentry debug ID and the build still succeeds.
+   - Still to check: on staging, once it runs `pnpm build:start` / `pnpm start:start`, a real
+     `/api` error reaches `central-flock-server` tagged `staging` with the short-SHA release. Source
+     maps can't be checked there, because staging doesn't get the sealed `SENTRY_AUTH_TOKEN`; check
+     them on production after the merge (a web error shows `src/...tsx` frames).
+
 2. `query-keys.ts` → `queryOptions` factories per domain.
 3. Port endpoints to server functions / server routes, keeping `/webhooks/*` paths byte-identical.
 4. Port routes to TanStack Router file routes, section by section on sub-branches (one agent per

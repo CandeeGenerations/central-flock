@@ -6,9 +6,9 @@ import {
   type ConnectionSummary,
   checkConnection,
   disconnectConnection,
-  fetchConnections,
   startConnection,
 } from '@/lib/api'
+import {settingsQueries} from '@/lib/queries/settings'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {useEffect} from 'react'
@@ -19,7 +19,7 @@ import {toast} from 'sonner'
 export function ConnectionsCard() {
   const queryClient = useQueryClient()
   const [searchParams, setSearchParams] = useSearchParams()
-  const {data: connections, isLoading} = useQuery({queryKey: queryKeys.connections, queryFn: fetchConnections})
+  const {data: connections, isLoading} = useQuery(settingsQueries.connections())
 
   // Returning from a provider's sign-in page: /settings?connection=canva[&connectionError=…]
   useEffect(() => {

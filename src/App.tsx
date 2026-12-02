@@ -10,8 +10,10 @@ import {useKeyboardShortcuts} from '@/hooks/use-keyboard-shortcuts'
 import {usePrayerRequest} from '@/hooks/use-prayer-request'
 import {useRouteVisitLogger} from '@/hooks/use-route-visit-logger'
 import {useSidebarCollapsed} from '@/hooks/use-sidebar-collapsed'
-import {checkAuthStatus, logout} from '@/lib/api'
+import {logout} from '@/lib/api'
 import {findActiveGroup, isChildActive, navGroups} from '@/lib/nav-config'
+import {authQueries} from '@/lib/queries/auth'
+import {queryKeys} from '@/lib/query-keys'
 import {ThemeProvider, useTheme} from '@/lib/theme-context'
 import {cn} from '@/lib/utils'
 import {GroupDetailPage} from '@/pages/group-detail-page'
@@ -308,7 +310,7 @@ const isMac = typeof navigator !== 'undefined' && navigator.platform.toUpperCase
 const mod = isMac ? '⌘' : 'Ctrl+'
 
 function AuthGate() {
-  const {data, isLoading} = useQuery({queryKey: ['auth-status'], queryFn: checkAuthStatus})
+  const {data, isLoading} = useQuery(authQueries.status())
 
   if (isLoading) {
     return (
@@ -343,7 +345,7 @@ function SidebarNav({onNavClick, collapsed}: {onNavClick?: () => void; collapsed
 }
 
 function SidebarFooter({onNavClick, collapsed}: {onNavClick?: () => void; collapsed?: boolean}) {
-  const {data: authStatus} = useQuery({queryKey: ['auth-status'], queryFn: checkAuthStatus})
+  const {data: authStatus} = useQuery(authQueries.status())
   const qc = useQueryClient()
   const {isDark, toggleDark} = useTheme()
   const navigate = useNavigate()
@@ -404,7 +406,7 @@ function SidebarFooter({onNavClick, collapsed}: {onNavClick?: () => void; collap
               <button
                 onClick={async () => {
                   await logout()
-                  qc.invalidateQueries({queryKey: ['auth-status']})
+                  qc.invalidateQueries({queryKey: queryKeys.authStatus})
                   onNavClick?.()
                 }}
                 className={cn(
@@ -455,7 +457,7 @@ function SidebarFooter({onNavClick, collapsed}: {onNavClick?: () => void; collap
         <button
           onClick={async () => {
             await logout()
-            qc.invalidateQueries({queryKey: ['auth-status']})
+            qc.invalidateQueries({queryKey: queryKeys.authStatus})
             onNavClick?.()
           }}
           className="flex items-center gap-3 md:gap-2 px-3 py-3 md:py-2 rounded-md text-base md:text-sm hover:bg-sidebar-accent/50 border border-transparent hover:border-border hover:shadow-sm dark:hover:border-transparent dark:hover:shadow-none w-full transition-colors cursor-pointer"

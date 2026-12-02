@@ -5,8 +5,8 @@ import {Card, CardContent} from '@/components/ui/card'
 import {Pagination} from '@/components/ui/pagination'
 import {SearchInput} from '@/components/ui/search-input'
 import {PageSpinner} from '@/components/ui/spinner'
-import {type CalendarEvent, fetchCalendarEvents, fetchSettings, triggerCalendarSync} from '@/lib/api'
-import {queryKeys} from '@/lib/query-keys'
+import {type CalendarEvent, fetchCalendarEvents, triggerCalendarSync} from '@/lib/api'
+import {settingsQueries} from '@/lib/queries/settings'
 import {cn} from '@/lib/utils'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {CalendarDays, Calendar as CalendarIcon, CheckSquare, MapPin, RefreshCw, Settings} from 'lucide-react'
@@ -124,7 +124,7 @@ export function CalendarPage() {
   const [search, setSearch] = useState('')
 
   const queryClient = useQueryClient()
-  const {data: settings} = useQuery({queryKey: queryKeys.settings, queryFn: fetchSettings})
+  const {data: settings} = useQuery(settingsQueries.all())
 
   const configuredCalendars: string[] = useMemo(() => {
     const raw = settings?.churchCalendarNames

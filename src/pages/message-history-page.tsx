@@ -18,13 +18,13 @@ import {
   deleteMessages,
   duplicateDraft,
   duplicateMessage,
-  fetchDrafts,
-  fetchMessages,
   resendFailedMessage,
 } from '@/lib/api'
 import type {Draft, Message, Person, TemplateVariable} from '@/lib/api'
 import {formatDateTime} from '@/lib/date'
 import {formatFullName} from '@/lib/format'
+import {draftsQueries} from '@/lib/queries/drafts'
+import {messagesQueries} from '@/lib/queries/messages'
 import {peopleQueries} from '@/lib/queries/people'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
@@ -139,10 +139,7 @@ export function MessageHistoryPage() {
     data: messages,
     isLoading: messagesLoading,
     refetch: refetchMessages,
-  } = useQuery({
-    queryKey: queryKeys.messages(debouncedSearch || undefined),
-    queryFn: () => fetchMessages({search: debouncedSearch || undefined}),
-  })
+  } = useQuery(messagesQueries.list(debouncedSearch))
   // Refetch when switching tabs so status changes (e.g. scheduled → sent) are reflected
   useEffect(() => {
     refetchMessages()
@@ -176,10 +173,7 @@ export function MessageHistoryPage() {
   )
 
   // Drafts state
-  const {data: drafts, isLoading: draftsLoading} = useQuery({
-    queryKey: queryKeys.drafts(debouncedSearch || undefined),
-    queryFn: () => fetchDrafts({search: debouncedSearch || undefined}),
-  })
+  const {data: drafts, isLoading: draftsLoading} = useQuery(draftsQueries.list(debouncedSearch))
   const [selectedDraftIds, setSelectedDraftIds] = useState<Set<number>>(new Set())
   const [draftConfirmOpen, setDraftConfirmOpen] = useState(false)
 
@@ -300,8 +294,9 @@ export function MessageHistoryPage() {
 
   const resendFailedMutation = useMutation({
     mutationFn: (id: number) => resendFailedMessage(id),
-    onSuccess: (data) => {
+    onSuccess: (data, id) => {
       queryClient.invalidateQueries({queryKey: queryKeys.messages()})
+      queryClient.invalidateQueries({queryKey: queryKeys.message(id)})
       toast.success(`Resending to ${data.resent} failed recipient${data.resent === 1 ? '' : 's'}`)
     },
     onError: (error) => {

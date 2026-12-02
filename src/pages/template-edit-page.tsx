@@ -7,8 +7,10 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/c
 import {InlineSpinner} from '@/components/ui/spinner'
 import {Textarea} from '@/components/ui/textarea'
 import {PRAYER_REQUEST_TEMPLATE_WARNING, usePrayerRequest} from '@/hooks/use-prayer-request'
-import {createTemplate, deleteTemplates, fetchGlobalVariables, fetchTemplate, updateTemplate} from '@/lib/api'
+import {createTemplate, deleteTemplates, updateTemplate} from '@/lib/api'
 import type {TemplateVariable} from '@/lib/api'
+import {globalVariablesQueries} from '@/lib/queries/global-variables'
+import {templatesQueries} from '@/lib/queries/templates'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {format} from 'date-fns'
@@ -35,18 +37,7 @@ export function TemplateEditPage() {
 
   // Load existing template
   const [loadedId, setLoadedId] = useState<number | null>(null)
-  const {isLoading} = useQuery({
-    queryKey: queryKeys.template(Number(id)),
-    queryFn: () => fetchTemplate(Number(id)),
-    enabled: isEdit,
-  })
-
-  // Using the query data callback to populate form
-  const {data: templateData} = useQuery({
-    queryKey: queryKeys.template(Number(id)),
-    queryFn: () => fetchTemplate(Number(id)),
-    enabled: isEdit,
-  })
+  const {data: templateData, isLoading} = useQuery({...templatesQueries.detail(id ?? 0), enabled: isEdit})
 
   if (templateData && loadedId !== templateData.id) {
     setLoadedId(templateData.id)
@@ -76,7 +67,7 @@ export function TemplateEditPage() {
     onSuccess: (template) => {
       queryClient.invalidateQueries({queryKey: queryKeys.templates()})
       if (isEdit) {
-        queryClient.invalidateQueries({queryKey: queryKeys.template(Number(id))})
+        queryClient.invalidateQueries({queryKey: queryKeys.template(id!)})
       }
       toast.success(isEdit ? 'Template updated' : 'Template created')
       if (!isEdit) {
@@ -121,10 +112,7 @@ export function TemplateEditPage() {
     setCustomVariables(customVariables.filter((v) => v.name !== varName))
   }
 
-  const {data: globalVariables} = useQuery({
-    queryKey: queryKeys.globalVariables(),
-    queryFn: () => fetchGlobalVariables(),
-  })
+  const {data: globalVariables} = useQuery(globalVariablesQueries.list())
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 

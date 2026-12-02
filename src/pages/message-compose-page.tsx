@@ -34,9 +34,9 @@ import {BATCH_DEFAULTS} from '@/lib/constants'
 import {formatFullName, renderTemplate} from '@/lib/format'
 import {groupsQueries} from '@/lib/queries/groups'
 import {peopleQueries} from '@/lib/queries/people'
+import {rsvpQueries} from '@/lib/queries/rsvp'
 import {queryKeys} from '@/lib/query-keys'
-import {addRsvpEntries, checkMissingRsvpEntries, fetchRsvpListContext} from '@/lib/rsvp-api'
-import type {RsvpListContext} from '@/lib/rsvp-api'
+import {addRsvpEntries, checkMissingRsvpEntries} from '@/lib/rsvp-api'
 import {clearUnsent, readUnsent, unsentKey} from '@/lib/unsent-message'
 import {cn} from '@/lib/utils'
 import {useMutation, useQueries, useQuery, useQueryClient} from '@tanstack/react-query'
@@ -171,11 +171,7 @@ export function MessageComposePage() {
   })
 
   const [rsvpListId, setRsvpListId] = useState<number | null>(dupState?.rsvpListId ?? null)
-  const {data: rsvpContext} = useQuery<RsvpListContext>({
-    queryKey: ['rsvpListContext', rsvpListId],
-    queryFn: () => fetchRsvpListContext(rsvpListId!),
-    enabled: !!rsvpListId,
-  })
+  const {data: rsvpContext} = useQuery({...rsvpQueries.context(rsvpListId ?? 0), enabled: !!rsvpListId})
 
   // Template state
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('')
@@ -1705,6 +1701,10 @@ export function MessageComposePage() {
                 if (!rsvpListId) return
                 try {
                   await addRsvpEntries(rsvpListId, missingRsvpDialog.missingPersonIds)
+                  queryClient.invalidateQueries({queryKey: queryKeys.rsvpList(rsvpListId)})
+                  queryClient.invalidateQueries({queryKey: queryKeys.rsvpLists()})
+                  queryClient.invalidateQueries({queryKey: queryKeys.rsvpNonEntries(rsvpListId)})
+                  queryClient.invalidateQueries({queryKey: queryKeys.rsvpListContext(rsvpListId)})
                   toast.success(`Added ${missingRsvpDialog.missingPersonIds.length} to the list`)
                   setMissingRsvpDialog({open: false, missingPersonIds: []})
                   setSendConfirmOpen(true)

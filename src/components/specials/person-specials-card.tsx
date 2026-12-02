@@ -2,17 +2,15 @@ import {Badge} from '@/components/ui/badge'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {useServiceTimes} from '@/hooks/use-service-times'
 import {formatDate} from '@/lib/date'
-import {SPECIAL_STATUS_LABELS, specialsApi} from '@/lib/specials-api'
+import {specialsQueries} from '@/lib/queries/specials'
+import {SPECIAL_STATUS_LABELS} from '@/lib/specials-api'
 import {useQuery} from '@tanstack/react-query'
 import {Music} from 'lucide-react'
 import {Link} from 'react-router-dom'
 
 export function PersonSpecialsCard({personId}: {personId: number}) {
   const serviceTimes = useServiceTimes()
-  const {data} = useQuery({
-    queryKey: ['specials-by-person', personId],
-    queryFn: () => specialsApi.byPerson(personId),
-  })
+  const {data} = useQuery(specialsQueries.byPerson(personId))
 
   if (!data || data.length === 0) return null
 

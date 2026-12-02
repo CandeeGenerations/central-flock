@@ -6,8 +6,9 @@ import {Label} from '@/components/ui/label'
 import {SearchableSelect} from '@/components/ui/searchable-select'
 import {Tabs, TabsContent, TabsList, TabsTrigger} from '@/components/ui/tabs'
 import {formatDate, formatDateTime, localDateFromUTC, localTimeFromUTC} from '@/lib/date'
+import {rsvpQueries} from '@/lib/queries/rsvp'
 import {queryKeys} from '@/lib/query-keys'
-import {type RsvpListDetail, fetchRsvpCalendarEvents, updateRsvpList} from '@/lib/rsvp-api'
+import {type RsvpListDetail, updateRsvpList} from '@/lib/rsvp-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {useState} from 'react'
 import {toast} from 'sonner'
@@ -45,8 +46,7 @@ function EditForm({list, onOpenChange}: {list: RsvpListDetail; onOpenChange: (op
   const [eventTitleOverride, setEventTitleOverride] = useState(list.calendarEventUid ? list.standaloneTitle || '' : '')
 
   const {data: calendarEvents} = useQuery({
-    queryKey: queryKeys.rsvpCalendarEvents,
-    queryFn: () => fetchRsvpCalendarEvents(180),
+    ...rsvpQueries.calendarEvents(),
     enabled: mode === 'calendar',
   })
 
@@ -95,7 +95,7 @@ function EditForm({list, onOpenChange}: {list: RsvpListDetail; onOpenChange: (op
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({queryKey: queryKeys.rsvpList(list.id)})
-      queryClient.invalidateQueries({queryKey: ['rsvpLists']})
+      queryClient.invalidateQueries({queryKey: queryKeys.rsvpLists()})
       toast.success('RSVP list updated')
       onOpenChange(false)
     },

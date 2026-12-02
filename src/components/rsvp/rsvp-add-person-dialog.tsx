@@ -4,8 +4,9 @@ import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/
 import {SearchInput} from '@/components/ui/search-input'
 import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {formatFullName} from '@/lib/format'
+import {rsvpQueries} from '@/lib/queries/rsvp'
 import {queryKeys} from '@/lib/query-keys'
-import {type NonEntryPerson, addRsvpEntries, fetchRsvpNonEntries} from '@/lib/rsvp-api'
+import {type NonEntryPerson, addRsvpEntries} from '@/lib/rsvp-api'
 import {cn} from '@/lib/utils'
 import {useInfiniteQuery, useMutation, useQueryClient} from '@tanstack/react-query'
 import {X} from 'lucide-react'
@@ -33,18 +34,7 @@ export function RsvpAddPersonDialog({open, onOpenChange, listId}: Props) {
     hasNextPage,
     isFetchingNextPage,
   } = useInfiniteQuery({
-    queryKey: queryKeys.rsvpNonEntries(listId, debouncedSearch || undefined),
-    queryFn: ({pageParam}) =>
-      fetchRsvpNonEntries(listId, {
-        search: debouncedSearch || undefined,
-        page: pageParam,
-        limit: 30,
-      }),
-    initialPageParam: 1,
-    getNextPageParam: (lastPage) => {
-      const totalPages = Math.ceil(lastPage.total / lastPage.limit)
-      return lastPage.page < totalPages ? lastPage.page + 1 : undefined
-    },
+    ...rsvpQueries.nonEntries(listId, debouncedSearch || undefined),
     enabled: open,
   })
 
@@ -93,8 +83,9 @@ export function RsvpAddPersonDialog({open, onOpenChange, listId}: Props) {
     mutationFn: () => addRsvpEntries(listId, [...selectedIds]),
     onSuccess: ({added}) => {
       queryClient.invalidateQueries({queryKey: queryKeys.rsvpList(listId)})
-      queryClient.invalidateQueries({queryKey: ['rsvpNonEntries', String(listId)]})
-      queryClient.invalidateQueries({queryKey: ['rsvpLists']})
+      queryClient.invalidateQueries({queryKey: queryKeys.rsvpNonEntries(listId)})
+      queryClient.invalidateQueries({queryKey: queryKeys.rsvpLists()})
+      queryClient.invalidateQueries({queryKey: queryKeys.rsvpListContext(listId)})
       toast.success(`Added ${added} ${added === 1 ? 'person' : 'people'}`)
       reset()
       onOpenChange(false)

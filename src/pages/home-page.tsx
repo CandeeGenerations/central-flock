@@ -13,8 +13,9 @@ import {
   logout,
 } from '@/lib/api'
 import {localDateFromUTC, localTimeFromUTC} from '@/lib/date'
+import {rsvpQueries} from '@/lib/queries/rsvp'
 import {queryKeys} from '@/lib/query-keys'
-import {type RsvpListSummary, fetchRsvpLists} from '@/lib/rsvp-api'
+import {type RsvpListSummary} from '@/lib/rsvp-api'
 import {dismissUnsent, listUnsent, unsentComposeHref} from '@/lib/unsent-message'
 import {type RecentEntity, fetchRecents} from '@/lib/usage-api'
 import {cn} from '@/lib/utils'
@@ -334,8 +335,7 @@ function TodaysRsvps() {
   // in the evening. Filtering on the local date here keeps them up until local midnight.
   // The interval re-renders the page so a tab left open past midnight hides the card.
   const {data: lists} = useQuery({
-    queryKey: queryKeys.rsvpLists(true),
-    queryFn: () => fetchRsvpLists(true),
+    ...rsvpQueries.lists(true),
     refetchInterval: 5 * 60 * 1000,
   })
 

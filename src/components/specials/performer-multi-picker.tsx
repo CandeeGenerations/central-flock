@@ -3,9 +3,9 @@ import {Button} from '@/components/ui/button'
 import {Input} from '@/components/ui/input'
 import {SearchInput} from '@/components/ui/search-input'
 import {useDebouncedValue} from '@/hooks/use-debounced-value'
-import {fetchPeople, fetchPerson} from '@/lib/api'
+import {peopleQueries} from '@/lib/queries/people'
 import {cn} from '@/lib/utils'
-import {useQuery} from '@tanstack/react-query'
+import {useQueries, useQuery} from '@tanstack/react-query'
 import {X} from 'lucide-react'
 import {useRef, useState} from 'react'
 
@@ -39,18 +39,12 @@ export function PerformerMultiPicker({
   const [guestInput, setGuestInput] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
 
-  const {data: results} = useQuery({
-    queryKey: ['performer-search', debounced],
-    queryFn: () => fetchPeople({search: debounced || undefined, limit: 20}),
-  })
+  const {data: results} = useQuery(peopleQueries.list({search: debounced || undefined, limit: 20}))
 
-  const selectedQueries = useQuery({
-    queryKey: ['performers-selected', value.join(',')],
-    queryFn: async () => {
-      const all = await Promise.all(value.map((id) => fetchPerson(id).catch(() => null)))
-      return all.filter((p): p is NonNullable<typeof p> => !!p)
-    },
-    enabled: value.length > 0,
+  // One query per performer, shared with the rest of the app's person cache.
+  const selectedPeople = useQueries({
+    queries: value.map((id) => peopleQueries.detail(id)),
+    combine: (rs) => rs.map((r) => r.data).filter((p): p is NonNullable<typeof p> => !!p),
   })
 
   const allowedSet = restrictToPersonIds ? new Set(restrictToPersonIds) : null
@@ -131,7 +125,7 @@ export function PerformerMultiPicker({
 
       {(value.length > 0 || guestPerformers.length > 0) && (
         <div className="flex flex-wrap gap-1.5">
-          {(selectedQueries.data ?? []).map((p) => (
+          {selectedPeople.map((p) => (
             <Badge
               key={p.id}
               className="gap-1 cursor-pointer bg-teal-100 text-teal-800 hover:bg-teal-200 dark:bg-teal-900 dark:text-teal-200 dark:hover:bg-teal-800 border-0"

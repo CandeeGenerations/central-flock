@@ -227,3 +227,41 @@ export function parseGuestPerformers(json: string | null | undefined): string[] 
 export function performerDisplayName(p: SpecialPerformer): string {
   return [p.firstName, p.lastName].filter(Boolean).join(' ') || `#${p.personId}`
 }
+
+// Hymns for the Specials song picker.
+export interface HymnRow {
+  id: number
+  book: 'burgundy' | 'silver'
+  number: number
+  title: string
+  firstLine: string | null
+  refrainLine: string | null
+}
+
+interface HymnsResponse {
+  hymns: HymnRow[]
+  total: number
+}
+
+/** Every hymn, 200 a page, for the song picker. */
+export async function fetchAllHymns(): Promise<HymnRow[]> {
+  const res = await fetch(`/api/hymns?pageSize=200&page=1`, {credentials: 'include'})
+  if (!res.ok) throw new Error('Failed to load hymns')
+  const first = (await res.json()) as HymnsResponse
+  const totalPages = Math.ceil(first.total / 200)
+  if (totalPages <= 1) return first.hymns
+  const remaining = await Promise.all(
+    Array.from({length: totalPages - 1}, (_, i) =>
+      fetch(`/api/hymns?pageSize=200&page=${i + 2}`, {credentials: 'include'})
+        .then((r) => r.json() as Promise<HymnsResponse>)
+        .then((d) => d.hymns),
+    ),
+  )
+  return [first.hymns, ...remaining].flat()
+}
+
+export async function fetchHymn(id: number): Promise<HymnRow | null> {
+  const res = await fetch(`/api/hymns/${id}`, {credentials: 'include'})
+  if (!res.ok) return null
+  return (await res.json()) as HymnRow
+}

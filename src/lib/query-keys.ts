@@ -30,10 +30,17 @@ export const queryKeys = {
   globalVariable: (id: number) => ['globalVariable', id] as const,
   settings: ['settings'] as const,
   connections: ['connections'] as const,
-  eventsStoryRuns: (page: number, pageSize: number) => ['events-story', 'runs', page, pageSize] as const,
+  /** Every Events Story key; invalidating it refreshes the open run, past runs, weeks and days. */
+  eventsStory: ['events-story'] as const,
+  eventsStoryRuns: (page?: number, pageSize?: number) => {
+    if (page !== undefined && pageSize !== undefined) return ['events-story', 'runs', page, pageSize] as const
+    return ['events-story', 'runs'] as const
+  },
   eventsStoryOpenRun: ['events-story', 'open'] as const,
   eventsStoryRun: (id: number) => ['events-story', 'run', id] as const,
   eventsStoryPrepare: ['events-story', 'prepare'] as const,
+  eventsStoryPrepareFor: (week: string, postDate?: string) =>
+    ['events-story', 'prepare', week, postDate ?? 'default'] as const,
   eventsStoryWeeks: ['events-story', 'weeks'] as const,
   eventsStoryDay: (date: string) => ['events-story', 'day', date] as const,
   nonMembers: (groupId: string | number, search?: string) => {
@@ -51,14 +58,32 @@ export const queryKeys = {
   calendarPrintDefaultSchedule: ['calendarPrintDefaultSchedule'] as const,
   calendarPrintHistory: ['calendarPrintHistory'] as const,
   calendarPrintYearCopyPreview: (from: number, to: number) => ['calendarPrintYearCopyPreview', from, to] as const,
-  rsvpLists: (archived: boolean) => ['rsvpLists', archived] as const,
+  rsvpLists: (archived?: boolean) => {
+    if (archived !== undefined) return ['rsvpLists', archived] as const
+    return ['rsvpLists'] as const
+  },
   rsvpList: (id: number | string) => ['rsvpList', String(id)] as const,
+  rsvpListContext: (id: number | string) => ['rsvpListContext', String(id)] as const,
   rsvpCalendarEvents: ['rsvpCalendarEvents'] as const,
   rsvpNonEntries: (listId: number | string, search?: string) => {
     if (search !== undefined) return ['rsvpNonEntries', String(listId), search] as const
     return ['rsvpNonEntries', String(listId)] as const
   },
+  /** Every Specials key (lists, details, by-person, repeat warnings) starts with this. */
   specials: ['specials'] as const,
+  specialsList: (filter?: object) => {
+    if (filter !== undefined) return ['specials', 'list', filter] as const
+    return ['specials', 'list'] as const
+  },
+  special: (id: number | string) => ['specials', 'detail', String(id)] as const,
+  specialsByPerson: (personId?: number | string) => {
+    if (personId !== undefined) return ['specials', 'by-person', String(personId)] as const
+    return ['specials', 'by-person'] as const
+  },
+  specialRepeatWarnings: (input: object) => ['specials', 'repeat-warnings', input] as const,
+  // Hymns read by the Specials song picker; under 'hymns' so a hymns invalidation reaches them.
+  hymnsAll: ['hymns', 'all'] as const,
+  hymnById: (hymnId: number | string) => ['hymns', 'by-id', String(hymnId)] as const,
   serviceTimes: (includeInactive: boolean) => ['serviceTimes', includeInactive] as const,
   attendanceRecords: (serviceTimeId: number | null, from?: string, to?: string) =>
     ['attendanceRecords', serviceTimeId ?? 'all', from ?? '', to ?? ''] as const,

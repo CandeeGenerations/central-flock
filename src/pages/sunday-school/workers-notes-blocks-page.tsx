@@ -1,11 +1,7 @@
 import {Card, CardContent} from '@/components/ui/card'
 import {PageSpinner} from '@/components/ui/spinner'
-import {
-  type WorkersNotesBlock,
-  fetchWorkersNotesEdition,
-  saveWorkersNotesBlocks,
-  workersNotesKeys,
-} from '@/lib/workers-notes-api'
+import {workersNotesQueries} from '@/lib/queries/workers-notes'
+import {type WorkersNotesBlock, saveWorkersNotesBlocks, workersNotesKeys} from '@/lib/workers-notes-api'
 import {NotesBlockEditor} from '@/pages/schedules-settings/notes-block-editor'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {useParams} from 'react-router-dom'
@@ -19,8 +15,7 @@ export function WorkersNotesBlocksPage() {
   const queryClient = useQueryClient()
 
   const {data: edition} = useQuery({
-    queryKey: workersNotesKeys.detail(editionId),
-    queryFn: () => fetchWorkersNotesEdition(editionId),
+    ...workersNotesQueries.detail(editionId),
     enabled: Number.isFinite(editionId),
   })
 

@@ -1,4 +1,5 @@
 import {type CalendarEvent, fetchCalendarEvents} from '@/lib/api'
+import {queryKeys} from '@/lib/query-keys'
 import type {SearchProvider} from '@/lib/search/registry'
 import {Calendar} from 'lucide-react'
 
@@ -9,7 +10,9 @@ export const calendarProvider: SearchProvider<CalendarEvent> = {
   label: 'Calendar Events',
   icon: Calendar,
   priority: 50,
-  queryKey: ['calendar-events', CALENDAR_LOOKAHEAD_DAYS, 'search-index'] as const,
+  // Under queryKeys.calendarEvents(), so a calendar sync refreshes it. Stores the events only, so
+  // it can't share the page's entry (which holds the whole response).
+  queryKey: queryKeys.calendarEventsSearchIndex(CALENDAR_LOOKAHEAD_DAYS),
   fetch: async () => {
     const res = await fetchCalendarEvents(CALENDAR_LOOKAHEAD_DAYS)
     return res.events

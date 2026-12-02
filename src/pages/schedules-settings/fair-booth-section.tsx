@@ -5,14 +5,14 @@ import {MultiSelect} from '@/components/ui/multi-select'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Textarea} from '@/components/ui/textarea'
 import {groupsQueries} from '@/lib/queries/groups'
-import {fetchSchedulesSettings, schedulesKeys} from '@/lib/schedules-api'
+import {schedulesQueries} from '@/lib/queries/schedules'
 import {useQuery, useQueryClient} from '@tanstack/react-query'
 
 import {FairBoothFooterEditor, saveType} from './shared'
 
 export function FairBoothSettingsSection() {
   const queryClient = useQueryClient()
-  const {data: settings} = useQuery({queryKey: schedulesKeys.settings, queryFn: fetchSchedulesSettings})
+  const {data: settings} = useQuery(schedulesQueries.settings())
   const {data: groups} = useQuery(groupsQueries.list())
 
   if (!settings) return <PageSpinner />

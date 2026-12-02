@@ -1,4 +1,4 @@
-import {type MusicWeekSummary, fetchMusicWeeks} from '@/lib/music-schedule-api'
+import {type MusicWeekSummary, fetchMusicWeeks, musicScheduleKeys} from '@/lib/music-schedule-api'
 import {addDaysIso, notEnded} from '@/lib/search/current-period'
 import type {SearchProvider} from '@/lib/search/registry'
 import {ListMusic} from 'lucide-react'
@@ -8,7 +8,8 @@ export const musicSchedulesProvider: SearchProvider<MusicWeekSummary> = {
   label: 'Music Schedules',
   icon: ListMusic,
   priority: 54,
-  queryKey: ['music-schedules', 'search-index'] as const,
+  // Same entry as musicScheduleQueries.list() (the list page's every-year view).
+  queryKey: musicScheduleKeys.list(),
   ownsPath: /^(\/schedules\/music\/\d+)(?:\/|$)/,
   fetch: () => fetchMusicWeeks(),
   // This week and later only — a week runs weekStart … weekStart + 6.

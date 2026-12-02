@@ -3,13 +3,8 @@ import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {PageSpinner} from '@/components/ui/spinner'
-import {
-  type HymnOption,
-  fetchWorkersNotesEdition,
-  saveWorkersNotesMonths,
-  searchHymns,
-  workersNotesKeys,
-} from '@/lib/workers-notes-api'
+import {workersNotesQueries} from '@/lib/queries/workers-notes'
+import {type HymnOption, saveWorkersNotesMonths, workersNotesKeys} from '@/lib/workers-notes-api'
 import {MONTH_NAMES, hymnRefLabel} from '@/lib/workers-notes-core'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {X} from 'lucide-react'
@@ -40,8 +35,7 @@ export function WorkersNotesMonthsPage() {
   const queryClient = useQueryClient()
 
   const {data: edition} = useQuery({
-    queryKey: workersNotesKeys.detail(editionId),
-    queryFn: () => fetchWorkersNotesEdition(editionId),
+    ...workersNotesQueries.detail(editionId),
     enabled: Number.isFinite(editionId),
   })
 
@@ -175,8 +169,7 @@ function HymnPicker({selected, onPick}: {selected: HymnOption | null; onPick: (h
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
   const {data: results} = useQuery({
-    queryKey: workersNotesKeys.hymns(q),
-    queryFn: () => searchHymns(q),
+    ...workersNotesQueries.hymns(q),
     enabled: open,
   })
 

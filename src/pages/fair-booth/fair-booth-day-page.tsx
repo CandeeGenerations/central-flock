@@ -5,6 +5,7 @@ import {SearchableSelect} from '@/components/ui/searchable-select'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
 import {deriveFairDays, formatTimeShort, maxShiftRoleFor, slotIndexForSignup} from '@/lib/fair-booth-render'
+import {schedulesQueries} from '@/lib/queries/schedules'
 import {
   type FairBoothFairRole,
   type FairBoothShiftRole,
@@ -42,10 +43,7 @@ export function FairBoothDayPage() {
   const queryClient = useQueryClient()
   const scheduleId = Number(id)
 
-  const {data: detail, isLoading} = useQuery({
-    queryKey: schedulesKeys.fairBooth(scheduleId),
-    queryFn: () => fetchFairBoothSchedule(scheduleId),
-  })
+  const {data: detail, isLoading} = useQuery(schedulesQueries.fairBooth(scheduleId))
 
   const invalidate = () => queryClient.invalidateQueries({queryKey: schedulesKeys.fairBooth(scheduleId)})
 

@@ -1,7 +1,8 @@
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {PageSpinner} from '@/components/ui/spinner'
-import {fetchSchedulesSettings, schedulesKeys, uploadSchedulesLogo} from '@/lib/schedules-api'
+import {schedulesQueries} from '@/lib/queries/schedules'
+import {schedulesKeys, uploadSchedulesLogo} from '@/lib/schedules-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {ImagePlus} from 'lucide-react'
 import {useRef} from 'react'
@@ -9,7 +10,7 @@ import {toast} from 'sonner'
 
 export function GeneralSettingsSection() {
   const queryClient = useQueryClient()
-  const {data: settings} = useQuery({queryKey: schedulesKeys.settings, queryFn: fetchSchedulesSettings})
+  const {data: settings} = useQuery(schedulesQueries.settings())
   const fileInputRef = useRef<HTMLInputElement>(null)
   const compactLogoInputRef = useRef<HTMLInputElement>(null)
   const uploadLogoMutation = useMutation({

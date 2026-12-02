@@ -1,4 +1,4 @@
-import {type Schedule, fetchSchedules} from '@/lib/schedules-api'
+import {type Schedule, fetchFairBoothSchedules, schedulesKeys} from '@/lib/schedules-api'
 import {localToday} from '@/lib/search/current-period'
 import type {SearchProvider} from '@/lib/search/registry'
 import {Tent} from 'lucide-react'
@@ -8,9 +8,10 @@ export const fairBoothSchedulesProvider: SearchProvider<Schedule> = {
   label: 'Fair Booth Schedules',
   icon: Tent,
   priority: 53,
-  queryKey: ['fair-booth-schedules', 'search-index'] as const,
+  // Same entry as schedulesQueries.fairBoothList(), which the Fair Booth screens invalidate.
+  queryKey: schedulesKeys.fairBoothList,
   ownsPath: /^(\/schedules\/fair-booth\/\d+)(?:\/|$)/,
-  fetch: () => fetchSchedules('fair_booth'),
+  fetch: fetchFairBoothSchedules,
   // Two years at a time: last year's fair and this year's (and any later one).
   toItems: (rows) => {
     const from = `${Number(localToday().slice(0, 4)) - 1}-01-01`

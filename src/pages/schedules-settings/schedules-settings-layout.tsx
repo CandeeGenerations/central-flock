@@ -1,5 +1,5 @@
 import {PageSpinner} from '@/components/ui/spinner'
-import {fetchSchedulesSettings, schedulesKeys} from '@/lib/schedules-api'
+import {schedulesQueries} from '@/lib/queries/schedules'
 import {cn} from '@/lib/utils'
 import {useQuery} from '@tanstack/react-query'
 import {Baby, ClipboardList, GraduationCap, HandHeart, ListMusic, Music, Settings, Tent} from 'lucide-react'
@@ -22,7 +22,7 @@ const SECTIONS = [
 
 export function SchedulesSettingsLayout() {
   // Warm the cache here so every section child skips its own spinner on first mount.
-  const {data: settings} = useQuery({queryKey: schedulesKeys.settings, queryFn: fetchSchedulesSettings})
+  const {data: settings} = useQuery(schedulesQueries.settings())
   if (!settings) return <PageSpinner />
 
   return (

@@ -1,4 +1,5 @@
 import {queryKeys} from '@/lib/query-keys'
+import {hymnsProvider} from '@/lib/search/providers/hymns'
 import {specialsProvider} from '@/lib/search/providers/specials'
 import {describe, expect, it} from 'vitest'
 
@@ -31,6 +32,10 @@ describe('specialsQueries', () => {
   it('share one cache entry between the song picker, the palette and the unfiltered list page', () => {
     expect(specialsProvider.queryKey).toEqual(specialsQueries.list().queryKey)
     expect(specialsQueries.list({}).queryKey).toEqual(specialsQueries.list().queryKey)
+  })
+
+  it('share the song picker hymns with the palette hymns index', () => {
+    expect(hymnsProvider.queryKey).toEqual(specialsQueries.allHymns().queryKey)
   })
 
   it('keep the song picker hymns under the hymns prefix', () => {

@@ -5,7 +5,8 @@ import {Card, CardContent} from '@/components/ui/card'
 import {Pagination} from '@/components/ui/pagination'
 import {SearchInput} from '@/components/ui/search-input'
 import {PageSpinner} from '@/components/ui/spinner'
-import {type CalendarEvent, fetchCalendarEvents, fetchSettings, triggerCalendarSync} from '@/lib/api'
+import {type CalendarEvent, fetchSettings, triggerCalendarSync} from '@/lib/api'
+import {calendarQueries} from '@/lib/queries/calendar'
 import {queryKeys} from '@/lib/query-keys'
 import {cn} from '@/lib/utils'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
@@ -137,8 +138,7 @@ export function CalendarPage() {
   }, [settings])
 
   const {data, isLoading, error, refetch, isFetching} = useQuery({
-    queryKey: ['calendar-events', DAYS_AHEAD],
-    queryFn: () => fetchCalendarEvents(DAYS_AHEAD),
+    ...calendarQueries.events(DAYS_AHEAD),
     enabled: configuredCalendars.length > 0,
     retry: false,
   })
@@ -146,7 +146,11 @@ export function CalendarPage() {
   const syncMutation = useMutation({
     mutationFn: triggerCalendarSync,
     onSettled: () => {
-      queryClient.invalidateQueries({queryKey: ['calendar-events']})
+      // A sync rewrites the synced events, which the page, the palette, the RSVP event picker and
+      // Home's upcoming events all read.
+      queryClient.invalidateQueries({queryKey: queryKeys.calendarEvents()})
+      queryClient.invalidateQueries({queryKey: queryKeys.rsvpCalendarEvents})
+      queryClient.invalidateQueries({queryKey: queryKeys.home})
     },
   })
 

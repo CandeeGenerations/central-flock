@@ -11,8 +11,9 @@ import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import type {NurserySchedule} from '@/lib/nursery-api'
-import {deleteNurserySchedule, fetchNurserySchedules, generateNurserySchedule} from '@/lib/nursery-api'
+import {deleteNurserySchedule, generateNurserySchedule} from '@/lib/nursery-api'
 import {nurseryKeys} from '@/lib/nursery-query-keys'
+import {nurseryQueries} from '@/lib/queries/nursery'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Plus, Trash2} from 'lucide-react'
 import {useMemo, useState} from 'react'
@@ -70,7 +71,7 @@ export function NurserySchedulesPage() {
   const [selectedMonth, setSelectedMonth] = useState(String(defaults.month))
   const [selectedYear, setSelectedYear] = useState(String(defaults.year))
 
-  const {data: schedules, isLoading} = useQuery({queryKey: nurseryKeys.schedules, queryFn: fetchNurserySchedules})
+  const {data: schedules, isLoading} = useQuery(nurseryQueries.schedules())
 
   const filtered = useMemo(() => {
     if (!schedules) return []

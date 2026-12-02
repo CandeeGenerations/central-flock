@@ -8,7 +8,9 @@ import {useServiceTimes} from '@/hooks/use-service-times'
 import {formatDate} from '@/lib/date'
 import {groupsQueries} from '@/lib/queries/groups'
 import {peopleQueries} from '@/lib/queries/people'
-import {type SpecialMusicCell, fetchSchedulesSettings, schedulesKeys} from '@/lib/schedules-api'
+import {schedulesQueries} from '@/lib/queries/schedules'
+import {queryKeys} from '@/lib/query-keys'
+import {type SpecialMusicCell, schedulesKeys} from '@/lib/schedules-api'
 import {SPECIAL_TYPE_LABELS, type Special, type SpecialType, specialsApi} from '@/lib/specials-api'
 import {useMutation, useQueries, useQuery, useQueryClient} from '@tanstack/react-query'
 import {ExternalLink, Trash2} from 'lucide-react'
@@ -61,7 +63,7 @@ export function ScheduleCellEditor({date, serviceTimeId, cell, scheduleId, onClo
   const effectiveType: SpecialType = typeTouched ? type : derivedType
 
   // Build the restricted person-id set from the configured singer Groups.
-  const {data: settings} = useQuery({queryKey: schedulesKeys.settings, queryFn: fetchSchedulesSettings})
+  const {data: settings} = useQuery(schedulesQueries.settings())
   const singerGroupIds = settings?.specialMusic.singerGroupIds ?? []
   const groupQueries = useQueries({
     queries: singerGroupIds.map((gid) => groupsQueries.detail(gid)),
@@ -85,7 +87,12 @@ export function ScheduleCellEditor({date, serviceTimeId, cell, scheduleId, onClo
     }
   })
 
-  const invalidate = () => queryClient.invalidateQueries({queryKey: ['schedules', 'cells', scheduleId]})
+  // A cell is a Special, so a save refreshes the Specials screens (lists, detail, person cards,
+  // palette) as well as this schedule's cells.
+  const invalidate = () => {
+    queryClient.invalidateQueries({queryKey: schedulesKeys.cells(scheduleId)})
+    queryClient.invalidateQueries({queryKey: queryKeys.specials})
+  }
 
   const saveMutation = useMutation({
     mutationFn: async (): Promise<Special> => {

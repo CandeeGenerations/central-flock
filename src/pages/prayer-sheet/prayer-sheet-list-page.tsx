@@ -11,12 +11,8 @@ import {Pagination} from '@/components/ui/pagination'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
-import {
-  createPrayerSheetEdition,
-  deletePrayerSheetEdition,
-  fetchPrayerSheetEditionYears,
-  fetchPrayerSheetEditions,
-} from '@/lib/api'
+import {createPrayerSheetEdition, deletePrayerSheetEdition} from '@/lib/api'
+import {prayerSheetQueries} from '@/lib/queries/prayer-sheet'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Camera, Plus, Settings, Trash2} from 'lucide-react'
@@ -82,21 +78,17 @@ export function PrayerSheetListPage() {
   }
   const [newDate, setNewDate] = useState(nextSunday())
 
-  const {data: years} = useQuery({
-    queryKey: queryKeys.prayerSheetEditionYears,
-    queryFn: fetchPrayerSheetEditionYears,
-  })
+  const {data: years} = useQuery(prayerSheetQueries.editionYears())
 
-  const {data, isLoading} = useQuery({
-    queryKey: queryKeys.prayerSheetEditions(page, year === 'all' ? undefined : Number(year)),
-    queryFn: () => fetchPrayerSheetEditions({page, year: year === 'all' ? undefined : Number(year)}),
-  })
+  const {data, isLoading} = useQuery(
+    prayerSheetQueries.editions({page, year: year === 'all' ? undefined : Number(year)}),
+  )
 
   const create = useMutation({
     mutationFn: (sundayDate: string) => createPrayerSheetEdition(sundayDate),
     onSuccess: (edition) => {
       queryClient.invalidateQueries({queryKey: queryKeys.prayerSheetEditionYears})
-      queryClient.invalidateQueries({queryKey: ['prayerSheetEditions']})
+      queryClient.invalidateQueries({queryKey: queryKeys.prayerSheetEditionsAll})
       setCreateOpen(false)
       navigate(`/prayer-sheet/${edition.id}`)
     },
@@ -106,7 +98,7 @@ export function PrayerSheetListPage() {
   const remove = useMutation({
     mutationFn: deletePrayerSheetEdition,
     onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: ['prayerSheetEditions']})
+      queryClient.invalidateQueries({queryKey: queryKeys.prayerSheetEditionsAll})
       queryClient.invalidateQueries({queryKey: queryKeys.prayerSheetEditionYears})
       setDeleteTarget(null)
       toast.success('Edition deleted')

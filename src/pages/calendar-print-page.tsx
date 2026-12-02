@@ -38,15 +38,13 @@ import {
   createCalendarPrintEvent,
   deleteCalendarPrintDayOverride,
   deleteCalendarPrintEvent,
-  fetchCalendarPrintDefaultSchedule,
-  fetchCalendarPrintPage,
   updateCalendarPrintDefaultSchedule,
   updateCalendarPrintEvent,
   updateCalendarPrintPage,
   upsertCalendarPrintDayOverride,
 } from '@/lib/api'
 import {type CalendarExportFormat, generateCalendarExport} from '@/lib/calendar-pdf'
-import {queryKeys} from '@/lib/query-keys'
+import {calendarQueries} from '@/lib/queries/calendar'
 import {type RepeatRule, describeRule, guessRule, parseRule, ruleAlternatives, sameRule} from '@/lib/repeat-rules'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {CalendarPlus, ChevronDown, ChevronLeft, ChevronRight, Download} from 'lucide-react'
@@ -260,10 +258,7 @@ export function CalendarPrintPage() {
   // The year shown in the month picker; browsing it doesn't move the page until a month is clicked.
   const [pickerYear, setPickerYear] = useState(year)
 
-  const pageQuery = useQuery({
-    queryKey: queryKeys.calendarPrintPage(year, month),
-    queryFn: () => fetchCalendarPrintPage(year, month),
-  })
+  const pageQuery = useQuery(calendarQueries.printPage(year, month))
 
   const navigateMonth = (delta: number) => {
     let m = month + delta
@@ -473,10 +468,7 @@ function CalendarPrintEditor({year, month, page, events, scheduleItems, dayOverr
     }
   })
 
-  const defaultScheduleQuery = useQuery({
-    queryKey: queryKeys.calendarPrintDefaultSchedule,
-    queryFn: fetchCalendarPrintDefaultSchedule,
-  })
+  const defaultScheduleQuery = useQuery(calendarQueries.printDefaultSchedule())
 
   const updatePageMutation = useMutation({
     mutationFn: () =>

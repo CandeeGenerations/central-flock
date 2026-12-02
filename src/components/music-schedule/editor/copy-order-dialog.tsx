@@ -2,14 +2,9 @@ import {MusicServiceBlock} from '@/components/music-schedule/service-block'
 import {Button} from '@/components/ui/button'
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
-import {
-  type CopySource,
-  copyServiceOrder,
-  fetchCopySources,
-  fetchMusicWeek,
-  musicScheduleKeys,
-} from '@/lib/music-schedule-api'
+import {type CopySource, copyServiceOrder} from '@/lib/music-schedule-api'
 import {MONTH_NAMES, dayOfWeek, hymnRef, parseDate, songTitle} from '@/lib/music-schedule-core'
+import {musicScheduleQueries} from '@/lib/queries/music-schedule'
 import {cn} from '@/lib/utils'
 import {useMutation, useQuery} from '@tanstack/react-query'
 import {useState} from 'react'
@@ -56,13 +51,11 @@ export function CopyOrderDialog({
   const [chosen, setChosen] = useState<CopySource | null>(null)
 
   const {data: sources} = useQuery({
-    queryKey: ['music-schedules', 'copy-sources', serviceId],
-    queryFn: () => fetchCopySources(serviceId),
+    ...musicScheduleQueries.copySources(serviceId),
     enabled: open,
   })
   const {data: sourceWeek} = useQuery({
-    queryKey: musicScheduleKeys.detail(chosen?.weekId ?? -1),
-    queryFn: () => fetchMusicWeek(chosen!.weekId),
+    ...musicScheduleQueries.detail(chosen?.weekId ?? -1),
     enabled: !!chosen,
   })
   const sourceService = sourceWeek?.services.find((s) => s.id === chosen?.id)

@@ -7,16 +7,10 @@ import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
 import {PageSpinner} from '@/components/ui/spinner'
 import {describeExportError, useScheduleExport} from '@/hooks/use-schedule-export'
-import {
-  type NurseryAssignment,
-  fetchNurserySchedule,
-  fetchNurseryWorkers,
-  fetchServiceConfig,
-  updateAssignment,
-  updateScheduleStatus,
-} from '@/lib/nursery-api'
+import {type NurseryAssignment, updateAssignment, updateScheduleStatus} from '@/lib/nursery-api'
 import {nurseryKeys} from '@/lib/nursery-query-keys'
-import {fetchSchedulesSettings, schedulesKeys} from '@/lib/schedules-api'
+import {nurseryQueries} from '@/lib/queries/nursery'
+import {schedulesQueries} from '@/lib/queries/schedules'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {MessageSquare} from 'lucide-react'
 import {useCallback, useRef, useState} from 'react'
@@ -76,14 +70,11 @@ export function NurseryScheduleViewPage() {
 
   const {exporting, generateImage, exportJpg, exportPackPdf, whileExporting} = useScheduleExport(pageRef)
 
-  const {data: schedule, isLoading} = useQuery({
-    queryKey: nurseryKeys.schedule(Number(id)),
-    queryFn: () => fetchNurserySchedule(Number(id)),
-  })
+  const {data: schedule, isLoading} = useQuery({...nurseryQueries.schedule(id ?? 0), enabled: !!id})
 
-  const {data: serviceConfig} = useQuery({queryKey: nurseryKeys.serviceConfig, queryFn: fetchServiceConfig})
-  const {data: workers} = useQuery({queryKey: nurseryKeys.workers, queryFn: fetchNurseryWorkers})
-  const {data: settings} = useQuery({queryKey: schedulesKeys.settings, queryFn: fetchSchedulesSettings})
+  const {data: serviceConfig} = useQuery(nurseryQueries.serviceConfig())
+  const {data: workers} = useQuery(nurseryQueries.workers())
+  const {data: settings} = useQuery(schedulesQueries.settings())
 
   const assignmentMutation = useMutation({
     mutationFn: ({assignmentId, workerId}: {assignmentId: number; workerId: number | null}) =>

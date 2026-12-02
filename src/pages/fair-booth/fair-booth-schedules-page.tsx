@@ -11,11 +11,11 @@ import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {formatDate} from '@/lib/date'
+import {schedulesQueries} from '@/lib/queries/schedules'
 import {
   type FairBoothScheduleListRow,
   createFairBoothSchedule,
   deleteFairBoothSchedule,
-  fetchFairBoothSchedules,
   schedulesKeys,
 } from '@/lib/schedules-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
@@ -69,10 +69,7 @@ export function FairBoothSchedulesPage() {
   const [scopeStart, setScopeStart] = useState(nextFridayIso())
   const [scopeLabel, setScopeLabel] = useState('')
 
-  const {data: schedules, isLoading} = useQuery({
-    queryKey: schedulesKeys.fairBoothList,
-    queryFn: fetchFairBoothSchedules,
-  })
+  const {data: schedules, isLoading} = useQuery(schedulesQueries.fairBoothList())
 
   const filtered = useMemo(() => {
     if (!schedules) return []

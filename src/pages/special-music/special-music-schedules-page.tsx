@@ -13,13 +13,13 @@ import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {formatDate} from '@/lib/date'
+import {schedulesQueries} from '@/lib/queries/schedules'
 import {
   type Schedule,
   clearSpecialMusicCells,
   createSpecialMusicSchedule,
   deleteSchedule,
   duplicateSchedule,
-  fetchSchedules,
   schedulesKeys,
 } from '@/lib/schedules-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
@@ -100,10 +100,7 @@ export function SpecialMusicSchedulesPage() {
   const [scopeEnd, setScopeEnd] = useState(threeMonthsOutIso())
   const [scopeLabel, setScopeLabel] = useState('')
 
-  const {data: schedules, isLoading} = useQuery({
-    queryKey: schedulesKeys.list('special_music'),
-    queryFn: () => fetchSchedules('special_music'),
-  })
+  const {data: schedules, isLoading} = useQuery(schedulesQueries.list('special_music'))
 
   const filtered = useMemo(() => {
     if (!schedules) return []

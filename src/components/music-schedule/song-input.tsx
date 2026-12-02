@@ -1,6 +1,7 @@
 import {Input} from '@/components/ui/input'
-import {type HymnOption, musicScheduleKeys, searchMusicHymns} from '@/lib/music-schedule-api'
+import {type HymnOption} from '@/lib/music-schedule-api'
 import {hymnRef, parseSongEntry, toTitleCase} from '@/lib/music-schedule-core'
+import {musicScheduleQueries} from '@/lib/queries/music-schedule'
 import {cn} from '@/lib/utils'
 import type {SongValue} from '@/pages/music-schedule/song-picker'
 import {useQuery} from '@tanstack/react-query'
@@ -51,8 +52,7 @@ export function SongInput({
   const entry = parseSongEntry(draft ?? '')
   const q = entry.kind === 'number' ? String(entry.number) : entry.kind === 'search' ? entry.q : ''
   const {data, isFetching} = useQuery({
-    queryKey: musicScheduleKeys.hymns(q),
-    queryFn: () => searchMusicHymns(q),
+    ...musicScheduleQueries.hymns(q),
     enabled: draft !== null && (entry.kind === 'number' || (entry.kind === 'search' && q.length > 1)),
     staleTime: 5 * 60_000,
   })

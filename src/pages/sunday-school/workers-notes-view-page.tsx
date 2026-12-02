@@ -4,13 +4,9 @@ import {PageSpinner} from '@/components/ui/spinner'
 import {WorkersNotesPage1} from '@/components/workers-notes/workers-notes-page-1'
 import {WorkersNotesPage2} from '@/components/workers-notes/workers-notes-page-2'
 import {exportFixedPagePdf} from '@/lib/fixed-page-pdf'
-import {fetchSchedulesSettings, schedulesKeys} from '@/lib/schedules-api'
-import {
-  deleteWorkersNotesEdition,
-  fetchWorkersNotesEdition,
-  updateWorkersNotesEdition,
-  workersNotesKeys,
-} from '@/lib/workers-notes-api'
+import {schedulesQueries} from '@/lib/queries/schedules'
+import {workersNotesQueries} from '@/lib/queries/workers-notes'
+import {deleteWorkersNotesEdition, updateWorkersNotesEdition, workersNotesKeys} from '@/lib/workers-notes-api'
 import {type WorkersNotesTerm, termRangeLabel, termSlug} from '@/lib/workers-notes-core'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Trash2} from 'lucide-react'
@@ -30,11 +26,10 @@ export function WorkersNotesViewPage() {
   const page2Ref = useRef<HTMLDivElement>(null)
 
   const {data: edition, isLoading} = useQuery({
-    queryKey: workersNotesKeys.detail(editionId),
-    queryFn: () => fetchWorkersNotesEdition(editionId),
+    ...workersNotesQueries.detail(editionId),
     enabled: Number.isFinite(editionId),
   })
-  const {data: settings} = useQuery({queryKey: schedulesKeys.settings, queryFn: fetchSchedulesSettings})
+  const {data: settings} = useQuery(schedulesQueries.settings())
 
   const patch = useMutation({
     mutationFn: (body: {status?: 'draft' | 'final'}) => updateWorkersNotesEdition(editionId, body),

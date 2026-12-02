@@ -13,7 +13,14 @@ import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/compon
 import {ZoomableImage} from '@/components/zoomable-image'
 import {useProgressOperation} from '@/hooks/use-sse'
 import {formatDate} from '@/lib/date'
-import {type PoolPassage, fetchAvailablePassages, pullPassagesForScan} from '@/lib/devotion-api'
+import {
+  type ParsedScanDevotion,
+  type PoolPassage,
+  type PreviousTylerDevotion,
+  pullPassagesForScan,
+} from '@/lib/devotion-api'
+import {devotionsQueries} from '@/lib/queries/devotions'
+import {queryKeys} from '@/lib/query-keys'
 import {useQuery, useQueryClient} from '@tanstack/react-query'
 import {format} from 'date-fns'
 import {
@@ -35,28 +42,7 @@ import {useEffect, useRef, useState} from 'react'
 import {useNavigate, useSearchParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
-interface ParsedDevotion {
-  date: string
-  /** Day-of-week as written on the sheet — cross-checked against the date, never imported. */
-  dayOfWeek?: string | null
-  number: number
-  devotionType: 'original' | 'favorite' | 'guest' | 'revisit'
-  subcode: string | null
-  guestSpeaker: string | null
-  guestNumber: number | null
-  referencedDevotions: number[]
-  bibleReference: string | null
-  songName: string | null
-  generatedTitle?: string
-  generatedBibleReference?: string
-  generatedTalkingPoints?: string
-  generatedPassageId?: number
-  generatedRecorded?: boolean
-  /** Number of the past Tyler devotion this one re-uses instead of a pool passage. */
-  reusedFromNumber?: number
-  flagged?: boolean
-  notes?: string | null
-}
+type ParsedDevotion = ParsedScanDevotion
 
 interface EnrichResult {
   number: number
@@ -87,14 +73,6 @@ interface ScanIssue {
   message: string
   fixes?: ScanIssueFix[]
   shiftAll?: number
-}
-
-interface ScanDraft {
-  id: number
-  month: string
-  year: number
-  count: number
-  createdAt: string
 }
 
 const TYPE_STYLES: Record<string, string> = {
@@ -174,11 +152,7 @@ function PassagePickerModal({
   onSelect: (passage: PoolPassage) => void
 }) {
   const [search, setSearch] = useState('')
-  const {data: passages = [], isLoading} = useQuery({
-    queryKey: ['available-passages-picker'],
-    queryFn: fetchAvailablePassages,
-    enabled: open,
-  })
+  const {data: passages = [], isLoading} = useQuery({...devotionsQueries.passagesPool('available'), enabled: open})
 
   const filtered = passages.filter((p) => {
     if (!search) return true
@@ -256,16 +230,6 @@ function PassagePickerModal({
   )
 }
 
-interface PreviousTylerDevotion {
-  id: number
-  number: number
-  date: string
-  subcode: string | null
-  bibleReference: string | null
-  title: string | null
-  talkingPoints: string | null
-}
-
 const AUTO_FILL_TYLER_KEY = 'devotion-scan:auto-fill-tyler'
 
 function readAutoFillTyler(): boolean {
@@ -290,14 +254,7 @@ function PreviousTylerPickerModal({
   onSelect: (devotion: PreviousTylerDevotion) => void
 }) {
   const [search, setSearch] = useState('')
-  const {data: devotions = [], isLoading} = useQuery({
-    queryKey: ['tyler-previous'],
-    queryFn: () =>
-      fetch('/api/devotions/tyler-previous', {credentials: 'include'}).then((r) => r.json()) as Promise<
-        PreviousTylerDevotion[]
-      >,
-    enabled: open,
-  })
+  const {data: devotions = [], isLoading} = useQuery({...devotionsQueries.tylerPrevious(), enabled: open})
 
   // With no search, default to the same month one year before the row's date.
   const lastYearMonth = rowDate ? `${Number(rowDate.slice(0, 4)) - 1}-${rowDate.slice(5, 7)}` : null
@@ -537,16 +494,12 @@ export function DevotionScanPage() {
   }, [rows, resultMeta])
 
   // Load saved drafts
-  const {data: drafts, refetch: refetchDrafts} = useQuery({
-    queryKey: ['scan-drafts'],
-    queryFn: () =>
-      fetch('/api/devotions/scan-drafts', {credentials: 'include'}).then((r) => r.json()) as Promise<ScanDraft[]>,
-  })
+  const {data: drafts, refetch: refetchDrafts} = useQuery(devotionsQueries.scanDrafts())
 
   const loadDraft = async (id: number) => {
     try {
-      const res = await fetch(`/api/devotions/scan-drafts/${id}`, {credentials: 'include'})
-      const draft = await res.json()
+      // Always read the saved draft fresh: it may have been re-saved since it was cached.
+      const draft = await queryClient.fetchQuery({...devotionsQueries.scanDraft(id), staleTime: 0})
       setResultMeta({month: draft.month, year: draft.year})
       setCurrentDraftId(id)
       if (draft.imagePath) {
@@ -558,16 +511,15 @@ export function DevotionScanPage() {
     }
   }
 
-  // Load draft if URL has ?draft=id (on mount)
-  useQuery({
-    queryKey: ['scan-draft-load', draftId],
-    queryFn: async () => {
-      await loadDraft(Number(draftId))
-      return true
-    },
-    enabled: !!draftId,
-    staleTime: 0,
-  })
+  // Load the draft once if the URL has ?draft=id. The ref stops a re-render (or React's dev
+  // double effect) from loading it again over edits made since.
+  const loadedUrlDraft = useRef<string | null>(null)
+  useEffect(() => {
+    if (!draftId || loadedUrlDraft.current === draftId) return
+    loadedUrlDraft.current = draftId
+    void loadDraft(Number(draftId))
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- load once per draft id, not per render
+  }, [draftId])
 
   const handleFileSelect = (file: File) => {
     if (file.type !== 'image/jpeg') {
@@ -907,7 +859,7 @@ export function DevotionScanPage() {
           : r,
       ),
     )
-    queryClient.invalidateQueries({queryKey: ['available-passages-picker']})
+    queryClient.invalidateQueries({queryKey: queryKeys.passagesPool()})
     setPassagePickerRow(null)
     toast.success(`Assigned "${passage.title}"`)
   }

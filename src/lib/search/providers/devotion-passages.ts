@@ -1,4 +1,5 @@
 import {type PoolPassage, fetchPool} from '@/lib/devotion-api'
+import {queryKeys} from '@/lib/query-keys'
 import type {SearchProvider} from '@/lib/search/registry'
 import {Sparkles} from 'lucide-react'
 
@@ -7,7 +8,7 @@ export const devotionPassagesProvider: SearchProvider<PoolPassage> = {
   label: 'Passages',
   icon: Sparkles,
   priority: 58,
-  queryKey: ['devotion-passages', 'search-index'] as const,
+  queryKey: queryKeys.passagesPool('search-index'),
   fetch: () => fetchPool({limit: 1000}),
   toItems: (rows) =>
     rows.map((p) => ({

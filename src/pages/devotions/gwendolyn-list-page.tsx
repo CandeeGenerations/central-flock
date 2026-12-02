@@ -24,8 +24,8 @@ import {
   buildCopyContent,
   buildCopyTitle,
   deleteGwendolynDevotional,
-  fetchGwendolynDevotionals,
 } from '@/lib/gwendolyn-devotion-api'
+import {gwendolynDevotionsQueries} from '@/lib/queries/gwendolyn-devotions'
 import {queryKeys} from '@/lib/query-keys'
 import {keepPreviousData, useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {EllipsisVertical, Plus, Trash2} from 'lucide-react'
@@ -94,16 +94,7 @@ export function GwendolynListPage() {
   const debouncedSearch = useDebouncedValue(search, 300)
 
   const {data, isLoading} = useQuery({
-    queryKey: queryKeys.gwendolynDevotions(debouncedSearch, statusFilter, page, size),
-    queryFn: () =>
-      fetchGwendolynDevotionals({
-        search: debouncedSearch || undefined,
-        status: statusFilter !== 'all' ? statusFilter : undefined,
-        page,
-        limit: size,
-        sort: 'date',
-        sortDir: 'desc',
-      }),
+    ...gwendolynDevotionsQueries.list({search: debouncedSearch, status: statusFilter, page, size}),
     // Keep the current page on screen while the next one loads
     placeholderData: keepPreviousData,
   })

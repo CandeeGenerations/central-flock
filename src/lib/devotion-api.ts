@@ -405,13 +405,169 @@ export function pullPassagesForScan(count: number) {
   }>('/devotions/pool/pull-for-scan', {method: 'POST', body: JSON.stringify({count})})
 }
 
-export function fetchAvailablePassages() {
-  return request<PoolPassage[]>('/devotions/pool?used=false')
-}
-
 export function assignPoolPassage(passageId: number, devotionId: number) {
   return request<{passage: PoolPassage; devotion: Devotion}>('/devotions/pool/assign', {
     method: 'POST',
     body: JSON.stringify({passageId, devotionId}),
   })
+}
+
+// Reads that used to live in the pages, now queried through devotionsQueries
+// (src/lib/queries/devotions.ts).
+
+export function fetchDevotionMonths() {
+  return request<string[]>('/devotions/months')
+}
+
+/** One scripture reference and every devotion that used it. */
+export interface ScriptureMatch {
+  reference: string
+  count: number
+  devotions: {
+    id: number
+    number: number
+    date: string
+    devotionType: string
+    guestSpeaker: string | null
+    bibleReference: string
+    originalNumber?: number | null
+  }[]
+}
+
+export function fetchScriptureLookup(search: string, includeRevisits = false) {
+  const params = new URLSearchParams({search})
+  if (includeRevisits) params.set('includeRevisits', 'true')
+  return request<ScriptureMatch[]>(`/devotions/scriptures/lookup?${params.toString()}`)
+}
+
+export function fetchDuplicateScriptures() {
+  return request<ScriptureMatch[]>('/devotions/scriptures/duplicates')
+}
+
+export function fetchDevotionsByNumbers(numbers: number[]): Promise<Devotion[]> {
+  if (numbers.length === 0) return Promise.resolve([])
+  return request<Devotion[]>(`/devotions/by-numbers?numbers=${numbers.join(',')}`)
+}
+
+export interface ChainAudit {
+  currentChain: number[]
+  proposedChain: number[]
+  missing: {
+    number: number
+    id: number
+    date: string
+    type: string
+    bibleReference: string | null
+    songName: string | null
+  }[]
+  ignored: number[]
+}
+
+export function fetchChainAudit(id: number) {
+  return request<ChainAudit>(`/devotions/${id}/chain-audit`)
+}
+
+export interface DevotionAudit {
+  missingNumbers: number[]
+  missingDates: {after: string; before: string; days: number}[]
+  duplicateDates: {date: string; devotions: {id: number; number: number}[]}[]
+  noReference: {id: number; number: number; date: string; devotionType: string; guestSpeaker: string | null}[]
+  guestsNoNumber: {id: number; number: number; date: string; guestSpeaker: string | null}[]
+  guestsNoSpeaker: {id: number; number: number; date: string}[]
+  speakerGaps: {speaker: string; missing: number[]; duplicates: number[]; range: string}[]
+  brokenChains: {
+    id: number
+    number: number
+    date: string
+    bibleReference: string | null
+    referencedDevotions: number[]
+    missing: {number: number; date: string; type: string}[]
+  }[]
+  mismatchedRevisits: {
+    id: number
+    number: number
+    date: string
+    bibleReference: string
+    originalNumber: number
+    originalDate: string
+    originalBibleReference: string | null
+  }[]
+  chainLineageIssues: {
+    id: number
+    number: number
+    date: string
+    rootNumber: number | null
+    issueType: 'root-not-found' | 'root-is-revisit' | 'inconsistent-root' | 'missing-siblings'
+    detail: string
+    related: {number: number; date: string}[]
+  }[]
+  totalDevotions: number
+  numberRange: {min: number; max: number}
+  issueCount: number
+}
+
+export function fetchDevotionAudit() {
+  return request<DevotionAudit>('/devotions/audit')
+}
+
+/** A devotion read off a scanned sheet, before import. */
+export interface ParsedScanDevotion {
+  date: string
+  /** Day-of-week as written on the sheet — cross-checked against the date, never imported. */
+  dayOfWeek?: string | null
+  number: number
+  devotionType: 'original' | 'favorite' | 'guest' | 'revisit'
+  subcode: string | null
+  guestSpeaker: string | null
+  guestNumber: number | null
+  referencedDevotions: number[]
+  bibleReference: string | null
+  songName: string | null
+  generatedTitle?: string
+  generatedBibleReference?: string
+  generatedTalkingPoints?: string
+  generatedPassageId?: number
+  generatedRecorded?: boolean
+  /** Number of the past Tyler devotion this one re-uses instead of a pool passage. */
+  reusedFromNumber?: number
+  flagged?: boolean
+  notes?: string | null
+}
+
+export interface ScanDraft {
+  id: number
+  month: string
+  year: number
+  count: number
+  createdAt: string
+}
+
+export interface ScanDraftDetail {
+  id: number
+  month: string
+  year: number
+  imagePath: string | null
+  data: {devotions: ParsedScanDevotion[]}
+}
+
+export function fetchScanDrafts() {
+  return request<ScanDraft[]>('/devotions/scan-drafts')
+}
+
+export function fetchScanDraft(id: number) {
+  return request<ScanDraftDetail>(`/devotions/scan-drafts/${id}`)
+}
+
+export interface PreviousTylerDevotion {
+  id: number
+  number: number
+  date: string
+  subcode: string | null
+  bibleReference: string | null
+  title: string | null
+  talkingPoints: string | null
+}
+
+export function fetchTylerPrevious() {
+  return request<PreviousTylerDevotion[]>('/devotions/tyler-previous')
 }

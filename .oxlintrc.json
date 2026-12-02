@@ -29,7 +29,7 @@
       "files": [
         "server/lib/mac-bridge.ts",
         "server/services/notify-me.ts",
-        "server/routes/settings.ts",
+        "server/services/settings.ts",
         "server/services/youtube-extract.ts",
         "server/services/events-story/run.ts",
         "server/**/*.test.ts",

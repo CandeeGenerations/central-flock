@@ -11,7 +11,7 @@
     "react/immutability": "off",
     "react/purity": "off"
   },
-  "ignorePatterns": ["dist", "server/data", "server/db/migrations"],
+  "ignorePatterns": ["dist", "server/data", "server/db/migrations", "src/routeTree.gen.ts", ".output"],
   "overrides": [
     {
       "files": ["server/**/*.ts"],

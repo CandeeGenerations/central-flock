@@ -47,7 +47,7 @@ Schema is in `server/db/schema.ts` using Drizzle ORM. Tables: `people`, `groups`
 - Conventions live in `docs/conventions/` (index: `README.md`). A new default library or pattern gets a file there, a line here and a lint rule where possible.
 - Outbound calls: anything that leaves the app goes through an approved client that checks sandbox mode; no raw `fetch` in `server/` (lint-enforced) — see `docs/conventions/outbound-calls.md`.
 - Seed data: a new table or feature adds fake rows to `server/db/seed.ts` in the same change, 555-0100–0199 numbers only — see `docs/conventions/seed-data.md`.
-- Background jobs start only from the one start-up block in `server/index.ts`, after the sandbox check; production stays at 1 replica — see `docs/conventions/schedulers.md`.
+- Background jobs start only from the one start-up hook, `runStartup()` in `server/startup.ts`, after the sandbox check; production stays at 1 replica — see `docs/conventions/schedulers.md`.
 - Deploys: a merge to `main` deploys to Railway; PR environments are sandboxes on seed data — see `docs/conventions/deploy-and-staging.md`.
 - API client with typed helpers in `src/lib/api.ts`
 - Express routes in `server/routes/` (people, groups, messages, drafts, templates, global-variables, import, contacts)

@@ -6,10 +6,11 @@ cleanup, the nightly snapshot, and boot-time recovery (Events Story runs, ungene
 
 ## Use
 
-- **Start a new job from the one start-up block** in `server/index.ts` (`app.listen` callback),
-  after the sandbox check. Nothing else starts timers. The Start rewrite moves this block into a
-  single server start-up hook with a guard against double-starting in dev hot reload (ADR 0044);
-  it stays one place.
+- **Start a new job from the one start-up hook**, `runStartup()` in `server/startup.ts`: boot
+  tasks in `runBootTasks()`, jobs in `startBackgroundJobs()`, which a sandbox skips. Nothing else
+  starts timers. The hook is called once per process, by the Express entry (`server/index.ts`)
+  and by the Nitro plugin under TanStack Start (`server/start/startup-plugin.ts`), and a guard
+  on `globalThis` makes a second call a no-op, so dev hot reload can't start a second copy.
 - **Do the work through the approved clients** ([outbound-calls.md](./outbound-calls.md)), so a
   job that slips past the sandbox check still can't reach anything.
 - **Make each job safe to restart.** Railway restarts the process on every deploy. A job must not
@@ -20,16 +21,18 @@ cleanup, the nightly snapshot, and boot-time recovery (Events Story runs, ungene
 Example:
 
 ```ts
-// server/index.ts
-app.listen(PORT, () => {
+// server/startup.ts
+export function runStartup(): StartupResult {
+  if (g[STARTED]) return 'already-started'
+  g[STARTED] = true
+  runBootTasks()
   if (isSandbox()) {
     console.log('Sandbox: background jobs disabled')
-    return
+    return 'sandbox'
   }
-  startScheduler(processSendJob)
-  startBirthdayScheduler()
-  ...
-})
+  startBackgroundJobs()
+  return 'started'
+}
 ```
 
 ## One replica only
@@ -43,6 +46,7 @@ setting.
 
 - Start a `setInterval`, `setTimeout` loop or cron from a route, a module's top level, or a request
   handler.
-- Run a job in a sandbox. The early `return` covers everything started after it; keep new jobs
-  below it.
+- Run a job in a sandbox. Put new jobs in `startBackgroundJobs()`, which a sandbox never reaches.
+- Do anything at build time. `vite build` boots the Start server to prerender the shell; the
+  plugin skips the hook when `CENTRAL_FLOCK_BUILDING=1` (set by `pnpm build:start`).
 - Raise the replica count, or add a second service that opens the same database.

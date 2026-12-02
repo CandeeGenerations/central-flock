@@ -17,7 +17,7 @@ clients is covered without doing anything.
 | Canva, Metricool (MCP)                          | `server/lib/mcp-client/client.ts`, `oauth.ts`                                         | Throws `SandboxBlockedError`            |
 | The send-me-a-text webhook, Mattermost fallback | `sendNotifyMeText` / `sendNotifyMeTextWithFallback` in `server/services/notify-me.ts` | Logs and returns `false`                |
 
-`SandboxBlockedError` answers with a 409 that stays out of Sentry (the handler in `server/index.ts`).
+`SandboxBlockedError` answers with a 409 that stays out of Sentry (the handler in `server/app.ts`).
 
 Example — the Claude client checks before every call, so no AI feature has to:
 

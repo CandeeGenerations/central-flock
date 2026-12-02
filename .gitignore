@@ -48,3 +48,6 @@ dist-ssr
 
 # Deploy output from the post-commit hook
 .deploy.log
+
+# TanStack Start / Nitro build output
+.output

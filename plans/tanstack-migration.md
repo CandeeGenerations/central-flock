@@ -1,8 +1,7 @@
 # TanStack Migration
 
-Status: **Phase 1 done (2026-11-24). Phase 2: switched to Railway 2026-11-25, in its 14-day
-watch (contacts read still failing on the Mac). Phase 3 done 2026-11-27, ahead of Phase 2 finishing
-because it changes no runtime code. Phase 4 waits for Phase 2.** The numbered decisions further
+Status: **Phases 1–3 done: Phase 1 2026-11-24, Phase 3 2026-11-27, Phase 2 (Railway) 2026-12-02.
+Phase 4, the Start rewrite, is next.** The numbered decisions further
 down are the record of why; the "Phased plan" section is what to do.
 
 Researched 2026-11-24. Maturity labels come from [tanstack.com/libraries](https://tanstack.com/libraries)
@@ -44,6 +43,11 @@ Express app. Independent pieces, so they can be built in parallel:
 **Done when:** every Phase 0 box in the cut-over guide is ticked.
 
 ### Phase 2 — Move to Railway
+
+**Done 2026-12-02.** Switched 2026-11-25. The Verify and "After the switch" lists in
+[railway-cutover.md](./railway-cutover.md) are complete, `staging` exists, and the docs describe
+Railway. The 14-day wait was cut short by decision once the open issues (contacts on the Mac,
+Sentry environments) were fixed.
 
 Follow [railway-cutover.md](./railway-cutover.md) Phases 1–4: set up Railway, nightly sandbox copy,
 rehearsal and parity checklist on `flock-next.cgen.cc`, then switch-over day. Mac service stays live

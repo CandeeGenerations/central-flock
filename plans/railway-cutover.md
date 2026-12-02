@@ -1,8 +1,8 @@
 # Switching Central Flock from the Mac mini to Railway
 
-Status: **Switched 2026-11-25. Production is Railway at `flock.cgen.cc`; the Mac app is stopped
-and retired. `flock.cgen.cc` was down about 9 minutes (16:22–16:31). The "Verify" list below
-still has hand checks open, and "After the switch" starts on day 14.** This moves **today's
+Status: **Done. Switched 2026-11-25; Verify and "After the switch" lists complete 2026-12-02.
+Production is Railway at `flock.cgen.cc`; the Mac app is stopped and retired. `flock.cgen.cc` was
+down about 9 minutes (16:22–16:31). The 14-day wait was waived once the open issues were fixed.** This moves **today's
 Express + Vite app** — the TanStack Start rewrite happens afterwards, on Railway (plan decision 18).
 `backup-dbs-pull.sh` (Phase 4 step 9) is the nightly iCloud backup. The pre-cut-over
 `backup-dbs.sh` and `push-rehearsal-copy.sh` were removed on 2026-12-01; they are in git history
@@ -327,16 +327,22 @@ about 16:31. Deviations from the steps above:
 
 - [x] `https://flock.cgen.cc` loads from Railway (`server: railway-hikari`, `/api/*` returns 401 signed out). Login: _you to confirm_.
 - [x] Send one text and one image to yourself from Messages compose; both arrive. (2026-11-27)
-- [ ] Contacts import preview and the calendar page show Mac data. (Calendar sync read 131 events at boot.)
-      2026-11-27: calendar works. **Contacts fails**: cgen-api's `GET /api/mac/contacts` errors with
+- [x] Contacts import preview and the calendar page show Mac data. (Calendar sync read 131 events at boot.)
+      2026-11-27: calendar works. **Contacts failed**: cgen-api's `GET /api/mac/contacts` errors with
       `AppleEvent timed out (-1712)` (Sentry CGEN-API-SERVER-B), so Contacts on the Mac mini did not
-      answer within 2 minutes. The same call returned 983 contacts on 2026-11-25.
+      answer within 2 minutes. The same call returned 983 contacts on 2026-11-25. Later errors were
+      `-1741` and, when creating a contact, `Application isn't running (-600)`: Contacts wasn't
+      running and AppleScript couldn't start it in time, with the Mac mini short on memory.
+      **Fixed on the Mac and confirmed working 2026-12-02.**
 - [x] Public apps through cgen-api: open an RSVP link, record a test attendance tally on a test
       service (or check the GET only), load the nursery day page.
 - [x] Sermons and quotes intake: trigger one from the sermon pipeline or wait for the next run, and
       check it lands.
-- [x] Logs show the schedulers started (scheduler, birthday, fair booth, calendar sync, specials). The next scheduled send (Sunday 2026-11-29, 08:00) going out on time: _to check_.
-- [ ] Sentry shows events tagged `production` from Railway.
+- [x] Logs show the schedulers started (scheduler, birthday, fair booth, calendar sync, specials). The first scheduled send (Sunday 2026-11-29, 08:00) went out on time; one recipient's text
+      was pasted but not sent (Sentry CGEN-API-SERVER-9, a Mac-side issue, since fixed).
+- [x] Sentry shows events tagged `production` from Railway. Checked 2026-12-01 and 2026-12-02:
+      server and web events carry `production` and the commit's short SHA as release; PR
+      environments and staging report under their own names; web source maps upload at build.
 - [x] The home-screen app on iPhone and iPad opens and stays logged in (log in again if needed).
 - [x] The next morning: `~/Library/Logs/central-flock-backup.log` shows `[backup-pull ...] Pulled
 <today>` (the first launchd run of the pull script), the new dated iCloud folder's `.db` passes
@@ -425,12 +431,13 @@ sandbox-only import (Phase 0). Sandbox mode is on during the import, so nothing 
 
 ## After the switch (from day 14)
 
-- [ ] Remove the commented `flock.cgen.cc` rule from `~/.cloudflared/config.yml`. The tunnel itself
+- [x] Remove the commented `flock.cgen.cc` rule from `~/.cloudflared/config.yml`. The tunnel itself
       stays — it still carries `api.cgen.cc` and the other hostnames.
-- [ ] Unload and archive `~/Library/LaunchAgents/cc.cgen.central-flock.plist`. Keep the repo folder
+- [x] Unload and archive `~/Library/LaunchAgents/cc.cgen.central-flock.plist`. Keep the repo folder
       and `backups/central-flock.db.pre-railway-cutover`.
-- [ ] Remove the `flock-next.cgen.cc` domain from Railway and its DNS records.
-- [ ] Keep the old iCloud upload subfolders as the pre-migration snapshot; the live uploads are on
+- [x] Remove the `flock-next.cgen.cc` domain from Railway and its DNS records. (These three Mac
+      and DNS steps were done by hand, 2026-12-02.)
+- [x] Keep the old iCloud upload subfolders as the pre-migration snapshot; the live uploads are on
       Railway now.
 - [x] Check what a PR environment gets for a volume. **Empty** (checked 2026-11-26 on
       `central-flock-pr-32`: only `lost+found` and the app's own `/data/preview`). PR environments
@@ -439,5 +446,8 @@ sandbox-only import (Phase 0). Sandbox mode is on during the import, so nothing 
       environments stay off. A preview gets a web address only if production has a Railway domain.
 - [x] Update `RUNBOOK.md`, `CLAUDE.md` (no more "the service runs `pnpm dev`", "production is the
       only DB", post-commit deploy) and the auto-memory deployment notes.
+- [x] Add the `staging` environment (plan decision 22): created 2026-12-01, always a sandbox, its
+      own login, `IS_STAGING=true` (red bar), loaded from the iCloud backup (RUNBOOK → Load real
+      data into staging).
 - [x] Retire the Mac post-commit deploy hook (`.husky/post-commit`) in favour of Railway's GitHub deploys.
       Done with `.husky/post-merge` too (it had no Mac guard, so every `git pull` on `main` still ran `deploy.sh`).

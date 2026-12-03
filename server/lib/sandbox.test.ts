@@ -1,6 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
-import {sendNotifyMeText, sendNotifyMeTextWithFallback} from '../services/notify-me.js'
+import {sendAlert, sendNotifyMeText} from '../services/notify-me.js'
 import {createMessage, hasAnthropicKey, requireAnthropicKey} from './anthropic-client.js'
 import {withMcpClient} from './mcp-client/client.js'
 import {finishSignIn, refreshTokens, startSignIn} from './mcp-client/oauth.js'
@@ -77,7 +77,7 @@ describe('outbound clients in sandbox mode', () => {
 
   it('notify-me sends nothing and returns false straight away', async () => {
     expect(await sendNotifyMeText('hello')).toBe(false)
-    expect(await sendNotifyMeTextWithFallback('hello')).toBe(false)
+    expect(await sendAlert({title: 'hello', level: 'info'})).toBe(false)
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 })

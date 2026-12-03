@@ -15,6 +15,7 @@ const DEFAULTS: Record<string, string> = {
   birthdaySendTime: '07:00',
   birthdayPreNotifyDays: '',
   webhookUrl: '',
+  alertWebhookUrl: '',
   anniversarySendTime: '07:00',
   anniversaryPreNotifyDays: '',
   defaultAiModel: DEFAULT_AI_MODEL_KEY,
@@ -29,6 +30,7 @@ const VALID_VALUES: Record<string, string[]> = {
 const MAY_BE_EMPTY = new Set([
   'birthdayPreNotifyDays',
   'webhookUrl',
+  'alertWebhookUrl',
   'anniversaryPreNotifyDays',
   'churchCalendarNames',
   'gwendolynPersonId',

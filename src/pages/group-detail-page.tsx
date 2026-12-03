@@ -15,12 +15,11 @@ import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {PRAYER_REQUEST_GROUP_WARNING, usePrayerRequest} from '@/hooks/use-prayer-request'
 import {type Person, addGroupMembers, deleteGroup, exportGroupCSV, removeGroupMembers, updateGroup} from '@/lib/api'
 import {formatFullName} from '@/lib/format'
-import {LegacyLink} from '@/lib/legacy-navigation'
 import {groupsQueries} from '@/lib/queries/groups'
 import {queryKeys} from '@/lib/query-keys'
 import {cn} from '@/lib/utils'
 import {useInfiniteQuery, useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
-import {getRouteApi, useNavigate} from '@tanstack/react-router'
+import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
 import {
   ArrowLeft,
   CheckSquare,
@@ -232,12 +231,12 @@ export function GroupDetailPage() {
               <CheckSquare className="h-4 w-4 mr-1" />
               Start RSVP List
             </Button>
-            <LegacyLink to={`/messages/compose?groupId=${group.id}`}>
+            <Link to="/messages/compose" search={{groupId: group.id}}>
               <Button size="sm">
                 <MessageSquare className="h-4 w-4 mr-1" />
                 Send Message
               </Button>
-            </LegacyLink>
+            </Link>
           </div>
         </CardHeader>
         <CardContent>

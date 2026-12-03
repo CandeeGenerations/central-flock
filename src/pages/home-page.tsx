@@ -11,16 +11,18 @@ import {
   logout,
 } from '@/lib/api'
 import {localDateFromUTC, localTimeFromUTC} from '@/lib/date'
+import {LegacyLink} from '@/lib/legacy-navigation'
 import {authQueries} from '@/lib/queries/auth'
 import {homeQueries} from '@/lib/queries/home'
 import {rsvpQueries} from '@/lib/queries/rsvp'
 import {usageQueries} from '@/lib/queries/usage'
 import {queryKeys} from '@/lib/query-keys'
 import {type RsvpListSummary} from '@/lib/rsvp-api'
-import {dismissUnsent, listUnsent, unsentComposeHref} from '@/lib/unsent-message'
+import {dismissUnsent, listUnsent, unsentComposeSearch} from '@/lib/unsent-message'
 import {type RecentEntity} from '@/lib/usage-api'
 import {cn} from '@/lib/utils'
 import {useQuery, useQueryClient} from '@tanstack/react-query'
+import {Link} from '@tanstack/react-router'
 import {
   AlertTriangle,
   Baby,
@@ -52,7 +54,6 @@ import {
 } from 'lucide-react'
 import type {LucideIcon} from 'lucide-react'
 import {type ReactNode, useState} from 'react'
-import {Link} from 'react-router-dom'
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
@@ -130,7 +131,8 @@ export function HomePage() {
                 {celebrations.map((event) => (
                   <Link
                     key={`${event.eventType}-${event.personId}`}
-                    to={`/people/${event.personId}`}
+                    to="/people/$id"
+                    params={{id: String(event.personId)}}
                     className="flex items-center gap-3 px-3 py-2 rounded-md hover:bg-muted/50 transition-colors"
                   >
                     {event.eventType === 'birthday' ? (
@@ -173,33 +175,43 @@ export function HomePage() {
       <section>
         <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">Tools</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <ToolCard to="/dashboard" icon={MessageSquare} title="Messaging">
-            <p className="text-sm text-muted-foreground">
-              {stats.people.toLocaleString()} people &middot; {stats.groups.toLocaleString()} groups
-            </p>
-            <p className="text-sm text-muted-foreground">
-              {stats.messagesSentThisMonth.toLocaleString()} sent this month
-            </p>
-          </ToolCard>
-          <ToolCard to="/devotions/stats" icon={BookOpen} title="Devotions">
-            <p className="text-sm text-muted-foreground">
-              {stats.devotionsTotal.toLocaleString()} total &middot; Latest #
-              {stats.devotionsLatestNumber.toLocaleString()}
-            </p>
-            <p className="text-sm text-muted-foreground">{stats.devotionsCompletionRate}% pipeline completion</p>
-          </ToolCard>
-          <ToolCard to="/nursery" icon={Baby} title="Nursery Schedule">
-            <p className="text-sm text-muted-foreground">Generate and manage monthly nursery schedules</p>
-          </ToolCard>
-          <ToolCard to="/sermons/research" icon={ScrollText} title="Sermon Prep">
-            <p className="text-sm text-muted-foreground">{stats.quotesTotal.toLocaleString()} quotes</p>
-            <p className="text-sm text-muted-foreground">AI-powered topic research</p>
-          </ToolCard>
-          <ToolCard to="/calendar" icon={Calendar} title="Calendar">
-            <p className="text-sm text-muted-foreground">
-              {stats.upcomingChurchEventsTotal.toLocaleString()} events in next 30 days
-            </p>
-          </ToolCard>
+          <Link to="/dashboard">
+            <ToolCard icon={MessageSquare} title="Messaging">
+              <p className="text-sm text-muted-foreground">
+                {stats.people.toLocaleString()} people &middot; {stats.groups.toLocaleString()} groups
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {stats.messagesSentThisMonth.toLocaleString()} sent this month
+              </p>
+            </ToolCard>
+          </Link>
+          <LegacyLink to="/devotions/stats">
+            <ToolCard icon={BookOpen} title="Devotions">
+              <p className="text-sm text-muted-foreground">
+                {stats.devotionsTotal.toLocaleString()} total &middot; Latest #
+                {stats.devotionsLatestNumber.toLocaleString()}
+              </p>
+              <p className="text-sm text-muted-foreground">{stats.devotionsCompletionRate}% pipeline completion</p>
+            </ToolCard>
+          </LegacyLink>
+          <LegacyLink to="/nursery">
+            <ToolCard icon={Baby} title="Nursery Schedule">
+              <p className="text-sm text-muted-foreground">Generate and manage monthly nursery schedules</p>
+            </ToolCard>
+          </LegacyLink>
+          <LegacyLink to="/sermons/research">
+            <ToolCard icon={ScrollText} title="Sermon Prep">
+              <p className="text-sm text-muted-foreground">{stats.quotesTotal.toLocaleString()} quotes</p>
+              <p className="text-sm text-muted-foreground">AI-powered topic research</p>
+            </ToolCard>
+          </LegacyLink>
+          <LegacyLink to="/calendar">
+            <ToolCard icon={Calendar} title="Calendar">
+              <p className="text-sm text-muted-foreground">
+                {stats.upcomingChurchEventsTotal.toLocaleString()} events in next 30 days
+              </p>
+            </ToolCard>
+          </LegacyLink>
         </div>
       </section>
 
@@ -235,10 +247,10 @@ export function HomePage() {
 // One press sends the prayer chain a request: compose opens with the configured group and
 // template already chosen. Hidden until Settings points at a live group and template.
 function PrayerRequestHomeButton() {
-  const {ready, href} = usePrayerRequest()
+  const {ready} = usePrayerRequest()
   if (!ready) return null
   return (
-    <Link to={href}>
+    <Link to="/messages/compose" search={{prayerRequest: 1}}>
       <Button>
         <HandHeart className="h-4 w-4 mr-2" />
         Prayer Request
@@ -256,11 +268,18 @@ function NeedsAttention({attention}: {attention: HomeAttention}) {
   // this device. See docs/adr/0036-ios-relaunch-restore-not-prevent.md.
   const [unsent, setUnsent] = useState(() => listUnsent())
 
-  const segments: {label: string; to: string; onDismiss?: () => void}[] = []
+  // Each segment renders its own link: the Messages ones are typed routes, the rest are still legacy.
+  const linkClass = 'rounded px-1 py-0.5 font-medium hover:bg-amber-500/20 transition-colors'
+  const segments: {key: string; label: string; link: (label: string) => ReactNode; onDismiss?: () => void}[] = []
   if (unsent.length > 0)
     segments.push({
+      key: 'unsent',
       label: unsent.length === 1 ? 'Unsent message' : `${unsent.length} unsent messages`,
-      to: unsentComposeHref(unsent[0].key),
+      link: (label) => (
+        <Link to="/messages/compose" search={unsentComposeSearch(unsent[0].key)} className={linkClass}>
+          {label}
+        </Link>
+      ),
       // Dismiss hides the notice only. Discarding the text is done on the compose
       // page, where you can see what you are throwing away.
       onDismiss: () => {
@@ -270,20 +289,43 @@ function NeedsAttention({attention}: {attention: HomeAttention}) {
     })
   if (attention.draftsOlderThan2Days > 0)
     segments.push({
+      key: 'drafts',
       label: `${attention.draftsOlderThan2Days} draft${attention.draftsOlderThan2Days !== 1 ? 's' : ''}`,
-      to: '/messages?tab=drafts',
+      link: (label) => (
+        <Link to="/messages" search={{tab: 'drafts'}} className={linkClass}>
+          {label}
+        </Link>
+      ),
     })
   if (attention.rsvpsNeedingReplies > 0)
     segments.push({
+      key: 'rsvp',
       label: `${attention.rsvpsNeedingReplies} RSVP${attention.rsvpsNeedingReplies !== 1 ? 's' : ''} need replies`,
-      to: '/rsvp',
+      link: (label) => (
+        <LegacyLink to="/rsvp" className={linkClass}>
+          {label}
+        </LegacyLink>
+      ),
     })
   if (attention.nurseryNextMonthUnfinalized)
-    segments.push({label: `Nursery (${attention.nurseryNextMonthLabel})`, to: '/nursery'})
+    segments.push({
+      key: 'nursery',
+      label: `Nursery (${attention.nurseryNextMonthLabel})`,
+      link: (label) => (
+        <LegacyLink to="/nursery" className={linkClass}>
+          {label}
+        </LegacyLink>
+      ),
+    })
   if (attention.devotionsIncomplete > 0)
     segments.push({
+      key: 'devotions',
       label: `${attention.devotionsIncomplete} devotion${attention.devotionsIncomplete !== 1 ? 's' : ''}`,
-      to: '/devotions/stats',
+      link: (label) => (
+        <LegacyLink to="/devotions/stats" className={linkClass}>
+          {label}
+        </LegacyLink>
+      ),
     })
 
   if (segments.length === 0) return null
@@ -293,11 +335,9 @@ function NeedsAttention({attention}: {attention: HomeAttention}) {
       <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-500 shrink-0" />
       <span className="font-medium text-amber-700 dark:text-amber-400 mr-1">Needs attention</span>
       {segments.map((seg, i) => (
-        <span key={seg.to} className="flex items-center gap-1">
+        <span key={seg.key} className="flex items-center gap-1">
           {i > 0 && <span className="text-muted-foreground">&middot;</span>}
-          <Link to={seg.to} className="rounded px-1 py-0.5 font-medium hover:bg-amber-500/20 transition-colors">
-            {seg.label}
-          </Link>
+          {seg.link(seg.label)}
           {seg.onDismiss && (
             <button
               type="button"
@@ -360,7 +400,7 @@ function TodaysRsvps() {
               list.standaloneTime ??
               (list.calendarEventStartDate ? localTimeFromUTC(list.calendarEventStartDate) : null)
             return (
-              <Link
+              <LegacyLink
                 key={list.id}
                 to={`/rsvp/${list.id}`}
                 className="flex items-center gap-3 px-3 py-2 rounded-md hover:bg-muted/50 transition-colors"
@@ -380,7 +420,7 @@ function TodaysRsvps() {
                     attending{time ? ` · ${formatHHmm(time)}` : ''}
                   </p>
                 </div>
-              </Link>
+              </LegacyLink>
             )
           })}
         </div>
@@ -425,8 +465,9 @@ function JumpBackIn({recents}: {recents: RecentEntity[]}) {
       <div className="flex flex-wrap gap-2">
         {items.map((item) => {
           const Icon = ENTITY_ICON[item.entityType] ?? Hash
+          // The server's path can point into any section, ported or not, so it goes by URL.
           return (
-            <Link
+            <LegacyLink
               key={item.path}
               to={item.path}
               className="flex items-center gap-2 rounded-full border bg-card px-3 py-1.5 text-sm hover:bg-muted/50 transition-colors"
@@ -434,7 +475,7 @@ function JumpBackIn({recents}: {recents: RecentEntity[]}) {
               <Icon className="h-4 w-4 text-muted-foreground shrink-0" />
               <span className="font-medium truncate max-w-[200px]">{item.label}</span>
               <span className="text-xs text-muted-foreground">{item.typeLabel}</span>
-            </Link>
+            </LegacyLink>
           )
         })}
       </div>
@@ -504,7 +545,7 @@ function UpcomingCard({
         <div className="space-y-1">
           {rows.map((row, idx) =>
             row.kind === 'event' ? (
-              <Link
+              <LegacyLink
                 key={`event-${row.event.id}-${idx}`}
                 to="/calendar"
                 className="flex items-center gap-3 px-3 py-2 rounded-md hover:bg-muted/50 transition-colors"
@@ -529,11 +570,12 @@ function UpcomingCard({
                   </Badge>
                   <p className="text-[10px] text-muted-foreground mt-0.5">{formatChurchEventTime(row.event)}</p>
                 </div>
-              </Link>
+              </LegacyLink>
             ) : (
               <Link
                 key={`msg-${row.message.id}`}
-                to="/messages?tab=scheduled"
+                to="/messages"
+                search={{tab: 'scheduled'}}
                 className="flex items-center gap-3 px-3 py-2 rounded-md hover:bg-muted/50 transition-colors opacity-70"
               >
                 <Send className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
@@ -563,61 +605,59 @@ function UpcomingCard({
 
 // --- Tools -----------------------------------------------------------------
 
-function ToolCard({
-  to,
-  icon: Icon,
-  title,
-  children,
-}: {
-  to: string
-  icon: LucideIcon
-  title: string
-  children: ReactNode
-}) {
+// Its caller wraps it in the link to the tool.
+function ToolCard({icon: Icon, title, children}: {icon: LucideIcon; title: string; children: ReactNode}) {
   return (
-    <Link to={to}>
-      <Card className="hover:bg-muted/50 transition-colors cursor-pointer h-full">
-        <CardContent className="flex items-start gap-4 p-5">
-          <div className="rounded-lg bg-primary/10 p-3 shrink-0">
-            <Icon className="h-6 w-6 text-primary" />
-          </div>
-          <div className="space-y-1">
-            <h3 className="font-semibold">{title}</h3>
-            {children}
-          </div>
-        </CardContent>
-      </Card>
-    </Link>
+    <Card className="hover:bg-muted/50 transition-colors cursor-pointer h-full">
+      <CardContent className="flex items-start gap-4 p-5">
+        <div className="rounded-lg bg-primary/10 p-3 shrink-0">
+          <Icon className="h-6 w-6 text-primary" />
+        </div>
+        <div className="space-y-1">
+          <h3 className="font-semibold">{title}</h3>
+          {children}
+        </div>
+      </CardContent>
+    </Card>
   )
 }
 
 // --- Stats footer ----------------------------------------------------------
 
 function StatsFooter({stats}: {stats: HomeResponse['stats']}) {
-  const chips: {label: string; value: number; to: string; icon: LucideIcon}[] = [
+  // `to` is a file route; `legacyTo` a page still in the catch-all (src/legacy-routes.tsx).
+  const chips: ({label: string; value: number; icon: LucideIcon} & (
+    {to: '/people' | '/groups' | '/messages' | '/templates'} | {legacyTo: string}
+  ))[] = [
     {label: 'People', value: stats.people, to: '/people', icon: Users},
     {label: 'Groups', value: stats.groups, to: '/groups', icon: FolderOpen},
     {label: 'Messages', value: stats.messagesSentThisMonth, to: '/messages', icon: MessageSquare},
     {label: 'Templates', value: stats.templates, to: '/templates', icon: FileText},
-    {label: 'Devotions', value: stats.devotionsTotal, to: '/devotions', icon: BookOpen},
-    {label: 'Latest', value: stats.devotionsLatestNumber, to: '/devotions', icon: Hash},
-    {label: 'Quotes', value: stats.quotesTotal, to: '/sermons/quotes', icon: Quote},
-    {label: 'Events', value: stats.upcomingChurchEventsTotal, to: '/calendar', icon: Calendar},
+    {label: 'Devotions', value: stats.devotionsTotal, legacyTo: '/devotions', icon: BookOpen},
+    {label: 'Latest', value: stats.devotionsLatestNumber, legacyTo: '/devotions', icon: Hash},
+    {label: 'Quotes', value: stats.quotesTotal, legacyTo: '/sermons/quotes', icon: Quote},
+    {label: 'Events', value: stats.upcomingChurchEventsTotal, legacyTo: '/calendar', icon: Calendar},
   ]
+  const className = 'flex items-center gap-1.5 hover:text-foreground transition-colors'
   return (
     <div className="flex flex-wrap gap-x-4 gap-y-2 border-t pt-4 text-sm text-muted-foreground">
       {chips.map((chip) => {
         const Icon = chip.icon
-        return (
-          <Link
-            key={chip.label}
-            to={chip.to}
-            className="flex items-center gap-1.5 hover:text-foreground transition-colors"
-          >
+        const body = (
+          <>
             <Icon className="h-3.5 w-3.5 shrink-0" />
             <span>{chip.label}</span>
             <span className="font-semibold text-foreground">{chip.value.toLocaleString()}</span>
+          </>
+        )
+        return 'to' in chip ? (
+          <Link key={chip.label} to={chip.to} className={className}>
+            {body}
           </Link>
+        ) : (
+          <LegacyLink key={chip.label} to={chip.legacyTo} className={className}>
+            {body}
+          </LegacyLink>
         )
       })}
     </div>

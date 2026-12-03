@@ -13,19 +13,21 @@ import {globalVariablesQueries} from '@/lib/queries/global-variables'
 import {templatesQueries} from '@/lib/queries/templates'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {useNavigate, useParams, useRouter} from '@tanstack/react-router'
 import {format} from 'date-fns'
 import {Calendar, ChevronDown, ChevronRight, Globe, Save, Send, Trash2, Type, X} from 'lucide-react'
 import {type ReactNode, useCallback, useRef, useState} from 'react'
-import {useNavigate, useParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
 const RESERVED_NAMES = new Set(['firstName', 'lastName', 'fullName'])
 const VAR_NAME_REGEX = /^[a-zA-Z][a-zA-Z0-9]*$/
 
+// Both /templates/new (no id) and /templates/$id/edit.
 export function TemplateEditPage() {
-  const {id} = useParams()
+  const {id} = useParams({strict: false})
   const prayerRequest = usePrayerRequest()
   const navigate = useNavigate()
+  const router = useRouter()
   const queryClient = useQueryClient()
   const isEdit = !!id
 
@@ -71,7 +73,9 @@ export function TemplateEditPage() {
       }
       toast.success(isEdit ? 'Template updated' : 'Template created')
       if (!isEdit) {
-        navigate(`/templates/${template.id}/edit`, {replace: true})
+        // The edit route mounts its own page: hand it the saved template so it opens without a fetch.
+        queryClient.setQueryData(queryKeys.template(template.id), template)
+        navigate({to: '/templates/$id/edit', params: {id: String(template.id)}, replace: true})
       }
     },
     onError: (err: Error) => toast.error(err.message),
@@ -84,7 +88,7 @@ export function TemplateEditPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({queryKey: queryKeys.templates()})
       toast.success('Template deleted')
-      navigate('/templates')
+      navigate({to: '/templates'})
     },
     onError: (err: Error) => toast.error(err.message),
   })
@@ -170,7 +174,7 @@ export function TemplateEditPage() {
     <div className="p-4 md:p-6">
       {/* Header */}
       <div className="flex items-center gap-3 mb-6">
-        <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+        <Button variant="ghost" size="icon" onClick={() => router.history.back()}>
           <X className="h-4 w-4" />
         </Button>
         <h2 className="text-xl font-semibold">{isEdit ? 'Edit Template' : 'Create Template'}</h2>

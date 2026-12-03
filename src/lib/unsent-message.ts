@@ -105,11 +105,11 @@ export function listUnsent(): {key: string; savedAt: number}[] {
   return out.sort((a, b) => b.savedAt - a.savedAt)
 }
 
-/** The compose URL that reopens a buffer's context. */
-export function unsentComposeHref(key: string): string {
+/** The /messages/compose search that reopens a buffer's context. */
+export function unsentComposeSearch(key: string): {draftId?: number; editMessageId?: number; prayerRequest?: 1} {
   const rest = key.slice(PREFIX.length)
-  if (rest.startsWith('draft:')) return `/messages/compose?draftId=${rest.slice('draft:'.length)}`
-  if (rest.startsWith('msg:')) return `/messages/compose?editMessageId=${rest.slice('msg:'.length)}`
-  if (rest === 'prayer-request') return '/messages/compose?prayerRequest=1'
-  return '/messages/compose'
+  if (rest.startsWith('draft:')) return {draftId: Number(rest.slice('draft:'.length))}
+  if (rest.startsWith('msg:')) return {editMessageId: Number(rest.slice('msg:'.length))}
+  if (rest === 'prayer-request') return {prayerRequest: 1}
+  return {}
 }

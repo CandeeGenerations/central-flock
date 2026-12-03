@@ -153,11 +153,32 @@ export interface FireResult {
   error?: string
 }
 
+// Moves the Run to 'sending' only if nothing else has sent or is sending it: one UPDATE with the
+// condition in its WHERE, so of two callers racing for the same Run (the poller and "send now", or
+// two "send now" clicks) exactly one wins. Returns the Run as claimed, or null when it was taken.
+function claimRun(runId: number): Run | null {
+  const claimed = db
+    .update(schema.fairBoothReminderRuns)
+    .set({status: 'sending', updatedAt: sql`(datetime('now'))`})
+    .where(
+      sql`${schema.fairBoothReminderRuns.id} = ${runId} AND ${schema.fairBoothReminderRuns.status} NOT IN ('sending', 'completed')`,
+    )
+    .returning()
+    .get()
+  return claimed ?? null
+}
+
 // Resolves the Run and, if there is anyone to text, creates an ORDINARY
 // fully-rendered messages row and hands it to the normal send queue. The
 // standing-instruction weirdness stops here: nothing downstream can tell this
 // message apart from one composed by hand.
-export async function fireReminderRun(run: Run, processSendJob: ProcessSendJobFn): Promise<FireResult> {
+//
+// Claims the Run first (claimRun), so a Run is never sent twice even when the poller's list of due
+// Runs is stale or "send now" is clicked during a poll. Returns null, sending nothing, when the Run
+// was already sending or completed.
+export async function fireReminderRun(runToFire: Run, processSendJob: ProcessSendJobFn): Promise<FireResult | null> {
+  const run = claimRun(runToFire.id)
+  if (!run) return null
   const {recipients, error} = resolveReminderRun(run)
 
   if (error) {
@@ -180,8 +201,6 @@ export async function fireReminderRun(run: Run, processSendJob: ProcessSendJobFn
     await notify(`Fair reminder for ${run.targetDay} not sent: ${reason}`)
     return {status: 'skipped', sent: 0, skipped: skipped.length, error: reason}
   }
-
-  setRunStatus(run.id, 'sending')
 
   const template = db.select().from(schema.templates).where(eq(schema.templates.id, run.templateId)).get()
 
@@ -247,7 +266,16 @@ async function checkDueRuns(processSendJob: ProcessSendJobFn) {
     )
     .all()
 
-  for (const run of due) {
+  for (const listed of due) {
+    // Re-read the Run: the list is from the start of this pass, and the awaits below (notify-me
+    // texts) leave time for "send now", cancel or reschedule to change it in between.
+    const run = db
+      .select()
+      .from(schema.fairBoothReminderRuns)
+      .where(eq(schema.fairBoothReminderRuns.id, listed.id))
+      .get()
+    if (!run || run.status !== 'scheduled') continue
+
     // Late is still useful for a "see you tomorrow" reminder — unlike an
     // ordinary message, which services/scheduler.ts kills after 5 minutes.
     // The line is drawn at an hour that's decent to text people, not at a

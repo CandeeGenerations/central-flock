@@ -19,9 +19,9 @@ import {getSetting, setSetting} from './settings.js'
 // failures throw HttpError with the status and message /api answered with.
 //
 // Sending: "send now" goes through fireReminderRun, the path the reminder poller uses, which records
-// the Run as completed (with its message) before the send starts. The status check here and the
-// status change there run without an await between them, so a second "send now", or the poller, sees
-// the Run as sending or completed and does not send it again. The send itself is the ordinary Messages
+// the Run as completed (with its message) before the send starts. fireReminderRun first claims the
+// Run with one conditional UPDATE (sending, unless already sending or completed), so a second "send
+// now", or the poller working from a stale list, can't send it again. The send itself is the ordinary Messages
 // queue (processSendJob), whose state lives in processState(), shared by every copy of this module.
 
 // Remembers the last template used for reminders, so queuing next year doesn't
@@ -661,10 +661,13 @@ export function rescheduleReminderRun(runId: number): {success: true} {
   return {success: true}
 }
 
-// Fire immediately, ignoring scheduled_at and the late cutoff. The status read and the Run's move to
-// sending/completed inside fireReminderRun happen with no await between them (see the note at the top).
+// Fire immediately, ignoring scheduled_at and the late cutoff. fireReminderRun claims the Run with one
+// conditional update, so this can't send a Run the poller (or another click) is already sending.
 export async function sendReminderRunNow(runId: number): Promise<FireResult> {
   const run = getRun(runId)
   if (run.status === 'completed' || run.status === 'sending') throw badRequest(`Run already ${run.status}`)
-  return fireReminderRun(run, processSendJob)
+  const result = await fireReminderRun(run, processSendJob)
+  // Lost the claim to the poller or another click between the check above and the send.
+  if (!result) throw badRequest(`Run already ${getRun(runId).status}`)
+  return result
 }

@@ -341,7 +341,18 @@ export function deleteRecorder(id: number) {
     .where(eq(schema.serviceRecordEdits.recorderId, id))
     .get()!.n
   if (count > 0) throw new HttpError(409, `has ${count} edits — retire it instead`, {editCount: count})
-  db.delete(schema.recorders).where(eq(schema.recorders.id, id)).run()
+  // The schema declares service_records.latest_recorder_id ON DELETE SET NULL, but migration 0034 added
+  // the column without it, so a database built from the migrations (production included) refuses the
+  // delete while a record still names this recorder as its latest. Clear it here, as the schema says
+  // the database should. The migration that fixes the constraint waits until the TanStack rewrite has
+  // merged, since the rewrite changes no schema (plans/tanstack-migration.md, decision 22).
+  db.transaction((tx) => {
+    tx.update(schema.serviceRecords)
+      .set({latestRecorderId: null})
+      .where(eq(schema.serviceRecords.latestRecorderId, id))
+      .run()
+    tx.delete(schema.recorders).where(eq(schema.recorders.id, id)).run()
+  })
   return {ok: true as const}
 }
 

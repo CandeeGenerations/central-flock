@@ -3,9 +3,22 @@ import {Router} from 'express'
 
 import {db, schema} from '../db/index.js'
 import {asyncHandler, isUniqueConstraintError} from '../lib/route-helpers.js'
+import {testAlertWebhook} from '../services/notify-me.js'
+import {testSermonReadyAlert} from '../services/sermon-alerts.js'
 import {buildQuoteContext, generateSermonSocial, normalizeTranscript} from '../services/sermon-social.js'
 
 export const sermonsRouter = Router()
+
+// POST /api/sermons/test-alert — send the latest sermon's ready alert, marked as a test, through
+// the alert webhook (Settings). Declared before the /:id routes.
+sermonsRouter.post(
+  '/test-alert',
+  asyncHandler(async (_req, res) => {
+    const error = await testAlertWebhook(testSermonReadyAlert())
+    if (error) return void res.status(422).json({error})
+    res.json({success: true})
+  }),
+)
 
 function speakerName(firstName: string | null, lastName: string | null): string {
   return [firstName, lastName].filter(Boolean).join(' ').trim() || 'Unknown'

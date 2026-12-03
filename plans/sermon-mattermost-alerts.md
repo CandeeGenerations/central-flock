@@ -79,8 +79,9 @@ n8n workflow **Send Mattermost Alert** (`MI8TKozh9wiwH1Af`, published, Error Han
    workflow's webhook URL. Check that `mattermostFallbackUrl` holds the Mattermost incoming hook.
    Until `alertWebhookUrl` is set, `sendAlert` falls back to the hook and then a text, so the
    order of these steps doesn't matter.
-3. Verify with the next real sermon, or regenerate an existing one. Expect a green post in
-   `n8n-alerts` with Quotes and Reflections fields and the Big Idea, and no text. In n8n, Send
+3. Verify with **Send Test Alert** in Settings, or the next real sermon. Regenerating a sermon
+   does not send the alert: only the pipeline hand-off and boot recovery do. Expect a green post
+   in `n8n-alerts` with Quotes and Reflections fields and the Big Idea, and no text. In n8n, Send
    Mattermost Alert's executions should show `Central Flock` as the source.
 
 ## Out of scope

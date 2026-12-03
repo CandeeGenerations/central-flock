@@ -31,6 +31,7 @@ import {
 import {devotionsQueries} from '@/lib/queries/devotions'
 import {queryKeys} from '@/lib/query-keys'
 import {useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {format} from 'date-fns'
 import {
   AlertTriangle,
@@ -48,7 +49,6 @@ import {
   ZoomIn,
 } from 'lucide-react'
 import {useEffect, useRef, useState} from 'react'
-import {useNavigate, useSearchParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
 type ParsedDevotion = ParsedScanDevotion
@@ -409,10 +409,12 @@ function RowStatusIcon({row, issues}: {row: RowState; issues: ScanIssue[]}) {
   )
 }
 
+const routeApi = getRouteApi('/_app/devotions/scan')
+
 export function DevotionScanPage() {
   const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
-  const draftId = searchParams.get('draft')
+  const draftParam = routeApi.useSearch().draft
+  const draftId = draftParam !== undefined ? String(draftParam) : null
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
   const [imageData, setImageData] = useState<{base64: string; mediaType: string} | null>(null)
@@ -702,7 +704,7 @@ export function DevotionScanPage() {
       setImagePreview(null)
       setImageData(null)
       setCurrentDraftId(null)
-      navigate('/devotions/scan', {replace: true})
+      navigate({to: '/devotions/scan', search: {}, replace: true})
     }
     toast.success('Draft deleted')
   }
@@ -730,7 +732,7 @@ export function DevotionScanPage() {
       if (data.errors.length > 0) {
         toast.error(`${data.errors.length} errors: ${data.errors.slice(0, 3).join(', ')}`)
       }
-      navigate('/devotions')
+      navigate({to: '/devotions'})
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Failed to import')
     } finally {

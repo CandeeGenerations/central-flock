@@ -31,35 +31,96 @@ export async function sendNotifyMeText(message: string): Promise<boolean> {
 
 const RETRY_DELAYS_MS = [60_000, 3 * 60_000, 6 * 60_000]
 
-/**
- * For texts that must not be lost (the sermon pipeline's Outcome Text): retry the send-me-a-text
- * webhook for ~10 minutes, then post to the Mattermost `mattermostFallbackUrl` setting, which does
- * not depend on n8n or Vonage. Run it in the background — it can take minutes. Never throws.
- */
-export async function sendNotifyMeTextWithFallback(message: string): Promise<boolean> {
-  // Without this the retries below would wait ~10 minutes before reaching the fallback check.
-  if (isSandbox()) return sendNotifyMeText(message)
-  if (await sendNotifyMeText(message)) return true
-  for (const delay of RETRY_DELAYS_MS) {
-    await new Promise((r) => setTimeout(r, delay))
-    if (await sendNotifyMeText(message)) return true
-  }
+export interface Alert {
+  title: string
+  text?: string
+  level: 'success' | 'info' | 'warning' | 'error'
+  link?: string
+  fields?: {title: string; value: string | number; short?: boolean}[]
+}
 
-  const fallbackUrl = getSetting('mattermostFallbackUrl')
-  if (!fallbackUrl) {
-    console.error('notify-me: text webhook failed and mattermostFallbackUrl is not set; message lost:', message)
-    return false
-  }
+const SOURCE = 'Central Flock'
+const ALERT_CHANNEL = 'n8n-alerts'
+const LEVEL_COLORS: Record<Alert['level'], string> = {
+  success: '#2EB67D',
+  info: '#2D9CDB',
+  warning: '#F2A900',
+  error: '#FF0000',
+}
+
+async function postJson(label: string, url: string, body: unknown): Promise<boolean> {
   try {
-    const res = await fetch(fallbackUrl, {
+    const res = await fetch(url, {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({text: `${message}\n\n_(Central Flock: text webhook unreachable — sent here instead)_`}),
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(30_000),
     })
-    if (!res.ok) throw new Error(`Mattermost returned ${res.status}`)
+    if (!res.ok) {
+      console.error(`notify-me: ${label} returned ${res.status}: ${(await res.text()).slice(0, 200)}`)
+      return false
+    }
     return true
   } catch (err) {
-    console.error('notify-me: Mattermost fallback failed; message lost:', message, err)
+    console.error(`notify-me: ${label} failed`, err)
     return false
   }
+}
+
+/** The same post the n8n workflow builds, for sending straight to the Mattermost hook. */
+function mattermostPost(alert: Alert, note: string): unknown {
+  return {
+    channel: ALERT_CHANNEL,
+    username: SOURCE,
+    attachments: [
+      {
+        fallback: alert.title,
+        color: LEVEL_COLORS[alert.level],
+        author_name: SOURCE,
+        title: alert.title,
+        title_link: alert.link,
+        text: [alert.text, `_${note}_`].filter(Boolean).join('\n\n'),
+        fields: alert.fields?.map((f) => ({title: f.title, value: String(f.value), short: f.short ?? true})),
+      },
+    ],
+  }
+}
+
+/**
+ * For alerts that must not be lost (the sermon pipeline's Outcome): post through the n8n
+ * "Send Mattermost Alert" workflow (`alertWebhookUrl`), which answers only after Mattermost
+ * accepted it. Retried for ~10 minutes; then straight to the Mattermost hook
+ * (`mattermostFallbackUrl`, for when n8n is down), then the send-me-a-text webhook. Run it in the
+ * background — it can take minutes. Never throws.
+ */
+export async function sendAlert(alert: Alert): Promise<boolean> {
+  if (isSandbox()) {
+    console.log('notify-me: sandbox mode, not sending:', alert.title)
+    return false
+  }
+
+  const alertUrl = getSetting('alertWebhookUrl')
+  if (alertUrl) {
+    const body = {...alert, source: SOURCE}
+    if (await postJson('alert webhook', alertUrl, body)) return true
+    for (const delay of RETRY_DELAYS_MS) {
+      await new Promise((r) => setTimeout(r, delay))
+      if (await postJson('alert webhook', alertUrl, body)) return true
+    }
+  } else {
+    console.error('notify-me: alertWebhookUrl is not set; using the fallbacks')
+  }
+
+  const note = alertUrl
+    ? 'n8n alert webhook unreachable — posted directly'
+    : 'alertWebhookUrl not set — posted directly'
+  const hookUrl = getSetting('mattermostFallbackUrl')
+  if (hookUrl && (await postJson('Mattermost hook', hookUrl, mattermostPost(alert, note)))) return true
+
+  const text = [alert.title, alert.text, alert.link, '(Central Flock: Mattermost unreachable — texted instead)']
+    .filter(Boolean)
+    .join('\n')
+  if (await sendNotifyMeText(text)) return true
+  console.error('notify-me: every alert channel failed; alert lost:', alert.title)
+  return false
 }

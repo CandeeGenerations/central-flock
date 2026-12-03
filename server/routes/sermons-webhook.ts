@@ -4,7 +4,7 @@ import {Router} from 'express'
 
 import {db, schema} from '../db/index.js'
 import {asyncHandler, isUniqueConstraintError} from '../lib/route-helpers.js'
-import {sendNotifyMeTextWithFallback} from '../services/notify-me.js'
+import {sendAlert} from '../services/notify-me.js'
 import {normalizeTranscript} from '../services/sermon-social.js'
 import {runGeneration} from './sermons.js'
 
@@ -50,7 +50,7 @@ function sermonLabel(serviceTimeId: number, serviceTimeName: string, sermonDate:
   return `${short ?? serviceTimeName} ${m}/${d}`
 }
 
-/** Generate a Sermon's social content and send the Outcome Text either way. Never throws. */
+/** Generate a Sermon's social content and post the Outcome alert either way. Never throws. */
 async function generateAndNotify(sermonId: number, transcript: string, label: string): Promise<void> {
   try {
     await runGeneration(sermonId, transcript)
@@ -69,17 +69,26 @@ async function generateAndNotify(sermonId: number, transcript: string, label: st
       .from(schema.sermonReflections)
       .where(eq(schema.sermonReflections.sermonId, sermonId))
       .all()
-    const lines = [`✅ ${label} sermon ready — ${quotes} quotes, ${reflections} reflections`]
-    if (sermon?.bigIdea) lines.push(`Big Idea: ${sermon.bigIdea}`)
-    lines.push(`${PUBLIC_URL}/sermons/social/${sermonId}`)
-    await sendNotifyMeTextWithFallback(lines.join('\n'))
+    await sendAlert({
+      title: `✅ ${label} sermon ready — ${quotes} quotes, ${reflections} reflections`,
+      text: sermon?.bigIdea ? `**Big Idea:** ${sermon.bigIdea}` : undefined,
+      level: 'success',
+      link: `${PUBLIC_URL}/sermons/social/${sermonId}`,
+      fields: [
+        {title: 'Quotes', value: quotes},
+        {title: 'Reflections', value: reflections},
+      ],
+    })
   } catch (err) {
     Sentry.captureException(err, {tags: {source: 'sermons-webhook-generate'}, extra: {sermonId}})
     console.error(`[sermons-webhook] generation failed for sermon ${sermonId}:`, err)
     const reason = err instanceof Error ? err.message : String(err)
-    await sendNotifyMeTextWithFallback(
-      `⚠️ ${label} transcript saved, but generation failed: ${reason.slice(0, 200)} — regenerate it in Central Flock.\n${PUBLIC_URL}/sermons/social/${sermonId}`,
-    )
+    await sendAlert({
+      title: `⚠️ ${label} transcript saved, but generation failed`,
+      text: `Error: ${reason.slice(0, 200)}\n\nRegenerate it in Central Flock.`,
+      level: 'error',
+      link: `${PUBLIC_URL}/sermons/social/${sermonId}`,
+    })
   }
 }
 

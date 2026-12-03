@@ -1,6 +1,6 @@
 # Central Flock: sermon Outcome alerts to Mattermost
 
-Status: planned, not started (2026-12-03). Central Flock is untouched; do this when it's free.
+Status: implemented on `feat/sermon-mattermost-alerts` (2026-12-03); production setting still to set after merge.
 
 ## Goal
 

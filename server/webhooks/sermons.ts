@@ -4,6 +4,7 @@ import {and, eq, isNull, sql} from 'drizzle-orm'
 import {db, schema} from '../db/index.js'
 import {isUniqueConstraintError} from '../lib/route-helpers.js'
 import {sendAlert} from '../services/notify-me.js'
+import {SERVICE_CODES, sermonLabel, sermonLink, sermonReadyAlert} from '../services/sermon-alerts.js'
 import {normalizeTranscript} from '../services/sermon-social.js'
 import {runGeneration} from '../services/sermons.js'
 import {type WebhookResult, webhookResult} from './result.js'
@@ -12,18 +13,8 @@ import {type WebhookResult, webhookResult} from './result.js'
 // transcript becomes a Sermon. Never replaces an existing Sermon — a re-run must not wipe curated
 // Social Quotes or Favorites (the pipeline's CONTEXT.md, "Hand-off").
 
-// Recording Name service codes → Service Time ids. Ids, not names: a Service Time can be renamed
-// (docs/adr/0025). Weekdays are enforced by the pipeline before transcription.
-const SERVICE_CODES: Record<string, {serviceTimeId: number; label: string}> = {
-  sunam: {serviceTimeId: 2, label: 'Sun AM'},
-  sunpm: {serviceTimeId: 3, label: 'Sun PM'},
-  wedpm: {serviceTimeId: 4, label: 'Wed PM'},
-}
-
 // A Recording with no Speaker Key was preached by the contact whose first name is "Preacher".
 const DEFAULT_SPEAKER_KEY = 'preacher'
-
-const PUBLIC_URL = process.env.CENTRAL_FLOCK_PUBLIC_URL ?? 'https://flock.cgen.cc'
 
 // Speaker Key = a preacher's first name, lower-cased. Adding a guest evangelist to Contacts with
 // isPreacher set makes his key work with no other change. A first name shared by two preachers
@@ -43,41 +34,11 @@ function speakerKeyMap(): Map<string, number[]> {
   return map
 }
 
-function sermonLabel(serviceTimeId: number, serviceTimeName: string, sermonDate: string): string {
-  const short = Object.values(SERVICE_CODES).find((s) => s.serviceTimeId === serviceTimeId)?.label
-  const [, m, d] = sermonDate.split('-').map(Number)
-  return `${short ?? serviceTimeName} ${m}/${d}`
-}
-
 /** Generate a Sermon's social content and post the Outcome alert either way. Never throws. */
 async function generateAndNotify(sermonId: number, transcript: string, label: string): Promise<void> {
   try {
     await runGeneration(sermonId, transcript)
-    const sermon = db
-      .select({bigIdea: schema.sermons.bigIdea})
-      .from(schema.sermons)
-      .where(eq(schema.sermons.id, sermonId))
-      .get()
-    const [{quotes}] = db
-      .select({quotes: sql<number>`count(*)`})
-      .from(schema.sermonSocialQuotes)
-      .where(eq(schema.sermonSocialQuotes.sermonId, sermonId))
-      .all()
-    const [{reflections}] = db
-      .select({reflections: sql<number>`count(*)`})
-      .from(schema.sermonReflections)
-      .where(eq(schema.sermonReflections.sermonId, sermonId))
-      .all()
-    await sendAlert({
-      title: `✅ ${label} sermon ready — ${quotes} quotes, ${reflections} reflections`,
-      text: sermon?.bigIdea ? `**Big Idea:** ${sermon.bigIdea}` : undefined,
-      level: 'success',
-      link: `${PUBLIC_URL}/sermons/social/${sermonId}`,
-      fields: [
-        {title: 'Quotes', value: quotes},
-        {title: 'Reflections', value: reflections},
-      ],
-    })
+    await sendAlert(sermonReadyAlert(sermonId, label))
   } catch (err) {
     Sentry.captureException(err, {tags: {source: 'sermons-webhook-generate'}, extra: {sermonId}})
     console.error(`[sermons-webhook] generation failed for sermon ${sermonId}:`, err)
@@ -86,7 +47,7 @@ async function generateAndNotify(sermonId: number, transcript: string, label: st
       title: `⚠️ ${label} transcript saved, but generation failed`,
       text: `Error: ${reason.slice(0, 200)}\n\nRegenerate it in Central Flock.`,
       level: 'error',
-      link: `${PUBLIC_URL}/sermons/social/${sermonId}`,
+      link: sermonLink(sermonId),
     })
   }
 }

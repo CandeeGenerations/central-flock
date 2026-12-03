@@ -13,6 +13,7 @@ import {groupsQueries} from '@/lib/queries/groups'
 import {settingsQueries} from '@/lib/queries/settings'
 import {templatesQueries} from '@/lib/queries/templates'
 import {queryKeys} from '@/lib/query-keys'
+import {sendTestSermonAlert} from '@/lib/sermons-api'
 import {type ThemeMode, useTheme} from '@/lib/theme-context'
 import {cn} from '@/lib/utils'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
@@ -39,6 +40,19 @@ export function SettingsPage() {
   const {data: templates} = useQuery(templatesQueries.list())
 
   const [testingWebhook, setTestingWebhook] = useState(false)
+  const [testingAlert, setTestingAlert] = useState(false)
+
+  const testAlert = async () => {
+    setTestingAlert(true)
+    try {
+      await sendTestSermonAlert()
+      toast.success('Test alert posted to Mattermost')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Alert test failed')
+    } finally {
+      setTestingAlert(false)
+    }
+  }
 
   const testWebhook = async () => {
     setTestingWebhook(true)
@@ -264,6 +278,11 @@ export function SettingsPage() {
                 Used for sermon-ready alerts. The n8n <code>Send Mattermost Alert</code> workflow posts them to{' '}
                 <code>n8n-alerts</code>. If it fails, the alert goes to the Mattermost hook directly, then by text.
               </p>
+              {alertWebhookUrl && (
+                <Button variant="outline" size="sm" onClick={testAlert} disabled={testingAlert}>
+                  {testingAlert ? 'Sending...' : 'Send Test Alert'}
+                </Button>
+              )}
             </div>
           </CardContent>
         </Card>

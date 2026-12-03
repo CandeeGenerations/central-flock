@@ -1,4 +1,4 @@
-import {isSandbox} from '../lib/sandbox.js'
+import {assertOutboundAllowed, isSandbox} from '../lib/sandbox.js'
 import {getSetting} from '../routes/settings.js'
 
 /** Resolves true only when the webhook accepted the message; never throws. */
@@ -48,7 +48,8 @@ const LEVEL_COLORS: Record<Alert['level'], string> = {
   error: '#FF0000',
 }
 
-async function postJson(label: string, url: string, body: unknown): Promise<boolean> {
+/** One POST; resolves to null on a 2xx, otherwise to what went wrong. Never throws. */
+async function postOnce(url: string, body: unknown): Promise<string | null> {
   try {
     const res = await fetch(url, {
       method: 'POST',
@@ -56,15 +57,17 @@ async function postJson(label: string, url: string, body: unknown): Promise<bool
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(30_000),
     })
-    if (!res.ok) {
-      console.error(`notify-me: ${label} returned ${res.status}: ${(await res.text()).slice(0, 200)}`)
-      return false
-    }
-    return true
+    if (!res.ok) return `returned ${res.status}: ${(await res.text()).slice(0, 200)}`
+    return null
   } catch (err) {
-    console.error(`notify-me: ${label} failed`, err)
-    return false
+    return err instanceof Error ? err.message : String(err)
   }
+}
+
+async function postJson(label: string, url: string, body: unknown): Promise<boolean> {
+  const error = await postOnce(url, body)
+  if (error) console.error(`notify-me: ${label} ${error}`)
+  return error === null
 }
 
 /** The same post the n8n workflow builds, for sending straight to the Mattermost hook. */
@@ -123,4 +126,17 @@ export async function sendAlert(alert: Alert): Promise<boolean> {
   if (await sendNotifyMeText(text)) return true
   console.error('notify-me: every alert channel failed; alert lost:', alert.title)
   return false
+}
+
+/**
+ * For the Settings test button: one attempt at the n8n alert webhook only, so a broken setting
+ * shows as an error instead of being hidden by the fallbacks. Resolves to null when it was posted,
+ * otherwise to what went wrong.
+ */
+export async function testAlertWebhook(alert: Alert): Promise<string | null> {
+  assertOutboundAllowed('webhook', 'the Mattermost alert webhook')
+  const url = getSetting('alertWebhookUrl')
+  if (!url) return 'Mattermost Alert Webhook URL is not set'
+  const error = await postOnce(url, {...alert, source: SOURCE})
+  return error && `Alert webhook ${error}`
 }

@@ -1,6 +1,7 @@
 import {Router} from 'express'
 
 import {asyncHandler} from '../lib/route-helpers.js'
+import {sendTestSermonAlert} from '../services/sermon-alerts.js'
 import {
   type CreateSermonBody,
   createSermon,
@@ -36,6 +37,14 @@ sermonsRouter.get(
   '/series',
   asyncHandler(async (_req, res) => {
     res.json(listSermonSeries())
+  }),
+)
+
+// POST /test-alert — the Settings test of the alert webhook. Declared before the /:id routes.
+sermonsRouter.post(
+  '/test-alert',
+  asyncHandler(async (_req, res) => {
+    res.json(await sendTestSermonAlert())
   }),
 )
 

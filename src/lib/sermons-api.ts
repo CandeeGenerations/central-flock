@@ -9,6 +9,7 @@ import {
   promoteSermonQuoteFn,
   regenerateSermonFn,
   replaceSermonTranscriptFn,
+  sendTestSermonAlertFn,
   updateSermonFn,
   updateSermonQuoteFn,
   updateSermonReflectionFn,
@@ -191,6 +192,14 @@ export function regenerateSermon(id: number) {
   return viaServerFn<{success: boolean; skippedQuotes: number}>(
     () => regenerateSermonFn({data: {id}}),
     () => request(`/sermons/${id}/regenerate`, {method: 'POST'}),
+  )
+}
+
+/** Post a test sermon-ready alert through the Mattermost alert webhook; fails with what went wrong. */
+export function sendTestSermonAlert() {
+  return viaServerFn<{success: boolean}>(
+    () => sendTestSermonAlertFn(),
+    () => request('/sermons/test-alert', {method: 'POST'}),
   )
 }
 

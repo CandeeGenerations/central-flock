@@ -31,6 +31,11 @@ export const createSermonFn = createServerFn({method: 'POST'})
   )
   .handler(async ({data}) => (await import('../../../server/services/sermons')).createSermon(data))
 
+/** POST /api/sermons/test-alert */
+export const sendTestSermonAlertFn = createServerFn({method: 'POST'}).handler(async () =>
+  (await import('../../../server/services/sermon-alerts')).sendTestSermonAlert(),
+)
+
 /** GET /api/sermons/:id */
 export const getSermonFn = createServerFn({method: 'GET'})
   .validator(async (data: {id: number}) => (await import('../../../server/start/server-fn-input')).idInput(data))

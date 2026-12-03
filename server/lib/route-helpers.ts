@@ -12,12 +12,12 @@ export function asyncHandler(
 ): (req: Request, res: Response) => void {
   return (req, res) => {
     fn(req, res).catch((error) => {
-      if (error instanceof SandboxBlockedError) {
-        res.status(409).json({error: error.message})
+      if (error instanceof HttpError) {
+        res.status(error.status).json({error: error.message, ...error.extra})
         return
       }
-      if (error instanceof HttpError) {
-        res.status(error.status).json({error: error.message})
+      if (error instanceof SandboxBlockedError) {
+        res.status(409).json({error: error.message})
         return
       }
       Sentry.captureException(error)

@@ -23,18 +23,17 @@ export function assertLoggedIn(): void {
 
 /**
  * What the client sees when a server function throws, matching asyncHandler for /api:
+ * - an HttpError (a service's 404, 400, 409…) keeps its status and message and stays out of Sentry;
  * - a sandbox refusal keeps its message, answers 409 and stays out of Sentry;
  * - Start's own control flow (a Response, redirect or notFound) passes through untouched;
  * - anything else goes to Sentry and reaches the client as an Error carrying only the message
- *   (the inner message for an Anthropic SDK error), with a 500;
- * - an HttpError (a service's expected refusal: not found, invalid input) keeps its status and
- *   message and stays out of Sentry, as asyncHandler answers it.
+ *   (the inner message for an Anthropic SDK error), with a 500.
  */
 export function toClientError(error: unknown): unknown {
   if (error instanceof Response || isRedirect(error) || isNotFound(error)) return error
   if (error instanceof Error && CLIENT_ERROR in error) return error
-  if (error instanceof SandboxBlockedError) return failWith(409, error.message)
   if (error instanceof HttpError) return failWith(error.status, error.message)
+  if (error instanceof SandboxBlockedError) return failWith(409, error.message)
   Sentry.captureException(error)
   console.error('Unhandled server function error:', error)
   return failWith(500, parseErrorMessage(error))

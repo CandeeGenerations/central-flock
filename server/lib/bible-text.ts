@@ -10,6 +10,8 @@ import fs from 'fs'
 import path from 'path'
 import {fileURLToPath} from 'url'
 
+import {processState} from './process-state.js'
+
 export interface VerseKey {
   book: string
   chapter: number
@@ -77,15 +79,15 @@ const SOURCE_PATH = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'
 const REPO_PATH = path.join(process.cwd(), 'server', 'data', 'bible', 'akjv.json')
 const DATA_PATH = fs.existsSync(SOURCE_PATH) || !fs.existsSync(REPO_PATH) ? SOURCE_PATH : REPO_PATH
 
-// Built once per process. The TanStack Start build loads server modules twice (Nitro's copy for the
-// Express bridge, the SSR copy for server functions), so the index lives on globalThis rather than in a
-// module variable, or each copy would read and index the whole text.
-const INDEX_KEY = Symbol.for('central-flock.bible-text-index')
-const holder = globalThis as {[INDEX_KEY]?: BibleIndex}
-
+// Built once per process, on first use. The TanStack Start build loads server modules twice (Nitro's
+// copy for the Express bridge, the SSR copy for server functions), so the index is process state
+// (server/lib/process-state.ts) rather than a module variable, or each copy would read and index the
+// whole text.
 function bible(): BibleIndex {
-  const cached = holder[INDEX_KEY]
-  if (cached) return cached
+  return processState('bible-text-index', buildIndex)
+}
+
+function buildIndex(): BibleIndex {
   const data = JSON.parse(fs.readFileSync(DATA_PATH, 'utf8')) as {books: {name: string; chapters: string[][]}[]}
 
   const books: Book[] = []
@@ -137,7 +139,6 @@ function bible(): BibleIndex {
     verseFirstWord: Int32Array.from(verseFirstWord),
     positions,
   }
-  holder[INDEX_KEY] = index
   return index
 }
 

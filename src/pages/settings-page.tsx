@@ -8,7 +8,7 @@ import {PersonPicker} from '@/components/ui/person-picker'
 import {SearchableSelect} from '@/components/ui/searchable-select'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PRAYER_REQUEST_GROUP_KEY, PRAYER_REQUEST_TEMPLATE_KEY} from '@/hooks/use-prayer-request'
-import {updateSetting} from '@/lib/api'
+import {sendTestWebhook, updateSetting} from '@/lib/api'
 import {groupsQueries} from '@/lib/queries/groups'
 import {settingsQueries} from '@/lib/queries/settings'
 import {templatesQueries} from '@/lib/queries/templates'
@@ -43,15 +43,7 @@ export function SettingsPage() {
   const testWebhook = async () => {
     setTestingWebhook(true)
     try {
-      const res = await fetch('/api/settings/test-webhook', {method: 'POST'})
-      const text = await res.text()
-      let data: {error?: string; success?: boolean} = {}
-      try {
-        data = JSON.parse(text)
-      } catch {
-        throw new Error(text || `Server returned ${res.status}`)
-      }
-      if (!res.ok) throw new Error(data.error || 'Test failed')
+      await sendTestWebhook()
       toast.success('Webhook test successful')
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Webhook test failed')

@@ -67,8 +67,9 @@ VOLUME_ALERT_PCT="${VOLUME_ALERT_PCT:-80}"
 check_volume_usage() {
   local json used size pct
   json=$("$RAILWAY" volume list --json 2>/dev/null) || { log "Volume usage: railway volume list failed; skipped."; return 0; }
-  used=$(echo "$json" | grep -o '"currentSizeMB": [0-9.]*' | head -1 | awk '{print int($2)}')
-  size=$(echo "$json" | grep -o '"sizeMB": [0-9.]*' | head -1 | awk '{print int($2)}')
+  # || true: under set -e + pipefail a grep with no match would abort the whole backup.
+  used=$(echo "$json" | grep -o '"currentSizeMB": *[0-9.]*' | head -1 | awk -F: '{print int($2)}' || true)
+  size=$(echo "$json" | grep -o '"sizeMB": *[0-9.]*' | head -1 | awk -F: '{print int($2)}' || true)
   if [ -z "$used" ] || [ -z "$size" ] || [ "$size" -le 0 ]; then
     log "Volume usage: could not read sizes; skipped."
     return 0

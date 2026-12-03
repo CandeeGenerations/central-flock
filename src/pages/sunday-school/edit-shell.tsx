@@ -1,7 +1,7 @@
 import {Button} from '@/components/ui/button'
+import {useNavigate} from '@tanstack/react-router'
 import {ArrowLeft} from 'lucide-react'
 import type {ReactNode} from 'react'
-import {useNavigate} from 'react-router-dom'
 
 /** Common chrome for the four edit sub-pages: back arrow, title, optional aside. */
 export function EditShell({
@@ -21,7 +21,11 @@ export function EditShell({
   return (
     <div className="space-y-4 p-4 md:p-6">
       <div className="flex flex-wrap items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate(`/schedules/sunday-school/${editionId}`)}>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => navigate({to: '/schedules/sunday-school/$id', params: {id: String(editionId)}})}
+        >
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <h2 className="text-2xl font-bold">{title}</h2>

@@ -5,9 +5,9 @@ import {useProgressOperation} from '@/hooks/use-sse'
 import {importPrayerSheetPhoto} from '@/lib/api'
 import {queryKeys} from '@/lib/query-keys'
 import {useQueryClient} from '@tanstack/react-query'
+import {useNavigate} from '@tanstack/react-router'
 import {Camera} from 'lucide-react'
 import {useRef, useState} from 'react'
-import {useNavigate} from 'react-router-dom'
 import {toast} from 'sonner'
 
 const STAGES = [
@@ -80,7 +80,7 @@ export function PhotoImportDialog({open, onOpenChange}: {open: boolean; onOpenCh
       const entryCount = edition.sundays.reduce((n, s) => n + s.entries.length, 0)
       toast.success(`Imported ${edition.sundays.length} Sundays and ${entryCount} requests`)
       close(false)
-      navigate(`/prayer-sheet/${edition.id}`)
+      navigate({to: '/prayer-sheet/$id', params: {id: String(edition.id)}})
     } catch {
       // The error stays in the dialog via state.error so the user can retry.
     }

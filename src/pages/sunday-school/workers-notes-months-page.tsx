@@ -7,9 +7,9 @@ import {workersNotesQueries} from '@/lib/queries/workers-notes'
 import {type HymnOption, saveWorkersNotesMonths, workersNotesKeys} from '@/lib/workers-notes-api'
 import {MONTH_NAMES, hymnRefLabel} from '@/lib/workers-notes-core'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi} from '@tanstack/react-router'
 import {X} from 'lucide-react'
 import {useState} from 'react'
-import {useParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
 import {EditShell} from './edit-shell'
@@ -25,13 +25,15 @@ interface MonthDraft {
   verse: string
 }
 
+const routeApi = getRouteApi('/_app/schedules/sunday-school/$id/months')
+
 /**
  * The four months' Song, Motto and Verse. Song is a hymn reference plus an
  * optional title override, so the printed (B-###) can't be wrong while the
  * house wording ("The Winning Side") still prints.
  */
 export function WorkersNotesMonthsPage() {
-  const editionId = Number(useParams<{id: string}>().id)
+  const editionId = Number(routeApi.useParams().id)
   const queryClient = useQueryClient()
 
   const {data: edition} = useQuery({

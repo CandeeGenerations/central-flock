@@ -23,11 +23,6 @@ const AttendanceDashboardPage = lazy(() =>
 const AttendanceSettingsLayout = lazy(() =>
   import('@/pages/attendance-settings/attendance-settings-layout').then((m) => ({default: m.AttendanceSettingsLayout})),
 )
-const CalendarPage = lazy(() => import('@/pages/calendar-page').then((m) => ({default: m.CalendarPage})))
-const EventsStoryPage = lazy(() => import('@/pages/events-story-page').then((m) => ({default: m.EventsStoryPage})))
-const CalendarPrintPage = lazy(() =>
-  import('@/pages/calendar-print-page').then((m) => ({default: m.CalendarPrintPage})),
-)
 const ContactsImportPage = lazy(() =>
   import('@/pages/contacts-import-page').then((m) => ({default: m.ContactsImportPage})),
 )
@@ -102,18 +97,6 @@ const HymnsPrepPage = lazy(() => import('@/pages/music/hymns-prep-page').then((m
 const ImportPage = lazy(() => import('@/pages/import-page').then((m) => ({default: m.ImportPage})))
 const MusicScheduleSettingsSection = lazy(() =>
   import('@/pages/schedules-settings/music-schedule-section').then((m) => ({default: m.MusicScheduleSettingsSection})),
-)
-const MusicSchedulesListPage = lazy(() =>
-  import('@/pages/music-schedule/music-schedules-list-page').then((m) => ({default: m.MusicSchedulesListPage})),
-)
-const MusicServiceEditorPage = lazy(() =>
-  import('@/pages/music-schedule/service-editor-page').then((m) => ({default: m.MusicServiceEditorPage})),
-)
-const MusicScanReviewPage = lazy(() =>
-  import('@/pages/music-schedule/music-scan-review-page').then((m) => ({default: m.MusicScanReviewPage})),
-)
-const MusicWeekViewPage = lazy(() =>
-  import('@/pages/music-schedule/music-week-view-page').then((m) => ({default: m.MusicWeekViewPage})),
 )
 const NurseryDefaultsPane = lazy(() =>
   import('@/pages/schedules-settings/nursery-defaults').then((m) => ({default: m.NurseryDefaultsPane})),
@@ -210,32 +193,8 @@ const TemplatesPage = lazy(() => import('@/pages/templates-page').then((m) => ({
 const VerseStripsPage = lazy(() =>
   import('@/pages/sermons/verse-strips-page').then((m) => ({default: m.VerseStripsPage})),
 )
-const PrayerSheetListPage = lazy(() =>
-  import('@/pages/prayer-sheet/prayer-sheet-list-page').then((m) => ({default: m.PrayerSheetListPage})),
-)
-const PrayerSheetEditorPage = lazy(() =>
-  import('@/pages/prayer-sheet/prayer-sheet-editor-page').then((m) => ({default: m.PrayerSheetEditorPage})),
-)
 const PrayerSheetSettingsSection = lazy(() =>
   import('@/pages/schedules-settings/prayer-sheet-section').then((m) => ({default: m.PrayerSheetSettingsSection})),
-)
-const WorkersNotesBlocksPage = lazy(() =>
-  import('@/pages/sunday-school/workers-notes-blocks-page').then((m) => ({default: m.WorkersNotesBlocksPage})),
-)
-const WorkersNotesLessonsPage = lazy(() =>
-  import('@/pages/sunday-school/workers-notes-lessons-page').then((m) => ({default: m.WorkersNotesLessonsPage})),
-)
-const WorkersNotesListPage = lazy(() =>
-  import('@/pages/sunday-school/workers-notes-list-page').then((m) => ({default: m.WorkersNotesListPage})),
-)
-const WorkersNotesMonthsPage = lazy(() =>
-  import('@/pages/sunday-school/workers-notes-months-page').then((m) => ({default: m.WorkersNotesMonthsPage})),
-)
-const WorkersNotesThemePage = lazy(() =>
-  import('@/pages/sunday-school/workers-notes-theme-page').then((m) => ({default: m.WorkersNotesThemePage})),
-)
-const WorkersNotesViewPage = lazy(() =>
-  import('@/pages/sunday-school/workers-notes-view-page').then((m) => ({default: m.WorkersNotesViewPage})),
 )
 
 // The compose form is initialized from its context — a Draft, a scheduled message, a Prayer
@@ -290,18 +249,8 @@ export function LegacyRoutes() {
           <Route path="/nursery/:id" element={<NurseryScheduleViewPage />} />
           <Route path="/special-music" element={<SpecialMusicSchedulesPage />} />
           <Route path="/special-music/:id" element={<SpecialMusicScheduleViewPage />} />
-          <Route path="/schedules/music" element={<MusicSchedulesListPage />} />
-          <Route path="/schedules/music/scans/:id" element={<MusicScanReviewPage />} />
-          <Route path="/schedules/music/:id" element={<MusicWeekViewPage />} />
-          <Route path="/schedules/music/:id/service/:serviceId" element={<MusicServiceEditorPage />} />
           <Route path="/schedules/sunday-school-rolls" element={<RollListPage />} />
           <Route path="/schedules/sunday-school-rolls/:id" element={<RollViewPage />} />
-          <Route path="/schedules/sunday-school" element={<WorkersNotesListPage />} />
-          <Route path="/schedules/sunday-school/:id" element={<WorkersNotesViewPage />} />
-          <Route path="/schedules/sunday-school/:id/theme" element={<WorkersNotesThemePage />} />
-          <Route path="/schedules/sunday-school/:id/blocks" element={<WorkersNotesBlocksPage />} />
-          <Route path="/schedules/sunday-school/:id/months" element={<WorkersNotesMonthsPage />} />
-          <Route path="/schedules/sunday-school/:id/lessons" element={<WorkersNotesLessonsPage />} />
           <Route path="/schedules/settings" element={<SchedulesSettingsLayout />}>
             <Route index element={<Navigate to="general" replace />} />
             <Route path="general" element={<GeneralSettingsSection />} />
@@ -339,9 +288,6 @@ export function LegacyRoutes() {
           <Route path="/music/specials" element={<SpecialsListPage />} />
           <Route path="/music/specials/new" element={<SpecialNewPage />} />
           <Route path="/music/specials/:id" element={<SpecialDetailPage />} />
-          <Route path="/calendar" element={<CalendarPage />} />
-          <Route path="/calendar/print" element={<CalendarPrintPage />} />
-          <Route path="/calendar/events-story" element={<EventsStoryPage />} />
           <Route path="/rsvp" element={<RsvpListPage />} />
           <Route path="/rsvp/:id" element={<RsvpDetailPage />} />
           <Route path="/attendance" element={<AttendanceDashboardPage />} />
@@ -357,9 +303,6 @@ export function LegacyRoutes() {
           <Route path="/sunday-school/stats" element={<SundaySchoolStatsPage />} />
           <Route path="/fill-america" element={<FillAmericaCampaignListPage />} />
           <Route path="/fill-america/:id" element={<FillAmericaCampaignViewPage />} />
-          <Route path="/prayer-sheet" element={<PrayerSheetListPage />} />
-          <Route path="/prayer-sheet/settings" element={<Navigate to="/schedules/settings/prayer-sheet" replace />} />
-          <Route path="/prayer-sheet/:id" element={<PrayerSheetEditorPage />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Routes>
       </Suspense>

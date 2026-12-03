@@ -31,9 +31,9 @@ import {type MusicBoothSlot, formatServiceTime} from '@/lib/music-schedule-core'
 import {musicScheduleQueries} from '@/lib/queries/music-schedule'
 import {cn} from '@/lib/utils'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {ArrowLeft, Eye, Highlighter, Info, RefreshCw} from 'lucide-react'
 import {useEffect, useRef, useState} from 'react'
-import {useNavigate, useParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
 const SLOT_LABELS: Record<MusicBoothSlot, string> = {
@@ -47,8 +47,10 @@ const draftsOf = (s: MusicService): Draft[] => s.lines.map((l) => ({...l, key: n
 const boothOf = (s: MusicService): BoothDraft[] =>
   s.boothLines.map((b) => ({slot: b.slot, text: b.text, highlight: b.highlight, stale: b.stale}))
 
+const routeApi = getRouteApi('/_app/schedules/music/$id/service/$serviceId')
+
 export function MusicServiceEditorPage() {
-  const {id, serviceId} = useParams<{id: string; serviceId: string}>()
+  const {id, serviceId} = routeApi.useParams()
   const weekId = Number(id)
   const svcId = Number(serviceId)
 
@@ -282,7 +284,7 @@ function ServiceEditor({week, initial}: {week: MusicWeek; initial: MusicService}
           size="icon"
           aria-label="Back to the week"
           className="pointer-coarse:h-10 pointer-coarse:w-10"
-          onClick={() => navigate(`/schedules/music/${weekId}`)}
+          onClick={() => navigate({to: '/schedules/music/$id', params: {id: String(weekId)}})}
         >
           <ArrowLeft className="h-4 w-4" />
         </Button>

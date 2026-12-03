@@ -6,12 +6,7 @@ import {Navigate, Route, Routes} from 'react-router-dom'
 // The pages not yet ported to TanStack Router file routes (Phase 4 step 4), matched by React Router
 // inside the catch-all route (src/routes/_app/$.tsx). A section's agent moves its <Route>s out of here
 // into src/routes/_app/; when this list is empty, it and the catch-all go (step 5).
-//
-// Hybrid code splitting: the daily core (Home, People, Groups, Messages, Settings) stays in
-// the main chunk so a cold iOS relaunch does not pay a tunnel round trip for it. Everything
-// else — the burst-use sub-apps, and every page that pulls in recharts — is lazy, and is
-// grouped into per-cluster chunks by manualChunks in vite.config.ts.
-// See docs/adr/0036-ios-relaunch-restore-not-prevent.md.
+// Every page left here is a React.lazy import; the daily core (ADR 0036) already has file routes.
 const AttendanceDashboardPage = lazy(() =>
   import('@/pages/attendance/attendance-dashboard-page').then((m) => ({default: m.AttendanceDashboardPage})),
 )

@@ -99,7 +99,7 @@ sermonsRouter.get(
 sermonsRouter.patch(
   '/:id/quotes/:quoteId',
   asyncHandler(async (req, res) => {
-    res.json(updateSermonQuote(param(req.params.quoteId), req.body))
+    res.json(updateSermonQuote(param(req.params.id), param(req.params.quoteId), req.body))
   }),
 )
 
@@ -115,6 +115,6 @@ sermonsRouter.post(
 sermonsRouter.patch(
   '/:id/reflections/:reflectionId',
   asyncHandler(async (req, res) => {
-    res.json(updateSermonReflection(param(req.params.reflectionId), req.body))
+    res.json(updateSermonReflection(param(req.params.id), param(req.params.reflectionId), req.body))
   }),
 )

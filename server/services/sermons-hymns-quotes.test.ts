@@ -34,6 +34,11 @@ describe('quotes paging', () => {
     expect(paging({}, 20)).toEqual({page: 1, pageSize: 20})
     expect(paging({page: '3', pageSize: '1000'}, 20)).toEqual({page: 3, pageSize: 100})
   })
+
+  it('falls back to the defaults for a page or pageSize that is not a number', () => {
+    expect(paging({page: 'abc', pageSize: 'x'}, 20)).toEqual({page: 1, pageSize: 20})
+    expect(sermonListPaging({page: 'abc', pageSize: 'x'})).toMatchObject({page: 1, pageSize: 25})
+  })
 })
 
 describe('hymns suggestionInput', () => {

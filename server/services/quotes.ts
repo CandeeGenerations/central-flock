@@ -1,5 +1,6 @@
 import {db, schema, sqlite} from '../db/index.js'
 import {HttpError} from '../lib/http-error.js'
+import {pageParam} from '../lib/paging.js'
 import {type MusicResult, runMusicSearch} from './music-search.js'
 import {extractCitedAuthor} from './quote-parser.js'
 import {computeQuoteResearch, rehydrateSearch, runQuoteResearch, serializeQuoteResults} from './quote-research.js'
@@ -18,8 +19,8 @@ type Query = Record<string, unknown>
 /** Paging as the list routes read it: page ≥ 1, pageSize clamped to 1–100 (default `size`). */
 export function paging(query: Query, size: number): {page: number; pageSize: number} {
   return {
-    page: Math.max(1, parseInt(String(query.page ?? '1'))),
-    pageSize: Math.min(100, Math.max(1, parseInt(String(query.pageSize ?? String(size))))),
+    page: pageParam(query.page, 1),
+    pageSize: pageParam(query.pageSize, size, 100),
   }
 }
 

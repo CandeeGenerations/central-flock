@@ -17,9 +17,10 @@ import {db, schema} from '../db/index.js'
 import type {FairBoothReminderRunStatus} from '../db/schema-fair-booth.js'
 import {computePersonShifts, formatShiftReminderTimeSlot, parseLocalDate} from '../lib/fair-booth-shifts.js'
 import {renderTemplate} from '../lib/format.js'
-import {getSetting} from '../routes/settings.js'
+import {processState} from '../lib/process-state.js'
 import {createJob} from './message-queue.js'
 import {sendNotifyMeText} from './notify-me.js'
+import {getSetting} from './settings.js'
 
 type ProcessSendJobFn = (job: ReturnType<typeof createJob>) => Promise<void>
 
@@ -230,7 +231,12 @@ async function notify(message: string) {
 
 // ── the poller ─────────────────────────────────────────────────────────
 
-let intervalId: ReturnType<typeof setInterval> | null = null
+// The poller's timer, once per process (server/lib/process-state.ts): under TanStack Start a second
+// copy of this module (the SSR bundle's, which server functions load) must see the same timer, so a
+// stop from either copy clears it and a second start can't run beside the first.
+const poller = processState('fair-booth-reminder-poller', () => ({
+  intervalId: null as ReturnType<typeof setInterval> | null,
+}))
 
 async function checkDueRuns(processSendJob: ProcessSendJobFn) {
   const due = db
@@ -282,14 +288,15 @@ export function startFairBoothReminderScheduler(processSendJob: ProcessSendJobFn
   }
 
   void tick()
-  intervalId = setInterval(() => void tick(), pollIntervalMs)
+  if (poller.intervalId) clearInterval(poller.intervalId)
+  poller.intervalId = setInterval(() => void tick(), pollIntervalMs)
   console.log(`Fair booth reminder scheduler started (polling every ${pollIntervalMs / 1000}s)`)
 }
 
 export function stopFairBoothReminderScheduler() {
-  if (intervalId) {
-    clearInterval(intervalId)
-    intervalId = null
+  if (poller.intervalId) {
+    clearInterval(poller.intervalId)
+    poller.intervalId = null
     console.log('Fair booth reminder scheduler stopped')
   }
 }

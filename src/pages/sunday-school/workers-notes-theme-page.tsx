@@ -3,10 +3,12 @@ import {workersNotesQueries} from '@/lib/queries/workers-notes'
 import {saveYearlyTheme, workersNotesKeys} from '@/lib/workers-notes-api'
 import {type ThemeFields, ThemeForm} from '@/pages/schedules-settings/sunday-school-themes'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
-import {useParams} from 'react-router-dom'
+import {getRouteApi} from '@tanstack/react-router'
 import {toast} from 'sonner'
 
 import {EditShell} from './edit-shell'
+
+const routeApi = getRouteApi('/_app/schedules/sunday-school/$id/theme')
 
 /**
  * The year's theme, reached by clicking the chorus (or the growth-plan bullet)
@@ -14,7 +16,7 @@ import {EditShell} from './edit-shell'
  * to this edition, so editing here changes all three of that year's editions.
  */
 export function WorkersNotesThemePage() {
-  const editionId = Number(useParams<{id: string}>().id)
+  const editionId = Number(routeApi.useParams().id)
   const queryClient = useQueryClient()
 
   const {data: edition} = useQuery({

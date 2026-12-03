@@ -29,6 +29,7 @@ import {prayerSheetQueries} from '@/lib/queries/prayer-sheet'
 import {queryKeys} from '@/lib/query-keys'
 import {cn} from '@/lib/utils'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {Link, getRouteApi} from '@tanstack/react-router'
 import {
   AlertTriangle,
   ArrowDownAZ,
@@ -42,8 +43,9 @@ import {
   Trash2,
 } from 'lucide-react'
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
-import {Link, useParams} from 'react-router-dom'
 import {toast} from 'sonner'
+
+const routeApi = getRouteApi('/_app/prayer-sheet/$id')
 
 const MONTH_NAMES = [
   'January',
@@ -211,7 +213,7 @@ function FitSheet({children}: {children: React.ReactNode}) {
 const BAR = 'flex h-14 shrink-0 items-center gap-2 border-b bg-background px-4'
 
 export function PrayerSheetEditorPage() {
-  const {id} = useParams<{id: string}>()
+  const {id} = routeApi.useParams()
   const editionId = Number(id)
   const queryClient = useQueryClient()
 

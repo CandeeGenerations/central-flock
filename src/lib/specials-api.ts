@@ -1,3 +1,20 @@
+import {isStartBuild, viaServerFn} from '@/lib/server-fn'
+import {getHymnFn, getHymnsFn} from '@/lib/server-fns/hymns.functions'
+import {
+  createSpecialFn,
+  deleteSpecialFn,
+  extractSpecialFromYoutubeFn,
+  getSpecialFn,
+  getSpecialRepeatWarningsFn,
+  getSpecialsByHymnFn,
+  getSpecialsByPersonFn,
+  getSpecialsFn,
+  markSpecialReviewedFn,
+  removeSpecialSheetMusicFn,
+  updateSpecialFn,
+  uploadSpecialSheetMusicFn,
+} from '@/lib/server-fns/specials.functions'
+
 const BASE_URL = '/api/specials'
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
@@ -148,45 +165,74 @@ export const specialsApi = {
     if (filter.type?.length) params.set('type', filter.type.join(','))
     if (filter.q) params.set('q', filter.q)
     const qs = params.toString()
-    return request<Special[]>(qs ? `/?${qs}` : '/')
+    return viaServerFn(
+      () => getSpecialsFn({data: Object.fromEntries(params)}) as Promise<Special[]>,
+      () => request<Special[]>(qs ? `/?${qs}` : '/'),
+    )
   },
 
   get(id: number): Promise<SpecialDetail> {
-    return request<SpecialDetail>(`/${id}`)
+    return viaServerFn(
+      () => getSpecialFn({data: {id}}) as Promise<SpecialDetail>,
+      () => request<SpecialDetail>(`/${id}`),
+    )
   },
 
   create(body: CreateSpecialBody): Promise<Special> {
-    return request<Special>('/', {method: 'POST', body: JSON.stringify(body)})
+    return viaServerFn(
+      () => createSpecialFn({data: body}) as Promise<Special>,
+      () => request<Special>('/', {method: 'POST', body: JSON.stringify(body)}),
+    )
   },
 
   update(id: number, body: UpdateSpecialBody): Promise<Special> {
-    return request<Special>(`/${id}`, {method: 'PATCH', body: JSON.stringify(body)})
+    return viaServerFn(
+      () => updateSpecialFn({data: {id, body}}) as Promise<Special>,
+      () => request<Special>(`/${id}`, {method: 'PATCH', body: JSON.stringify(body)}),
+    )
   },
 
   markReviewed(id: number): Promise<Special> {
-    return request<Special>(`/${id}/mark-reviewed`, {method: 'POST'})
+    return viaServerFn(
+      () => markSpecialReviewedFn({data: {id}}) as Promise<Special>,
+      () => request<Special>(`/${id}/mark-reviewed`, {method: 'POST'}),
+    )
   },
 
   remove(id: number): Promise<{success: true}> {
-    return request<{success: true}>(`/${id}`, {method: 'DELETE'})
+    return viaServerFn(
+      () => deleteSpecialFn({data: {id}}),
+      () => request<{success: true}>(`/${id}`, {method: 'DELETE'}),
+    )
   },
 
   uploadSheetMusic(id: number, fileName: string, fileData: string): Promise<{sheetMusicPath: string}> {
-    return request<{sheetMusicPath: string}>(`/${id}/sheet-music`, {
-      method: 'POST',
-      body: JSON.stringify({fileName, fileData}),
-    })
+    return viaServerFn(
+      () => uploadSpecialSheetMusicFn({data: {id, body: {fileName, fileData}}}),
+      () =>
+        request<{sheetMusicPath: string}>(`/${id}/sheet-music`, {
+          method: 'POST',
+          body: JSON.stringify({fileName, fileData}),
+        }),
+    )
   },
 
   removeSheetMusic(id: number): Promise<{success: true}> {
-    return request<{success: true}>(`/${id}/sheet-music`, {method: 'DELETE'})
+    return viaServerFn(
+      () => removeSpecialSheetMusicFn({data: {id}}),
+      () => request<{success: true}>(`/${id}/sheet-music`, {method: 'DELETE'}),
+    )
   },
 
   fromYoutube(url: string): Promise<YoutubeExtraction> {
-    return request<YoutubeExtraction>('/from-youtube', {
-      method: 'POST',
-      body: JSON.stringify({url}),
-    })
+    return viaServerFn(
+      () => extractSpecialFromYoutubeFn({data: {url}}) as Promise<YoutubeExtraction>,
+      () =>
+        request<YoutubeExtraction>('/from-youtube', {
+          method: 'POST',
+          body: JSON.stringify({url}),
+        }),
+    )
   },
 
   repeatWarnings(input: {
@@ -201,15 +247,24 @@ export const specialsApi = {
     if (input.performerIds?.length) params.set('performerIds', input.performerIds.join(','))
     if (input.excludeSpecialId != null) params.set('excludeSpecialId', String(input.excludeSpecialId))
     const qs = params.toString()
-    return request<RepeatWarnings>(qs ? `/repeat-warnings/check?${qs}` : '/repeat-warnings/check')
+    return viaServerFn(
+      () => getSpecialRepeatWarningsFn({data: Object.fromEntries(params)}) as Promise<RepeatWarnings>,
+      () => request<RepeatWarnings>(qs ? `/repeat-warnings/check?${qs}` : '/repeat-warnings/check'),
+    )
   },
 
   byPerson(personId: number): Promise<Special[]> {
-    return request<Special[]>(`/by-person/${personId}`)
+    return viaServerFn(
+      () => getSpecialsByPersonFn({data: {id: personId}}) as Promise<Special[]>,
+      () => request<Special[]>(`/by-person/${personId}`),
+    )
   },
 
   byHymn(hymnId: number): Promise<Special[]> {
-    return request<Special[]>(`/by-hymn/${hymnId}`)
+    return viaServerFn(
+      () => getSpecialsByHymnFn({data: {id: hymnId}}) as Promise<Special[]>,
+      () => request<Special[]>(`/by-hymn/${hymnId}`),
+    )
   },
 }
 
@@ -252,6 +307,16 @@ interface HymnsResponse {
 
 /** Every hymn, 200 a page, for the song picker. */
 export async function fetchAllHymns(): Promise<HymnRow[]> {
+  if (isStartBuild) {
+    const page = (n: number) => getHymnsFn({data: {pageSize: '200', page: String(n)}}) as Promise<HymnsResponse>
+    const first = await page(1)
+    const totalPages = Math.ceil(first.total / 200)
+    if (totalPages <= 1) return first.hymns
+    const remaining = await Promise.all(
+      Array.from({length: totalPages - 1}, (_, i) => page(i + 2).then((d) => d.hymns)),
+    )
+    return [first.hymns, ...remaining].flat()
+  }
   const res = await fetch(`/api/hymns?pageSize=200&page=1`, {credentials: 'include'})
   if (!res.ok) throw new Error('Failed to load hymns')
   const first = (await res.json()) as HymnsResponse
@@ -267,7 +332,9 @@ export async function fetchAllHymns(): Promise<HymnRow[]> {
   return [first.hymns, ...remaining].flat()
 }
 
+// Any failure reads as "no hymn" (null), as a non-OK answer from /api/hymns/:id did.
 export async function fetchHymn(id: number): Promise<HymnRow | null> {
+  if (isStartBuild) return (getHymnFn({data: {id}}) as Promise<HymnRow>).catch(() => null)
   const res = await fetch(`/api/hymns/${id}`, {credentials: 'include'})
   if (!res.ok) return null
   return (await res.json()) as HymnRow

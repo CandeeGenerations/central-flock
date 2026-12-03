@@ -1,3 +1,19 @@
+import {viaServerFn} from '@/lib/server-fn'
+import {
+  createSermonFn,
+  deleteSermonFn,
+  getSermonFn,
+  getSermonQuoteContextFn,
+  getSermonSeriesFn,
+  getSermonsFn,
+  promoteSermonQuoteFn,
+  regenerateSermonFn,
+  replaceSermonTranscriptFn,
+  updateSermonFn,
+  updateSermonQuoteFn,
+  updateSermonReflectionFn,
+} from '@/lib/server-fns/sermons.functions'
+
 const BASE_URL = '/api'
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
@@ -17,13 +33,17 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   return res.json() as Promise<T>
 }
 
-function buildQueryString(params?: Record<string, string | number | undefined>): string {
-  if (!params) return ''
-  const searchParams = new URLSearchParams()
-  for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== '') searchParams.set(key, String(value))
+// The query as strings, without empty values: what the query string carried to Express.
+function queryParams(params?: object): Record<string, string> {
+  const query: Record<string, string> = {}
+  for (const [key, value] of Object.entries(params ?? {})) {
+    if (value !== undefined && value !== '') query[key] = String(value)
   }
-  const qs = searchParams.toString()
+  return query
+}
+
+function buildQueryString(params?: object): string {
+  const qs = new URLSearchParams(queryParams(params)).toString()
   return qs ? `?${qs}` : ''
 }
 
@@ -112,17 +132,24 @@ export interface QuoteContext {
 }
 
 export function listSermons(params?: {q?: string; series?: string; page?: number; pageSize?: number}) {
-  return request<{data: SermonListItem[]; total: number; page: number; pageSize: number}>(
-    `/sermons${buildQueryString(params)}`,
+  return viaServerFn<{data: SermonListItem[]; total: number; page: number; pageSize: number}>(
+    () => getSermonsFn({data: queryParams(params)}),
+    () => request(`/sermons${buildQueryString(params)}`),
   )
 }
 
 export function listSermonSeries() {
-  return request<string[]>('/sermons/series')
+  return viaServerFn<string[]>(
+    () => getSermonSeriesFn(),
+    () => request('/sermons/series'),
+  )
 }
 
 export function getSermon(id: number) {
-  return request<SermonDetail>(`/sermons/${id}`)
+  return viaServerFn<SermonDetail>(
+    () => getSermonFn({data: {id}}) as Promise<SermonDetail>,
+    () => request(`/sermons/${id}`),
+  )
 }
 
 export function createSermon(data: {
@@ -133,33 +160,52 @@ export function createSermon(data: {
   series?: string
   transcript: string
 }) {
-  return request<{id: number; skippedQuotes: number}>('/sermons', {method: 'POST', body: JSON.stringify(data)})
+  return viaServerFn<{id: number; skippedQuotes: number}>(
+    () => createSermonFn({data}),
+    () => request('/sermons', {method: 'POST', body: JSON.stringify(data)}),
+  )
 }
 
 export function updateSermon(
   id: number,
   data: {serviceTimeId?: number; sermonDate?: string; speakerPersonId?: number; title?: string; series?: string},
 ) {
-  return request<{success: boolean}>(`/sermons/${id}`, {method: 'PATCH', body: JSON.stringify(data)})
+  return viaServerFn<{success: boolean}>(
+    () => updateSermonFn({data: {id, body: data}}),
+    () => request(`/sermons/${id}`, {method: 'PATCH', body: JSON.stringify(data)}),
+  )
 }
 
 export function replaceTranscript(id: number, transcript: string) {
-  return request<{success: boolean; skippedQuotes: number}>(`/sermons/${id}/transcript`, {
-    method: 'POST',
-    body: JSON.stringify({transcript}),
-  })
+  return viaServerFn<{success: boolean; skippedQuotes: number}>(
+    () => replaceSermonTranscriptFn({data: {id, body: {transcript}}}),
+    () =>
+      request(`/sermons/${id}/transcript`, {
+        method: 'POST',
+        body: JSON.stringify({transcript}),
+      }),
+  )
 }
 
 export function regenerateSermon(id: number) {
-  return request<{success: boolean; skippedQuotes: number}>(`/sermons/${id}/regenerate`, {method: 'POST'})
+  return viaServerFn<{success: boolean; skippedQuotes: number}>(
+    () => regenerateSermonFn({data: {id}}),
+    () => request(`/sermons/${id}/regenerate`, {method: 'POST'}),
+  )
 }
 
 export function deleteSermon(id: number) {
-  return request<{success: boolean}>(`/sermons/${id}`, {method: 'DELETE'})
+  return viaServerFn<{success: boolean}>(
+    () => deleteSermonFn({data: {id}}),
+    () => request(`/sermons/${id}`, {method: 'DELETE'}),
+  )
 }
 
 export function getQuoteContext(sermonId: number, quoteId: number) {
-  return request<QuoteContext>(`/sermons/${sermonId}/quotes/${quoteId}/context`)
+  return viaServerFn<QuoteContext>(
+    () => getSermonQuoteContextFn({data: {id: sermonId, quoteId}}),
+    () => request(`/sermons/${sermonId}/quotes/${quoteId}/context`),
+  )
 }
 
 export function updateSocialQuote(
@@ -167,14 +213,21 @@ export function updateSocialQuote(
   quoteId: number,
   data: {editedText?: string | null; used?: boolean; favorite?: boolean},
 ) {
-  return request<{success: boolean}>(`/sermons/${sermonId}/quotes/${quoteId}`, {
-    method: 'PATCH',
-    body: JSON.stringify(data),
-  })
+  return viaServerFn<{success: boolean}>(
+    () => updateSermonQuoteFn({data: {id: sermonId, quoteId, body: data}}),
+    () =>
+      request(`/sermons/${sermonId}/quotes/${quoteId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      }),
+  )
 }
 
 export function promoteSocialQuote(sermonId: number, quoteId: number) {
-  return request<{quoteId: number}>(`/sermons/${sermonId}/quotes/${quoteId}/promote`, {method: 'POST'})
+  return viaServerFn<{quoteId: number}>(
+    () => promoteSermonQuoteFn({data: {id: sermonId, quoteId}}),
+    () => request(`/sermons/${sermonId}/quotes/${quoteId}/promote`, {method: 'POST'}),
+  )
 }
 
 export function updateReflection(
@@ -182,8 +235,12 @@ export function updateReflection(
   reflectionId: number,
   data: {editedBody?: string | null; used?: boolean; favorite?: boolean},
 ) {
-  return request<{success: boolean}>(`/sermons/${sermonId}/reflections/${reflectionId}`, {
-    method: 'PATCH',
-    body: JSON.stringify(data),
-  })
+  return viaServerFn<{success: boolean}>(
+    () => updateSermonReflectionFn({data: {id: sermonId, reflectionId, body: data}}),
+    () =>
+      request(`/sermons/${sermonId}/reflections/${reflectionId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      }),
+  )
 }

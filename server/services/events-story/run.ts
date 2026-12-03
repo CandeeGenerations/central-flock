@@ -6,6 +6,7 @@ import {db, schema} from '../../db/index.js'
 import type {EventsStoryRunStatus} from '../../db/schema-events-story.js'
 import {type ConnectionCheck, checkConnection, withMcpClient} from '../../lib/mcp-client/client.js'
 import {findKey, toolJson} from '../../lib/mcp-client/tool-result.js'
+import {processState} from '../../lib/process-state.js'
 import {addDays, weekdayOf} from '../../lib/repeat-rules.js'
 import {uploadPath, uploadUrl} from '../../lib/uploads.js'
 import {
@@ -77,12 +78,20 @@ export function loadCandidates(fromDate: string): Candidate[] {
 // The New Story screen is reopened often (a refresh, an iPad waking up, another device), and each
 // open used to re-ask Canva and Metricool. Best times are historical averages and a working
 // Connection stays working, so both are kept in memory for a while. Failures are never cached.
+// Both live in processState(), so the Express bridge's copy of this module and the server functions'
+// copy (TanStack Start loads server modules twice) share one cache.
 
 const BEST_TIMES_TTL_MS = 6 * 60 * 60_000
 const CONNECTION_TTL_MS = 30 * 60_000
 
-const bestTimesCache = new Map<string, {at: number; value: Promise<HourScores[]>}>()
-const connectionCache = new Map<'canva' | 'metricool', {at: number; value: Promise<ConnectionCheck>}>()
+const bestTimesCache = processState(
+  'events-story-best-times',
+  () => new Map<string, {at: number; value: Promise<HourScores[]>}>(),
+)
+const connectionCache = processState(
+  'events-story-connections',
+  () => new Map<'canva' | 'metricool', {at: number; value: Promise<ConnectionCheck>}>(),
+)
 
 function cachedBestTimes(date: string): Promise<HourScores[]> {
   const hit = bestTimesCache.get(date)

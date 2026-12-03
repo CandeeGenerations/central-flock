@@ -44,6 +44,22 @@ import {
   updateDraftFn,
 } from '@/lib/server-fns/drafts.functions'
 import {
+  approveEventsStoryRunFn,
+  discardEventsStoryRunFn,
+  draftEventsStoryRunFn,
+  getEventsStoryDayFn,
+  getEventsStoryRunFn,
+  getEventsStoryRunsFn,
+  getEventsStoryWeeksFn,
+  getOpenEventsStoryRunFn,
+  prepareEventsStoryFn,
+  redraftEventsStoryRunFn,
+  reopenEventsStoryRunFn,
+  retryEventsStoryRunFn,
+  saveEventsStoryRunFn,
+  startEventsStoryRunFn,
+} from '@/lib/server-fns/events-story.functions'
+import {
   createGlobalVariableFn,
   deleteGlobalVariablesFn,
   getGlobalVariableFn,
@@ -1113,7 +1129,10 @@ export interface EventsStoryWeeks {
 }
 
 export function fetchEventsStoryWeeks() {
-  return request<EventsStoryWeeks>('/events-story/weeks')
+  return viaServerFn(
+    () => getEventsStoryWeeksFn() as Promise<EventsStoryWeeks>,
+    () => request<EventsStoryWeeks>('/events-story/weeks'),
+  )
 }
 
 // `date` resumes a saved post day; `week` (its Monday) lets the server pick the day in that week.
@@ -1123,15 +1142,24 @@ export function prepareEventsStory(opts: {date?: string; week?: string; fresh?: 
   if (opts.week) params.set('week', opts.week)
   if (opts.fresh) params.set('fresh', '1')
   const qs = params.toString()
-  return request<EventsStoryPrepare>(`/events-story/prepare${qs ? `?${qs}` : ''}`)
+  return viaServerFn(
+    () => prepareEventsStoryFn({data: Object.fromEntries(params)}) as unknown as Promise<EventsStoryPrepare>,
+    () => request<EventsStoryPrepare>(`/events-story/prepare${qs ? `?${qs}` : ''}`),
+  )
 }
 
 export function fetchEventsStoryDay(date: string) {
-  return request<EventsStoryDay>(`/events-story/day?date=${encodeURIComponent(date)}`)
+  return viaServerFn(
+    () => getEventsStoryDayFn({data: {date}}) as unknown as Promise<EventsStoryDay>,
+    () => request<EventsStoryDay>(`/events-story/day?date=${encodeURIComponent(date)}`),
+  )
 }
 
 export function fetchOpenEventsStoryRun() {
-  return request<EventsStoryRun | null>('/events-story/runs/open')
+  return viaServerFn(
+    () => getOpenEventsStoryRunFn() as Promise<EventsStoryRun | null>,
+    () => request<EventsStoryRun | null>('/events-story/runs/open'),
+  )
 }
 
 export interface EventsStoryRunPage {
@@ -1142,11 +1170,18 @@ export interface EventsStoryRunPage {
 }
 
 export function fetchEventsStoryRuns(page: number, pageSize: number) {
-  return request<EventsStoryRunPage>(`/events-story/runs?page=${page}&pageSize=${pageSize}`)
+  return viaServerFn(
+    () => getEventsStoryRunsFn({data: {page: String(page), pageSize: String(pageSize)}}) as Promise<EventsStoryRunPage>,
+    () => request<EventsStoryRunPage>(`/events-story/runs?page=${page}&pageSize=${pageSize}`),
+  )
 }
 
+// What the progress poll reads while a run drafts or schedules in the background.
 export function fetchEventsStoryRun(id: number) {
-  return request<EventsStoryRun>(`/events-story/runs/${id}`)
+  return viaServerFn(
+    () => getEventsStoryRunFn({data: {id}}) as Promise<EventsStoryRun>,
+    () => request<EventsStoryRun>(`/events-story/runs/${id}`),
+  )
 }
 
 export interface StoryRunInput {
@@ -1157,31 +1192,56 @@ export interface StoryRunInput {
 
 // Opens the 'editing' run the picker autosaves into.
 export function startEventsStoryRun(input: StoryRunInput) {
-  return request<EventsStoryRun>('/events-story/runs', {method: 'POST', body: JSON.stringify(input)})
+  return viaServerFn(
+    () => startEventsStoryRunFn({data: input}) as Promise<EventsStoryRun>,
+    () => request<EventsStoryRun>('/events-story/runs', {method: 'POST', body: JSON.stringify(input)}),
+  )
 }
 
 export function saveEventsStoryRun(id: number, input: StoryRunInput) {
-  return request<EventsStoryRun>(`/events-story/runs/${id}`, {method: 'PUT', body: JSON.stringify(input)})
+  return viaServerFn(
+    () => saveEventsStoryRunFn({data: {id, body: input}}) as Promise<EventsStoryRun>,
+    () => request<EventsStoryRun>(`/events-story/runs/${id}`, {method: 'PUT', body: JSON.stringify(input)}),
+  )
 }
 
 export function draftEventsStoryRun(id: number, input: StoryRunInput) {
-  return request<EventsStoryRun>(`/events-story/runs/${id}/draft`, {method: 'POST', body: JSON.stringify(input)})
+  return viaServerFn(
+    () => draftEventsStoryRunFn({data: {id, body: input}}) as Promise<EventsStoryRun>,
+    () => request<EventsStoryRun>(`/events-story/runs/${id}/draft`, {method: 'POST', body: JSON.stringify(input)}),
+  )
 }
 
 export function reopenEventsStoryRun(id: number) {
-  return request<EventsStoryRun>(`/events-story/runs/${id}/edit`, {method: 'POST'})
+  return viaServerFn(
+    () => reopenEventsStoryRunFn({data: {id}}) as Promise<EventsStoryRun>,
+    () => request<EventsStoryRun>(`/events-story/runs/${id}/edit`, {method: 'POST'}),
+  )
 }
 
 export function retryEventsStoryRun(id: number) {
-  return request<EventsStoryRun>(`/events-story/runs/${id}/retry`, {method: 'POST'})
+  return viaServerFn(
+    () => retryEventsStoryRunFn({data: {id}}) as Promise<EventsStoryRun>,
+    () => request<EventsStoryRun>(`/events-story/runs/${id}/retry`, {method: 'POST'}),
+  )
 }
 
 export type ApproveResult =
   {ok: true; run: EventsStoryRun} | {ok: false; late: true; suggestion: {postDate: string; postMinute: number} | null}
 
-// Approve. When the chosen time has passed the server answers 409 with a suggested new time,
-// which is resent here as `time` once Tyler confirms it.
-export async function approveEventsStoryRun(
+// Approve. When the chosen time has passed the server answers with a suggested new time (Express:
+// a 409), which is resent here as `time` once Tyler confirms it.
+export function approveEventsStoryRun(
+  id: number,
+  time?: {postDate: string; postMinute: number},
+): Promise<ApproveResult> {
+  return viaServerFn(
+    () => approveEventsStoryRunFn({data: {id, body: time ?? {}}}) as Promise<ApproveResult>,
+    () => approveEventsStoryRunViaExpress(id, time),
+  )
+}
+
+async function approveEventsStoryRunViaExpress(
   id: number,
   time?: {postDate: string; postMinute: number},
 ): Promise<ApproveResult> {
@@ -1204,11 +1264,17 @@ export async function approveEventsStoryRun(
 }
 
 export function discardEventsStoryRun(id: number) {
-  return request<EventsStoryRun>(`/events-story/runs/${id}/discard`, {method: 'POST'})
+  return viaServerFn(
+    () => discardEventsStoryRunFn({data: {id}}) as Promise<EventsStoryRun>,
+    () => request<EventsStoryRun>(`/events-story/runs/${id}/discard`, {method: 'POST'}),
+  )
 }
 
 export function redraftEventsStoryRun(id: number) {
-  return request<EventsStoryRun>(`/events-story/runs/${id}/redraft`, {method: 'POST'})
+  return viaServerFn(
+    () => redraftEventsStoryRunFn({data: {id}}) as Promise<EventsStoryRun>,
+    () => request<EventsStoryRun>(`/events-story/runs/${id}/redraft`, {method: 'POST'}),
+  )
 }
 
 // Stats

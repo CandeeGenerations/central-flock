@@ -1,3 +1,6 @@
+import {viaServerFn} from '@/lib/server-fn'
+import {deleteHymnSearchFn, getHymnSearchFn, getHymnSearchesFn, suggestHymnsFn} from '@/lib/server-fns/hymns.functions'
+
 const BASE_URL = '/api'
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
@@ -17,13 +20,17 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
   return res.json() as Promise<T>
 }
 
-function buildQueryString(params?: Record<string, string | number | undefined>): string {
-  if (!params) return ''
-  const searchParams = new URLSearchParams()
-  for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== '') searchParams.set(key, String(value))
+// The query as strings, without empty values: what the query string carried to Express.
+function queryParams(params?: object): Record<string, string> {
+  const query: Record<string, string> = {}
+  for (const [key, value] of Object.entries(params ?? {})) {
+    if (value !== undefined && value !== '') query[key] = String(value)
   }
-  const qs = searchParams.toString()
+  return query
+}
+
+function buildQueryString(params?: object): string {
+  const qs = new URLSearchParams(queryParams(params)).toString()
   return qs ? `?${qs}` : ''
 }
 
@@ -72,10 +79,14 @@ export interface HymnSuggestionResult {
 }
 
 export function runHymnSuggestion(input: HymnSuggestionInput): Promise<HymnSuggestionResult> {
-  return request<HymnSuggestionResult>('/hymns/suggest', {
-    method: 'POST',
-    body: JSON.stringify(input),
-  })
+  return viaServerFn(
+    () => suggestHymnsFn({data: input}),
+    () =>
+      request<HymnSuggestionResult>('/hymns/suggest', {
+        method: 'POST',
+        body: JSON.stringify(input),
+      }),
+  )
 }
 
 export interface HymnSearchListItem {
@@ -102,8 +113,9 @@ export function listHymnSearches(params?: {
   pageSize?: number
   q?: string
 }): Promise<HymnSearchListResponse> {
-  return request<HymnSearchListResponse>(
-    `/hymns/searches${buildQueryString(params as Record<string, string | number | undefined>)}`,
+  return viaServerFn(
+    () => getHymnSearchesFn({data: queryParams(params)}),
+    () => request<HymnSearchListResponse>(`/hymns/searches${buildQueryString(params)}`),
   )
 }
 
@@ -122,9 +134,15 @@ export interface HymnSearchDetail {
 }
 
 export function getHymnSearch(id: number): Promise<HymnSearchDetail> {
-  return request<HymnSearchDetail>(`/hymns/searches/${id}`)
+  return viaServerFn(
+    () => getHymnSearchFn({data: {id}}) as Promise<HymnSearchDetail>,
+    () => request<HymnSearchDetail>(`/hymns/searches/${id}`),
+  )
 }
 
 export function deleteHymnSearch(id: number): Promise<{ok: boolean}> {
-  return request<{ok: boolean}>(`/hymns/searches/${id}`, {method: 'DELETE'})
+  return viaServerFn(
+    () => deleteHymnSearchFn({data: {id}}),
+    () => request<{ok: boolean}>(`/hymns/searches/${id}`, {method: 'DELETE'}),
+  )
 }

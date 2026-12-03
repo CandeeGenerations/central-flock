@@ -10,8 +10,8 @@ import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {queryKeys} from '@/lib/query-keys'
 import {type YoutubeExtraction, specialsApi} from '@/lib/specials-api'
 import {useMutation, useQueryClient} from '@tanstack/react-query'
+import {useNavigate} from '@tanstack/react-router'
 import {useState} from 'react'
-import {useNavigate} from 'react-router-dom'
 import {toast} from 'sonner'
 
 export function SpecialNewPage() {
@@ -24,7 +24,7 @@ export function SpecialNewPage() {
     onSuccess: (created) => {
       toast.success('Special created')
       qc.invalidateQueries({queryKey: queryKeys.specials})
-      navigate(`/music/specials/${created.id}`)
+      navigate({to: '/music/specials/$id', params: {id: String(created.id)}})
     },
     onError: (err: Error) => toast.error(err.message),
   })
@@ -69,7 +69,7 @@ export function SpecialNewPage() {
               }
               createMutation.mutate()
             }}
-            onCancel={() => navigate('/music/specials')}
+            onCancel={() => navigate({to: '/music/specials'})}
             saving={createMutation.isPending}
             saveLabel="Create"
           />

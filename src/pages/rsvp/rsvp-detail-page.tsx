@@ -14,6 +14,7 @@ import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/compon
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {formatDate, formatDateTime, localTimeFromUTC} from '@/lib/date'
 import {formatFullName} from '@/lib/format'
+import {useLegacyNavigate} from '@/lib/legacy-navigation'
 import {rsvpQueries} from '@/lib/queries/rsvp'
 import {queryKeys} from '@/lib/query-keys'
 import {
@@ -25,10 +26,12 @@ import {
   updateRsvpEntry,
 } from '@/lib/rsvp-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {ArrowLeft, Link2, Pencil, Send, Trash2, UserPlus, X} from 'lucide-react'
 import {useMemo, useState} from 'react'
-import {useNavigate, useParams} from 'react-router-dom'
 import {toast} from 'sonner'
+
+const routeApi = getRouteApi('/_app/rsvp/$id')
 
 const STATUS_OPTIONS: {value: RsvpStatus; label: string}[] = [
   {value: 'yes', label: 'Yes'},
@@ -38,9 +41,10 @@ const STATUS_OPTIONS: {value: RsvpStatus; label: string}[] = [
 ]
 
 export function RsvpDetailPage() {
-  const {id} = useParams<{id: string}>()
+  const {id} = routeApi.useParams()
   const listId = Number(id)
   const navigate = useNavigate()
+  const legacyNavigate = useLegacyNavigate()
   const queryClient = useQueryClient()
 
   const [search, setSearch] = usePersistedState(`rsvp.detail.${id}.search`, '')
@@ -109,7 +113,7 @@ export function RsvpDetailPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({queryKey: queryKeys.rsvpLists()})
       toast.success('RSVP list deleted')
-      navigate('/rsvp')
+      navigate({to: '/rsvp'})
     },
     onError: (err: Error) => toast.error(err.message),
   })
@@ -119,7 +123,7 @@ export function RsvpDetailPage() {
     return (
       <div className="p-6">
         <p className="text-muted-foreground">RSVP list not found.</p>
-        <Button variant="outline" className="mt-4" onClick={() => navigate('/rsvp')}>
+        <Button variant="outline" className="mt-4" onClick={() => navigate({to: '/rsvp'})}>
           <ArrowLeft className="h-4 w-4 mr-2" />
           Back to RSVPs
         </Button>
@@ -176,14 +180,14 @@ export function RsvpDetailPage() {
 
   const handleSendMessage = () => {
     if (audienceCount === 0) return
-    navigate('/messages/compose', {
+    legacyNavigate('/messages/compose', {
       state: {selectedIndividualIds: audienceIds, rsvpListId: list.id},
     })
   }
 
   const handleSendInvites = () => {
     if (audienceCount === 0) return
-    navigate('/messages/compose', {
+    legacyNavigate('/messages/compose', {
       state: {
         selectedIndividualIds: audienceIds,
         rsvpListId: list.id,
@@ -224,7 +228,7 @@ export function RsvpDetailPage() {
     <div className="p-4 md:p-6 space-y-4">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={() => navigate('/rsvp')} aria-label="Back to RSVPs">
+          <Button variant="ghost" size="sm" onClick={() => navigate({to: '/rsvp'})} aria-label="Back to RSVPs">
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <h2 className="text-2xl font-bold">{list.name}</h2>

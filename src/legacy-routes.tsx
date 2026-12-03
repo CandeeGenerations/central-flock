@@ -41,13 +41,6 @@ const FairBoothSettingsSection = lazy(() =>
 const GeneralSettingsSection = lazy(() =>
   import('@/pages/schedules-settings/general-section').then((m) => ({default: m.GeneralSettingsSection})),
 )
-const HymnSearchDetailPage = lazy(() =>
-  import('@/pages/music/hymn-search-detail-page').then((m) => ({default: m.HymnSearchDetailPage})),
-)
-const HymnSearchesPage = lazy(() =>
-  import('@/pages/music/hymn-searches-page').then((m) => ({default: m.HymnSearchesPage})),
-)
-const HymnsPrepPage = lazy(() => import('@/pages/music/hymns-prep-page').then((m) => ({default: m.HymnsPrepPage})))
 const ImportPage = lazy(() => import('@/pages/import-page').then((m) => ({default: m.ImportPage})))
 const MusicScheduleSettingsSection = lazy(() =>
   import('@/pages/schedules-settings/music-schedule-section').then((m) => ({default: m.MusicScheduleSettingsSection})),
@@ -79,36 +72,14 @@ const NurserySettingsSection = lazy(() =>
 const NurseryWorkersPane = lazy(() =>
   import('@/pages/schedules-settings/nursery-workers').then((m) => ({default: m.NurseryWorkersPane})),
 )
-const QuoteDetailPage = lazy(() =>
-  import('@/pages/sermons/quote-detail-page').then((m) => ({default: m.QuoteDetailPage})),
-)
-const QuoteSearchDetailPage = lazy(() =>
-  import('@/pages/sermons/quote-search-detail-page').then((m) => ({default: m.QuoteSearchDetailPage})),
-)
-const QuoteSearchesPage = lazy(() =>
-  import('@/pages/sermons/quote-searches-page').then((m) => ({default: m.QuoteSearchesPage})),
-)
-const QuotesPage = lazy(() => import('@/pages/sermons/quotes-page').then((m) => ({default: m.QuotesPage})))
-const QuotesResearchPage = lazy(() =>
-  import('@/pages/sermons/quotes-research-page').then((m) => ({default: m.QuotesResearchPage})),
-)
 const RollListPage = lazy(() =>
   import('@/pages/sunday-school-roll/roll-list-page').then((m) => ({default: m.RollListPage})),
 )
 const RollViewPage = lazy(() =>
   import('@/pages/sunday-school-roll/roll-view-page').then((m) => ({default: m.RollViewPage})),
 )
-const RsvpDetailPage = lazy(() => import('@/pages/rsvp/rsvp-detail-page').then((m) => ({default: m.RsvpDetailPage})))
-const RsvpListPage = lazy(() => import('@/pages/rsvp/rsvp-list-page').then((m) => ({default: m.RsvpListPage})))
 const SchedulesSettingsLayout = lazy(() =>
   import('@/pages/schedules-settings/schedules-settings-layout').then((m) => ({default: m.SchedulesSettingsLayout})),
-)
-const SermonDetailPage = lazy(() =>
-  import('@/pages/sermons/sermon-detail-page').then((m) => ({default: m.SermonDetailPage})),
-)
-const SermonsPage = lazy(() => import('@/pages/sermons/sermons-page').then((m) => ({default: m.SermonsPage})))
-const SpecialDetailPage = lazy(() =>
-  import('@/pages/music/special-detail-page').then((m) => ({default: m.SpecialDetailPage})),
 )
 const SpecialMusicScheduleViewPage = lazy(() =>
   import('@/pages/special-music/special-music-schedule-view-page').then((m) => ({
@@ -120,10 +91,6 @@ const SpecialMusicSchedulesPage = lazy(() =>
 )
 const SpecialMusicSettingsSection = lazy(() =>
   import('@/pages/schedules-settings/special-music-section').then((m) => ({default: m.SpecialMusicSettingsSection})),
-)
-const SpecialNewPage = lazy(() => import('@/pages/music/special-new-page').then((m) => ({default: m.SpecialNewPage})))
-const SpecialsListPage = lazy(() =>
-  import('@/pages/music/specials-list-page').then((m) => ({default: m.SpecialsListPage})),
 )
 const SundaySchoolDefaultsPane = lazy(() =>
   import('@/pages/schedules-settings/sunday-school-defaults').then((m) => ({default: m.SundaySchoolDefaultsPane})),
@@ -144,9 +111,6 @@ const SundaySchoolThemesPane = lazy(() =>
 )
 const TemplateEditPage = lazy(() => import('@/pages/template-edit-page').then((m) => ({default: m.TemplateEditPage})))
 const TemplatesPage = lazy(() => import('@/pages/templates-page').then((m) => ({default: m.TemplatesPage})))
-const VerseStripsPage = lazy(() =>
-  import('@/pages/sermons/verse-strips-page').then((m) => ({default: m.VerseStripsPage})),
-)
 const PrayerSheetListPage = lazy(() =>
   import('@/pages/prayer-sheet/prayer-sheet-list-page').then((m) => ({default: m.PrayerSheetListPage})),
 )
@@ -249,25 +213,9 @@ export function LegacyRoutes() {
           <Route path="/schedules/fair-booth" element={<FairBoothSchedulesPage />} />
           <Route path="/schedules/fair-booth/:id" element={<FairBoothSchedulePage />} />
           <Route path="/schedules/fair-booth/:id/day/:date" element={<FairBoothDayPage />} />
-          <Route path="/sermons/quotes" element={<QuotesPage />} />
-          <Route path="/sermons/quotes/:id" element={<QuoteDetailPage />} />
-          <Route path="/sermons/research" element={<QuotesResearchPage />} />
-          <Route path="/sermons/searches" element={<QuoteSearchesPage />} />
-          <Route path="/sermons/searches/:id" element={<QuoteSearchDetailPage />} />
-          <Route path="/sermons/social" element={<SermonsPage />} />
-          <Route path="/sermons/social/:id" element={<SermonDetailPage />} />
-          <Route path="/sermons/verse-strips" element={<VerseStripsPage />} />
-          <Route path="/music/hymns" element={<HymnsPrepPage />} />
-          <Route path="/music/hymns/searches" element={<HymnSearchesPage />} />
-          <Route path="/music/hymns/searches/:id" element={<HymnSearchDetailPage />} />
-          <Route path="/music/specials" element={<SpecialsListPage />} />
-          <Route path="/music/specials/new" element={<SpecialNewPage />} />
-          <Route path="/music/specials/:id" element={<SpecialDetailPage />} />
           <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/calendar/print" element={<CalendarPrintPage />} />
           <Route path="/calendar/events-story" element={<EventsStoryPage />} />
-          <Route path="/rsvp" element={<RsvpListPage />} />
-          <Route path="/rsvp/:id" element={<RsvpDetailPage />} />
           <Route path="/prayer-sheet" element={<PrayerSheetListPage />} />
           <Route path="/prayer-sheet/settings" element={<Navigate to="/schedules/settings/prayer-sheet" replace />} />
           <Route path="/prayer-sheet/:id" element={<PrayerSheetEditorPage />} />

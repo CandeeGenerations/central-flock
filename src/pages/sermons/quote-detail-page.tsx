@@ -7,30 +7,32 @@ import {quotesQueries} from '@/lib/queries/quotes'
 import {queryKeys} from '@/lib/query-keys'
 import {deleteQuote} from '@/lib/quotes-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {ArrowLeft, Copy, Edit, Trash2} from 'lucide-react'
 import {useState} from 'react'
-import {useNavigate, useParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
 import {QuoteFormDialog} from './quote-form-dialog'
 
+const routeApi = getRouteApi('/_app/sermons/quotes/$id')
+
 const SOURCE_LABELS: Record<string, string> = {n8n: 'n8n', import: 'Import', manual: 'Manual'}
 
 export function QuoteDetailPage() {
-  const {id} = useParams<{id: string}>()
+  const {id} = routeApi.useParams()
   const navigate = useNavigate()
   const qc = useQueryClient()
   const [editOpen, setEditOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
 
-  const {data: quote, isLoading} = useQuery({...quotesQueries.detail(id ?? 0), enabled: !!id})
+  const {data: quote, isLoading} = useQuery(quotesQueries.detail(id))
 
   const deleteMutation = useMutation({
     mutationFn: () => deleteQuote(Number(id)),
     onSuccess: () => {
       qc.invalidateQueries({queryKey: queryKeys.quotes})
       toast.success('Quote deleted')
-      navigate('/sermons/quotes')
+      navigate({to: '/sermons/quotes'})
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : 'Failed to delete'),
   })
@@ -46,7 +48,7 @@ export function QuoteDetailPage() {
   return (
     <div className="p-4 md:p-6 space-y-4 max-w-3xl">
       <div className="flex items-center gap-2">
-        <Button variant="ghost" size="sm" onClick={() => navigate('/sermons/quotes')}>
+        <Button variant="ghost" size="sm" onClick={() => navigate({to: '/sermons/quotes'})}>
           <ArrowLeft className="h-4 w-4 mr-1" /> Back
         </Button>
       </div>

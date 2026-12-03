@@ -9,10 +9,12 @@ import {quotesQueries} from '@/lib/queries/quotes'
 import {queryKeys} from '@/lib/query-keys'
 import {deleteSearch, runMusicSearch, runQuotesForSearch, runResearch} from '@/lib/quotes-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
 import {ArrowLeft, ArrowRight, RefreshCw, Trash2} from 'lucide-react'
 import {useState} from 'react'
-import {Link, useNavigate, useParams} from 'react-router-dom'
 import {toast} from 'sonner'
+
+const routeApi = getRouteApi('/_app/sermons/searches/$id')
 
 function fmtDate(iso: string | null): string {
   if (!iso) return '—'
@@ -29,13 +31,13 @@ function RelevanceBadge({relevance}: {relevance: string}) {
 }
 
 export function QuoteSearchDetailPage() {
-  const {id} = useParams<{id: string}>()
+  const {id} = routeApi.useParams()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [tab, setTab] = useState<'quotes' | 'lyrics'>('quotes')
 
-  const {data, isLoading} = useQuery({...quotesQueries.search(id ?? 0), enabled: !!id})
+  const {data, isLoading} = useQuery(quotesQueries.search(id))
 
   const hasQuotes = data?.synthesis != null
   const hasMusic = data?.musicResults != null
@@ -49,7 +51,7 @@ export function QuoteSearchDetailPage() {
     onSuccess: (newId) => {
       queryClient.invalidateQueries({queryKey: queryKeys.quoteSearches})
       toast.success('New search saved')
-      navigate(`/sermons/searches/${newId}`)
+      navigate({to: '/sermons/searches/$id', params: {id: String(newId)}})
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : 'Research failed'),
   })
@@ -57,7 +59,7 @@ export function QuoteSearchDetailPage() {
   const addMusicMutation = useMutation({
     mutationFn: () => runMusicSearch(Number(id)),
     onSuccess: (res) => {
-      queryClient.invalidateQueries({queryKey: queryKeys.quoteSearch(id ?? 0)})
+      queryClient.invalidateQueries({queryKey: queryKeys.quoteSearch(id)})
       toast.success(
         res.musicResults.length ? `Lyrics ready — ${res.musicResults.length} songs` : 'Music search found nothing',
       )
@@ -68,7 +70,7 @@ export function QuoteSearchDetailPage() {
   const addQuotesMutation = useMutation({
     mutationFn: () => runQuotesForSearch(Number(id)),
     onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: queryKeys.quoteSearch(id ?? 0)})
+      queryClient.invalidateQueries({queryKey: queryKeys.quoteSearch(id)})
       toast.success('Quotes added')
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : 'Research failed'),
@@ -79,7 +81,7 @@ export function QuoteSearchDetailPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({queryKey: queryKeys.quoteSearches})
       toast.success('Search deleted')
-      navigate('/sermons/searches')
+      navigate({to: '/sermons/searches'})
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : 'Delete failed'),
   })
@@ -90,7 +92,7 @@ export function QuoteSearchDetailPage() {
   return (
     <div className="p-4 md:p-6 space-y-4 max-w-3xl">
       <div className="flex items-center justify-between gap-2">
-        <Button variant="ghost" size="sm" onClick={() => navigate('/sermons/searches')}>
+        <Button variant="ghost" size="sm" onClick={() => navigate({to: '/sermons/searches'})}>
           <ArrowLeft className="h-4 w-4 mr-1" /> Back
         </Button>
         <Button variant="ghost" size="sm" onClick={() => setDeleteOpen(true)}>
@@ -146,7 +148,8 @@ export function QuoteSearchDetailPage() {
                         <div className="flex items-center gap-2 shrink-0">
                           <RelevanceBadge relevance={r.relevance} />
                           <Link
-                            to={`/sermons/quotes/${r.quoteId}`}
+                            to="/sermons/quotes/$id"
+                            params={{id: String(r.quoteId)}}
                             className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-0.5"
                           >
                             view <ArrowRight className="h-3 w-3" />

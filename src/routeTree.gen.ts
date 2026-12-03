@@ -17,16 +17,44 @@ import { Route as WebhooksQuotesRouteImport } from './routes/webhooks/quotes'
 import { Route as WebhooksSermonsRouteImport } from './routes/webhooks/sermons'
 import { Route as AppGroupsIndexRouteImport } from './routes/_app/groups/index'
 import { Route as AppGroupsIdRouteImport } from './routes/_app/groups/$id'
+import { Route as AppNurseryIndexRouteImport } from './routes/_app/nursery/index'
+import { Route as AppNurseryIdRouteImport } from './routes/_app/nursery/$id'
+import { Route as AppNurserySettingsRouteImport } from './routes/_app/nursery/settings'
+import { Route as AppNurseryWorkersRouteImport } from './routes/_app/nursery/workers'
 import { Route as AppPeopleIndexRouteImport } from './routes/_app/people/index'
 import { Route as AppPeopleIdRouteImport } from './routes/_app/people/$id'
+import { Route as AppSchedulesSettingsRouteRouteImport } from './routes/_app/schedules/settings/route'
+import { Route as AppSpecialMusicIndexRouteImport } from './routes/_app/special-music/index'
+import { Route as AppSpecialMusicIdRouteImport } from './routes/_app/special-music/$id'
 import { Route as ApiPeopleExportRouteImport } from './routes/api/people.export'
 import { Route as WebhooksAttendanceTokenRouteImport } from './routes/webhooks/attendance/$token'
 import { Route as WebhooksNurseryDayRouteImport } from './routes/webhooks/nursery.day'
 import { Route as WebhooksRsvpTokenRouteImport } from './routes/webhooks/rsvp/$token'
 import { Route as WebhooksSermonsSpeakerKeysRouteImport } from './routes/webhooks/sermons.speaker-keys'
+import { Route as AppSchedulesFairBoothIndexRouteImport } from './routes/_app/schedules/fair-booth/index'
+import { Route as AppSchedulesSettingsIndexRouteImport } from './routes/_app/schedules/settings/index'
+import { Route as AppSchedulesSettingsFairBoothRouteImport } from './routes/_app/schedules/settings/fair-booth'
+import { Route as AppSchedulesSettingsGeneralRouteImport } from './routes/_app/schedules/settings/general'
+import { Route as AppSchedulesSettingsMusicRouteImport } from './routes/_app/schedules/settings/music'
+import { Route as AppSchedulesSettingsNurseryRouteRouteImport } from './routes/_app/schedules/settings/nursery/route'
+import { Route as AppSchedulesSettingsPrayerSheetRouteImport } from './routes/_app/schedules/settings/prayer-sheet'
+import { Route as AppSchedulesSettingsSpecialMusicRouteImport } from './routes/_app/schedules/settings/special-music'
+import { Route as AppSchedulesSettingsSundaySchoolRouteRouteImport } from './routes/_app/schedules/settings/sunday-school/route'
+import { Route as AppSchedulesSettingsSundaySchoolRollRouteImport } from './routes/_app/schedules/settings/sunday-school-roll'
+import { Route as AppSchedulesSundaySchoolRollsIndexRouteImport } from './routes/_app/schedules/sunday-school-rolls/index'
+import { Route as AppSchedulesSundaySchoolRollsIdRouteImport } from './routes/_app/schedules/sunday-school-rolls/$id'
 import { Route as ApiGroupsIdExportRouteImport } from './routes/api/groups.$id.export'
 import { Route as WebhooksAttendanceTokenRecordRouteImport } from './routes/webhooks/attendance/$token.record'
+import { Route as AppSchedulesFairBoothIdIndexRouteImport } from './routes/_app/schedules/fair-booth/$id/index'
+import { Route as AppSchedulesSettingsNurseryIndexRouteImport } from './routes/_app/schedules/settings/nursery/index'
+import { Route as AppSchedulesSettingsNurseryDefaultsRouteImport } from './routes/_app/schedules/settings/nursery/defaults'
+import { Route as AppSchedulesSettingsNurseryWorkersRouteImport } from './routes/_app/schedules/settings/nursery/workers'
+import { Route as AppSchedulesSettingsSundaySchoolIndexRouteImport } from './routes/_app/schedules/settings/sunday-school/index'
+import { Route as AppSchedulesSettingsSundaySchoolDefaultsRouteImport } from './routes/_app/schedules/settings/sunday-school/defaults'
+import { Route as AppSchedulesSettingsSundaySchoolLessonsRouteImport } from './routes/_app/schedules/settings/sunday-school/lessons'
+import { Route as AppSchedulesSettingsSundaySchoolThemesRouteImport } from './routes/_app/schedules/settings/sunday-school/themes'
 import { Route as WebhooksAttendanceTokenWeekWeekStartRouteImport } from './routes/webhooks/attendance/$token.week.$weekStart'
+import { Route as AppSchedulesFairBoothIdDayDateRouteImport } from './routes/_app/schedules/fair-booth/$id/day/$date'
 import { Route as WebhooksAttendanceTokenRecordServiceTimeIdDateRouteImport } from './routes/webhooks/attendance/$token.record.$serviceTimeId.$date'
 
 const AppRoute = AppRouteImport.update({
@@ -68,6 +96,26 @@ const AppGroupsIdRoute = AppGroupsIdRouteImport.update({
   path: '/groups/$id',
   getParentRoute: () => AppRoute,
 } as any)
+const AppNurseryIndexRoute = AppNurseryIndexRouteImport.update({
+  id: '/nursery/',
+  path: '/nursery/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppNurseryIdRoute = AppNurseryIdRouteImport.update({
+  id: '/nursery/$id',
+  path: '/nursery/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppNurserySettingsRoute = AppNurserySettingsRouteImport.update({
+  id: '/nursery/settings',
+  path: '/nursery/settings',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppNurseryWorkersRoute = AppNurseryWorkersRouteImport.update({
+  id: '/nursery/workers',
+  path: '/nursery/workers',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppPeopleIndexRoute = AppPeopleIndexRouteImport.update({
   id: '/people/',
   path: '/people/',
@@ -76,6 +124,22 @@ const AppPeopleIndexRoute = AppPeopleIndexRouteImport.update({
 const AppPeopleIdRoute = AppPeopleIdRouteImport.update({
   id: '/people/$id',
   path: '/people/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSchedulesSettingsRouteRoute =
+  AppSchedulesSettingsRouteRouteImport.update({
+    id: '/schedules/settings',
+    path: '/schedules/settings',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppSpecialMusicIndexRoute = AppSpecialMusicIndexRouteImport.update({
+  id: '/special-music/',
+  path: '/special-music/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSpecialMusicIdRoute = AppSpecialMusicIdRouteImport.update({
+  id: '/special-music/$id',
+  path: '/special-music/$id',
   getParentRoute: () => AppRoute,
 } as any)
 const ApiPeopleExportRoute = ApiPeopleExportRouteImport.update({
@@ -104,6 +168,78 @@ const WebhooksSermonsSpeakerKeysRoute =
     path: '/speaker-keys',
     getParentRoute: () => WebhooksSermonsRoute,
   } as any)
+const AppSchedulesFairBoothIndexRoute =
+  AppSchedulesFairBoothIndexRouteImport.update({
+    id: '/schedules/fair-booth/',
+    path: '/schedules/fair-booth/',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppSchedulesSettingsIndexRoute =
+  AppSchedulesSettingsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppSchedulesSettingsRouteRoute,
+  } as any)
+const AppSchedulesSettingsFairBoothRoute =
+  AppSchedulesSettingsFairBoothRouteImport.update({
+    id: '/fair-booth',
+    path: '/fair-booth',
+    getParentRoute: () => AppSchedulesSettingsRouteRoute,
+  } as any)
+const AppSchedulesSettingsGeneralRoute =
+  AppSchedulesSettingsGeneralRouteImport.update({
+    id: '/general',
+    path: '/general',
+    getParentRoute: () => AppSchedulesSettingsRouteRoute,
+  } as any)
+const AppSchedulesSettingsMusicRoute =
+  AppSchedulesSettingsMusicRouteImport.update({
+    id: '/music',
+    path: '/music',
+    getParentRoute: () => AppSchedulesSettingsRouteRoute,
+  } as any)
+const AppSchedulesSettingsNurseryRouteRoute =
+  AppSchedulesSettingsNurseryRouteRouteImport.update({
+    id: '/nursery',
+    path: '/nursery',
+    getParentRoute: () => AppSchedulesSettingsRouteRoute,
+  } as any)
+const AppSchedulesSettingsPrayerSheetRoute =
+  AppSchedulesSettingsPrayerSheetRouteImport.update({
+    id: '/prayer-sheet',
+    path: '/prayer-sheet',
+    getParentRoute: () => AppSchedulesSettingsRouteRoute,
+  } as any)
+const AppSchedulesSettingsSpecialMusicRoute =
+  AppSchedulesSettingsSpecialMusicRouteImport.update({
+    id: '/special-music',
+    path: '/special-music',
+    getParentRoute: () => AppSchedulesSettingsRouteRoute,
+  } as any)
+const AppSchedulesSettingsSundaySchoolRouteRoute =
+  AppSchedulesSettingsSundaySchoolRouteRouteImport.update({
+    id: '/sunday-school',
+    path: '/sunday-school',
+    getParentRoute: () => AppSchedulesSettingsRouteRoute,
+  } as any)
+const AppSchedulesSettingsSundaySchoolRollRoute =
+  AppSchedulesSettingsSundaySchoolRollRouteImport.update({
+    id: '/sunday-school-roll',
+    path: '/sunday-school-roll',
+    getParentRoute: () => AppSchedulesSettingsRouteRoute,
+  } as any)
+const AppSchedulesSundaySchoolRollsIndexRoute =
+  AppSchedulesSundaySchoolRollsIndexRouteImport.update({
+    id: '/schedules/sunday-school-rolls/',
+    path: '/schedules/sunday-school-rolls/',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppSchedulesSundaySchoolRollsIdRoute =
+  AppSchedulesSundaySchoolRollsIdRouteImport.update({
+    id: '/schedules/sunday-school-rolls/$id',
+    path: '/schedules/sunday-school-rolls/$id',
+    getParentRoute: () => AppRoute,
+  } as any)
 const ApiGroupsIdExportRoute = ApiGroupsIdExportRouteImport.update({
   id: '/api/groups/$id/export',
   path: '/api/groups/$id/export',
@@ -115,11 +251,65 @@ const WebhooksAttendanceTokenRecordRoute =
     path: '/record',
     getParentRoute: () => WebhooksAttendanceTokenRoute,
   } as any)
+const AppSchedulesFairBoothIdIndexRoute =
+  AppSchedulesFairBoothIdIndexRouteImport.update({
+    id: '/schedules/fair-booth/$id/',
+    path: '/schedules/fair-booth/$id/',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppSchedulesSettingsNurseryIndexRoute =
+  AppSchedulesSettingsNurseryIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppSchedulesSettingsNurseryRouteRoute,
+  } as any)
+const AppSchedulesSettingsNurseryDefaultsRoute =
+  AppSchedulesSettingsNurseryDefaultsRouteImport.update({
+    id: '/defaults',
+    path: '/defaults',
+    getParentRoute: () => AppSchedulesSettingsNurseryRouteRoute,
+  } as any)
+const AppSchedulesSettingsNurseryWorkersRoute =
+  AppSchedulesSettingsNurseryWorkersRouteImport.update({
+    id: '/workers',
+    path: '/workers',
+    getParentRoute: () => AppSchedulesSettingsNurseryRouteRoute,
+  } as any)
+const AppSchedulesSettingsSundaySchoolIndexRoute =
+  AppSchedulesSettingsSundaySchoolIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppSchedulesSettingsSundaySchoolRouteRoute,
+  } as any)
+const AppSchedulesSettingsSundaySchoolDefaultsRoute =
+  AppSchedulesSettingsSundaySchoolDefaultsRouteImport.update({
+    id: '/defaults',
+    path: '/defaults',
+    getParentRoute: () => AppSchedulesSettingsSundaySchoolRouteRoute,
+  } as any)
+const AppSchedulesSettingsSundaySchoolLessonsRoute =
+  AppSchedulesSettingsSundaySchoolLessonsRouteImport.update({
+    id: '/lessons',
+    path: '/lessons',
+    getParentRoute: () => AppSchedulesSettingsSundaySchoolRouteRoute,
+  } as any)
+const AppSchedulesSettingsSundaySchoolThemesRoute =
+  AppSchedulesSettingsSundaySchoolThemesRouteImport.update({
+    id: '/themes',
+    path: '/themes',
+    getParentRoute: () => AppSchedulesSettingsSundaySchoolRouteRoute,
+  } as any)
 const WebhooksAttendanceTokenWeekWeekStartRoute =
   WebhooksAttendanceTokenWeekWeekStartRouteImport.update({
     id: '/week/$weekStart',
     path: '/week/$weekStart',
     getParentRoute: () => WebhooksAttendanceTokenRoute,
+  } as any)
+const AppSchedulesFairBoothIdDayDateRoute =
+  AppSchedulesFairBoothIdDayDateRouteImport.update({
+    id: '/schedules/fair-booth/$id/day/$date',
+    path: '/schedules/fair-booth/$id/day/$date',
+    getParentRoute: () => AppRoute,
   } as any)
 const WebhooksAttendanceTokenRecordServiceTimeIdDateRoute =
   WebhooksAttendanceTokenRecordServiceTimeIdDateRouteImport.update({
@@ -135,18 +325,46 @@ export interface FileRoutesByFullPath {
   '/webhooks/$': typeof WebhooksSplatRoute
   '/webhooks/quotes': typeof WebhooksQuotesRoute
   '/webhooks/sermons': typeof WebhooksSermonsRouteWithChildren
+  '/schedules/settings': typeof AppSchedulesSettingsRouteRouteWithChildren
   '/groups/$id': typeof AppGroupsIdRoute
+  '/nursery/$id': typeof AppNurseryIdRoute
+  '/nursery/settings': typeof AppNurserySettingsRoute
+  '/nursery/workers': typeof AppNurseryWorkersRoute
   '/people/$id': typeof AppPeopleIdRoute
+  '/special-music/$id': typeof AppSpecialMusicIdRoute
   '/api/people/export': typeof ApiPeopleExportRoute
   '/webhooks/attendance/$token': typeof WebhooksAttendanceTokenRouteWithChildren
   '/webhooks/nursery/day': typeof WebhooksNurseryDayRoute
   '/webhooks/rsvp/$token': typeof WebhooksRsvpTokenRoute
   '/webhooks/sermons/speaker-keys': typeof WebhooksSermonsSpeakerKeysRoute
   '/groups/': typeof AppGroupsIndexRoute
+  '/nursery/': typeof AppNurseryIndexRoute
   '/people/': typeof AppPeopleIndexRoute
+  '/special-music/': typeof AppSpecialMusicIndexRoute
+  '/schedules/settings/nursery': typeof AppSchedulesSettingsNurseryRouteRouteWithChildren
+  '/schedules/settings/sunday-school': typeof AppSchedulesSettingsSundaySchoolRouteRouteWithChildren
+  '/schedules/settings/fair-booth': typeof AppSchedulesSettingsFairBoothRoute
+  '/schedules/settings/general': typeof AppSchedulesSettingsGeneralRoute
+  '/schedules/settings/music': typeof AppSchedulesSettingsMusicRoute
+  '/schedules/settings/prayer-sheet': typeof AppSchedulesSettingsPrayerSheetRoute
+  '/schedules/settings/special-music': typeof AppSchedulesSettingsSpecialMusicRoute
+  '/schedules/settings/sunday-school-roll': typeof AppSchedulesSettingsSundaySchoolRollRoute
+  '/schedules/sunday-school-rolls/$id': typeof AppSchedulesSundaySchoolRollsIdRoute
   '/api/groups/$id/export': typeof ApiGroupsIdExportRoute
   '/webhooks/attendance/$token/record': typeof WebhooksAttendanceTokenRecordRouteWithChildren
+  '/schedules/fair-booth/': typeof AppSchedulesFairBoothIndexRoute
+  '/schedules/settings/': typeof AppSchedulesSettingsIndexRoute
+  '/schedules/sunday-school-rolls/': typeof AppSchedulesSundaySchoolRollsIndexRoute
+  '/schedules/settings/nursery/defaults': typeof AppSchedulesSettingsNurseryDefaultsRoute
+  '/schedules/settings/nursery/workers': typeof AppSchedulesSettingsNurseryWorkersRoute
+  '/schedules/settings/sunday-school/defaults': typeof AppSchedulesSettingsSundaySchoolDefaultsRoute
+  '/schedules/settings/sunday-school/lessons': typeof AppSchedulesSettingsSundaySchoolLessonsRoute
+  '/schedules/settings/sunday-school/themes': typeof AppSchedulesSettingsSundaySchoolThemesRoute
   '/webhooks/attendance/$token/week/$weekStart': typeof WebhooksAttendanceTokenWeekWeekStartRoute
+  '/schedules/fair-booth/$id/': typeof AppSchedulesFairBoothIdIndexRoute
+  '/schedules/settings/nursery/': typeof AppSchedulesSettingsNurseryIndexRoute
+  '/schedules/settings/sunday-school/': typeof AppSchedulesSettingsSundaySchoolIndexRoute
+  '/schedules/fair-booth/$id/day/$date': typeof AppSchedulesFairBoothIdDayDateRoute
   '/webhooks/attendance/$token/record/$serviceTimeId/$date': typeof WebhooksAttendanceTokenRecordServiceTimeIdDateRoute
 }
 export interface FileRoutesByTo {
@@ -157,17 +375,42 @@ export interface FileRoutesByTo {
   '/webhooks/quotes': typeof WebhooksQuotesRoute
   '/webhooks/sermons': typeof WebhooksSermonsRouteWithChildren
   '/groups/$id': typeof AppGroupsIdRoute
+  '/nursery/$id': typeof AppNurseryIdRoute
+  '/nursery/settings': typeof AppNurserySettingsRoute
+  '/nursery/workers': typeof AppNurseryWorkersRoute
   '/people/$id': typeof AppPeopleIdRoute
+  '/special-music/$id': typeof AppSpecialMusicIdRoute
   '/api/people/export': typeof ApiPeopleExportRoute
   '/webhooks/attendance/$token': typeof WebhooksAttendanceTokenRouteWithChildren
   '/webhooks/nursery/day': typeof WebhooksNurseryDayRoute
   '/webhooks/rsvp/$token': typeof WebhooksRsvpTokenRoute
   '/webhooks/sermons/speaker-keys': typeof WebhooksSermonsSpeakerKeysRoute
   '/groups': typeof AppGroupsIndexRoute
+  '/nursery': typeof AppNurseryIndexRoute
   '/people': typeof AppPeopleIndexRoute
+  '/special-music': typeof AppSpecialMusicIndexRoute
+  '/schedules/settings/fair-booth': typeof AppSchedulesSettingsFairBoothRoute
+  '/schedules/settings/general': typeof AppSchedulesSettingsGeneralRoute
+  '/schedules/settings/music': typeof AppSchedulesSettingsMusicRoute
+  '/schedules/settings/prayer-sheet': typeof AppSchedulesSettingsPrayerSheetRoute
+  '/schedules/settings/special-music': typeof AppSchedulesSettingsSpecialMusicRoute
+  '/schedules/settings/sunday-school-roll': typeof AppSchedulesSettingsSundaySchoolRollRoute
+  '/schedules/sunday-school-rolls/$id': typeof AppSchedulesSundaySchoolRollsIdRoute
   '/api/groups/$id/export': typeof ApiGroupsIdExportRoute
   '/webhooks/attendance/$token/record': typeof WebhooksAttendanceTokenRecordRouteWithChildren
+  '/schedules/fair-booth': typeof AppSchedulesFairBoothIndexRoute
+  '/schedules/settings': typeof AppSchedulesSettingsIndexRoute
+  '/schedules/sunday-school-rolls': typeof AppSchedulesSundaySchoolRollsIndexRoute
+  '/schedules/settings/nursery/defaults': typeof AppSchedulesSettingsNurseryDefaultsRoute
+  '/schedules/settings/nursery/workers': typeof AppSchedulesSettingsNurseryWorkersRoute
+  '/schedules/settings/sunday-school/defaults': typeof AppSchedulesSettingsSundaySchoolDefaultsRoute
+  '/schedules/settings/sunday-school/lessons': typeof AppSchedulesSettingsSundaySchoolLessonsRoute
+  '/schedules/settings/sunday-school/themes': typeof AppSchedulesSettingsSundaySchoolThemesRoute
   '/webhooks/attendance/$token/week/$weekStart': typeof WebhooksAttendanceTokenWeekWeekStartRoute
+  '/schedules/fair-booth/$id': typeof AppSchedulesFairBoothIdIndexRoute
+  '/schedules/settings/nursery': typeof AppSchedulesSettingsNurseryIndexRoute
+  '/schedules/settings/sunday-school': typeof AppSchedulesSettingsSundaySchoolIndexRoute
+  '/schedules/fair-booth/$id/day/$date': typeof AppSchedulesFairBoothIdDayDateRoute
   '/webhooks/attendance/$token/record/$serviceTimeId/$date': typeof WebhooksAttendanceTokenRecordServiceTimeIdDateRoute
 }
 export interface FileRoutesById {
@@ -178,18 +421,46 @@ export interface FileRoutesById {
   '/webhooks/$': typeof WebhooksSplatRoute
   '/webhooks/quotes': typeof WebhooksQuotesRoute
   '/webhooks/sermons': typeof WebhooksSermonsRouteWithChildren
+  '/_app/schedules/settings': typeof AppSchedulesSettingsRouteRouteWithChildren
   '/_app/groups/$id': typeof AppGroupsIdRoute
+  '/_app/nursery/$id': typeof AppNurseryIdRoute
+  '/_app/nursery/settings': typeof AppNurserySettingsRoute
+  '/_app/nursery/workers': typeof AppNurseryWorkersRoute
   '/_app/people/$id': typeof AppPeopleIdRoute
+  '/_app/special-music/$id': typeof AppSpecialMusicIdRoute
   '/api/people/export': typeof ApiPeopleExportRoute
   '/webhooks/attendance/$token': typeof WebhooksAttendanceTokenRouteWithChildren
   '/webhooks/nursery/day': typeof WebhooksNurseryDayRoute
   '/webhooks/rsvp/$token': typeof WebhooksRsvpTokenRoute
   '/webhooks/sermons/speaker-keys': typeof WebhooksSermonsSpeakerKeysRoute
   '/_app/groups/': typeof AppGroupsIndexRoute
+  '/_app/nursery/': typeof AppNurseryIndexRoute
   '/_app/people/': typeof AppPeopleIndexRoute
+  '/_app/special-music/': typeof AppSpecialMusicIndexRoute
+  '/_app/schedules/settings/nursery': typeof AppSchedulesSettingsNurseryRouteRouteWithChildren
+  '/_app/schedules/settings/sunday-school': typeof AppSchedulesSettingsSundaySchoolRouteRouteWithChildren
+  '/_app/schedules/settings/fair-booth': typeof AppSchedulesSettingsFairBoothRoute
+  '/_app/schedules/settings/general': typeof AppSchedulesSettingsGeneralRoute
+  '/_app/schedules/settings/music': typeof AppSchedulesSettingsMusicRoute
+  '/_app/schedules/settings/prayer-sheet': typeof AppSchedulesSettingsPrayerSheetRoute
+  '/_app/schedules/settings/special-music': typeof AppSchedulesSettingsSpecialMusicRoute
+  '/_app/schedules/settings/sunday-school-roll': typeof AppSchedulesSettingsSundaySchoolRollRoute
+  '/_app/schedules/sunday-school-rolls/$id': typeof AppSchedulesSundaySchoolRollsIdRoute
   '/api/groups/$id/export': typeof ApiGroupsIdExportRoute
   '/webhooks/attendance/$token/record': typeof WebhooksAttendanceTokenRecordRouteWithChildren
+  '/_app/schedules/fair-booth/': typeof AppSchedulesFairBoothIndexRoute
+  '/_app/schedules/settings/': typeof AppSchedulesSettingsIndexRoute
+  '/_app/schedules/sunday-school-rolls/': typeof AppSchedulesSundaySchoolRollsIndexRoute
+  '/_app/schedules/settings/nursery/defaults': typeof AppSchedulesSettingsNurseryDefaultsRoute
+  '/_app/schedules/settings/nursery/workers': typeof AppSchedulesSettingsNurseryWorkersRoute
+  '/_app/schedules/settings/sunday-school/defaults': typeof AppSchedulesSettingsSundaySchoolDefaultsRoute
+  '/_app/schedules/settings/sunday-school/lessons': typeof AppSchedulesSettingsSundaySchoolLessonsRoute
+  '/_app/schedules/settings/sunday-school/themes': typeof AppSchedulesSettingsSundaySchoolThemesRoute
   '/webhooks/attendance/$token/week/$weekStart': typeof WebhooksAttendanceTokenWeekWeekStartRoute
+  '/_app/schedules/fair-booth/$id/': typeof AppSchedulesFairBoothIdIndexRoute
+  '/_app/schedules/settings/nursery/': typeof AppSchedulesSettingsNurseryIndexRoute
+  '/_app/schedules/settings/sunday-school/': typeof AppSchedulesSettingsSundaySchoolIndexRoute
+  '/_app/schedules/fair-booth/$id/day/$date': typeof AppSchedulesFairBoothIdDayDateRoute
   '/webhooks/attendance/$token/record/$serviceTimeId/$date': typeof WebhooksAttendanceTokenRecordServiceTimeIdDateRoute
 }
 export interface FileRouteTypes {
@@ -201,18 +472,46 @@ export interface FileRouteTypes {
     | '/webhooks/$'
     | '/webhooks/quotes'
     | '/webhooks/sermons'
+    | '/schedules/settings'
     | '/groups/$id'
+    | '/nursery/$id'
+    | '/nursery/settings'
+    | '/nursery/workers'
     | '/people/$id'
+    | '/special-music/$id'
     | '/api/people/export'
     | '/webhooks/attendance/$token'
     | '/webhooks/nursery/day'
     | '/webhooks/rsvp/$token'
     | '/webhooks/sermons/speaker-keys'
     | '/groups/'
+    | '/nursery/'
     | '/people/'
+    | '/special-music/'
+    | '/schedules/settings/nursery'
+    | '/schedules/settings/sunday-school'
+    | '/schedules/settings/fair-booth'
+    | '/schedules/settings/general'
+    | '/schedules/settings/music'
+    | '/schedules/settings/prayer-sheet'
+    | '/schedules/settings/special-music'
+    | '/schedules/settings/sunday-school-roll'
+    | '/schedules/sunday-school-rolls/$id'
     | '/api/groups/$id/export'
     | '/webhooks/attendance/$token/record'
+    | '/schedules/fair-booth/'
+    | '/schedules/settings/'
+    | '/schedules/sunday-school-rolls/'
+    | '/schedules/settings/nursery/defaults'
+    | '/schedules/settings/nursery/workers'
+    | '/schedules/settings/sunday-school/defaults'
+    | '/schedules/settings/sunday-school/lessons'
+    | '/schedules/settings/sunday-school/themes'
     | '/webhooks/attendance/$token/week/$weekStart'
+    | '/schedules/fair-booth/$id/'
+    | '/schedules/settings/nursery/'
+    | '/schedules/settings/sunday-school/'
+    | '/schedules/fair-booth/$id/day/$date'
     | '/webhooks/attendance/$token/record/$serviceTimeId/$date'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -223,17 +522,42 @@ export interface FileRouteTypes {
     | '/webhooks/quotes'
     | '/webhooks/sermons'
     | '/groups/$id'
+    | '/nursery/$id'
+    | '/nursery/settings'
+    | '/nursery/workers'
     | '/people/$id'
+    | '/special-music/$id'
     | '/api/people/export'
     | '/webhooks/attendance/$token'
     | '/webhooks/nursery/day'
     | '/webhooks/rsvp/$token'
     | '/webhooks/sermons/speaker-keys'
     | '/groups'
+    | '/nursery'
     | '/people'
+    | '/special-music'
+    | '/schedules/settings/fair-booth'
+    | '/schedules/settings/general'
+    | '/schedules/settings/music'
+    | '/schedules/settings/prayer-sheet'
+    | '/schedules/settings/special-music'
+    | '/schedules/settings/sunday-school-roll'
+    | '/schedules/sunday-school-rolls/$id'
     | '/api/groups/$id/export'
     | '/webhooks/attendance/$token/record'
+    | '/schedules/fair-booth'
+    | '/schedules/settings'
+    | '/schedules/sunday-school-rolls'
+    | '/schedules/settings/nursery/defaults'
+    | '/schedules/settings/nursery/workers'
+    | '/schedules/settings/sunday-school/defaults'
+    | '/schedules/settings/sunday-school/lessons'
+    | '/schedules/settings/sunday-school/themes'
     | '/webhooks/attendance/$token/week/$weekStart'
+    | '/schedules/fair-booth/$id'
+    | '/schedules/settings/nursery'
+    | '/schedules/settings/sunday-school'
+    | '/schedules/fair-booth/$id/day/$date'
     | '/webhooks/attendance/$token/record/$serviceTimeId/$date'
   id:
     | '__root__'
@@ -243,18 +567,46 @@ export interface FileRouteTypes {
     | '/webhooks/$'
     | '/webhooks/quotes'
     | '/webhooks/sermons'
+    | '/_app/schedules/settings'
     | '/_app/groups/$id'
+    | '/_app/nursery/$id'
+    | '/_app/nursery/settings'
+    | '/_app/nursery/workers'
     | '/_app/people/$id'
+    | '/_app/special-music/$id'
     | '/api/people/export'
     | '/webhooks/attendance/$token'
     | '/webhooks/nursery/day'
     | '/webhooks/rsvp/$token'
     | '/webhooks/sermons/speaker-keys'
     | '/_app/groups/'
+    | '/_app/nursery/'
     | '/_app/people/'
+    | '/_app/special-music/'
+    | '/_app/schedules/settings/nursery'
+    | '/_app/schedules/settings/sunday-school'
+    | '/_app/schedules/settings/fair-booth'
+    | '/_app/schedules/settings/general'
+    | '/_app/schedules/settings/music'
+    | '/_app/schedules/settings/prayer-sheet'
+    | '/_app/schedules/settings/special-music'
+    | '/_app/schedules/settings/sunday-school-roll'
+    | '/_app/schedules/sunday-school-rolls/$id'
     | '/api/groups/$id/export'
     | '/webhooks/attendance/$token/record'
+    | '/_app/schedules/fair-booth/'
+    | '/_app/schedules/settings/'
+    | '/_app/schedules/sunday-school-rolls/'
+    | '/_app/schedules/settings/nursery/defaults'
+    | '/_app/schedules/settings/nursery/workers'
+    | '/_app/schedules/settings/sunday-school/defaults'
+    | '/_app/schedules/settings/sunday-school/lessons'
+    | '/_app/schedules/settings/sunday-school/themes'
     | '/webhooks/attendance/$token/week/$weekStart'
+    | '/_app/schedules/fair-booth/$id/'
+    | '/_app/schedules/settings/nursery/'
+    | '/_app/schedules/settings/sunday-school/'
+    | '/_app/schedules/fair-booth/$id/day/$date'
     | '/webhooks/attendance/$token/record/$serviceTimeId/$date'
   fileRoutesById: FileRoutesById
 }
@@ -323,6 +675,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppGroupsIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/nursery/': {
+      id: '/_app/nursery/'
+      path: '/nursery'
+      fullPath: '/nursery/'
+      preLoaderRoute: typeof AppNurseryIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/nursery/$id': {
+      id: '/_app/nursery/$id'
+      path: '/nursery/$id'
+      fullPath: '/nursery/$id'
+      preLoaderRoute: typeof AppNurseryIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/nursery/settings': {
+      id: '/_app/nursery/settings'
+      path: '/nursery/settings'
+      fullPath: '/nursery/settings'
+      preLoaderRoute: typeof AppNurserySettingsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/nursery/workers': {
+      id: '/_app/nursery/workers'
+      path: '/nursery/workers'
+      fullPath: '/nursery/workers'
+      preLoaderRoute: typeof AppNurseryWorkersRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/people/': {
       id: '/_app/people/'
       path: '/people'
@@ -335,6 +715,27 @@ declare module '@tanstack/react-router' {
       path: '/people/$id'
       fullPath: '/people/$id'
       preLoaderRoute: typeof AppPeopleIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/schedules/settings': {
+      id: '/_app/schedules/settings'
+      path: '/schedules/settings'
+      fullPath: '/schedules/settings'
+      preLoaderRoute: typeof AppSchedulesSettingsRouteRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/special-music/': {
+      id: '/_app/special-music/'
+      path: '/special-music'
+      fullPath: '/special-music/'
+      preLoaderRoute: typeof AppSpecialMusicIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/special-music/$id': {
+      id: '/_app/special-music/$id'
+      path: '/special-music/$id'
+      fullPath: '/special-music/$id'
+      preLoaderRoute: typeof AppSpecialMusicIdRouteImport
       parentRoute: typeof AppRoute
     }
     '/api/people/export': {
@@ -372,6 +773,90 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WebhooksSermonsSpeakerKeysRouteImport
       parentRoute: typeof WebhooksSermonsRoute
     }
+    '/_app/schedules/fair-booth/': {
+      id: '/_app/schedules/fair-booth/'
+      path: '/schedules/fair-booth'
+      fullPath: '/schedules/fair-booth/'
+      preLoaderRoute: typeof AppSchedulesFairBoothIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/schedules/settings/': {
+      id: '/_app/schedules/settings/'
+      path: '/'
+      fullPath: '/schedules/settings/'
+      preLoaderRoute: typeof AppSchedulesSettingsIndexRouteImport
+      parentRoute: typeof AppSchedulesSettingsRouteRoute
+    }
+    '/_app/schedules/settings/fair-booth': {
+      id: '/_app/schedules/settings/fair-booth'
+      path: '/fair-booth'
+      fullPath: '/schedules/settings/fair-booth'
+      preLoaderRoute: typeof AppSchedulesSettingsFairBoothRouteImport
+      parentRoute: typeof AppSchedulesSettingsRouteRoute
+    }
+    '/_app/schedules/settings/general': {
+      id: '/_app/schedules/settings/general'
+      path: '/general'
+      fullPath: '/schedules/settings/general'
+      preLoaderRoute: typeof AppSchedulesSettingsGeneralRouteImport
+      parentRoute: typeof AppSchedulesSettingsRouteRoute
+    }
+    '/_app/schedules/settings/music': {
+      id: '/_app/schedules/settings/music'
+      path: '/music'
+      fullPath: '/schedules/settings/music'
+      preLoaderRoute: typeof AppSchedulesSettingsMusicRouteImport
+      parentRoute: typeof AppSchedulesSettingsRouteRoute
+    }
+    '/_app/schedules/settings/nursery': {
+      id: '/_app/schedules/settings/nursery'
+      path: '/nursery'
+      fullPath: '/schedules/settings/nursery'
+      preLoaderRoute: typeof AppSchedulesSettingsNurseryRouteRouteImport
+      parentRoute: typeof AppSchedulesSettingsRouteRoute
+    }
+    '/_app/schedules/settings/prayer-sheet': {
+      id: '/_app/schedules/settings/prayer-sheet'
+      path: '/prayer-sheet'
+      fullPath: '/schedules/settings/prayer-sheet'
+      preLoaderRoute: typeof AppSchedulesSettingsPrayerSheetRouteImport
+      parentRoute: typeof AppSchedulesSettingsRouteRoute
+    }
+    '/_app/schedules/settings/special-music': {
+      id: '/_app/schedules/settings/special-music'
+      path: '/special-music'
+      fullPath: '/schedules/settings/special-music'
+      preLoaderRoute: typeof AppSchedulesSettingsSpecialMusicRouteImport
+      parentRoute: typeof AppSchedulesSettingsRouteRoute
+    }
+    '/_app/schedules/settings/sunday-school': {
+      id: '/_app/schedules/settings/sunday-school'
+      path: '/sunday-school'
+      fullPath: '/schedules/settings/sunday-school'
+      preLoaderRoute: typeof AppSchedulesSettingsSundaySchoolRouteRouteImport
+      parentRoute: typeof AppSchedulesSettingsRouteRoute
+    }
+    '/_app/schedules/settings/sunday-school-roll': {
+      id: '/_app/schedules/settings/sunday-school-roll'
+      path: '/sunday-school-roll'
+      fullPath: '/schedules/settings/sunday-school-roll'
+      preLoaderRoute: typeof AppSchedulesSettingsSundaySchoolRollRouteImport
+      parentRoute: typeof AppSchedulesSettingsRouteRoute
+    }
+    '/_app/schedules/sunday-school-rolls/': {
+      id: '/_app/schedules/sunday-school-rolls/'
+      path: '/schedules/sunday-school-rolls'
+      fullPath: '/schedules/sunday-school-rolls/'
+      preLoaderRoute: typeof AppSchedulesSundaySchoolRollsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/schedules/sunday-school-rolls/$id': {
+      id: '/_app/schedules/sunday-school-rolls/$id'
+      path: '/schedules/sunday-school-rolls/$id'
+      fullPath: '/schedules/sunday-school-rolls/$id'
+      preLoaderRoute: typeof AppSchedulesSundaySchoolRollsIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/api/groups/$id/export': {
       id: '/api/groups/$id/export'
       path: '/api/groups/$id/export'
@@ -386,12 +871,75 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WebhooksAttendanceTokenRecordRouteImport
       parentRoute: typeof WebhooksAttendanceTokenRoute
     }
+    '/_app/schedules/fair-booth/$id/': {
+      id: '/_app/schedules/fair-booth/$id/'
+      path: '/schedules/fair-booth/$id'
+      fullPath: '/schedules/fair-booth/$id/'
+      preLoaderRoute: typeof AppSchedulesFairBoothIdIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/schedules/settings/nursery/': {
+      id: '/_app/schedules/settings/nursery/'
+      path: '/'
+      fullPath: '/schedules/settings/nursery/'
+      preLoaderRoute: typeof AppSchedulesSettingsNurseryIndexRouteImport
+      parentRoute: typeof AppSchedulesSettingsNurseryRouteRoute
+    }
+    '/_app/schedules/settings/nursery/defaults': {
+      id: '/_app/schedules/settings/nursery/defaults'
+      path: '/defaults'
+      fullPath: '/schedules/settings/nursery/defaults'
+      preLoaderRoute: typeof AppSchedulesSettingsNurseryDefaultsRouteImport
+      parentRoute: typeof AppSchedulesSettingsNurseryRouteRoute
+    }
+    '/_app/schedules/settings/nursery/workers': {
+      id: '/_app/schedules/settings/nursery/workers'
+      path: '/workers'
+      fullPath: '/schedules/settings/nursery/workers'
+      preLoaderRoute: typeof AppSchedulesSettingsNurseryWorkersRouteImport
+      parentRoute: typeof AppSchedulesSettingsNurseryRouteRoute
+    }
+    '/_app/schedules/settings/sunday-school/': {
+      id: '/_app/schedules/settings/sunday-school/'
+      path: '/'
+      fullPath: '/schedules/settings/sunday-school/'
+      preLoaderRoute: typeof AppSchedulesSettingsSundaySchoolIndexRouteImport
+      parentRoute: typeof AppSchedulesSettingsSundaySchoolRouteRoute
+    }
+    '/_app/schedules/settings/sunday-school/defaults': {
+      id: '/_app/schedules/settings/sunday-school/defaults'
+      path: '/defaults'
+      fullPath: '/schedules/settings/sunday-school/defaults'
+      preLoaderRoute: typeof AppSchedulesSettingsSundaySchoolDefaultsRouteImport
+      parentRoute: typeof AppSchedulesSettingsSundaySchoolRouteRoute
+    }
+    '/_app/schedules/settings/sunday-school/lessons': {
+      id: '/_app/schedules/settings/sunday-school/lessons'
+      path: '/lessons'
+      fullPath: '/schedules/settings/sunday-school/lessons'
+      preLoaderRoute: typeof AppSchedulesSettingsSundaySchoolLessonsRouteImport
+      parentRoute: typeof AppSchedulesSettingsSundaySchoolRouteRoute
+    }
+    '/_app/schedules/settings/sunday-school/themes': {
+      id: '/_app/schedules/settings/sunday-school/themes'
+      path: '/themes'
+      fullPath: '/schedules/settings/sunday-school/themes'
+      preLoaderRoute: typeof AppSchedulesSettingsSundaySchoolThemesRouteImport
+      parentRoute: typeof AppSchedulesSettingsSundaySchoolRouteRoute
+    }
     '/webhooks/attendance/$token/week/$weekStart': {
       id: '/webhooks/attendance/$token/week/$weekStart'
       path: '/week/$weekStart'
       fullPath: '/webhooks/attendance/$token/week/$weekStart'
       preLoaderRoute: typeof WebhooksAttendanceTokenWeekWeekStartRouteImport
       parentRoute: typeof WebhooksAttendanceTokenRoute
+    }
+    '/_app/schedules/fair-booth/$id/day/$date': {
+      id: '/_app/schedules/fair-booth/$id/day/$date'
+      path: '/schedules/fair-booth/$id/day/$date'
+      fullPath: '/schedules/fair-booth/$id/day/$date'
+      preLoaderRoute: typeof AppSchedulesFairBoothIdDayDateRouteImport
+      parentRoute: typeof AppRoute
     }
     '/webhooks/attendance/$token/record/$serviceTimeId/$date': {
       id: '/webhooks/attendance/$token/record/$serviceTimeId/$date'
@@ -470,20 +1018,124 @@ const WebhooksRouteRouteWithChildren = WebhooksRouteRoute._addFileChildren(
   WebhooksRouteRouteChildren,
 )
 
+interface AppSchedulesSettingsNurseryRouteRouteChildren {
+  AppSchedulesSettingsNurseryDefaultsRoute: typeof AppSchedulesSettingsNurseryDefaultsRoute
+  AppSchedulesSettingsNurseryWorkersRoute: typeof AppSchedulesSettingsNurseryWorkersRoute
+  AppSchedulesSettingsNurseryIndexRoute: typeof AppSchedulesSettingsNurseryIndexRoute
+}
+
+const AppSchedulesSettingsNurseryRouteRouteChildren: AppSchedulesSettingsNurseryRouteRouteChildren =
+  {
+    AppSchedulesSettingsNurseryDefaultsRoute:
+      AppSchedulesSettingsNurseryDefaultsRoute,
+    AppSchedulesSettingsNurseryWorkersRoute:
+      AppSchedulesSettingsNurseryWorkersRoute,
+    AppSchedulesSettingsNurseryIndexRoute:
+      AppSchedulesSettingsNurseryIndexRoute,
+  }
+
+const AppSchedulesSettingsNurseryRouteRouteWithChildren =
+  AppSchedulesSettingsNurseryRouteRoute._addFileChildren(
+    AppSchedulesSettingsNurseryRouteRouteChildren,
+  )
+
+interface AppSchedulesSettingsSundaySchoolRouteRouteChildren {
+  AppSchedulesSettingsSundaySchoolDefaultsRoute: typeof AppSchedulesSettingsSundaySchoolDefaultsRoute
+  AppSchedulesSettingsSundaySchoolLessonsRoute: typeof AppSchedulesSettingsSundaySchoolLessonsRoute
+  AppSchedulesSettingsSundaySchoolThemesRoute: typeof AppSchedulesSettingsSundaySchoolThemesRoute
+  AppSchedulesSettingsSundaySchoolIndexRoute: typeof AppSchedulesSettingsSundaySchoolIndexRoute
+}
+
+const AppSchedulesSettingsSundaySchoolRouteRouteChildren: AppSchedulesSettingsSundaySchoolRouteRouteChildren =
+  {
+    AppSchedulesSettingsSundaySchoolDefaultsRoute:
+      AppSchedulesSettingsSundaySchoolDefaultsRoute,
+    AppSchedulesSettingsSundaySchoolLessonsRoute:
+      AppSchedulesSettingsSundaySchoolLessonsRoute,
+    AppSchedulesSettingsSundaySchoolThemesRoute:
+      AppSchedulesSettingsSundaySchoolThemesRoute,
+    AppSchedulesSettingsSundaySchoolIndexRoute:
+      AppSchedulesSettingsSundaySchoolIndexRoute,
+  }
+
+const AppSchedulesSettingsSundaySchoolRouteRouteWithChildren =
+  AppSchedulesSettingsSundaySchoolRouteRoute._addFileChildren(
+    AppSchedulesSettingsSundaySchoolRouteRouteChildren,
+  )
+
+interface AppSchedulesSettingsRouteRouteChildren {
+  AppSchedulesSettingsNurseryRouteRoute: typeof AppSchedulesSettingsNurseryRouteRouteWithChildren
+  AppSchedulesSettingsSundaySchoolRouteRoute: typeof AppSchedulesSettingsSundaySchoolRouteRouteWithChildren
+  AppSchedulesSettingsFairBoothRoute: typeof AppSchedulesSettingsFairBoothRoute
+  AppSchedulesSettingsGeneralRoute: typeof AppSchedulesSettingsGeneralRoute
+  AppSchedulesSettingsMusicRoute: typeof AppSchedulesSettingsMusicRoute
+  AppSchedulesSettingsPrayerSheetRoute: typeof AppSchedulesSettingsPrayerSheetRoute
+  AppSchedulesSettingsSpecialMusicRoute: typeof AppSchedulesSettingsSpecialMusicRoute
+  AppSchedulesSettingsSundaySchoolRollRoute: typeof AppSchedulesSettingsSundaySchoolRollRoute
+  AppSchedulesSettingsIndexRoute: typeof AppSchedulesSettingsIndexRoute
+}
+
+const AppSchedulesSettingsRouteRouteChildren: AppSchedulesSettingsRouteRouteChildren =
+  {
+    AppSchedulesSettingsNurseryRouteRoute:
+      AppSchedulesSettingsNurseryRouteRouteWithChildren,
+    AppSchedulesSettingsSundaySchoolRouteRoute:
+      AppSchedulesSettingsSundaySchoolRouteRouteWithChildren,
+    AppSchedulesSettingsFairBoothRoute: AppSchedulesSettingsFairBoothRoute,
+    AppSchedulesSettingsGeneralRoute: AppSchedulesSettingsGeneralRoute,
+    AppSchedulesSettingsMusicRoute: AppSchedulesSettingsMusicRoute,
+    AppSchedulesSettingsPrayerSheetRoute: AppSchedulesSettingsPrayerSheetRoute,
+    AppSchedulesSettingsSpecialMusicRoute:
+      AppSchedulesSettingsSpecialMusicRoute,
+    AppSchedulesSettingsSundaySchoolRollRoute:
+      AppSchedulesSettingsSundaySchoolRollRoute,
+    AppSchedulesSettingsIndexRoute: AppSchedulesSettingsIndexRoute,
+  }
+
+const AppSchedulesSettingsRouteRouteWithChildren =
+  AppSchedulesSettingsRouteRoute._addFileChildren(
+    AppSchedulesSettingsRouteRouteChildren,
+  )
+
 interface AppRouteChildren {
   AppSplatRoute: typeof AppSplatRoute
+  AppSchedulesSettingsRouteRoute: typeof AppSchedulesSettingsRouteRouteWithChildren
   AppGroupsIdRoute: typeof AppGroupsIdRoute
+  AppNurseryIdRoute: typeof AppNurseryIdRoute
+  AppNurserySettingsRoute: typeof AppNurserySettingsRoute
+  AppNurseryWorkersRoute: typeof AppNurseryWorkersRoute
   AppPeopleIdRoute: typeof AppPeopleIdRoute
+  AppSpecialMusicIdRoute: typeof AppSpecialMusicIdRoute
   AppGroupsIndexRoute: typeof AppGroupsIndexRoute
+  AppNurseryIndexRoute: typeof AppNurseryIndexRoute
   AppPeopleIndexRoute: typeof AppPeopleIndexRoute
+  AppSpecialMusicIndexRoute: typeof AppSpecialMusicIndexRoute
+  AppSchedulesSundaySchoolRollsIdRoute: typeof AppSchedulesSundaySchoolRollsIdRoute
+  AppSchedulesFairBoothIndexRoute: typeof AppSchedulesFairBoothIndexRoute
+  AppSchedulesSundaySchoolRollsIndexRoute: typeof AppSchedulesSundaySchoolRollsIndexRoute
+  AppSchedulesFairBoothIdIndexRoute: typeof AppSchedulesFairBoothIdIndexRoute
+  AppSchedulesFairBoothIdDayDateRoute: typeof AppSchedulesFairBoothIdDayDateRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppSplatRoute: AppSplatRoute,
+  AppSchedulesSettingsRouteRoute: AppSchedulesSettingsRouteRouteWithChildren,
   AppGroupsIdRoute: AppGroupsIdRoute,
+  AppNurseryIdRoute: AppNurseryIdRoute,
+  AppNurserySettingsRoute: AppNurserySettingsRoute,
+  AppNurseryWorkersRoute: AppNurseryWorkersRoute,
   AppPeopleIdRoute: AppPeopleIdRoute,
+  AppSpecialMusicIdRoute: AppSpecialMusicIdRoute,
   AppGroupsIndexRoute: AppGroupsIndexRoute,
+  AppNurseryIndexRoute: AppNurseryIndexRoute,
   AppPeopleIndexRoute: AppPeopleIndexRoute,
+  AppSpecialMusicIndexRoute: AppSpecialMusicIndexRoute,
+  AppSchedulesSundaySchoolRollsIdRoute: AppSchedulesSundaySchoolRollsIdRoute,
+  AppSchedulesFairBoothIndexRoute: AppSchedulesFairBoothIndexRoute,
+  AppSchedulesSundaySchoolRollsIndexRoute:
+    AppSchedulesSundaySchoolRollsIndexRoute,
+  AppSchedulesFairBoothIdIndexRoute: AppSchedulesFairBoothIdIndexRoute,
+  AppSchedulesFairBoothIdDayDateRoute: AppSchedulesFairBoothIdDayDateRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

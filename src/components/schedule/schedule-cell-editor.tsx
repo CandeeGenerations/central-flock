@@ -6,6 +6,7 @@ import {Label} from '@/components/ui/label'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {useServiceTimes} from '@/hooks/use-service-times'
 import {formatDate} from '@/lib/date'
+import {useLegacyNavigate} from '@/lib/legacy-navigation'
 import {groupsQueries} from '@/lib/queries/groups'
 import {peopleQueries} from '@/lib/queries/people'
 import {schedulesQueries} from '@/lib/queries/schedules'
@@ -15,7 +16,6 @@ import {SPECIAL_TYPE_LABELS, type Special, type SpecialType, specialsApi} from '
 import {useMutation, useQueries, useQuery, useQueryClient} from '@tanstack/react-query'
 import {ExternalLink, Trash2} from 'lucide-react'
 import {useState} from 'react'
-import {useNavigate} from 'react-router-dom'
 import {toast} from 'sonner'
 
 interface Props {
@@ -38,7 +38,7 @@ function deriveType(performerCount: number, guestCount: number): SpecialType {
 // Renders inside a <Dialog><DialogContent>. Provides its own header + footer
 // for the standard modal layout used elsewhere in the app.
 export function ScheduleCellEditor({date, serviceTimeId, cell, scheduleId, onClose, onSaved}: Props) {
-  const navigate = useNavigate()
+  const legacyNavigate = useLegacyNavigate()
   const queryClient = useQueryClient()
   const serviceTimes = useServiceTimes()
   const [performerIds, setPerformerIds] = useState<number[]>(cell?.performers.map((p) => p.personId) ?? [])
@@ -255,7 +255,7 @@ export function ScheduleCellEditor({date, serviceTimeId, cell, scheduleId, onClo
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => navigate(`/music/specials/${cell.id}`)}
+                onClick={() => legacyNavigate(`/music/specials/${cell.id}`)}
                 title="Open in Specials"
               >
                 <ExternalLink className="mr-1 h-4 w-4" />

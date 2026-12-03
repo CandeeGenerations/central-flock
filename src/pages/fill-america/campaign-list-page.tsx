@@ -112,9 +112,13 @@ export function FillAmericaCampaignListPage() {
   // dialog on the first render.
   const wantsNew = routeApi.useSearch().new === 1
   const open = manualOpen || wantsNew
-  const setOpen = (next: boolean) => {
+  // Returns the navigation that strips ?new, so a caller about to navigate again can wait for it:
+  // TanStack Router merges a replace and a push made in the same tick, and the replace is lost
+  // (Back would land on ?new=1 and reopen the dialog).
+  const setOpen = (next: boolean): Promise<void> => {
     setManualOpen(next)
-    if (!next && wantsNew) navigate({search: (prev) => ({...prev, new: undefined}), replace: true})
+    if (!next && wantsNew) return navigate({search: (prev) => ({...prev, new: undefined}), replace: true})
+    return Promise.resolve()
   }
 
   const {data: campaigns, isLoading} = useQuery(fillAmericaQueries.campaigns())
@@ -315,7 +319,7 @@ function NewCampaignDialog({
   onCreated,
 }: {
   open: boolean
-  onClose: () => void
+  onClose: () => Promise<void>
   onCreated: (id: number) => void
 }) {
   const qc = useQueryClient()
@@ -348,10 +352,11 @@ function NewCampaignDialog({
         title: titleTouched && title.trim() ? title.trim() : undefined,
         doorHangerGoal: goal.trim() === '' ? null : Number(goal),
       }),
-    onSuccess: (row) => {
+    onSuccess: async (row) => {
       // A new campaign is a new point on the dashboard's campaign axis, so its charts go too.
       invalidateFillAmericaTotals(qc)
-      onClose()
+      // Strip ?new first, so the push below adds a history entry after a clean /fill-america.
+      await onClose()
       onCreated(row.id)
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : 'Failed to create campaign'),

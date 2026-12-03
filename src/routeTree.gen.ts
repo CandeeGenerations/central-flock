@@ -15,6 +15,14 @@ import { Route as AppSplatRouteImport } from './routes/_app/$'
 import { Route as WebhooksSplatRouteImport } from './routes/webhooks/$'
 import { Route as WebhooksQuotesRouteImport } from './routes/webhooks/quotes'
 import { Route as WebhooksSermonsRouteImport } from './routes/webhooks/sermons'
+import { Route as AppDevotionsIndexRouteImport } from './routes/_app/devotions/index'
+import { Route as AppDevotionsIdRouteImport } from './routes/_app/devotions/$id'
+import { Route as AppDevotionsAuditRouteImport } from './routes/_app/devotions/audit'
+import { Route as AppDevotionsMissingRouteImport } from './routes/_app/devotions/missing'
+import { Route as AppDevotionsNewRouteImport } from './routes/_app/devotions/new'
+import { Route as AppDevotionsScanRouteImport } from './routes/_app/devotions/scan'
+import { Route as AppDevotionsScripturesRouteImport } from './routes/_app/devotions/scriptures'
+import { Route as AppDevotionsStatsRouteImport } from './routes/_app/devotions/stats'
 import { Route as AppGroupsIndexRouteImport } from './routes/_app/groups/index'
 import { Route as AppGroupsIdRouteImport } from './routes/_app/groups/$id'
 import { Route as AppPeopleIndexRouteImport } from './routes/_app/people/index'
@@ -24,6 +32,11 @@ import { Route as WebhooksAttendanceTokenRouteImport } from './routes/webhooks/a
 import { Route as WebhooksNurseryDayRouteImport } from './routes/webhooks/nursery.day'
 import { Route as WebhooksRsvpTokenRouteImport } from './routes/webhooks/rsvp/$token'
 import { Route as WebhooksSermonsSpeakerKeysRouteImport } from './routes/webhooks/sermons.speaker-keys'
+import { Route as AppDevotionsGwendolynIndexRouteImport } from './routes/_app/devotions/gwendolyn/index'
+import { Route as AppDevotionsGwendolynIdRouteImport } from './routes/_app/devotions/gwendolyn/$id'
+import { Route as AppDevotionsGwendolynNewRouteImport } from './routes/_app/devotions/gwendolyn/new'
+import { Route as AppDevotionsPassagesIndexRouteImport } from './routes/_app/devotions/passages/index'
+import { Route as AppDevotionsPassagesIdRouteImport } from './routes/_app/devotions/passages/$id'
 import { Route as ApiGroupsIdExportRouteImport } from './routes/api/groups.$id.export'
 import { Route as WebhooksAttendanceTokenRecordRouteImport } from './routes/webhooks/attendance/$token.record'
 import { Route as WebhooksAttendanceTokenWeekWeekStartRouteImport } from './routes/webhooks/attendance/$token.week.$weekStart'
@@ -57,6 +70,46 @@ const WebhooksSermonsRoute = WebhooksSermonsRouteImport.update({
   id: '/sermons',
   path: '/sermons',
   getParentRoute: () => WebhooksRouteRoute,
+} as any)
+const AppDevotionsIndexRoute = AppDevotionsIndexRouteImport.update({
+  id: '/devotions/',
+  path: '/devotions/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDevotionsIdRoute = AppDevotionsIdRouteImport.update({
+  id: '/devotions/$id',
+  path: '/devotions/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDevotionsAuditRoute = AppDevotionsAuditRouteImport.update({
+  id: '/devotions/audit',
+  path: '/devotions/audit',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDevotionsMissingRoute = AppDevotionsMissingRouteImport.update({
+  id: '/devotions/missing',
+  path: '/devotions/missing',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDevotionsNewRoute = AppDevotionsNewRouteImport.update({
+  id: '/devotions/new',
+  path: '/devotions/new',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDevotionsScanRoute = AppDevotionsScanRouteImport.update({
+  id: '/devotions/scan',
+  path: '/devotions/scan',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDevotionsScripturesRoute = AppDevotionsScripturesRouteImport.update({
+  id: '/devotions/scriptures',
+  path: '/devotions/scriptures',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDevotionsStatsRoute = AppDevotionsStatsRouteImport.update({
+  id: '/devotions/stats',
+  path: '/devotions/stats',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppGroupsIndexRoute = AppGroupsIndexRouteImport.update({
   id: '/groups/',
@@ -104,6 +157,34 @@ const WebhooksSermonsSpeakerKeysRoute =
     path: '/speaker-keys',
     getParentRoute: () => WebhooksSermonsRoute,
   } as any)
+const AppDevotionsGwendolynIndexRoute =
+  AppDevotionsGwendolynIndexRouteImport.update({
+    id: '/devotions/gwendolyn/',
+    path: '/devotions/gwendolyn/',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppDevotionsGwendolynIdRoute = AppDevotionsGwendolynIdRouteImport.update({
+  id: '/devotions/gwendolyn/$id',
+  path: '/devotions/gwendolyn/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDevotionsGwendolynNewRoute =
+  AppDevotionsGwendolynNewRouteImport.update({
+    id: '/devotions/gwendolyn/new',
+    path: '/devotions/gwendolyn/new',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppDevotionsPassagesIndexRoute =
+  AppDevotionsPassagesIndexRouteImport.update({
+    id: '/devotions/passages/',
+    path: '/devotions/passages/',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppDevotionsPassagesIdRoute = AppDevotionsPassagesIdRouteImport.update({
+  id: '/devotions/passages/$id',
+  path: '/devotions/passages/$id',
+  getParentRoute: () => AppRoute,
+} as any)
 const ApiGroupsIdExportRoute = ApiGroupsIdExportRouteImport.update({
   id: '/api/groups/$id/export',
   path: '/api/groups/$id/export',
@@ -135,6 +216,13 @@ export interface FileRoutesByFullPath {
   '/webhooks/$': typeof WebhooksSplatRoute
   '/webhooks/quotes': typeof WebhooksQuotesRoute
   '/webhooks/sermons': typeof WebhooksSermonsRouteWithChildren
+  '/devotions/$id': typeof AppDevotionsIdRoute
+  '/devotions/audit': typeof AppDevotionsAuditRoute
+  '/devotions/missing': typeof AppDevotionsMissingRoute
+  '/devotions/new': typeof AppDevotionsNewRoute
+  '/devotions/scan': typeof AppDevotionsScanRoute
+  '/devotions/scriptures': typeof AppDevotionsScripturesRoute
+  '/devotions/stats': typeof AppDevotionsStatsRoute
   '/groups/$id': typeof AppGroupsIdRoute
   '/people/$id': typeof AppPeopleIdRoute
   '/api/people/export': typeof ApiPeopleExportRoute
@@ -142,10 +230,16 @@ export interface FileRoutesByFullPath {
   '/webhooks/nursery/day': typeof WebhooksNurseryDayRoute
   '/webhooks/rsvp/$token': typeof WebhooksRsvpTokenRoute
   '/webhooks/sermons/speaker-keys': typeof WebhooksSermonsSpeakerKeysRoute
+  '/devotions/': typeof AppDevotionsIndexRoute
   '/groups/': typeof AppGroupsIndexRoute
   '/people/': typeof AppPeopleIndexRoute
+  '/devotions/gwendolyn/$id': typeof AppDevotionsGwendolynIdRoute
+  '/devotions/gwendolyn/new': typeof AppDevotionsGwendolynNewRoute
+  '/devotions/passages/$id': typeof AppDevotionsPassagesIdRoute
   '/api/groups/$id/export': typeof ApiGroupsIdExportRoute
   '/webhooks/attendance/$token/record': typeof WebhooksAttendanceTokenRecordRouteWithChildren
+  '/devotions/gwendolyn/': typeof AppDevotionsGwendolynIndexRoute
+  '/devotions/passages/': typeof AppDevotionsPassagesIndexRoute
   '/webhooks/attendance/$token/week/$weekStart': typeof WebhooksAttendanceTokenWeekWeekStartRoute
   '/webhooks/attendance/$token/record/$serviceTimeId/$date': typeof WebhooksAttendanceTokenRecordServiceTimeIdDateRoute
 }
@@ -156,6 +250,13 @@ export interface FileRoutesByTo {
   '/webhooks/$': typeof WebhooksSplatRoute
   '/webhooks/quotes': typeof WebhooksQuotesRoute
   '/webhooks/sermons': typeof WebhooksSermonsRouteWithChildren
+  '/devotions/$id': typeof AppDevotionsIdRoute
+  '/devotions/audit': typeof AppDevotionsAuditRoute
+  '/devotions/missing': typeof AppDevotionsMissingRoute
+  '/devotions/new': typeof AppDevotionsNewRoute
+  '/devotions/scan': typeof AppDevotionsScanRoute
+  '/devotions/scriptures': typeof AppDevotionsScripturesRoute
+  '/devotions/stats': typeof AppDevotionsStatsRoute
   '/groups/$id': typeof AppGroupsIdRoute
   '/people/$id': typeof AppPeopleIdRoute
   '/api/people/export': typeof ApiPeopleExportRoute
@@ -163,10 +264,16 @@ export interface FileRoutesByTo {
   '/webhooks/nursery/day': typeof WebhooksNurseryDayRoute
   '/webhooks/rsvp/$token': typeof WebhooksRsvpTokenRoute
   '/webhooks/sermons/speaker-keys': typeof WebhooksSermonsSpeakerKeysRoute
+  '/devotions': typeof AppDevotionsIndexRoute
   '/groups': typeof AppGroupsIndexRoute
   '/people': typeof AppPeopleIndexRoute
+  '/devotions/gwendolyn/$id': typeof AppDevotionsGwendolynIdRoute
+  '/devotions/gwendolyn/new': typeof AppDevotionsGwendolynNewRoute
+  '/devotions/passages/$id': typeof AppDevotionsPassagesIdRoute
   '/api/groups/$id/export': typeof ApiGroupsIdExportRoute
   '/webhooks/attendance/$token/record': typeof WebhooksAttendanceTokenRecordRouteWithChildren
+  '/devotions/gwendolyn': typeof AppDevotionsGwendolynIndexRoute
+  '/devotions/passages': typeof AppDevotionsPassagesIndexRoute
   '/webhooks/attendance/$token/week/$weekStart': typeof WebhooksAttendanceTokenWeekWeekStartRoute
   '/webhooks/attendance/$token/record/$serviceTimeId/$date': typeof WebhooksAttendanceTokenRecordServiceTimeIdDateRoute
 }
@@ -178,6 +285,13 @@ export interface FileRoutesById {
   '/webhooks/$': typeof WebhooksSplatRoute
   '/webhooks/quotes': typeof WebhooksQuotesRoute
   '/webhooks/sermons': typeof WebhooksSermonsRouteWithChildren
+  '/_app/devotions/$id': typeof AppDevotionsIdRoute
+  '/_app/devotions/audit': typeof AppDevotionsAuditRoute
+  '/_app/devotions/missing': typeof AppDevotionsMissingRoute
+  '/_app/devotions/new': typeof AppDevotionsNewRoute
+  '/_app/devotions/scan': typeof AppDevotionsScanRoute
+  '/_app/devotions/scriptures': typeof AppDevotionsScripturesRoute
+  '/_app/devotions/stats': typeof AppDevotionsStatsRoute
   '/_app/groups/$id': typeof AppGroupsIdRoute
   '/_app/people/$id': typeof AppPeopleIdRoute
   '/api/people/export': typeof ApiPeopleExportRoute
@@ -185,10 +299,16 @@ export interface FileRoutesById {
   '/webhooks/nursery/day': typeof WebhooksNurseryDayRoute
   '/webhooks/rsvp/$token': typeof WebhooksRsvpTokenRoute
   '/webhooks/sermons/speaker-keys': typeof WebhooksSermonsSpeakerKeysRoute
+  '/_app/devotions/': typeof AppDevotionsIndexRoute
   '/_app/groups/': typeof AppGroupsIndexRoute
   '/_app/people/': typeof AppPeopleIndexRoute
+  '/_app/devotions/gwendolyn/$id': typeof AppDevotionsGwendolynIdRoute
+  '/_app/devotions/gwendolyn/new': typeof AppDevotionsGwendolynNewRoute
+  '/_app/devotions/passages/$id': typeof AppDevotionsPassagesIdRoute
   '/api/groups/$id/export': typeof ApiGroupsIdExportRoute
   '/webhooks/attendance/$token/record': typeof WebhooksAttendanceTokenRecordRouteWithChildren
+  '/_app/devotions/gwendolyn/': typeof AppDevotionsGwendolynIndexRoute
+  '/_app/devotions/passages/': typeof AppDevotionsPassagesIndexRoute
   '/webhooks/attendance/$token/week/$weekStart': typeof WebhooksAttendanceTokenWeekWeekStartRoute
   '/webhooks/attendance/$token/record/$serviceTimeId/$date': typeof WebhooksAttendanceTokenRecordServiceTimeIdDateRoute
 }
@@ -201,6 +321,13 @@ export interface FileRouteTypes {
     | '/webhooks/$'
     | '/webhooks/quotes'
     | '/webhooks/sermons'
+    | '/devotions/$id'
+    | '/devotions/audit'
+    | '/devotions/missing'
+    | '/devotions/new'
+    | '/devotions/scan'
+    | '/devotions/scriptures'
+    | '/devotions/stats'
     | '/groups/$id'
     | '/people/$id'
     | '/api/people/export'
@@ -208,10 +335,16 @@ export interface FileRouteTypes {
     | '/webhooks/nursery/day'
     | '/webhooks/rsvp/$token'
     | '/webhooks/sermons/speaker-keys'
+    | '/devotions/'
     | '/groups/'
     | '/people/'
+    | '/devotions/gwendolyn/$id'
+    | '/devotions/gwendolyn/new'
+    | '/devotions/passages/$id'
     | '/api/groups/$id/export'
     | '/webhooks/attendance/$token/record'
+    | '/devotions/gwendolyn/'
+    | '/devotions/passages/'
     | '/webhooks/attendance/$token/week/$weekStart'
     | '/webhooks/attendance/$token/record/$serviceTimeId/$date'
   fileRoutesByTo: FileRoutesByTo
@@ -222,6 +355,13 @@ export interface FileRouteTypes {
     | '/webhooks/$'
     | '/webhooks/quotes'
     | '/webhooks/sermons'
+    | '/devotions/$id'
+    | '/devotions/audit'
+    | '/devotions/missing'
+    | '/devotions/new'
+    | '/devotions/scan'
+    | '/devotions/scriptures'
+    | '/devotions/stats'
     | '/groups/$id'
     | '/people/$id'
     | '/api/people/export'
@@ -229,10 +369,16 @@ export interface FileRouteTypes {
     | '/webhooks/nursery/day'
     | '/webhooks/rsvp/$token'
     | '/webhooks/sermons/speaker-keys'
+    | '/devotions'
     | '/groups'
     | '/people'
+    | '/devotions/gwendolyn/$id'
+    | '/devotions/gwendolyn/new'
+    | '/devotions/passages/$id'
     | '/api/groups/$id/export'
     | '/webhooks/attendance/$token/record'
+    | '/devotions/gwendolyn'
+    | '/devotions/passages'
     | '/webhooks/attendance/$token/week/$weekStart'
     | '/webhooks/attendance/$token/record/$serviceTimeId/$date'
   id:
@@ -243,6 +389,13 @@ export interface FileRouteTypes {
     | '/webhooks/$'
     | '/webhooks/quotes'
     | '/webhooks/sermons'
+    | '/_app/devotions/$id'
+    | '/_app/devotions/audit'
+    | '/_app/devotions/missing'
+    | '/_app/devotions/new'
+    | '/_app/devotions/scan'
+    | '/_app/devotions/scriptures'
+    | '/_app/devotions/stats'
     | '/_app/groups/$id'
     | '/_app/people/$id'
     | '/api/people/export'
@@ -250,10 +403,16 @@ export interface FileRouteTypes {
     | '/webhooks/nursery/day'
     | '/webhooks/rsvp/$token'
     | '/webhooks/sermons/speaker-keys'
+    | '/_app/devotions/'
     | '/_app/groups/'
     | '/_app/people/'
+    | '/_app/devotions/gwendolyn/$id'
+    | '/_app/devotions/gwendolyn/new'
+    | '/_app/devotions/passages/$id'
     | '/api/groups/$id/export'
     | '/webhooks/attendance/$token/record'
+    | '/_app/devotions/gwendolyn/'
+    | '/_app/devotions/passages/'
     | '/webhooks/attendance/$token/week/$weekStart'
     | '/webhooks/attendance/$token/record/$serviceTimeId/$date'
   fileRoutesById: FileRoutesById
@@ -308,6 +467,62 @@ declare module '@tanstack/react-router' {
       fullPath: '/webhooks/sermons'
       preLoaderRoute: typeof WebhooksSermonsRouteImport
       parentRoute: typeof WebhooksRouteRoute
+    }
+    '/_app/devotions/': {
+      id: '/_app/devotions/'
+      path: '/devotions'
+      fullPath: '/devotions/'
+      preLoaderRoute: typeof AppDevotionsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/devotions/$id': {
+      id: '/_app/devotions/$id'
+      path: '/devotions/$id'
+      fullPath: '/devotions/$id'
+      preLoaderRoute: typeof AppDevotionsIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/devotions/audit': {
+      id: '/_app/devotions/audit'
+      path: '/devotions/audit'
+      fullPath: '/devotions/audit'
+      preLoaderRoute: typeof AppDevotionsAuditRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/devotions/missing': {
+      id: '/_app/devotions/missing'
+      path: '/devotions/missing'
+      fullPath: '/devotions/missing'
+      preLoaderRoute: typeof AppDevotionsMissingRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/devotions/new': {
+      id: '/_app/devotions/new'
+      path: '/devotions/new'
+      fullPath: '/devotions/new'
+      preLoaderRoute: typeof AppDevotionsNewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/devotions/scan': {
+      id: '/_app/devotions/scan'
+      path: '/devotions/scan'
+      fullPath: '/devotions/scan'
+      preLoaderRoute: typeof AppDevotionsScanRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/devotions/scriptures': {
+      id: '/_app/devotions/scriptures'
+      path: '/devotions/scriptures'
+      fullPath: '/devotions/scriptures'
+      preLoaderRoute: typeof AppDevotionsScripturesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/devotions/stats': {
+      id: '/_app/devotions/stats'
+      path: '/devotions/stats'
+      fullPath: '/devotions/stats'
+      preLoaderRoute: typeof AppDevotionsStatsRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/groups/': {
       id: '/_app/groups/'
@@ -371,6 +586,41 @@ declare module '@tanstack/react-router' {
       fullPath: '/webhooks/sermons/speaker-keys'
       preLoaderRoute: typeof WebhooksSermonsSpeakerKeysRouteImport
       parentRoute: typeof WebhooksSermonsRoute
+    }
+    '/_app/devotions/gwendolyn/': {
+      id: '/_app/devotions/gwendolyn/'
+      path: '/devotions/gwendolyn'
+      fullPath: '/devotions/gwendolyn/'
+      preLoaderRoute: typeof AppDevotionsGwendolynIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/devotions/gwendolyn/$id': {
+      id: '/_app/devotions/gwendolyn/$id'
+      path: '/devotions/gwendolyn/$id'
+      fullPath: '/devotions/gwendolyn/$id'
+      preLoaderRoute: typeof AppDevotionsGwendolynIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/devotions/gwendolyn/new': {
+      id: '/_app/devotions/gwendolyn/new'
+      path: '/devotions/gwendolyn/new'
+      fullPath: '/devotions/gwendolyn/new'
+      preLoaderRoute: typeof AppDevotionsGwendolynNewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/devotions/passages/': {
+      id: '/_app/devotions/passages/'
+      path: '/devotions/passages'
+      fullPath: '/devotions/passages/'
+      preLoaderRoute: typeof AppDevotionsPassagesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/devotions/passages/$id': {
+      id: '/_app/devotions/passages/$id'
+      path: '/devotions/passages/$id'
+      fullPath: '/devotions/passages/$id'
+      preLoaderRoute: typeof AppDevotionsPassagesIdRouteImport
+      parentRoute: typeof AppRoute
     }
     '/api/groups/$id/export': {
       id: '/api/groups/$id/export'
@@ -472,18 +722,44 @@ const WebhooksRouteRouteWithChildren = WebhooksRouteRoute._addFileChildren(
 
 interface AppRouteChildren {
   AppSplatRoute: typeof AppSplatRoute
+  AppDevotionsIdRoute: typeof AppDevotionsIdRoute
+  AppDevotionsAuditRoute: typeof AppDevotionsAuditRoute
+  AppDevotionsMissingRoute: typeof AppDevotionsMissingRoute
+  AppDevotionsNewRoute: typeof AppDevotionsNewRoute
+  AppDevotionsScanRoute: typeof AppDevotionsScanRoute
+  AppDevotionsScripturesRoute: typeof AppDevotionsScripturesRoute
+  AppDevotionsStatsRoute: typeof AppDevotionsStatsRoute
   AppGroupsIdRoute: typeof AppGroupsIdRoute
   AppPeopleIdRoute: typeof AppPeopleIdRoute
+  AppDevotionsIndexRoute: typeof AppDevotionsIndexRoute
   AppGroupsIndexRoute: typeof AppGroupsIndexRoute
   AppPeopleIndexRoute: typeof AppPeopleIndexRoute
+  AppDevotionsGwendolynIdRoute: typeof AppDevotionsGwendolynIdRoute
+  AppDevotionsGwendolynNewRoute: typeof AppDevotionsGwendolynNewRoute
+  AppDevotionsPassagesIdRoute: typeof AppDevotionsPassagesIdRoute
+  AppDevotionsGwendolynIndexRoute: typeof AppDevotionsGwendolynIndexRoute
+  AppDevotionsPassagesIndexRoute: typeof AppDevotionsPassagesIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppSplatRoute: AppSplatRoute,
+  AppDevotionsIdRoute: AppDevotionsIdRoute,
+  AppDevotionsAuditRoute: AppDevotionsAuditRoute,
+  AppDevotionsMissingRoute: AppDevotionsMissingRoute,
+  AppDevotionsNewRoute: AppDevotionsNewRoute,
+  AppDevotionsScanRoute: AppDevotionsScanRoute,
+  AppDevotionsScripturesRoute: AppDevotionsScripturesRoute,
+  AppDevotionsStatsRoute: AppDevotionsStatsRoute,
   AppGroupsIdRoute: AppGroupsIdRoute,
   AppPeopleIdRoute: AppPeopleIdRoute,
+  AppDevotionsIndexRoute: AppDevotionsIndexRoute,
   AppGroupsIndexRoute: AppGroupsIndexRoute,
   AppPeopleIndexRoute: AppPeopleIndexRoute,
+  AppDevotionsGwendolynIdRoute: AppDevotionsGwendolynIdRoute,
+  AppDevotionsGwendolynNewRoute: AppDevotionsGwendolynNewRoute,
+  AppDevotionsPassagesIdRoute: AppDevotionsPassagesIdRoute,
+  AppDevotionsGwendolynIndexRoute: AppDevotionsGwendolynIndexRoute,
+  AppDevotionsPassagesIndexRoute: AppDevotionsPassagesIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

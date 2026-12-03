@@ -32,33 +32,6 @@ const ContactsImportPage = lazy(() =>
   import('@/pages/contacts-import-page').then((m) => ({default: m.ContactsImportPage})),
 )
 const DashboardPage = lazy(() => import('@/pages/dashboard-page').then((m) => ({default: m.DashboardPage})))
-const DevotionAuditPage = lazy(() =>
-  import('@/pages/devotions/devotion-audit-page').then((m) => ({default: m.DevotionAuditPage})),
-)
-const DevotionDetailPage = lazy(() =>
-  import('@/pages/devotions/devotion-detail-page').then((m) => ({default: m.DevotionDetailPage})),
-)
-const DevotionListPage = lazy(() =>
-  import('@/pages/devotions/devotion-list-page').then((m) => ({default: m.DevotionListPage})),
-)
-const DevotionMissingPage = lazy(() =>
-  import('@/pages/devotions/devotion-missing-page').then((m) => ({default: m.DevotionMissingPage})),
-)
-const DevotionPassageDetailPage = lazy(() =>
-  import('@/pages/devotions/devotion-passage-detail-page').then((m) => ({default: m.DevotionPassageDetailPage})),
-)
-const DevotionPassagesPage = lazy(() =>
-  import('@/pages/devotions/devotion-passages-page').then((m) => ({default: m.DevotionPassagesPage})),
-)
-const DevotionScanPage = lazy(() =>
-  import('@/pages/devotions/devotion-scan-page').then((m) => ({default: m.DevotionScanPage})),
-)
-const DevotionScripturesPage = lazy(() =>
-  import('@/pages/devotions/devotion-scriptures-page').then((m) => ({default: m.DevotionScripturesPage})),
-)
-const DevotionStatsPage = lazy(() =>
-  import('@/pages/devotions/devotion-stats-page').then((m) => ({default: m.DevotionStatsPage})),
-)
 const FairBoothDayPage = lazy(() =>
   import('@/pages/fair-booth/fair-booth-day-page').then((m) => ({default: m.FairBoothDayPage})),
 )
@@ -82,15 +55,6 @@ const FillAmericaHouseholdsSection = lazy(() =>
 )
 const GeneralSettingsSection = lazy(() =>
   import('@/pages/schedules-settings/general-section').then((m) => ({default: m.GeneralSettingsSection})),
-)
-const GwendolynDetailPage = lazy(() =>
-  import('@/pages/devotions/gwendolyn-detail-page').then((m) => ({default: m.GwendolynDetailPage})),
-)
-const GwendolynListPage = lazy(() =>
-  import('@/pages/devotions/gwendolyn-list-page').then((m) => ({default: m.GwendolynListPage})),
-)
-const GwendolynNewPage = lazy(() =>
-  import('@/pages/devotions/gwendolyn-new-page').then((m) => ({default: m.GwendolynNewPage})),
 )
 const HymnSearchDetailPage = lazy(() =>
   import('@/pages/music/hymn-search-detail-page').then((m) => ({default: m.HymnSearchDetailPage})),
@@ -271,19 +235,6 @@ export function LegacyRoutes() {
           <Route path="/templates/:id/edit" element={<TemplateEditPage />} />
           <Route path="/import" element={<ImportPage />} />
           <Route path="/import/contacts" element={<ContactsImportPage />} />
-          <Route path="/devotions" element={<DevotionListPage />} />
-          <Route path="/devotions/stats" element={<DevotionStatsPage />} />
-          <Route path="/devotions/scan" element={<DevotionScanPage />} />
-          <Route path="/devotions/scriptures" element={<DevotionScripturesPage />} />
-          <Route path="/devotions/passages" element={<DevotionPassagesPage />} />
-          <Route path="/devotions/passages/:id" element={<DevotionPassageDetailPage />} />
-          <Route path="/devotions/audit" element={<DevotionAuditPage />} />
-          <Route path="/devotions/missing" element={<DevotionMissingPage />} />
-          <Route path="/devotions/gwendolyn" element={<GwendolynListPage />} />
-          <Route path="/devotions/gwendolyn/new" element={<GwendolynNewPage />} />
-          <Route path="/devotions/gwendolyn/:id" element={<GwendolynDetailPage />} />
-          <Route path="/devotions/new" element={<DevotionDetailPage />} />
-          <Route path="/devotions/:id" element={<DevotionDetailPage />} />
           <Route path="/nursery" element={<NurserySchedulesPage />} />
           <Route path="/nursery/workers" element={<Navigate to="/schedules/settings/nursery/workers" replace />} />
           <Route path="/nursery/settings" element={<Navigate to="/schedules/settings" replace />} />

@@ -27,9 +27,9 @@ import {
 import {gwendolynDevotionsQueries} from '@/lib/queries/gwendolyn-devotions'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {ArrowLeft, Copy, Edit, MessageSquare, Trash2} from 'lucide-react'
 import {useMemo, useState} from 'react'
-import {useNavigate, useParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
 import {GwendolynDevotionalForm} from './gwendolyn-devotional-form'
@@ -76,8 +76,10 @@ function BlockView({block, check}: {block: DevotionalBlock; check?: BlockCheck |
   )
 }
 
+const routeApi = getRouteApi('/_app/devotions/gwendolyn/$id')
+
 export function GwendolynDetailPage() {
-  const {id} = useParams()
+  const {id} = routeApi.useParams()
   const navigate = useNavigate()
   const qc = useQueryClient()
   const [editing, setEditing] = useState(false)
@@ -155,7 +157,7 @@ export function GwendolynDetailPage() {
     mutationFn: () => deleteGwendolynDevotional(Number(id)),
     onSuccess: () => {
       qc.invalidateQueries({queryKey: queryKeys.gwendolynDevotions()})
-      navigate('/devotions/gwendolyn')
+      navigate({to: '/devotions/gwendolyn'})
       toast.success('Deleted')
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : 'Delete failed'),
@@ -209,7 +211,7 @@ export function GwendolynDetailPage() {
     <div className="p-4 md:p-6 max-w-6xl space-y-6">
       {/* Header */}
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate('/devotions/gwendolyn')}>
+        <Button variant="ghost" size="icon" onClick={() => navigate({to: '/devotions/gwendolyn'})}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div className="space-y-0.5">

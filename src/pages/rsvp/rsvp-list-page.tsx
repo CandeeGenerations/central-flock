@@ -192,7 +192,8 @@ export function RsvpListPage() {
         open={createOpen}
         onOpenChange={(o) => {
           setCreateOpen(o)
-          if (!o && newFromParam) navigate({search: (prev) => ({...prev, new: undefined}), replace: true})
+          // Returned so the dialog can wait for the replace before it opens the new list.
+          if (!o && newFromParam) return navigate({search: (prev) => ({...prev, new: undefined}), replace: true})
         }}
       />
 

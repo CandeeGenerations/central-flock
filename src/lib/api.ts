@@ -1,6 +1,24 @@
 import type {RepeatRule} from '@/lib/repeat-rules'
 import {saveExportedFile} from '@/lib/save-exported-file'
 import {isGatewayStatus, viaServerFn} from '@/lib/server-fn'
+import {
+  applyCalendarPrintDayOverrideFn,
+  createCalendarPrintEventFn,
+  deleteCalendarPrintDayOverrideFn,
+  deleteCalendarPrintEventFn,
+  getCalendarPrintDefaultScheduleFn,
+  getCalendarPrintHistoryFn,
+  getCalendarPrintPageFn,
+  getYearCopyPreviewFn,
+  redoCalendarPrintFn,
+  restoreCalendarPrintFn,
+  runYearCopyFn,
+  undoCalendarPrintFn,
+  updateCalendarPrintDefaultScheduleFn,
+  updateCalendarPrintEventFn,
+  updateCalendarPrintPageFn,
+  upsertCalendarPrintDayOverrideFn,
+} from '@/lib/server-fns/calendar-print.functions'
 import {getAvailableCalendarsFn, getCalendarEventsFn, syncCalendarFn} from '@/lib/server-fns/calendar.functions'
 import {
   checkConnectionFn,
@@ -67,6 +85,26 @@ import {
   togglePersonStatusFn,
   updatePersonFn,
 } from '@/lib/server-fns/people.functions'
+import {
+  addPrayerSheetEntryFn,
+  addPrayerSheetSundayFn,
+  createPrayerSheetEditionFn,
+  deletePrayerSheetEditionFn,
+  deletePrayerSheetEntryFn,
+  deletePrayerSheetSundayFn,
+  getPrayerSheetEditionFn,
+  getPrayerSheetEditionYearsFn,
+  getPrayerSheetEditionsFn,
+  getPrayerSheetMinistryItemsFn,
+  getPrayerSheetSettingsFn,
+  importPrayerSheetPhotoFn,
+  reorderPrayerSheetEntriesFn,
+  reorderPrayerSheetSundaysFn,
+  replacePrayerSheetMinistryItemsFn,
+  updatePrayerSheetEditionFn,
+  updatePrayerSheetEntryFn,
+  updatePrayerSheetSettingsFn,
+} from '@/lib/server-fns/prayer-sheet.functions'
 import {getSettingsFn, testWebhookFn, updateSettingFn} from '@/lib/server-fns/settings.functions'
 import {getStatsFn, getStatsOverTimeFn} from '@/lib/server-fns/stats.functions'
 import {
@@ -1456,7 +1494,10 @@ export interface CalendarPrintPageResponse {
 }
 
 export function fetchCalendarPrintPage(year: number, month: number) {
-  return request<CalendarPrintPageResponse>(`/calendar-print/${year}/${month}`)
+  return viaServerFn<CalendarPrintPageResponse>(
+    () => getCalendarPrintPageFn({data: {year, month}}),
+    () => request<CalendarPrintPageResponse>(`/calendar-print/${year}/${month}`),
+  )
 }
 
 export function updateCalendarPrintPage(
@@ -1474,10 +1515,14 @@ export function updateCalendarPrintPage(
     scheduleItems?: NormalScheduleItemInput[] | null
   },
 ) {
-  return request<CalendarPrintPage>(`/calendar-print/${year}/${month}`, {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  })
+  return viaServerFn<CalendarPrintPage>(
+    () => updateCalendarPrintPageFn({data: {year, month, body: data}}),
+    () =>
+      request<CalendarPrintPage>(`/calendar-print/${year}/${month}`, {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      }),
+  )
 }
 
 export function createCalendarPrintEvent(
@@ -1491,10 +1536,14 @@ export function createCalendarPrintEvent(
     repeatRule?: RepeatRule
   },
 ) {
-  return request<CalendarPrintEvent>(`/calendar-print/${year}/${month}/events`, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  })
+  return viaServerFn<CalendarPrintEvent>(
+    () => createCalendarPrintEventFn({data: {year, month, body: data}}),
+    () =>
+      request<CalendarPrintEvent>(`/calendar-print/${year}/${month}/events`, {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+  )
 }
 
 export function updateCalendarPrintEvent(
@@ -1507,25 +1556,39 @@ export function updateCalendarPrintEvent(
     repeatRule?: RepeatRule
   },
 ) {
-  return request<CalendarPrintEvent>(`/calendar-print/events/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  })
+  return viaServerFn<CalendarPrintEvent>(
+    () => updateCalendarPrintEventFn({data: {id, body: data}}),
+    () =>
+      request<CalendarPrintEvent>(`/calendar-print/events/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      }),
+  )
 }
 
 export function deleteCalendarPrintEvent(id: number) {
-  return request<{success: boolean}>(`/calendar-print/events/${id}`, {method: 'DELETE'})
+  return viaServerFn<{success: boolean}>(
+    () => deleteCalendarPrintEventFn({data: {id}}),
+    () => request<{success: boolean}>(`/calendar-print/events/${id}`, {method: 'DELETE'}),
+  )
 }
 
 export function fetchCalendarPrintDefaultSchedule() {
-  return request<{items: NormalScheduleItem[]}>('/calendar-print/default-schedule')
+  return viaServerFn<{items: NormalScheduleItem[]}>(
+    () => getCalendarPrintDefaultScheduleFn(),
+    () => request<{items: NormalScheduleItem[]}>('/calendar-print/default-schedule'),
+  )
 }
 
 export function updateCalendarPrintDefaultSchedule(items: NormalScheduleItemInput[]) {
-  return request<{items: NormalScheduleItem[]}>('/calendar-print/default-schedule', {
-    method: 'PUT',
-    body: JSON.stringify({items}),
-  })
+  return viaServerFn<{items: NormalScheduleItem[]}>(
+    () => updateCalendarPrintDefaultScheduleFn({data: {items}}),
+    () =>
+      request<{items: NormalScheduleItem[]}>('/calendar-print/default-schedule', {
+        method: 'PUT',
+        body: JSON.stringify({items}),
+      }),
+  )
 }
 
 export function upsertCalendarPrintDayOverride(
@@ -1533,14 +1596,21 @@ export function upsertCalendarPrintDayOverride(
   month: number,
   data: {date: string; inlineItemIds: number[]; showNoKaya?: boolean; showNormalScheduleLabel?: boolean},
 ) {
-  return request<CalendarPrintDayOverride>(`/calendar-print/${year}/${month}/day-overrides`, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  })
+  return viaServerFn<CalendarPrintDayOverride>(
+    () => upsertCalendarPrintDayOverrideFn({data: {year, month, body: data}}),
+    () =>
+      request<CalendarPrintDayOverride>(`/calendar-print/${year}/${month}/day-overrides`, {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+  )
 }
 
 export function deleteCalendarPrintDayOverride(id: number) {
-  return request<{success: boolean}>(`/calendar-print/day-overrides/${id}`, {method: 'DELETE'})
+  return viaServerFn<{success: boolean}>(
+    () => deleteCalendarPrintDayOverrideFn({data: {id}}),
+    () => request<{success: boolean}>(`/calendar-print/day-overrides/${id}`, {method: 'DELETE'}),
+  )
 }
 
 // One Change for "Apply to all Sundays in May".
@@ -1555,10 +1625,14 @@ export function applyCalendarPrintDayOverride(
     showNormalScheduleLabel: boolean
   },
 ) {
-  return request<{success: boolean; count: number}>(`/calendar-print/${year}/${month}/day-overrides/apply`, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  })
+  return viaServerFn<{success: boolean; count: number}>(
+    () => applyCalendarPrintDayOverrideFn({data: {year, month, body: data}}),
+    () =>
+      request<{success: boolean; count: number}>(`/calendar-print/${year}/${month}/day-overrides/apply`, {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+  )
 }
 
 // Calendar Print History (docs/adr/0041)
@@ -1577,19 +1651,31 @@ export interface CalendarPrintHistory {
 }
 
 export function fetchCalendarPrintHistory() {
-  return request<CalendarPrintHistory>('/calendar-print/history')
+  return viaServerFn<CalendarPrintHistory>(
+    () => getCalendarPrintHistoryFn(),
+    () => request<CalendarPrintHistory>('/calendar-print/history'),
+  )
 }
 
 export function undoCalendarPrint() {
-  return request<{description: string}>('/calendar-print/history/undo', {method: 'POST'})
+  return viaServerFn<{description: string}>(
+    () => undoCalendarPrintFn(),
+    () => request<{description: string}>('/calendar-print/history/undo', {method: 'POST'}),
+  )
 }
 
 export function redoCalendarPrint() {
-  return request<{description: string}>('/calendar-print/history/redo', {method: 'POST'})
+  return viaServerFn<{description: string}>(
+    () => redoCalendarPrintFn(),
+    () => request<{description: string}>('/calendar-print/history/redo', {method: 'POST'}),
+  )
 }
 
 export function restoreCalendarPrint(id: number) {
-  return request<{description: string}>(`/calendar-print/history/${id}/restore`, {method: 'POST'})
+  return viaServerFn<{description: string}>(
+    () => restoreCalendarPrintFn({data: {id}}),
+    () => request<{description: string}>(`/calendar-print/history/${id}/restore`, {method: 'POST'}),
+  )
 }
 
 // Year Copy (CONTEXT.md → Year Copy)
@@ -1615,14 +1701,21 @@ export interface YearCopyResult {
 }
 
 export function fetchYearCopyPreview(from: number, to: number) {
-  return request<YearCopyPreview>(`/calendar-print/year-copy/preview?from=${from}&to=${to}`)
+  return viaServerFn<YearCopyPreview>(
+    () => getYearCopyPreviewFn({data: {from: String(from), to: String(to)}}),
+    () => request<YearCopyPreview>(`/calendar-print/year-copy/preview?from=${from}&to=${to}`),
+  )
 }
 
 export function runYearCopy(from: number, to: number) {
-  return request<YearCopyResult>('/calendar-print/year-copy', {
-    method: 'POST',
-    body: JSON.stringify({from, to}),
-  })
+  return viaServerFn<YearCopyResult>(
+    () => runYearCopyFn({data: {from, to}}),
+    () =>
+      request<YearCopyResult>('/calendar-print/year-copy', {
+        method: 'POST',
+        body: JSON.stringify({from, to}),
+      }),
+  )
 }
 
 // ─── Prayer Sheet ──────────────────────────────────────────────────────────────
@@ -1697,103 +1790,167 @@ export function fetchPrayerSheetEditions(params?: {page?: number; year?: number;
   if (params?.page) q.set('page', String(params.page))
   if (params?.year) q.set('year', String(params.year))
   if (params?.search) q.set('search', params.search)
-  return request<PrayerSheetEditionList>(`/prayer-sheet/editions?${q}`)
+  return viaServerFn<PrayerSheetEditionList>(
+    () => getPrayerSheetEditionsFn({data: Object.fromEntries(q)}),
+    () => request<PrayerSheetEditionList>(`/prayer-sheet/editions?${q}`),
+  )
 }
 
 export function fetchPrayerSheetEditionYears() {
-  return request<string[]>('/prayer-sheet/editions/years')
+  return viaServerFn<string[]>(
+    () => getPrayerSheetEditionYearsFn(),
+    () => request<string[]>('/prayer-sheet/editions/years'),
+  )
 }
 
 export function createPrayerSheetEdition(newSundayDate: string) {
-  return request<PrayerSheetEdition>('/prayer-sheet/editions', {
-    method: 'POST',
-    body: JSON.stringify({newSundayDate}),
-  })
+  return viaServerFn<PrayerSheetEdition>(
+    () => createPrayerSheetEditionFn({data: {newSundayDate}}),
+    () =>
+      request<PrayerSheetEdition>('/prayer-sheet/editions', {
+        method: 'POST',
+        body: JSON.stringify({newSundayDate}),
+      }),
+  )
 }
 
 export function importPrayerSheetPhoto(imageData: string, mediaType: string) {
-  return request<PrayerSheetEdition>('/prayer-sheet/editions/import-photo', {
-    method: 'POST',
-    body: JSON.stringify({imageData, mediaType}),
-  })
+  return viaServerFn<PrayerSheetEdition>(
+    () => importPrayerSheetPhotoFn({data: {imageData, mediaType}}),
+    () =>
+      request<PrayerSheetEdition>('/prayer-sheet/editions/import-photo', {
+        method: 'POST',
+        body: JSON.stringify({imageData, mediaType}),
+      }),
+  )
 }
 
 export function fetchPrayerSheetEdition(id: number) {
-  return request<PrayerSheetEdition>(`/prayer-sheet/editions/${id}`)
+  return viaServerFn<PrayerSheetEdition>(
+    () => getPrayerSheetEditionFn({data: {id}}),
+    () => request<PrayerSheetEdition>(`/prayer-sheet/editions/${id}`),
+  )
 }
 
 export function updatePrayerSheetEdition(id: number, data: {themeColor?: string; columnSplit?: number | null}) {
-  return request<PrayerSheetEdition>(`/prayer-sheet/editions/${id}`, {
-    method: 'PATCH',
-    body: JSON.stringify(data),
-  })
+  return viaServerFn<PrayerSheetEdition>(
+    () => updatePrayerSheetEditionFn({data: {id, body: data}}) as Promise<PrayerSheetEdition>,
+    () =>
+      request<PrayerSheetEdition>(`/prayer-sheet/editions/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      }),
+  )
 }
 
 export function deletePrayerSheetEdition(id: number) {
-  return request<{ok: boolean}>(`/prayer-sheet/editions/${id}`, {method: 'DELETE'})
+  return viaServerFn<{ok: boolean}>(
+    () => deletePrayerSheetEditionFn({data: {id}}),
+    () => request<{ok: boolean}>(`/prayer-sheet/editions/${id}`, {method: 'DELETE'}),
+  )
 }
 
 export function addPrayerSheetSunday(editionId: number, sundayDate: string) {
-  return request<PrayerSheetSunday>(`/prayer-sheet/editions/${editionId}/sundays`, {
-    method: 'POST',
-    body: JSON.stringify({sundayDate}),
-  })
+  return viaServerFn<PrayerSheetSunday>(
+    () => addPrayerSheetSundayFn({data: {id: editionId, body: {sundayDate}}}),
+    () =>
+      request<PrayerSheetSunday>(`/prayer-sheet/editions/${editionId}/sundays`, {
+        method: 'POST',
+        body: JSON.stringify({sundayDate}),
+      }),
+  )
 }
 
 export function reorderPrayerSheetSundays(editionId: number, orderedIds: number[]) {
-  return request<PrayerSheetEdition>(`/prayer-sheet/editions/${editionId}/sundays/reorder`, {
-    method: 'PATCH',
-    body: JSON.stringify({orderedIds}),
-  })
+  return viaServerFn<PrayerSheetEdition>(
+    () => reorderPrayerSheetSundaysFn({data: {id: editionId, body: {orderedIds}}}) as Promise<PrayerSheetEdition>,
+    () =>
+      request<PrayerSheetEdition>(`/prayer-sheet/editions/${editionId}/sundays/reorder`, {
+        method: 'PATCH',
+        body: JSON.stringify({orderedIds}),
+      }),
+  )
 }
 
 export function reorderPrayerSheetEntries(sundayId: number, orderedIds: number[]) {
-  return request<{ok: boolean}>(`/prayer-sheet/sundays/${sundayId}/entries/reorder`, {
-    method: 'PATCH',
-    body: JSON.stringify({orderedIds}),
-  })
+  return viaServerFn<{ok: boolean}>(
+    () => reorderPrayerSheetEntriesFn({data: {id: sundayId, body: {orderedIds}}}),
+    () =>
+      request<{ok: boolean}>(`/prayer-sheet/sundays/${sundayId}/entries/reorder`, {
+        method: 'PATCH',
+        body: JSON.stringify({orderedIds}),
+      }),
+  )
 }
 
 export function deletePrayerSheetSunday(id: number) {
-  return request<{ok: boolean}>(`/prayer-sheet/sundays/${id}`, {method: 'DELETE'})
+  return viaServerFn<{ok: boolean}>(
+    () => deletePrayerSheetSundayFn({data: {id}}),
+    () => request<{ok: boolean}>(`/prayer-sheet/sundays/${id}`, {method: 'DELETE'}),
+  )
 }
 
 export function addPrayerSheetEntry(sundayId: number, text: string) {
-  return request<PrayerSheetEntry>(`/prayer-sheet/sundays/${sundayId}/entries`, {
-    method: 'POST',
-    body: JSON.stringify({text}),
-  })
+  return viaServerFn<PrayerSheetEntry>(
+    () => addPrayerSheetEntryFn({data: {id: sundayId, body: {text}}}),
+    () =>
+      request<PrayerSheetEntry>(`/prayer-sheet/sundays/${sundayId}/entries`, {
+        method: 'POST',
+        body: JSON.stringify({text}),
+      }),
+  )
 }
 
 export function updatePrayerSheetEntry(id: number, data: {text?: string; sortOrder?: number}) {
-  return request<PrayerSheetEntry>(`/prayer-sheet/entries/${id}`, {
-    method: 'PATCH',
-    body: JSON.stringify(data),
-  })
+  return viaServerFn<PrayerSheetEntry>(
+    () => updatePrayerSheetEntryFn({data: {id, body: data}}) as Promise<PrayerSheetEntry>,
+    () =>
+      request<PrayerSheetEntry>(`/prayer-sheet/entries/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      }),
+  )
 }
 
 export function deletePrayerSheetEntry(id: number) {
-  return request<{ok: boolean}>(`/prayer-sheet/entries/${id}`, {method: 'DELETE'})
+  return viaServerFn<{ok: boolean}>(
+    () => deletePrayerSheetEntryFn({data: {id}}),
+    () => request<{ok: boolean}>(`/prayer-sheet/entries/${id}`, {method: 'DELETE'}),
+  )
 }
 
 export function fetchPrayerSheetSettings() {
-  return request<PrayerSheetSettings>('/prayer-sheet/settings')
+  return viaServerFn<PrayerSheetSettings>(
+    () => getPrayerSheetSettingsFn(),
+    () => request<PrayerSheetSettings>('/prayer-sheet/settings'),
+  )
 }
 
 export function updatePrayerSheetSettings(data: Partial<Omit<PrayerSheetSettings, 'id' | 'updatedAt'>>) {
-  return request<PrayerSheetSettings>('/prayer-sheet/settings', {
-    method: 'PATCH',
-    body: JSON.stringify(data),
-  })
+  return viaServerFn<PrayerSheetSettings>(
+    () => updatePrayerSheetSettingsFn({data}) as Promise<PrayerSheetSettings>,
+    () =>
+      request<PrayerSheetSettings>('/prayer-sheet/settings', {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      }),
+  )
 }
 
 export function fetchPrayerSheetMinistryItems() {
-  return request<PrayerSheetMinistryItem[]>('/prayer-sheet/ministry-items')
+  return viaServerFn<PrayerSheetMinistryItem[]>(
+    () => getPrayerSheetMinistryItemsFn(),
+    () => request<PrayerSheetMinistryItem[]>('/prayer-sheet/ministry-items'),
+  )
 }
 
 export function updatePrayerSheetMinistryItems(items: Array<{text: string; bold: boolean; sortOrder: number}>) {
-  return request<PrayerSheetMinistryItem[]>('/prayer-sheet/ministry-items', {
-    method: 'PUT',
-    body: JSON.stringify(items),
-  })
+  return viaServerFn<PrayerSheetMinistryItem[]>(
+    () => replacePrayerSheetMinistryItemsFn({data: {items}}),
+    () =>
+      request<PrayerSheetMinistryItem[]>('/prayer-sheet/ministry-items', {
+        method: 'PUT',
+        body: JSON.stringify(items),
+      }),
+  )
 }

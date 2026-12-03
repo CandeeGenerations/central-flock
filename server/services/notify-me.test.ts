@@ -1,6 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
-import {type Alert, sendAlert} from './notify-me.js'
+import {type Alert, sendAlert, testAlertWebhook} from './notify-me.js'
 
 const settings: Record<string, string> = {}
 vi.mock('../routes/settings.js', () => ({getSetting: (key: string) => settings[key] ?? ''}))
@@ -99,5 +99,26 @@ describe('sendAlert', () => {
     fetchSpy.mockRejectedValue(new Error('offline'))
     expect(await run()).toBe(false)
     expect(calledUrls()).toEqual([ALERT_URL, ALERT_URL, ALERT_URL, ALERT_URL, HOOK_URL, TEXT_URL])
+  })
+})
+
+describe('testAlertWebhook', () => {
+  it('posts once to the alert webhook and reports success as null', async () => {
+    respond(200)
+    expect(await testAlertWebhook(alert)).toBeNull()
+    expect(calledUrls()).toEqual([ALERT_URL])
+    expect(bodyOf(0)).toMatchObject({title: alert.title, source: 'Central Flock'})
+  })
+
+  it('reports the failure instead of falling back', async () => {
+    respond(404)
+    expect(await testAlertWebhook(alert)).toMatch(/^Alert webhook returned 404/)
+    expect(calledUrls()).toEqual([ALERT_URL])
+  })
+
+  it('says so when the setting is empty, without calling anything', async () => {
+    settings.alertWebhookUrl = ''
+    expect(await testAlertWebhook(alert)).toMatch(/not set/)
+    expect(fetchSpy).not.toHaveBeenCalled()
   })
 })

@@ -39,6 +39,27 @@ export function SettingsPage() {
   const {data: templates} = useQuery({queryKey: queryKeys.templates(), queryFn: () => fetchTemplates()})
 
   const [testingWebhook, setTestingWebhook] = useState(false)
+  const [testingAlert, setTestingAlert] = useState(false)
+
+  const testAlert = async () => {
+    setTestingAlert(true)
+    try {
+      const res = await fetch('/api/sermons/test-alert', {method: 'POST'})
+      const text = await res.text()
+      let data: {error?: string} = {}
+      try {
+        data = JSON.parse(text)
+      } catch {
+        throw new Error(text || `Server returned ${res.status}`)
+      }
+      if (!res.ok) throw new Error(data.error || 'Test failed')
+      toast.success('Test alert posted to Mattermost')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Alert test failed')
+    } finally {
+      setTestingAlert(false)
+    }
+  }
 
   const testWebhook = async () => {
     setTestingWebhook(true)
@@ -272,6 +293,11 @@ export function SettingsPage() {
                 Used for sermon-ready alerts. The n8n <code>Send Mattermost Alert</code> workflow posts them to{' '}
                 <code>n8n-alerts</code>. If it fails, the alert goes to the Mattermost hook directly, then by text.
               </p>
+              {alertWebhookUrl && (
+                <Button variant="outline" size="sm" onClick={testAlert} disabled={testingAlert}>
+                  {testingAlert ? 'Sending...' : 'Send Test Alert'}
+                </Button>
+              )}
             </div>
           </CardContent>
         </Card>

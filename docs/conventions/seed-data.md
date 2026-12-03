@@ -42,6 +42,6 @@ tx.insert(schema.people)
 ## Don't
 
 - Copy anything from production: names, numbers, uploads or a database file.
-- Seed settings that point outside the app: `webhookUrl`, `mattermostFallbackUrl`, or any saved
-  Canva, Metricool or Notion connection. Outbound features should find nothing to call.
+- Seed settings that point outside the app: `webhookUrl`, `alertWebhookUrl`, `mattermostFallbackUrl`,
+  or any saved Canva, Metricool or Notion connection. Outbound features should find nothing to call.
 - Use real-looking numbers outside 555-0100–0199, even in a one-off test row.

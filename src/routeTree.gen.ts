@@ -11,19 +11,30 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as WebhooksRouteRouteImport } from './routes/webhooks/route'
+import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppSplatRouteImport } from './routes/_app/$'
+import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
+import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as WebhooksSplatRouteImport } from './routes/webhooks/$'
 import { Route as WebhooksQuotesRouteImport } from './routes/webhooks/quotes'
 import { Route as WebhooksSermonsRouteImport } from './routes/webhooks/sermons'
 import { Route as AppGroupsIndexRouteImport } from './routes/_app/groups/index'
 import { Route as AppGroupsIdRouteImport } from './routes/_app/groups/$id'
+import { Route as AppImportIndexRouteImport } from './routes/_app/import/index'
+import { Route as AppImportContactsRouteImport } from './routes/_app/import/contacts'
+import { Route as AppMessagesIndexRouteImport } from './routes/_app/messages/index'
+import { Route as AppMessagesIdRouteImport } from './routes/_app/messages/$id'
+import { Route as AppMessagesComposeRouteImport } from './routes/_app/messages/compose'
 import { Route as AppPeopleIndexRouteImport } from './routes/_app/people/index'
 import { Route as AppPeopleIdRouteImport } from './routes/_app/people/$id'
+import { Route as AppTemplatesIndexRouteImport } from './routes/_app/templates/index'
+import { Route as AppTemplatesNewRouteImport } from './routes/_app/templates/new'
 import { Route as ApiPeopleExportRouteImport } from './routes/api/people.export'
 import { Route as WebhooksAttendanceTokenRouteImport } from './routes/webhooks/attendance/$token'
 import { Route as WebhooksNurseryDayRouteImport } from './routes/webhooks/nursery.day'
 import { Route as WebhooksRsvpTokenRouteImport } from './routes/webhooks/rsvp/$token'
 import { Route as WebhooksSermonsSpeakerKeysRouteImport } from './routes/webhooks/sermons.speaker-keys'
+import { Route as AppTemplatesIdEditRouteImport } from './routes/_app/templates/$id/edit'
 import { Route as ApiGroupsIdExportRouteImport } from './routes/api/groups.$id.export'
 import { Route as WebhooksAttendanceTokenRecordRouteImport } from './routes/webhooks/attendance/$token.record'
 import { Route as WebhooksAttendanceTokenWeekWeekStartRouteImport } from './routes/webhooks/attendance/$token.week.$weekStart'
@@ -38,9 +49,24 @@ const WebhooksRouteRoute = WebhooksRouteRouteImport.update({
   path: '/webhooks',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppIndexRoute = AppIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSplatRoute = AppSplatRouteImport.update({
   id: '/$',
   path: '/$',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDashboardRoute = AppDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsRoute = AppSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => AppRoute,
 } as any)
 const WebhooksSplatRoute = WebhooksSplatRouteImport.update({
@@ -68,6 +94,31 @@ const AppGroupsIdRoute = AppGroupsIdRouteImport.update({
   path: '/groups/$id',
   getParentRoute: () => AppRoute,
 } as any)
+const AppImportIndexRoute = AppImportIndexRouteImport.update({
+  id: '/import/',
+  path: '/import/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppImportContactsRoute = AppImportContactsRouteImport.update({
+  id: '/import/contacts',
+  path: '/import/contacts',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMessagesIndexRoute = AppMessagesIndexRouteImport.update({
+  id: '/messages/',
+  path: '/messages/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMessagesIdRoute = AppMessagesIdRouteImport.update({
+  id: '/messages/$id',
+  path: '/messages/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMessagesComposeRoute = AppMessagesComposeRouteImport.update({
+  id: '/messages/compose',
+  path: '/messages/compose',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppPeopleIndexRoute = AppPeopleIndexRouteImport.update({
   id: '/people/',
   path: '/people/',
@@ -76,6 +127,16 @@ const AppPeopleIndexRoute = AppPeopleIndexRouteImport.update({
 const AppPeopleIdRoute = AppPeopleIdRouteImport.update({
   id: '/people/$id',
   path: '/people/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTemplatesIndexRoute = AppTemplatesIndexRouteImport.update({
+  id: '/templates/',
+  path: '/templates/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTemplatesNewRoute = AppTemplatesNewRouteImport.update({
+  id: '/templates/new',
+  path: '/templates/new',
   getParentRoute: () => AppRoute,
 } as any)
 const ApiPeopleExportRoute = ApiPeopleExportRouteImport.update({
@@ -104,6 +165,11 @@ const WebhooksSermonsSpeakerKeysRoute =
     path: '/speaker-keys',
     getParentRoute: () => WebhooksSermonsRoute,
   } as any)
+const AppTemplatesIdEditRoute = AppTemplatesIdEditRouteImport.update({
+  id: '/templates/$id/edit',
+  path: '/templates/$id/edit',
+  getParentRoute: () => AppRoute,
+} as any)
 const ApiGroupsIdExportRoute = ApiGroupsIdExportRouteImport.update({
   id: '/api/groups/$id/export',
   path: '/api/groups/$id/export',
@@ -130,20 +196,30 @@ const WebhooksAttendanceTokenRecordServiceTimeIdDateRoute =
 
 export interface FileRoutesByFullPath {
   '/webhooks': typeof WebhooksRouteRouteWithChildren
-  '/': typeof AppRouteWithChildren
+  '/': typeof AppIndexRoute
   '/$': typeof AppSplatRoute
+  '/dashboard': typeof AppDashboardRoute
+  '/settings': typeof AppSettingsRoute
   '/webhooks/$': typeof WebhooksSplatRoute
   '/webhooks/quotes': typeof WebhooksQuotesRoute
   '/webhooks/sermons': typeof WebhooksSermonsRouteWithChildren
   '/groups/$id': typeof AppGroupsIdRoute
+  '/import/contacts': typeof AppImportContactsRoute
+  '/messages/$id': typeof AppMessagesIdRoute
+  '/messages/compose': typeof AppMessagesComposeRoute
   '/people/$id': typeof AppPeopleIdRoute
+  '/templates/new': typeof AppTemplatesNewRoute
   '/api/people/export': typeof ApiPeopleExportRoute
   '/webhooks/attendance/$token': typeof WebhooksAttendanceTokenRouteWithChildren
   '/webhooks/nursery/day': typeof WebhooksNurseryDayRoute
   '/webhooks/rsvp/$token': typeof WebhooksRsvpTokenRoute
   '/webhooks/sermons/speaker-keys': typeof WebhooksSermonsSpeakerKeysRoute
   '/groups/': typeof AppGroupsIndexRoute
+  '/import/': typeof AppImportIndexRoute
+  '/messages/': typeof AppMessagesIndexRoute
   '/people/': typeof AppPeopleIndexRoute
+  '/templates/': typeof AppTemplatesIndexRoute
+  '/templates/$id/edit': typeof AppTemplatesIdEditRoute
   '/api/groups/$id/export': typeof ApiGroupsIdExportRoute
   '/webhooks/attendance/$token/record': typeof WebhooksAttendanceTokenRecordRouteWithChildren
   '/webhooks/attendance/$token/week/$weekStart': typeof WebhooksAttendanceTokenWeekWeekStartRoute
@@ -151,20 +227,30 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/webhooks': typeof WebhooksRouteRouteWithChildren
-  '/': typeof AppRouteWithChildren
   '/$': typeof AppSplatRoute
+  '/dashboard': typeof AppDashboardRoute
+  '/settings': typeof AppSettingsRoute
   '/webhooks/$': typeof WebhooksSplatRoute
   '/webhooks/quotes': typeof WebhooksQuotesRoute
   '/webhooks/sermons': typeof WebhooksSermonsRouteWithChildren
+  '/': typeof AppIndexRoute
   '/groups/$id': typeof AppGroupsIdRoute
+  '/import/contacts': typeof AppImportContactsRoute
+  '/messages/$id': typeof AppMessagesIdRoute
+  '/messages/compose': typeof AppMessagesComposeRoute
   '/people/$id': typeof AppPeopleIdRoute
+  '/templates/new': typeof AppTemplatesNewRoute
   '/api/people/export': typeof ApiPeopleExportRoute
   '/webhooks/attendance/$token': typeof WebhooksAttendanceTokenRouteWithChildren
   '/webhooks/nursery/day': typeof WebhooksNurseryDayRoute
   '/webhooks/rsvp/$token': typeof WebhooksRsvpTokenRoute
   '/webhooks/sermons/speaker-keys': typeof WebhooksSermonsSpeakerKeysRoute
   '/groups': typeof AppGroupsIndexRoute
+  '/import': typeof AppImportIndexRoute
+  '/messages': typeof AppMessagesIndexRoute
   '/people': typeof AppPeopleIndexRoute
+  '/templates': typeof AppTemplatesIndexRoute
+  '/templates/$id/edit': typeof AppTemplatesIdEditRoute
   '/api/groups/$id/export': typeof ApiGroupsIdExportRoute
   '/webhooks/attendance/$token/record': typeof WebhooksAttendanceTokenRecordRouteWithChildren
   '/webhooks/attendance/$token/week/$weekStart': typeof WebhooksAttendanceTokenWeekWeekStartRoute
@@ -175,18 +261,29 @@ export interface FileRoutesById {
   '/webhooks': typeof WebhooksRouteRouteWithChildren
   '/_app': typeof AppRouteWithChildren
   '/_app/$': typeof AppSplatRoute
+  '/_app/dashboard': typeof AppDashboardRoute
+  '/_app/settings': typeof AppSettingsRoute
   '/webhooks/$': typeof WebhooksSplatRoute
   '/webhooks/quotes': typeof WebhooksQuotesRoute
   '/webhooks/sermons': typeof WebhooksSermonsRouteWithChildren
+  '/_app/': typeof AppIndexRoute
   '/_app/groups/$id': typeof AppGroupsIdRoute
+  '/_app/import/contacts': typeof AppImportContactsRoute
+  '/_app/messages/$id': typeof AppMessagesIdRoute
+  '/_app/messages/compose': typeof AppMessagesComposeRoute
   '/_app/people/$id': typeof AppPeopleIdRoute
+  '/_app/templates/new': typeof AppTemplatesNewRoute
   '/api/people/export': typeof ApiPeopleExportRoute
   '/webhooks/attendance/$token': typeof WebhooksAttendanceTokenRouteWithChildren
   '/webhooks/nursery/day': typeof WebhooksNurseryDayRoute
   '/webhooks/rsvp/$token': typeof WebhooksRsvpTokenRoute
   '/webhooks/sermons/speaker-keys': typeof WebhooksSermonsSpeakerKeysRoute
   '/_app/groups/': typeof AppGroupsIndexRoute
+  '/_app/import/': typeof AppImportIndexRoute
+  '/_app/messages/': typeof AppMessagesIndexRoute
   '/_app/people/': typeof AppPeopleIndexRoute
+  '/_app/templates/': typeof AppTemplatesIndexRoute
+  '/_app/templates/$id/edit': typeof AppTemplatesIdEditRoute
   '/api/groups/$id/export': typeof ApiGroupsIdExportRoute
   '/webhooks/attendance/$token/record': typeof WebhooksAttendanceTokenRecordRouteWithChildren
   '/webhooks/attendance/$token/week/$weekStart': typeof WebhooksAttendanceTokenWeekWeekStartRoute
@@ -198,18 +295,28 @@ export interface FileRouteTypes {
     | '/webhooks'
     | '/'
     | '/$'
+    | '/dashboard'
+    | '/settings'
     | '/webhooks/$'
     | '/webhooks/quotes'
     | '/webhooks/sermons'
     | '/groups/$id'
+    | '/import/contacts'
+    | '/messages/$id'
+    | '/messages/compose'
     | '/people/$id'
+    | '/templates/new'
     | '/api/people/export'
     | '/webhooks/attendance/$token'
     | '/webhooks/nursery/day'
     | '/webhooks/rsvp/$token'
     | '/webhooks/sermons/speaker-keys'
     | '/groups/'
+    | '/import/'
+    | '/messages/'
     | '/people/'
+    | '/templates/'
+    | '/templates/$id/edit'
     | '/api/groups/$id/export'
     | '/webhooks/attendance/$token/record'
     | '/webhooks/attendance/$token/week/$weekStart'
@@ -217,20 +324,30 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/webhooks'
-    | '/'
     | '/$'
+    | '/dashboard'
+    | '/settings'
     | '/webhooks/$'
     | '/webhooks/quotes'
     | '/webhooks/sermons'
+    | '/'
     | '/groups/$id'
+    | '/import/contacts'
+    | '/messages/$id'
+    | '/messages/compose'
     | '/people/$id'
+    | '/templates/new'
     | '/api/people/export'
     | '/webhooks/attendance/$token'
     | '/webhooks/nursery/day'
     | '/webhooks/rsvp/$token'
     | '/webhooks/sermons/speaker-keys'
     | '/groups'
+    | '/import'
+    | '/messages'
     | '/people'
+    | '/templates'
+    | '/templates/$id/edit'
     | '/api/groups/$id/export'
     | '/webhooks/attendance/$token/record'
     | '/webhooks/attendance/$token/week/$weekStart'
@@ -240,18 +357,29 @@ export interface FileRouteTypes {
     | '/webhooks'
     | '/_app'
     | '/_app/$'
+    | '/_app/dashboard'
+    | '/_app/settings'
     | '/webhooks/$'
     | '/webhooks/quotes'
     | '/webhooks/sermons'
+    | '/_app/'
     | '/_app/groups/$id'
+    | '/_app/import/contacts'
+    | '/_app/messages/$id'
+    | '/_app/messages/compose'
     | '/_app/people/$id'
+    | '/_app/templates/new'
     | '/api/people/export'
     | '/webhooks/attendance/$token'
     | '/webhooks/nursery/day'
     | '/webhooks/rsvp/$token'
     | '/webhooks/sermons/speaker-keys'
     | '/_app/groups/'
+    | '/_app/import/'
+    | '/_app/messages/'
     | '/_app/people/'
+    | '/_app/templates/'
+    | '/_app/templates/$id/edit'
     | '/api/groups/$id/export'
     | '/webhooks/attendance/$token/record'
     | '/webhooks/attendance/$token/week/$weekStart'
@@ -281,11 +409,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WebhooksRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/': {
+      id: '/_app/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/$': {
       id: '/_app/$'
       path: '/$'
       fullPath: '/$'
       preLoaderRoute: typeof AppSplatRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dashboard': {
+      id: '/_app/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AppDashboardRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings': {
+      id: '/_app/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
     }
     '/webhooks/$': {
@@ -323,6 +472,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppGroupsIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/import/': {
+      id: '/_app/import/'
+      path: '/import'
+      fullPath: '/import/'
+      preLoaderRoute: typeof AppImportIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/import/contacts': {
+      id: '/_app/import/contacts'
+      path: '/import/contacts'
+      fullPath: '/import/contacts'
+      preLoaderRoute: typeof AppImportContactsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/messages/': {
+      id: '/_app/messages/'
+      path: '/messages'
+      fullPath: '/messages/'
+      preLoaderRoute: typeof AppMessagesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/messages/$id': {
+      id: '/_app/messages/$id'
+      path: '/messages/$id'
+      fullPath: '/messages/$id'
+      preLoaderRoute: typeof AppMessagesIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/messages/compose': {
+      id: '/_app/messages/compose'
+      path: '/messages/compose'
+      fullPath: '/messages/compose'
+      preLoaderRoute: typeof AppMessagesComposeRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/people/': {
       id: '/_app/people/'
       path: '/people'
@@ -335,6 +519,20 @@ declare module '@tanstack/react-router' {
       path: '/people/$id'
       fullPath: '/people/$id'
       preLoaderRoute: typeof AppPeopleIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/templates/': {
+      id: '/_app/templates/'
+      path: '/templates'
+      fullPath: '/templates/'
+      preLoaderRoute: typeof AppTemplatesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/templates/new': {
+      id: '/_app/templates/new'
+      path: '/templates/new'
+      fullPath: '/templates/new'
+      preLoaderRoute: typeof AppTemplatesNewRouteImport
       parentRoute: typeof AppRoute
     }
     '/api/people/export': {
@@ -371,6 +569,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/webhooks/sermons/speaker-keys'
       preLoaderRoute: typeof WebhooksSermonsSpeakerKeysRouteImport
       parentRoute: typeof WebhooksSermonsRoute
+    }
+    '/_app/templates/$id/edit': {
+      id: '/_app/templates/$id/edit'
+      path: '/templates/$id/edit'
+      fullPath: '/templates/$id/edit'
+      preLoaderRoute: typeof AppTemplatesIdEditRouteImport
+      parentRoute: typeof AppRoute
     }
     '/api/groups/$id/export': {
       id: '/api/groups/$id/export'
@@ -472,18 +677,40 @@ const WebhooksRouteRouteWithChildren = WebhooksRouteRoute._addFileChildren(
 
 interface AppRouteChildren {
   AppSplatRoute: typeof AppSplatRoute
+  AppDashboardRoute: typeof AppDashboardRoute
+  AppSettingsRoute: typeof AppSettingsRoute
+  AppIndexRoute: typeof AppIndexRoute
   AppGroupsIdRoute: typeof AppGroupsIdRoute
+  AppImportContactsRoute: typeof AppImportContactsRoute
+  AppMessagesIdRoute: typeof AppMessagesIdRoute
+  AppMessagesComposeRoute: typeof AppMessagesComposeRoute
   AppPeopleIdRoute: typeof AppPeopleIdRoute
+  AppTemplatesNewRoute: typeof AppTemplatesNewRoute
   AppGroupsIndexRoute: typeof AppGroupsIndexRoute
+  AppImportIndexRoute: typeof AppImportIndexRoute
+  AppMessagesIndexRoute: typeof AppMessagesIndexRoute
   AppPeopleIndexRoute: typeof AppPeopleIndexRoute
+  AppTemplatesIndexRoute: typeof AppTemplatesIndexRoute
+  AppTemplatesIdEditRoute: typeof AppTemplatesIdEditRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppSplatRoute: AppSplatRoute,
+  AppDashboardRoute: AppDashboardRoute,
+  AppSettingsRoute: AppSettingsRoute,
+  AppIndexRoute: AppIndexRoute,
   AppGroupsIdRoute: AppGroupsIdRoute,
+  AppImportContactsRoute: AppImportContactsRoute,
+  AppMessagesIdRoute: AppMessagesIdRoute,
+  AppMessagesComposeRoute: AppMessagesComposeRoute,
   AppPeopleIdRoute: AppPeopleIdRoute,
+  AppTemplatesNewRoute: AppTemplatesNewRoute,
   AppGroupsIndexRoute: AppGroupsIndexRoute,
+  AppImportIndexRoute: AppImportIndexRoute,
+  AppMessagesIndexRoute: AppMessagesIndexRoute,
   AppPeopleIndexRoute: AppPeopleIndexRoute,
+  AppTemplatesIndexRoute: AppTemplatesIndexRoute,
+  AppTemplatesIdEditRoute: AppTemplatesIdEditRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

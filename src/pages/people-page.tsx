@@ -17,7 +17,6 @@ import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {readPersistedState, usePersistedState} from '@/hooks/use-persisted-state'
 import {type Person, createPerson, deletePerson, exportPeopleCSV, togglePersonStatus} from '@/lib/api'
 import {formatDate} from '@/lib/date'
-import {useLegacyNavigate} from '@/lib/legacy-navigation'
 import {groupsQueries} from '@/lib/queries/groups'
 import {type PeopleListParams, peopleQueries} from '@/lib/queries/people'
 import {queryKeys} from '@/lib/query-keys'
@@ -79,7 +78,6 @@ export function storedPeopleListParams(): PeopleListParams {
 
 export function PeoplePage() {
   const navigate = useNavigate({from: '/people/'})
-  const legacyNavigate = useLegacyNavigate()
   const queryClient = useQueryClient()
   const [search, setSearch] = usePersistedState('people.search', '')
   const debouncedSearch = useDebouncedValue(search, 250)
@@ -261,14 +259,14 @@ export function PeoplePage() {
               </button>
               <button
                 className="hidden md:flex w-full items-center gap-2.5 text-left text-sm font-medium px-3 py-2 rounded-2xl hover:bg-foreground/10 transition-colors cursor-pointer"
-                onClick={() => legacyNavigate('/import')}
+                onClick={() => navigate({to: '/import'})}
               >
                 <Upload className="h-4 w-4" />
                 Import CSV
               </button>
               <button
                 className="flex w-full items-center gap-2.5 text-left text-sm font-medium px-3 py-2 rounded-2xl hover:bg-foreground/10 transition-colors cursor-pointer"
-                onClick={() => legacyNavigate('/import/contacts')}
+                onClick={() => navigate({to: '/import/contacts'})}
               >
                 <BookUser className="h-4 w-4" />
                 Import from Contacts

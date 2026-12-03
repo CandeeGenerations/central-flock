@@ -16,13 +16,12 @@ import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/compon
 import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {type Person, addGroupMembers, createMacContact, deletePerson, removeGroupMembers, updatePerson} from '@/lib/api'
 import {formatFullName} from '@/lib/format'
-import {LegacyLink} from '@/lib/legacy-navigation'
 import {groupsQueries} from '@/lib/queries/groups'
 import {peopleQueries} from '@/lib/queries/people'
 import {queryKeys} from '@/lib/query-keys'
 import {cn, maskPhoneDisplay, phoneToE164} from '@/lib/utils'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
-import {getRouteApi, useNavigate} from '@tanstack/react-router'
+import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
 import {ArrowLeft, Contact, MessageSquare, Save, Trash2, UserMinus, UserPlus, X} from 'lucide-react'
 import {useMemo, useRef, useState} from 'react'
 import {toast} from 'sonner'
@@ -192,12 +191,12 @@ export function PersonDetailPage() {
               Create Contact
             </Button>
             {person.phoneNumber ? (
-              <LegacyLink to={`/messages/compose?recipientId=${person.id}`}>
+              <Link to="/messages/compose" search={{recipientId: person.id}}>
                 <Button size="sm">
                   <MessageSquare className="h-4 w-4 mr-1" />
                   Send Message
                 </Button>
-              </LegacyLink>
+              </Link>
             ) : (
               <TooltipProvider>
                 <Tooltip>

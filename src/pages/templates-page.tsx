@@ -25,9 +25,9 @@ import {globalVariablesQueries} from '@/lib/queries/global-variables'
 import {templatesQueries} from '@/lib/queries/templates'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {Link, useNavigate} from '@tanstack/react-router'
 import {ArrowDown, ArrowUp, ArrowUpDown, Calendar, Check, Copy, Pencil, Plus, Trash2, Type, X} from 'lucide-react'
 import {useMemo, useState} from 'react'
-import {Link, useNavigate} from 'react-router-dom'
 import {toast} from 'sonner'
 
 export function TemplatesPage() {
@@ -82,7 +82,7 @@ export function TemplatesPage() {
     onSuccess: (template) => {
       queryClient.invalidateQueries({queryKey: queryKeys.templates()})
       toast.success('Template duplicated')
-      navigate(`/templates/${template.id}/edit`)
+      navigate({to: '/templates/$id/edit', params: {id: String(template.id)}})
     },
     onError: (error) => {
       toast.error(error instanceof Error ? error.message : 'Failed to duplicate template')
@@ -256,7 +256,7 @@ export function TemplatesPage() {
                             className="cursor-pointer hover:bg-muted/50"
                             onClick={(e) => {
                               if ((e.target as HTMLElement).closest('button')) return
-                              navigate(`/templates/${template.id}/edit`)
+                              navigate({to: '/templates/$id/edit', params: {id: String(template.id)}})
                             }}
                           >
                             <TableCell>

@@ -3,12 +3,15 @@ import {and, eq, lt, ne, sql} from 'drizzle-orm'
 import fs from 'node:fs'
 
 import {db, schema} from '../db/index.js'
+import {processState} from '../lib/process-state.js'
 import {urlToDiskPath} from '../lib/uploads.js'
 
 // Schedule Scan photos are kept to check against while reviewing and editing,
 // for about a month after the week, then removed. The week is never touched.
 
-let timeoutId: ReturnType<typeof setTimeout> | null = null
+// The pending daily timer, once per process (server/lib/process-state.ts): the Start build loads this
+// module twice, and a second start must replace the first timer, not run beside it.
+const cleanup = processState('music-scan-cleanup', () => ({timeoutId: null as ReturnType<typeof setTimeout> | null}))
 
 export function cleanupMusicScanPhotos(): {photosDeleted: number; scansDeleted: number} {
   const today = new Date().toLocaleDateString('en-CA') // YYYY-MM-DD, local
@@ -53,8 +56,8 @@ function scheduleNext() {
   if (next.getTime() <= now.getTime()) next.setDate(next.getDate() + 1)
   const delay = next.getTime() - now.getTime()
 
-  if (timeoutId) clearTimeout(timeoutId)
-  timeoutId = setTimeout(async () => {
+  if (cleanup.timeoutId) clearTimeout(cleanup.timeoutId)
+  cleanup.timeoutId = setTimeout(async () => {
     try {
       await Sentry.withMonitor('music-scan-cleanup', async () => cleanupMusicScanPhotos(), {
         schedule: {type: 'crontab', value: '15 3 * * *'},

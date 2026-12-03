@@ -1,3 +1,13 @@
+import {viaServerFn} from '@/lib/server-fn'
+import {
+  applyMusicScanFn,
+  createMusicScanFn,
+  discardMusicScanFn,
+  getMusicScanFn,
+  getMusicScansFn,
+  updateMusicScanFn,
+} from '@/lib/server-fns/music-scans.functions'
+
 import type {MusicScan, MusicScanListItem, ScanServicePatch, ScanSummary} from './music-scan-types'
 
 const BASE_URL = '/api/schedules/music/scans'
@@ -28,23 +38,50 @@ export const musicScanKeys = {
   detail: (id: number | string) => ['music-scans', 'detail', Number(id)] as const,
 }
 
-export const fetchMusicScans = () => request<MusicScanListItem[]>('/')
+// Each call goes to its server function under Start (src/lib/server-fns/music-scans.functions.ts) and to
+// /api/schedules/music/scans in the legacy build. Under Start an error carries only its message, not
+// the `weekId` that request() above copies onto it (nothing reads it).
 
-export const fetchMusicScan = (id: number) => request<MusicScan>(`/${id}`)
+export const fetchMusicScans = () =>
+  viaServerFn<MusicScanListItem[]>(
+    () => getMusicScansFn(),
+    () => request<MusicScanListItem[]>('/'),
+  )
+
+export const fetchMusicScan = (id: number) =>
+  viaServerFn<MusicScan>(
+    () => getMusicScanFn({data: {id}}),
+    () => request<MusicScan>(`/${id}`),
+  )
 
 /** Photos as JPEG data URLs, already downscaled. Runs the AI read — takes ~20s. */
 export const createMusicScan = (photos: string[]) =>
-  request<{id: number; weekStart: string | null; summary: ScanSummary}>('/', {
-    method: 'POST',
-    body: JSON.stringify({photos}),
-  })
+  viaServerFn<{id: number; weekStart: string | null; summary: ScanSummary}>(
+    () => createMusicScanFn({data: {photos}}),
+    () =>
+      request<{id: number; weekStart: string | null; summary: ScanSummary}>('/', {
+        method: 'POST',
+        body: JSON.stringify({photos}),
+      }),
+  )
 
 export const updateMusicScan = (id: number, services: ScanServicePatch[]) =>
-  request<MusicScan>(`/${id}`, {method: 'PATCH', body: JSON.stringify({services})})
+  viaServerFn<MusicScan>(
+    () => updateMusicScanFn({data: {id, body: {services}}}),
+    () => request<MusicScan>(`/${id}`, {method: 'PATCH', body: JSON.stringify({services})}),
+  )
 
-export const applyMusicScan = (id: number) => request<{weekId: number}>(`/${id}/apply`, {method: 'POST'})
+export const applyMusicScan = (id: number) =>
+  viaServerFn<{weekId: number}>(
+    () => applyMusicScanFn({data: {id}}),
+    () => request<{weekId: number}>(`/${id}/apply`, {method: 'POST'}),
+  )
 
-export const discardMusicScan = (id: number) => request<void>(`/${id}`, {method: 'DELETE'})
+export const discardMusicScan = (id: number) =>
+  viaServerFn<void>(
+    () => discardMusicScanFn({data: {id}}),
+    () => request<void>(`/${id}`, {method: 'DELETE'}),
+  )
 
 /**
  * Downscale a photo to fit `maxEdge` on its long side and re-encode as JPEG. Phone

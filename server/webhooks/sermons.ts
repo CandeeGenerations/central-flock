@@ -3,9 +3,9 @@ import {and, eq, isNull, sql} from 'drizzle-orm'
 
 import {db, schema} from '../db/index.js'
 import {isUniqueConstraintError} from '../lib/route-helpers.js'
-import {runGeneration} from '../routes/sermons.js'
 import {sendNotifyMeTextWithFallback} from '../services/notify-me.js'
 import {normalizeTranscript} from '../services/sermon-social.js'
+import {runGeneration} from '../services/sermons.js'
 import {type WebhookResult, webhookResult} from './result.js'
 
 // Hand-off from the sermon pipeline (~/repos/cgen/sermon-pipeline) via cgen-api: a Recording's

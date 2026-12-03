@@ -1,4 +1,4 @@
-import {isStartBuild, viaServerFn} from '@/lib/server-fn'
+import {viaServerFn} from '@/lib/server-fn'
 import {getHymnFn, getHymnsFn} from '@/lib/server-fns/hymns.functions'
 import {
   createSpecialFn,
@@ -307,35 +307,38 @@ interface HymnsResponse {
 
 /** Every hymn, 200 a page, for the song picker. */
 export async function fetchAllHymns(): Promise<HymnRow[]> {
-  if (isStartBuild) {
-    const page = (n: number) => getHymnsFn({data: {pageSize: '200', page: String(n)}}) as Promise<HymnsResponse>
-    const first = await page(1)
-    const totalPages = Math.ceil(first.total / 200)
-    if (totalPages <= 1) return first.hymns
-    const remaining = await Promise.all(
-      Array.from({length: totalPages - 1}, (_, i) => page(i + 2).then((d) => d.hymns)),
+  const page = (n: number) =>
+    viaServerFn(
+      () => getHymnsFn({data: {pageSize: '200', page: String(n)}}) as Promise<HymnsResponse>,
+      async () => {
+        const res = await fetch(`/api/hymns?pageSize=200&page=${n}`, {credentials: 'include'})
+        if (!res.ok) throw new Error('Failed to load hymns')
+        return (await res.json()) as HymnsResponse
+      },
     )
-    return [first.hymns, ...remaining].flat()
-  }
-  const res = await fetch(`/api/hymns?pageSize=200&page=1`, {credentials: 'include'})
-  if (!res.ok) throw new Error('Failed to load hymns')
-  const first = (await res.json()) as HymnsResponse
+  const first = await page(1)
   const totalPages = Math.ceil(first.total / 200)
   if (totalPages <= 1) return first.hymns
-  const remaining = await Promise.all(
-    Array.from({length: totalPages - 1}, (_, i) =>
-      fetch(`/api/hymns?pageSize=200&page=${i + 2}`, {credentials: 'include'})
-        .then((r) => r.json() as Promise<HymnsResponse>)
-        .then((d) => d.hymns),
-    ),
-  )
+  const remaining = await Promise.all(Array.from({length: totalPages - 1}, (_, i) => page(i + 2).then((d) => d.hymns)))
   return [first.hymns, ...remaining].flat()
 }
 
-// Any failure reads as "no hymn" (null), as a non-OK answer from /api/hymns/:id did.
+// A hymn that doesn't exist (or a bad id) reads as "no hymn" (null). Anything else, such as the
+// server being unreachable, is an error, so the picker can say so instead of showing no hymn.
+const NO_HYMN = new Set(['Hymn not found', 'Invalid id'])
+
 export async function fetchHymn(id: number): Promise<HymnRow | null> {
-  if (isStartBuild) return (getHymnFn({data: {id}}) as Promise<HymnRow>).catch(() => null)
-  const res = await fetch(`/api/hymns/${id}`, {credentials: 'include'})
-  if (!res.ok) return null
-  return (await res.json()) as HymnRow
+  return viaServerFn(
+    () =>
+      (getHymnFn({data: {id}}) as Promise<HymnRow>).catch((error: unknown) => {
+        if (error instanceof Error && NO_HYMN.has(error.message)) return null
+        throw error
+      }),
+    async () => {
+      const res = await fetch(`/api/hymns/${id}`, {credentials: 'include'})
+      if (res.status === 404 || res.status === 400) return null
+      if (!res.ok) throw new Error('Failed to load hymn')
+      return (await res.json()) as HymnRow
+    },
+  )
 }

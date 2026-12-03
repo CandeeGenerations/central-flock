@@ -320,10 +320,11 @@ export function bulkUpdateRsvpEntries(body: {ids?: unknown; status?: RsvpStatus;
   if (!Array.isArray(ids) || ids.length === 0) throw new HttpError(400, 'ids[] required')
 
   if (removeFromList) {
-    db.delete(schema.rsvpEntries)
+    const {changes} = db
+      .delete(schema.rsvpEntries)
       .where(inArray(schema.rsvpEntries.id, ids as number[]))
       .run()
-    return {removed: ids.length}
+    return {removed: changes}
   }
 
   if (status === undefined) throw new HttpError(400, 'status or removeFromList required')

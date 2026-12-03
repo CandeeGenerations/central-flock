@@ -1,5 +1,6 @@
 import {sqlite} from '../db/index.js'
 import {HttpError} from '../lib/http-error.js'
+import {pageParam} from '../lib/paging.js'
 import {
   type HymnSuggestionInput,
   type HymnSuggestionResult,
@@ -34,8 +35,8 @@ export interface HymnSearchListItem {
 
 /** GET /api/hymns/searches: saved suggestion searches, paginated. */
 export function listHymnSearches(query: Query) {
-  const page = Math.max(1, parseInt(String(query.page ?? '1')))
-  const pageSize = Math.min(100, Math.max(1, parseInt(String(query.pageSize ?? '20'))))
+  const page = pageParam(query.page, 1)
+  const pageSize = pageParam(query.pageSize, 20, 100)
   const q = String(query.q ?? '').trim()
   const offset = (page - 1) * pageSize
 
@@ -165,8 +166,8 @@ function hymnRow(r: Record<string, unknown>): HymnRow {
 
 /** GET /api/hymns: the hymn list, paginated (the Specials song picker reads every page). */
 export function listHymns(query: Query) {
-  const page = Math.max(1, parseInt(String(query.page ?? '1')))
-  const pageSize = Math.min(200, Math.max(1, parseInt(String(query.pageSize ?? '50'))))
+  const page = pageParam(query.page, 1)
+  const pageSize = pageParam(query.pageSize, 50, 200)
   const q = String(query.q ?? '').trim()
   const book = String(query.book ?? '').trim()
   const offset = (page - 1) * pageSize

@@ -151,6 +151,21 @@ Decisions 11, 12, 15, 16, 20–23 and ADR 0044. `main` takes fixes only from the
    and the SSR build needs `strictExecutionOrder` so a shared Rolldown helper can't open the database
    at build time. Next: one PR per section moving its `/api` routes.
 
+   **Sections: done 2026-12-03.** People, Groups and import (#57); Messages, Templates, Settings and
+   Contacts (#58); Devotions (#59); Attendance, Sunday School stats and Fill America (#60);
+   Schedules, Fair booth, Nursery and rolls (#61); Music, Workers' notes, Prayer sheet and Calendar
+   print (#62); RSVP, Events Story, Specials, Sermons, Quotes and Hymns (#63). Each `*-api.ts`
+   function switches with `viaServerFn`, so the Start build calls server functions and the legacy
+   build still calls Express. That is why the Express routers stay mounted until step 5 instead of
+   going section by section: `main`'s build needs them until the switch. A follow-up (#64) fixed two
+   bugs found while porting: a Fair booth reminder Run could be sent twice when the poller and
+   "Send now" overlapped (now claimed with one conditional update), and deleting an attendance
+   recorder who was still some record's latest recorder failed with a database error (migration
+   0034 left out the `ON DELETE SET NULL` the schema declares; the service now clears it, and a
+   migration fixing the constraint waits until after the merge, per decision 22).
+   Still on Express only, for step 5: login, logout and the auth status check (`/api/auth`), the
+   Connections OAuth callbacks (stay server routes), and the few endpoints nothing calls.
+
 4. Port routes to TanStack Router file routes, section by section on sub-branches (one agent per
    section), with Zod-validated search params and loaders using `ensureQueryData`. Carry over
    ADR 0036's daily-core vs lazy-cluster split.

@@ -83,10 +83,10 @@ export const updateSermonQuoteFn = createServerFn({method: 'POST'})
   .validator(async (data: {id: number; quoteId: number; body: Curation & {editedText?: string | null}}) => {
     const {objectInput} = await import('../../../server/start/server-fn-input')
     const fields = objectInput(data)
-    return {quoteId: Number(fields.quoteId), body: objectInput(fields.body)}
+    return {id: Number(fields.id), quoteId: Number(fields.quoteId), body: objectInput(fields.body)}
   })
   .handler(async ({data}) =>
-    (await import('../../../server/services/sermons')).updateSermonQuote(data.quoteId, data.body),
+    (await import('../../../server/services/sermons')).updateSermonQuote(data.id, data.quoteId, data.body),
   )
 
 /** POST /api/sermons/:id/quotes/:quoteId/promote */
@@ -104,8 +104,8 @@ export const updateSermonReflectionFn = createServerFn({method: 'POST'})
   .validator(async (data: {id: number; reflectionId: number; body: Curation & {editedBody?: string | null}}) => {
     const {objectInput} = await import('../../../server/start/server-fn-input')
     const fields = objectInput(data)
-    return {reflectionId: Number(fields.reflectionId), body: objectInput(fields.body)}
+    return {id: Number(fields.id), reflectionId: Number(fields.reflectionId), body: objectInput(fields.body)}
   })
   .handler(async ({data}) =>
-    (await import('../../../server/services/sermons')).updateSermonReflection(data.reflectionId, data.body),
+    (await import('../../../server/services/sermons')).updateSermonReflection(data.id, data.reflectionId, data.body),
   )

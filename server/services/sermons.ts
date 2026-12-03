@@ -2,6 +2,7 @@ import {and, asc, desc, eq, like, sql} from 'drizzle-orm'
 
 import {db, schema} from '../db/index.js'
 import {HttpError} from '../lib/http-error.js'
+import {pageParam} from '../lib/paging.js'
 import {isUniqueConstraintError} from '../lib/route-helpers.js'
 import {buildQuoteContext, generateSermonSocial, normalizeTranscript} from './sermon-social.js'
 
@@ -92,8 +93,8 @@ export async function runGeneration(sermonId: number, transcript: string): Promi
 /** The list's paging, as GET /api/sermons read its query string. */
 export function sermonListPaging(query: {page?: unknown; pageSize?: unknown; q?: unknown; series?: unknown}) {
   return {
-    page: Math.max(1, parseInt(String(query.page ?? '1'))),
-    pageSize: Math.min(100, Math.max(1, parseInt(String(query.pageSize ?? '25')))),
+    page: pageParam(query.page, 1),
+    pageSize: pageParam(query.pageSize, 25, 100),
     q: String(query.q ?? '').trim(),
     series: String(query.series ?? '').trim(),
   }
@@ -262,7 +263,8 @@ export function updateSermon(id: number, body: Record<string, unknown>): {succes
   if (series !== undefined) updates.series = String(series).trim() || null
 
   try {
-    db.update(schema.sermons).set(updates).where(eq(schema.sermons.id, id)).run()
+    const {changes} = db.update(schema.sermons).set(updates).where(eq(schema.sermons.id, id)).run()
+    if (changes === 0) throw new HttpError(404, 'Not found')
   } catch (error) {
     if (isUniqueConstraintError(error)) {
       throw new HttpError(409, 'A sermon already exists for that service time and date')
@@ -311,7 +313,8 @@ export async function regenerateSermon(id: number): Promise<{success: boolean; s
 
 /** DELETE /api/sermons/:id */
 export function deleteSermon(id: number): {success: boolean} {
-  db.delete(schema.sermons).where(eq(schema.sermons.id, id)).run()
+  const {changes} = db.delete(schema.sermons).where(eq(schema.sermons.id, id)).run()
+  if (changes === 0) throw new HttpError(404, 'Not found')
   return {success: true}
 }
 
@@ -347,12 +350,18 @@ export function curationUpdates(edited: unknown, used: unknown, favorite: unknow
 
 /** PATCH /api/sermons/:id/quotes/:quoteId: edited_text, used and favorite. verbatim_text is never writable. */
 export function updateSermonQuote(
+  id: number,
   quoteId: number,
   body: {editedText?: string | null; used?: boolean; favorite?: boolean},
 ): {success: boolean} {
   const {edited, ...rest} = curationUpdates(body.editedText, body.used, body.favorite)
   const updates = edited === undefined ? rest : {editedText: edited, ...rest}
-  db.update(schema.sermonSocialQuotes).set(updates).where(eq(schema.sermonSocialQuotes.id, quoteId)).run()
+  const {changes} = db
+    .update(schema.sermonSocialQuotes)
+    .set(updates)
+    .where(and(eq(schema.sermonSocialQuotes.id, quoteId), eq(schema.sermonSocialQuotes.sermonId, id)))
+    .run()
+  if (changes === 0) throw new HttpError(404, 'Not found')
   return {success: true}
 }
 
@@ -398,11 +407,17 @@ export function promoteSermonQuote(id: number, quoteId: number): {quoteId: numbe
 
 /** PATCH /api/sermons/:id/reflections/:reflectionId: edited_body, used and favorite. */
 export function updateSermonReflection(
+  id: number,
   reflectionId: number,
   body: {editedBody?: string | null; used?: boolean; favorite?: boolean},
 ): {success: boolean} {
   const {edited, ...rest} = curationUpdates(body.editedBody, body.used, body.favorite)
   const updates = edited === undefined ? rest : {editedBody: edited, ...rest}
-  db.update(schema.sermonReflections).set(updates).where(eq(schema.sermonReflections.id, reflectionId)).run()
+  const {changes} = db
+    .update(schema.sermonReflections)
+    .set(updates)
+    .where(and(eq(schema.sermonReflections.id, reflectionId), eq(schema.sermonReflections.sermonId, id)))
+    .run()
+  if (changes === 0) throw new HttpError(404, 'Not found')
   return {success: true}
 }

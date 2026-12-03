@@ -166,8 +166,8 @@ function findSpecial(id: number): SpecialRow {
 }
 
 function withPerformers(id: number) {
-  const refreshed = db.select().from(schema.specialMusic).where(eq(schema.specialMusic.id, id)).get()!
-  return attachPerformers([refreshed])[0]
+  // findSpecial, not a bare read: the special can be deleted between the write and this re-read.
+  return attachPerformers([findSpecial(id)])[0]
 }
 
 /** GET /api/specials/:id: with its hymn and (advisory, derived live) double bookings. See docs/adr/0026. */

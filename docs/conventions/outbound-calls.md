@@ -47,7 +47,7 @@ Revisit if one ever writes.
 ## Don't
 
 - **Call `fetch` directly in `server/`.** Lint fails outside the approved files:
-  `mac-bridge.ts`, `notify-me.ts`, `routes/settings.ts` (the webhook test button, which checks
+  `mac-bridge.ts`, `notify-me.ts`, `services/settings.ts` (the webhook test button, which checks
   `isSandbox()` itself), `youtube-extract.ts`, `events-story/run.ts`, and tests.
 - Import `services/applescript.ts` or `services/calendar.ts` from a feature. They only work on the
   Mac; go through `mac-bridge.ts`.

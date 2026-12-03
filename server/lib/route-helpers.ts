@@ -13,7 +13,7 @@ export function asyncHandler(
   return (req, res) => {
     fn(req, res).catch((error) => {
       if (error instanceof HttpError) {
-        res.status(error.status).json({error: error.message})
+        res.status(error.status).json({error: error.message, ...error.extra})
         return
       }
       if (error instanceof SandboxBlockedError) {

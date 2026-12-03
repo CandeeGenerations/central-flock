@@ -23,7 +23,7 @@ export function assertLoggedIn(): void {
 
 /**
  * What the client sees when a server function throws, matching asyncHandler for /api:
- * - a service's HttpError (a 404, a failed check) keeps its status and message and stays out of Sentry;
+ * - an HttpError (a service's 404, 400, 409…) keeps its status and message and stays out of Sentry;
  * - a sandbox refusal keeps its message, answers 409 and stays out of Sentry;
  * - Start's own control flow (a Response, redirect or notFound) passes through untouched;
  * - anything else goes to Sentry and reaches the client as an Error carrying only the message

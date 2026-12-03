@@ -7,6 +7,7 @@ import type {
 } from '@modelcontextprotocol/sdk/shared/auth.js'
 import {randomBytes} from 'node:crypto'
 
+import {processState} from '../process-state.js'
 import {assertOutboundAllowed} from '../sandbox.js'
 import {type McpProvider, PROVIDERS, type ProviderId} from './providers.js'
 import {loadSecrets, markConnection, saveSecrets} from './store.js'
@@ -48,7 +49,9 @@ interface PendingAuthorization {
   createdAt: number
 }
 
-const pending = new Map<string, PendingAuthorization>()
+// One per process (see process-state.ts): /start runs as a server function under TanStack Start, and the
+// callback that takes the entry back may be served by another copy of this module.
+const pending = processState('mcp-oauth-pending', () => new Map<string, PendingAuthorization>())
 
 function prunePending(now = Date.now()): void {
   for (const [state, p] of pending) if (now - p.createdAt > PENDING_TTL_MS) pending.delete(state)

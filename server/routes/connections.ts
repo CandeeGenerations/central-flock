@@ -1,89 +1,54 @@
 import * as Sentry from '@sentry/node'
 import {Router} from 'express'
 
-import {checkConnection} from '../lib/mcp-client/client.js'
-import {hasConnectionsKey} from '../lib/mcp-client/crypto.js'
-import {type RedirectTarget, appReturnUrl, finishSignIn, startSignIn, takePending} from '../lib/mcp-client/oauth.js'
-import {PROVIDERS, type ProviderId, isProviderId, missingEnv} from '../lib/mcp-client/providers.js'
-import {deleteConnection, getConnectionRow, loadSecrets} from '../lib/mcp-client/store.js'
+import {appReturnUrl, finishSignIn, takePending} from '../lib/mcp-client/oauth.js'
+import {type ProviderId, isProviderId} from '../lib/mcp-client/providers.js'
 import {asyncHandler} from '../lib/route-helpers.js'
+import {checkConnection, disconnectConnection, listConnections, startConnection} from '../services/connections.js'
 
 export const connectionsRouter = Router()
 
-function providerParam(value: unknown): ProviderId | undefined {
-  return typeof value === 'string' && isProviderId(value) ? value : undefined
-}
-
-function summary(id: ProviderId) {
-  const provider = PROVIDERS[id]
-  const missing = missingEnv(provider)
-  const row = hasConnectionsKey() ? getConnectionRow(id) : undefined
-  let hasTokens = false
-  try {
-    hasTokens = Boolean(row && loadSecrets(id).tokens?.access_token)
-  } catch {
-    // Undecryptable (CONNECTIONS_KEY changed) — treat as not connected; reconnecting overwrites it.
-  }
-  return {
-    provider: id,
-    label: provider.label,
-    configured: missing.length === 0,
-    missingEnv: missing,
-    status: !hasTokens ? 'not_connected' : row!.status,
-    expiresAt: row?.expiresAt ?? null,
-    lastCheckedAt: row?.lastCheckedAt ?? null,
-    lastError: row?.lastError ?? null,
-  }
-}
-
-connectionsRouter.get('/', (_req, res) => {
-  res.json((Object.keys(PROVIDERS) as ProviderId[]).map(summary))
-})
+// The authenticated endpoints' logic lives in server/services/connections.ts, which the Connections
+// server functions call too.
+connectionsRouter.get(
+  '/',
+  asyncHandler(async (_req, res) => {
+    res.json(listConnections())
+  }),
+)
 
 // Returns the provider's sign-in URL; the browser navigates there. `target` picks which registered
 // redirect URL to use: 'local' when the app is open at 127.0.0.1, otherwise the public tunnel.
 connectionsRouter.post(
   '/:provider/start',
   asyncHandler(async (req, res) => {
-    const id = providerParam(req.params.provider)
-    if (!id) {
-      res.status(404).json({error: 'Unknown connection'})
-      return
-    }
-    const missing = missingEnv(PROVIDERS[id])
-    if (missing.length > 0) {
-      res.status(400).json({error: `Missing environment variables: ${missing.join(', ')}`})
-      return
-    }
-    const target: RedirectTarget = req.body?.target === 'local' ? 'local' : 'public'
-    res.json({url: await startSignIn(id, target)})
+    res.json(await startConnection(req.params.provider, req.body?.target))
   }),
 )
 
 connectionsRouter.post(
   '/:provider/check',
   asyncHandler(async (req, res) => {
-    const id = providerParam(req.params.provider)
-    if (!id) {
-      res.status(404).json({error: 'Unknown connection'})
-      return
-    }
-    res.json({...(await checkConnection(id)), connection: summary(id)})
+    res.json(await checkConnection(req.params.provider))
   }),
 )
 
-connectionsRouter.delete('/:provider', (req, res) => {
-  const id = providerParam(req.params.provider)
-  if (!id) {
-    res.status(404).json({error: 'Unknown connection'})
-    return
-  }
-  deleteConnection(id)
-  res.json({ok: true})
-})
+connectionsRouter.delete(
+  '/:provider',
+  asyncHandler(async (req, res) => {
+    res.json(disconnectConnection(req.params.provider))
+  }),
+)
 
-// The OAuth redirect lands here. Mounted BEFORE requireAuth: the provider's redirect carries no
-// app session guarantee, so it is authenticated by the single-use `state` minted in /start instead.
+function providerParam(value: unknown): ProviderId | undefined {
+  return typeof value === 'string' && isProviderId(value) ? value : undefined
+}
+
+// The OAuth redirect lands here. It stays on Express under TanStack Start for now (it is a browser
+// redirect, so it becomes a server route, not a server function, when Express goes); /start's pending
+// sign-in is process-wide (server/lib/process-state.ts), so it finds one a server function started.
+// Mounted BEFORE requireAuth: the provider's redirect carries no app session guarantee, so it is
+// authenticated by the single-use `state` minted in /start instead.
 export const connectionsCallbackRouter = Router()
 
 connectionsCallbackRouter.get(

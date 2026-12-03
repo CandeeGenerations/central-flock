@@ -22,10 +22,13 @@ step 3; `/api` moves over one section per PR, and Express goes in step 5.
   - errors as `/api` answered them: a `SandboxBlockedError` keeps its message (409) and stays out of
     Sentry; anything else goes to Sentry and reaches the client as an `Error` with only the message;
     no answer at all, or a gateway error page, reads "Server unreachable".
-- **Expected failures** (a 404, a 400 from a check, a 409 duplicate) are `HttpError(status, message)`
-  (`server/lib/http-error.ts`) thrown by the service: `asyncHandler` answers it as `{error: message}`
-  with that status, and the server-function middleware keeps both, so the UI reads the same message
-  either way. Neither reports it to Sentry.
+- **Throw `HttpError`** (`server/lib/http-error.ts`) from a service for an expected failure (a 404,
+  a 400, a 409): Express answers with its status and `{error}`, the middleware with its status and
+  message, and neither reports it to Sentry. A plain `Error` is a reported 500.
+- **Keep process-wide state in `processState()`** (`server/lib/process-state.ts`), not in a
+  module-level `let` or `Map`. The Start build loads server modules twice (Nitro's copy for the
+  Express bridge and the schedulers, the SSR copy for server functions), so module state would
+  split in two: the send queue, the Messages send lock and the OAuth sign-ins pending already use it.
 - **Validators** check only what the Express route relied on (`server/start/server-fn-input.ts`):
   an object body, `Number(id)` as `Number(req.params.id)` read it, string query values. What Express
   let through reaches the service, which answers it as before.

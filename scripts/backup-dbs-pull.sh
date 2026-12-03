@@ -17,7 +17,8 @@
 # 3. Checks the DB's integrity before it replaces anything in iCloud.
 # 4. Keeps the newest KEEP dated folders, without listing
 #    the iCloud folder (see the note at step 4).
-# Alerts n8n when the snapshot is stale, missing or broken.
+# Alerts n8n when the snapshot is stale, missing or broken, and when the
+# Railway volume is VOLUME_ALERT_PCT (default 80) percent full or more.
 #
 # Uses the Railway CLI's saved login (railway login, as this Mac user).
 # BACKUP_DEST overrides the iCloud folder (for testing).
@@ -58,6 +59,28 @@ newest_complete() {
     fi
   done
 }
+
+# --- 0. Volume usage ----------------------------------------------------------
+# Railway has no usage alerts for a service volume, so check it here, before
+# anything that can exit early. Never fails the backup; a CLI error just skips it.
+VOLUME_ALERT_PCT="${VOLUME_ALERT_PCT:-80}"
+check_volume_usage() {
+  local json used size pct
+  json=$("$RAILWAY" volume list --json 2>/dev/null) || { log "Volume usage: railway volume list failed; skipped."; return 0; }
+  used=$(echo "$json" | grep -o '"currentSizeMB": [0-9.]*' | head -1 | awk '{print int($2)}')
+  size=$(echo "$json" | grep -o '"sizeMB": [0-9.]*' | head -1 | awk '{print int($2)}')
+  if [ -z "$used" ] || [ -z "$size" ] || [ "$size" -le 0 ]; then
+    log "Volume usage: could not read sizes; skipped."
+    return 0
+  fi
+  pct=$((used * 100 / size))
+  log "Volume usage: $VOLUME at $pct% ($used of $size MB)."
+  if [ "$pct" -ge "$VOLUME_ALERT_PCT" ]; then
+    alert volume_usage_high "Railway volume $VOLUME is at $pct% ($used of $size MB; alert at $VOLUME_ALERT_PCT%). Nightly snapshots in /data/backups are most of it. Grow the volume or lower KEEP_DAYS in server/services/db-snapshot.ts."
+  fi
+  return 0
+}
+check_volume_usage
 
 # --- 1. Wait for tonight's snapshot ---------------------------------------
 TODAY=$(TZ=America/New_York date +%Y-%m-%d)

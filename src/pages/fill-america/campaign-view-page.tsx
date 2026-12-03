@@ -24,16 +24,18 @@ import {SEASON_LABELS, seasonalPredecessors, weekLabel} from '@/lib/fill-america
 import {fillAmericaQueries, invalidateFillAmericaTotals} from '@/lib/queries/fill-america'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {Link, getRouteApi} from '@tanstack/react-router'
 import {ArrowLeft, Eraser, Megaphone, Plus, Send, Trash2} from 'lucide-react'
 import {useMemo, useState} from 'react'
-import {Link, useParams} from 'react-router-dom'
 import {Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis} from 'recharts'
 import {toast} from 'sonner'
 
 import {SendResultsDialog} from './send-results-dialog'
 
+const routeApi = getRouteApi('/_app/fill-america/$id')
+
 export function FillAmericaCampaignViewPage() {
-  const {id = ''} = useParams()
+  const {id} = routeApi.useParams()
   const qc = useQueryClient()
   const [sendOpen, setSendOpen] = useState(false)
 

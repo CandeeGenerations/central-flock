@@ -17,12 +17,6 @@ import {Navigate, Route, Routes, useSearchParams} from 'react-router-dom'
 // else — the burst-use sub-apps, and every page that pulls in recharts — is lazy, and is
 // grouped into per-cluster chunks by manualChunks in vite.config.ts.
 // See docs/adr/0036-ios-relaunch-restore-not-prevent.md.
-const AttendanceDashboardPage = lazy(() =>
-  import('@/pages/attendance/attendance-dashboard-page').then((m) => ({default: m.AttendanceDashboardPage})),
-)
-const AttendanceSettingsLayout = lazy(() =>
-  import('@/pages/attendance-settings/attendance-settings-layout').then((m) => ({default: m.AttendanceSettingsLayout})),
-)
 const CalendarPage = lazy(() => import('@/pages/calendar-page').then((m) => ({default: m.CalendarPage})))
 const EventsStoryPage = lazy(() => import('@/pages/events-story-page').then((m) => ({default: m.EventsStoryPage})))
 const CalendarPrintPage = lazy(() =>
@@ -32,33 +26,6 @@ const ContactsImportPage = lazy(() =>
   import('@/pages/contacts-import-page').then((m) => ({default: m.ContactsImportPage})),
 )
 const DashboardPage = lazy(() => import('@/pages/dashboard-page').then((m) => ({default: m.DashboardPage})))
-const DevotionAuditPage = lazy(() =>
-  import('@/pages/devotions/devotion-audit-page').then((m) => ({default: m.DevotionAuditPage})),
-)
-const DevotionDetailPage = lazy(() =>
-  import('@/pages/devotions/devotion-detail-page').then((m) => ({default: m.DevotionDetailPage})),
-)
-const DevotionListPage = lazy(() =>
-  import('@/pages/devotions/devotion-list-page').then((m) => ({default: m.DevotionListPage})),
-)
-const DevotionMissingPage = lazy(() =>
-  import('@/pages/devotions/devotion-missing-page').then((m) => ({default: m.DevotionMissingPage})),
-)
-const DevotionPassageDetailPage = lazy(() =>
-  import('@/pages/devotions/devotion-passage-detail-page').then((m) => ({default: m.DevotionPassageDetailPage})),
-)
-const DevotionPassagesPage = lazy(() =>
-  import('@/pages/devotions/devotion-passages-page').then((m) => ({default: m.DevotionPassagesPage})),
-)
-const DevotionScanPage = lazy(() =>
-  import('@/pages/devotions/devotion-scan-page').then((m) => ({default: m.DevotionScanPage})),
-)
-const DevotionScripturesPage = lazy(() =>
-  import('@/pages/devotions/devotion-scriptures-page').then((m) => ({default: m.DevotionScripturesPage})),
-)
-const DevotionStatsPage = lazy(() =>
-  import('@/pages/devotions/devotion-stats-page').then((m) => ({default: m.DevotionStatsPage})),
-)
 const FairBoothDayPage = lazy(() =>
   import('@/pages/fair-booth/fair-booth-day-page').then((m) => ({default: m.FairBoothDayPage})),
 )
@@ -71,26 +38,8 @@ const FairBoothSchedulesPage = lazy(() =>
 const FairBoothSettingsSection = lazy(() =>
   import('@/pages/schedules-settings/fair-booth-section').then((m) => ({default: m.FairBoothSettingsSection})),
 )
-const FillAmericaCampaignListPage = lazy(() =>
-  import('@/pages/fill-america/campaign-list-page').then((m) => ({default: m.FillAmericaCampaignListPage})),
-)
-const FillAmericaCampaignViewPage = lazy(() =>
-  import('@/pages/fill-america/campaign-view-page').then((m) => ({default: m.FillAmericaCampaignViewPage})),
-)
-const FillAmericaHouseholdsSection = lazy(() =>
-  import('@/pages/fill-america/households-section').then((m) => ({default: m.FillAmericaHouseholdsSection})),
-)
 const GeneralSettingsSection = lazy(() =>
   import('@/pages/schedules-settings/general-section').then((m) => ({default: m.GeneralSettingsSection})),
-)
-const GwendolynDetailPage = lazy(() =>
-  import('@/pages/devotions/gwendolyn-detail-page').then((m) => ({default: m.GwendolynDetailPage})),
-)
-const GwendolynListPage = lazy(() =>
-  import('@/pages/devotions/gwendolyn-list-page').then((m) => ({default: m.GwendolynListPage})),
-)
-const GwendolynNewPage = lazy(() =>
-  import('@/pages/devotions/gwendolyn-new-page').then((m) => ({default: m.GwendolynNewPage})),
 )
 const ImportPage = lazy(() => import('@/pages/import-page').then((m) => ({default: m.ImportPage})))
 const MusicScheduleSettingsSection = lazy(() =>
@@ -123,9 +72,6 @@ const NurserySettingsSection = lazy(() =>
 const NurseryWorkersPane = lazy(() =>
   import('@/pages/schedules-settings/nursery-workers').then((m) => ({default: m.NurseryWorkersPane})),
 )
-const RecordersSection = lazy(() =>
-  import('@/pages/attendance-settings/recorders-section').then((m) => ({default: m.RecordersSection})),
-)
 const RollListPage = lazy(() =>
   import('@/pages/sunday-school-roll/roll-list-page').then((m) => ({default: m.RollListPage})),
 )
@@ -134,9 +80,6 @@ const RollViewPage = lazy(() =>
 )
 const SchedulesSettingsLayout = lazy(() =>
   import('@/pages/schedules-settings/schedules-settings-layout').then((m) => ({default: m.SchedulesSettingsLayout})),
-)
-const ServiceTimesSection = lazy(() =>
-  import('@/pages/attendance-settings/service-times-section').then((m) => ({default: m.ServiceTimesSection})),
 )
 const SpecialMusicScheduleViewPage = lazy(() =>
   import('@/pages/special-music/special-music-schedule-view-page').then((m) => ({
@@ -152,9 +95,6 @@ const SpecialMusicSettingsSection = lazy(() =>
 const SundaySchoolDefaultsPane = lazy(() =>
   import('@/pages/schedules-settings/sunday-school-defaults').then((m) => ({default: m.SundaySchoolDefaultsPane})),
 )
-const SundaySchoolDepartmentsSection = lazy(() =>
-  import('@/pages/sunday-school-stats/departments-section').then((m) => ({default: m.SundaySchoolDepartmentsSection})),
-)
 const SundaySchoolLessonsPane = lazy(() =>
   import('@/pages/schedules-settings/sunday-school-lessons').then((m) => ({default: m.SundaySchoolLessonsPane})),
 )
@@ -165,9 +105,6 @@ const SundaySchoolRollSettingsSection = lazy(() =>
 )
 const SundaySchoolSettingsSection = lazy(() =>
   import('@/pages/schedules-settings/sunday-school-section').then((m) => ({default: m.SundaySchoolSettingsSection})),
-)
-const SundaySchoolStatsPage = lazy(() =>
-  import('@/pages/sunday-school-stats/stats-page').then((m) => ({default: m.SundaySchoolStatsPage})),
 )
 const SundaySchoolThemesPane = lazy(() =>
   import('@/pages/schedules-settings/sunday-school-themes').then((m) => ({default: m.SundaySchoolThemesPane})),
@@ -235,19 +172,6 @@ export function LegacyRoutes() {
           <Route path="/templates/:id/edit" element={<TemplateEditPage />} />
           <Route path="/import" element={<ImportPage />} />
           <Route path="/import/contacts" element={<ContactsImportPage />} />
-          <Route path="/devotions" element={<DevotionListPage />} />
-          <Route path="/devotions/stats" element={<DevotionStatsPage />} />
-          <Route path="/devotions/scan" element={<DevotionScanPage />} />
-          <Route path="/devotions/scriptures" element={<DevotionScripturesPage />} />
-          <Route path="/devotions/passages" element={<DevotionPassagesPage />} />
-          <Route path="/devotions/passages/:id" element={<DevotionPassageDetailPage />} />
-          <Route path="/devotions/audit" element={<DevotionAuditPage />} />
-          <Route path="/devotions/missing" element={<DevotionMissingPage />} />
-          <Route path="/devotions/gwendolyn" element={<GwendolynListPage />} />
-          <Route path="/devotions/gwendolyn/new" element={<GwendolynNewPage />} />
-          <Route path="/devotions/gwendolyn/:id" element={<GwendolynDetailPage />} />
-          <Route path="/devotions/new" element={<DevotionDetailPage />} />
-          <Route path="/devotions/:id" element={<DevotionDetailPage />} />
           <Route path="/nursery" element={<NurserySchedulesPage />} />
           <Route path="/nursery/workers" element={<Navigate to="/schedules/settings/nursery/workers" replace />} />
           <Route path="/nursery/settings" element={<Navigate to="/schedules/settings" replace />} />
@@ -292,19 +216,6 @@ export function LegacyRoutes() {
           <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/calendar/print" element={<CalendarPrintPage />} />
           <Route path="/calendar/events-story" element={<EventsStoryPage />} />
-          <Route path="/attendance" element={<AttendanceDashboardPage />} />
-          <Route path="/attendance/times" element={<Navigate to="/attendance/settings/times" replace />} />
-          <Route path="/attendance/recorders" element={<Navigate to="/attendance/settings/recorders" replace />} />
-          <Route path="/attendance/settings" element={<AttendanceSettingsLayout />}>
-            <Route index element={<Navigate to="times" replace />} />
-            <Route path="times" element={<ServiceTimesSection />} />
-            <Route path="recorders" element={<RecordersSection />} />
-            <Route path="departments" element={<SundaySchoolDepartmentsSection />} />
-            <Route path="households" element={<FillAmericaHouseholdsSection />} />
-          </Route>
-          <Route path="/sunday-school/stats" element={<SundaySchoolStatsPage />} />
-          <Route path="/fill-america" element={<FillAmericaCampaignListPage />} />
-          <Route path="/fill-america/:id" element={<FillAmericaCampaignViewPage />} />
           <Route path="/prayer-sheet" element={<PrayerSheetListPage />} />
           <Route path="/prayer-sheet/settings" element={<Navigate to="/schedules/settings/prayer-sheet" replace />} />
           <Route path="/prayer-sheet/:id" element={<PrayerSheetEditorPage />} />

@@ -9,9 +9,9 @@ import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {type ScriptureMatch, youtubeSearchUrl} from '@/lib/devotion-api'
 import {devotionsQueries} from '@/lib/queries/devotions'
 import {useQuery} from '@tanstack/react-query'
+import {Link} from '@tanstack/react-router'
 import {ExternalLink} from 'lucide-react'
 import {useState} from 'react'
-import {Link} from 'react-router-dom'
 
 const TYPE_COLORS: Record<string, string> = {
   original: '#ef4444',
@@ -135,7 +135,8 @@ export function DevotionScripturesPage() {
             {selected?.devotions.map((d) => (
               <div key={d.id} className="flex items-center gap-3 py-2 border-b last:border-0">
                 <Link
-                  to={`/devotions/${d.id}`}
+                  to="/devotions/$id"
+                  params={{id: String(d.id)}}
                   className="text-primary hover:underline font-medium"
                   onClick={() => setSelected(null)}
                 >

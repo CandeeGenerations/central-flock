@@ -7,6 +7,7 @@ import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {PageSpinner} from '@/components/ui/spinner'
 import {useServiceTimes} from '@/hooks/use-service-times'
 import {formatDate} from '@/lib/date'
+import {LegacyLink} from '@/lib/legacy-navigation'
 import {specialsQueries} from '@/lib/queries/specials'
 import {queryKeys} from '@/lib/query-keys'
 import {schedulesKeys} from '@/lib/schedules-api'
@@ -21,10 +22,12 @@ import {
   specialsApi,
 } from '@/lib/specials-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {AlertTriangle, Check, FileText, Trash2, Upload} from 'lucide-react'
 import {useRef, useState} from 'react'
-import {Link, useNavigate, useParams} from 'react-router-dom'
 import {toast} from 'sonner'
+
+const routeApi = getRouteApi('/_app/music/specials/$id')
 
 const STATUS_STYLE: Record<SpecialStatus, string> = {
   needs_review: 'bg-yellow-100 text-yellow-900 dark:bg-yellow-900 dark:text-yellow-100',
@@ -98,7 +101,7 @@ function SpecialEditor({data}: SpecialEditorProps) {
       qc.invalidateQueries({queryKey: queryKeys.specialsList()})
       qc.invalidateQueries({queryKey: queryKeys.specialsByPerson()})
       qc.invalidateQueries({queryKey: schedulesKeys.allCells})
-      navigate('/music/specials')
+      navigate({to: '/music/specials'})
     },
     onError: (err: Error) => toast.error(err.message),
   })
@@ -183,9 +186,9 @@ function SpecialEditor({data}: SpecialEditorProps) {
                     <li key={c.nurseryAssignmentId}>
                       <span className="font-medium">{c.personName}</span> is also working the nursery for{' '}
                       {c.serviceName} on {formatDate(c.date)}.{' '}
-                      <Link to="/nursery" className="underline">
+                      <LegacyLink to="/nursery" className="underline">
                         Nursery schedule
-                      </Link>
+                      </LegacyLink>
                     </li>
                   ))}
                 </ul>
@@ -310,7 +313,7 @@ function SpecialEditor({data}: SpecialEditorProps) {
 }
 
 export function SpecialDetailPage() {
-  const {id: idStr} = useParams<{id: string}>()
+  const {id: idStr} = routeApi.useParams()
   const id = Number(idStr)
 
   const {data, isLoading, error} = useQuery(specialsQueries.detail(id))

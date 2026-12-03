@@ -19,13 +19,29 @@ import { Route as AppGroupsIndexRouteImport } from './routes/_app/groups/index'
 import { Route as AppGroupsIdRouteImport } from './routes/_app/groups/$id'
 import { Route as AppPeopleIndexRouteImport } from './routes/_app/people/index'
 import { Route as AppPeopleIdRouteImport } from './routes/_app/people/$id'
+import { Route as AppRsvpIndexRouteImport } from './routes/_app/rsvp/index'
+import { Route as AppRsvpIdRouteImport } from './routes/_app/rsvp/$id'
+import { Route as AppSermonsResearchRouteImport } from './routes/_app/sermons/research'
+import { Route as AppSermonsVerseStripsRouteImport } from './routes/_app/sermons/verse-strips'
 import { Route as ApiPeopleExportRouteImport } from './routes/api/people.export'
 import { Route as WebhooksAttendanceTokenRouteImport } from './routes/webhooks/attendance/$token'
 import { Route as WebhooksNurseryDayRouteImport } from './routes/webhooks/nursery.day'
 import { Route as WebhooksRsvpTokenRouteImport } from './routes/webhooks/rsvp/$token'
 import { Route as WebhooksSermonsSpeakerKeysRouteImport } from './routes/webhooks/sermons.speaker-keys'
+import { Route as AppMusicHymnsIndexRouteImport } from './routes/_app/music/hymns/index'
+import { Route as AppMusicSpecialsIndexRouteImport } from './routes/_app/music/specials/index'
+import { Route as AppMusicSpecialsIdRouteImport } from './routes/_app/music/specials/$id'
+import { Route as AppMusicSpecialsNewRouteImport } from './routes/_app/music/specials/new'
+import { Route as AppSermonsQuotesIndexRouteImport } from './routes/_app/sermons/quotes/index'
+import { Route as AppSermonsQuotesIdRouteImport } from './routes/_app/sermons/quotes/$id'
+import { Route as AppSermonsSearchesIndexRouteImport } from './routes/_app/sermons/searches/index'
+import { Route as AppSermonsSearchesIdRouteImport } from './routes/_app/sermons/searches/$id'
+import { Route as AppSermonsSocialIndexRouteImport } from './routes/_app/sermons/social/index'
+import { Route as AppSermonsSocialIdRouteImport } from './routes/_app/sermons/social/$id'
 import { Route as ApiGroupsIdExportRouteImport } from './routes/api/groups.$id.export'
 import { Route as WebhooksAttendanceTokenRecordRouteImport } from './routes/webhooks/attendance/$token.record'
+import { Route as AppMusicHymnsSearchesIndexRouteImport } from './routes/_app/music/hymns/searches/index'
+import { Route as AppMusicHymnsSearchesIdRouteImport } from './routes/_app/music/hymns/searches/$id'
 import { Route as WebhooksAttendanceTokenWeekWeekStartRouteImport } from './routes/webhooks/attendance/$token.week.$weekStart'
 import { Route as WebhooksAttendanceTokenRecordServiceTimeIdDateRouteImport } from './routes/webhooks/attendance/$token.record.$serviceTimeId.$date'
 
@@ -78,6 +94,26 @@ const AppPeopleIdRoute = AppPeopleIdRouteImport.update({
   path: '/people/$id',
   getParentRoute: () => AppRoute,
 } as any)
+const AppRsvpIndexRoute = AppRsvpIndexRouteImport.update({
+  id: '/rsvp/',
+  path: '/rsvp/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRsvpIdRoute = AppRsvpIdRouteImport.update({
+  id: '/rsvp/$id',
+  path: '/rsvp/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSermonsResearchRoute = AppSermonsResearchRouteImport.update({
+  id: '/sermons/research',
+  path: '/sermons/research',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSermonsVerseStripsRoute = AppSermonsVerseStripsRouteImport.update({
+  id: '/sermons/verse-strips',
+  path: '/sermons/verse-strips',
+  getParentRoute: () => AppRoute,
+} as any)
 const ApiPeopleExportRoute = ApiPeopleExportRouteImport.update({
   id: '/api/people/export',
   path: '/api/people/export',
@@ -104,6 +140,56 @@ const WebhooksSermonsSpeakerKeysRoute =
     path: '/speaker-keys',
     getParentRoute: () => WebhooksSermonsRoute,
   } as any)
+const AppMusicHymnsIndexRoute = AppMusicHymnsIndexRouteImport.update({
+  id: '/music/hymns/',
+  path: '/music/hymns/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMusicSpecialsIndexRoute = AppMusicSpecialsIndexRouteImport.update({
+  id: '/music/specials/',
+  path: '/music/specials/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMusicSpecialsIdRoute = AppMusicSpecialsIdRouteImport.update({
+  id: '/music/specials/$id',
+  path: '/music/specials/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMusicSpecialsNewRoute = AppMusicSpecialsNewRouteImport.update({
+  id: '/music/specials/new',
+  path: '/music/specials/new',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSermonsQuotesIndexRoute = AppSermonsQuotesIndexRouteImport.update({
+  id: '/sermons/quotes/',
+  path: '/sermons/quotes/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSermonsQuotesIdRoute = AppSermonsQuotesIdRouteImport.update({
+  id: '/sermons/quotes/$id',
+  path: '/sermons/quotes/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSermonsSearchesIndexRoute = AppSermonsSearchesIndexRouteImport.update({
+  id: '/sermons/searches/',
+  path: '/sermons/searches/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSermonsSearchesIdRoute = AppSermonsSearchesIdRouteImport.update({
+  id: '/sermons/searches/$id',
+  path: '/sermons/searches/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSermonsSocialIndexRoute = AppSermonsSocialIndexRouteImport.update({
+  id: '/sermons/social/',
+  path: '/sermons/social/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSermonsSocialIdRoute = AppSermonsSocialIdRouteImport.update({
+  id: '/sermons/social/$id',
+  path: '/sermons/social/$id',
+  getParentRoute: () => AppRoute,
+} as any)
 const ApiGroupsIdExportRoute = ApiGroupsIdExportRouteImport.update({
   id: '/api/groups/$id/export',
   path: '/api/groups/$id/export',
@@ -115,6 +201,17 @@ const WebhooksAttendanceTokenRecordRoute =
     path: '/record',
     getParentRoute: () => WebhooksAttendanceTokenRoute,
   } as any)
+const AppMusicHymnsSearchesIndexRoute =
+  AppMusicHymnsSearchesIndexRouteImport.update({
+    id: '/music/hymns/searches/',
+    path: '/music/hymns/searches/',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppMusicHymnsSearchesIdRoute = AppMusicHymnsSearchesIdRouteImport.update({
+  id: '/music/hymns/searches/$id',
+  path: '/music/hymns/searches/$id',
+  getParentRoute: () => AppRoute,
+} as any)
 const WebhooksAttendanceTokenWeekWeekStartRoute =
   WebhooksAttendanceTokenWeekWeekStartRouteImport.update({
     id: '/week/$weekStart',
@@ -137,6 +234,9 @@ export interface FileRoutesByFullPath {
   '/webhooks/sermons': typeof WebhooksSermonsRouteWithChildren
   '/groups/$id': typeof AppGroupsIdRoute
   '/people/$id': typeof AppPeopleIdRoute
+  '/rsvp/$id': typeof AppRsvpIdRoute
+  '/sermons/research': typeof AppSermonsResearchRoute
+  '/sermons/verse-strips': typeof AppSermonsVerseStripsRoute
   '/api/people/export': typeof ApiPeopleExportRoute
   '/webhooks/attendance/$token': typeof WebhooksAttendanceTokenRouteWithChildren
   '/webhooks/nursery/day': typeof WebhooksNurseryDayRoute
@@ -144,9 +244,22 @@ export interface FileRoutesByFullPath {
   '/webhooks/sermons/speaker-keys': typeof WebhooksSermonsSpeakerKeysRoute
   '/groups/': typeof AppGroupsIndexRoute
   '/people/': typeof AppPeopleIndexRoute
+  '/rsvp/': typeof AppRsvpIndexRoute
+  '/music/specials/$id': typeof AppMusicSpecialsIdRoute
+  '/music/specials/new': typeof AppMusicSpecialsNewRoute
+  '/sermons/quotes/$id': typeof AppSermonsQuotesIdRoute
+  '/sermons/searches/$id': typeof AppSermonsSearchesIdRoute
+  '/sermons/social/$id': typeof AppSermonsSocialIdRoute
   '/api/groups/$id/export': typeof ApiGroupsIdExportRoute
   '/webhooks/attendance/$token/record': typeof WebhooksAttendanceTokenRecordRouteWithChildren
+  '/music/hymns/': typeof AppMusicHymnsIndexRoute
+  '/music/specials/': typeof AppMusicSpecialsIndexRoute
+  '/sermons/quotes/': typeof AppSermonsQuotesIndexRoute
+  '/sermons/searches/': typeof AppSermonsSearchesIndexRoute
+  '/sermons/social/': typeof AppSermonsSocialIndexRoute
+  '/music/hymns/searches/$id': typeof AppMusicHymnsSearchesIdRoute
   '/webhooks/attendance/$token/week/$weekStart': typeof WebhooksAttendanceTokenWeekWeekStartRoute
+  '/music/hymns/searches/': typeof AppMusicHymnsSearchesIndexRoute
   '/webhooks/attendance/$token/record/$serviceTimeId/$date': typeof WebhooksAttendanceTokenRecordServiceTimeIdDateRoute
 }
 export interface FileRoutesByTo {
@@ -158,6 +271,9 @@ export interface FileRoutesByTo {
   '/webhooks/sermons': typeof WebhooksSermonsRouteWithChildren
   '/groups/$id': typeof AppGroupsIdRoute
   '/people/$id': typeof AppPeopleIdRoute
+  '/rsvp/$id': typeof AppRsvpIdRoute
+  '/sermons/research': typeof AppSermonsResearchRoute
+  '/sermons/verse-strips': typeof AppSermonsVerseStripsRoute
   '/api/people/export': typeof ApiPeopleExportRoute
   '/webhooks/attendance/$token': typeof WebhooksAttendanceTokenRouteWithChildren
   '/webhooks/nursery/day': typeof WebhooksNurseryDayRoute
@@ -165,9 +281,22 @@ export interface FileRoutesByTo {
   '/webhooks/sermons/speaker-keys': typeof WebhooksSermonsSpeakerKeysRoute
   '/groups': typeof AppGroupsIndexRoute
   '/people': typeof AppPeopleIndexRoute
+  '/rsvp': typeof AppRsvpIndexRoute
+  '/music/specials/$id': typeof AppMusicSpecialsIdRoute
+  '/music/specials/new': typeof AppMusicSpecialsNewRoute
+  '/sermons/quotes/$id': typeof AppSermonsQuotesIdRoute
+  '/sermons/searches/$id': typeof AppSermonsSearchesIdRoute
+  '/sermons/social/$id': typeof AppSermonsSocialIdRoute
   '/api/groups/$id/export': typeof ApiGroupsIdExportRoute
   '/webhooks/attendance/$token/record': typeof WebhooksAttendanceTokenRecordRouteWithChildren
+  '/music/hymns': typeof AppMusicHymnsIndexRoute
+  '/music/specials': typeof AppMusicSpecialsIndexRoute
+  '/sermons/quotes': typeof AppSermonsQuotesIndexRoute
+  '/sermons/searches': typeof AppSermonsSearchesIndexRoute
+  '/sermons/social': typeof AppSermonsSocialIndexRoute
+  '/music/hymns/searches/$id': typeof AppMusicHymnsSearchesIdRoute
   '/webhooks/attendance/$token/week/$weekStart': typeof WebhooksAttendanceTokenWeekWeekStartRoute
+  '/music/hymns/searches': typeof AppMusicHymnsSearchesIndexRoute
   '/webhooks/attendance/$token/record/$serviceTimeId/$date': typeof WebhooksAttendanceTokenRecordServiceTimeIdDateRoute
 }
 export interface FileRoutesById {
@@ -180,6 +309,9 @@ export interface FileRoutesById {
   '/webhooks/sermons': typeof WebhooksSermonsRouteWithChildren
   '/_app/groups/$id': typeof AppGroupsIdRoute
   '/_app/people/$id': typeof AppPeopleIdRoute
+  '/_app/rsvp/$id': typeof AppRsvpIdRoute
+  '/_app/sermons/research': typeof AppSermonsResearchRoute
+  '/_app/sermons/verse-strips': typeof AppSermonsVerseStripsRoute
   '/api/people/export': typeof ApiPeopleExportRoute
   '/webhooks/attendance/$token': typeof WebhooksAttendanceTokenRouteWithChildren
   '/webhooks/nursery/day': typeof WebhooksNurseryDayRoute
@@ -187,9 +319,22 @@ export interface FileRoutesById {
   '/webhooks/sermons/speaker-keys': typeof WebhooksSermonsSpeakerKeysRoute
   '/_app/groups/': typeof AppGroupsIndexRoute
   '/_app/people/': typeof AppPeopleIndexRoute
+  '/_app/rsvp/': typeof AppRsvpIndexRoute
+  '/_app/music/specials/$id': typeof AppMusicSpecialsIdRoute
+  '/_app/music/specials/new': typeof AppMusicSpecialsNewRoute
+  '/_app/sermons/quotes/$id': typeof AppSermonsQuotesIdRoute
+  '/_app/sermons/searches/$id': typeof AppSermonsSearchesIdRoute
+  '/_app/sermons/social/$id': typeof AppSermonsSocialIdRoute
   '/api/groups/$id/export': typeof ApiGroupsIdExportRoute
   '/webhooks/attendance/$token/record': typeof WebhooksAttendanceTokenRecordRouteWithChildren
+  '/_app/music/hymns/': typeof AppMusicHymnsIndexRoute
+  '/_app/music/specials/': typeof AppMusicSpecialsIndexRoute
+  '/_app/sermons/quotes/': typeof AppSermonsQuotesIndexRoute
+  '/_app/sermons/searches/': typeof AppSermonsSearchesIndexRoute
+  '/_app/sermons/social/': typeof AppSermonsSocialIndexRoute
+  '/_app/music/hymns/searches/$id': typeof AppMusicHymnsSearchesIdRoute
   '/webhooks/attendance/$token/week/$weekStart': typeof WebhooksAttendanceTokenWeekWeekStartRoute
+  '/_app/music/hymns/searches/': typeof AppMusicHymnsSearchesIndexRoute
   '/webhooks/attendance/$token/record/$serviceTimeId/$date': typeof WebhooksAttendanceTokenRecordServiceTimeIdDateRoute
 }
 export interface FileRouteTypes {
@@ -203,6 +348,9 @@ export interface FileRouteTypes {
     | '/webhooks/sermons'
     | '/groups/$id'
     | '/people/$id'
+    | '/rsvp/$id'
+    | '/sermons/research'
+    | '/sermons/verse-strips'
     | '/api/people/export'
     | '/webhooks/attendance/$token'
     | '/webhooks/nursery/day'
@@ -210,9 +358,22 @@ export interface FileRouteTypes {
     | '/webhooks/sermons/speaker-keys'
     | '/groups/'
     | '/people/'
+    | '/rsvp/'
+    | '/music/specials/$id'
+    | '/music/specials/new'
+    | '/sermons/quotes/$id'
+    | '/sermons/searches/$id'
+    | '/sermons/social/$id'
     | '/api/groups/$id/export'
     | '/webhooks/attendance/$token/record'
+    | '/music/hymns/'
+    | '/music/specials/'
+    | '/sermons/quotes/'
+    | '/sermons/searches/'
+    | '/sermons/social/'
+    | '/music/hymns/searches/$id'
     | '/webhooks/attendance/$token/week/$weekStart'
+    | '/music/hymns/searches/'
     | '/webhooks/attendance/$token/record/$serviceTimeId/$date'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -224,6 +385,9 @@ export interface FileRouteTypes {
     | '/webhooks/sermons'
     | '/groups/$id'
     | '/people/$id'
+    | '/rsvp/$id'
+    | '/sermons/research'
+    | '/sermons/verse-strips'
     | '/api/people/export'
     | '/webhooks/attendance/$token'
     | '/webhooks/nursery/day'
@@ -231,9 +395,22 @@ export interface FileRouteTypes {
     | '/webhooks/sermons/speaker-keys'
     | '/groups'
     | '/people'
+    | '/rsvp'
+    | '/music/specials/$id'
+    | '/music/specials/new'
+    | '/sermons/quotes/$id'
+    | '/sermons/searches/$id'
+    | '/sermons/social/$id'
     | '/api/groups/$id/export'
     | '/webhooks/attendance/$token/record'
+    | '/music/hymns'
+    | '/music/specials'
+    | '/sermons/quotes'
+    | '/sermons/searches'
+    | '/sermons/social'
+    | '/music/hymns/searches/$id'
     | '/webhooks/attendance/$token/week/$weekStart'
+    | '/music/hymns/searches'
     | '/webhooks/attendance/$token/record/$serviceTimeId/$date'
   id:
     | '__root__'
@@ -245,6 +422,9 @@ export interface FileRouteTypes {
     | '/webhooks/sermons'
     | '/_app/groups/$id'
     | '/_app/people/$id'
+    | '/_app/rsvp/$id'
+    | '/_app/sermons/research'
+    | '/_app/sermons/verse-strips'
     | '/api/people/export'
     | '/webhooks/attendance/$token'
     | '/webhooks/nursery/day'
@@ -252,9 +432,22 @@ export interface FileRouteTypes {
     | '/webhooks/sermons/speaker-keys'
     | '/_app/groups/'
     | '/_app/people/'
+    | '/_app/rsvp/'
+    | '/_app/music/specials/$id'
+    | '/_app/music/specials/new'
+    | '/_app/sermons/quotes/$id'
+    | '/_app/sermons/searches/$id'
+    | '/_app/sermons/social/$id'
     | '/api/groups/$id/export'
     | '/webhooks/attendance/$token/record'
+    | '/_app/music/hymns/'
+    | '/_app/music/specials/'
+    | '/_app/sermons/quotes/'
+    | '/_app/sermons/searches/'
+    | '/_app/sermons/social/'
+    | '/_app/music/hymns/searches/$id'
     | '/webhooks/attendance/$token/week/$weekStart'
+    | '/_app/music/hymns/searches/'
     | '/webhooks/attendance/$token/record/$serviceTimeId/$date'
   fileRoutesById: FileRoutesById
 }
@@ -337,6 +530,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPeopleIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/rsvp/': {
+      id: '/_app/rsvp/'
+      path: '/rsvp'
+      fullPath: '/rsvp/'
+      preLoaderRoute: typeof AppRsvpIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/rsvp/$id': {
+      id: '/_app/rsvp/$id'
+      path: '/rsvp/$id'
+      fullPath: '/rsvp/$id'
+      preLoaderRoute: typeof AppRsvpIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sermons/research': {
+      id: '/_app/sermons/research'
+      path: '/sermons/research'
+      fullPath: '/sermons/research'
+      preLoaderRoute: typeof AppSermonsResearchRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sermons/verse-strips': {
+      id: '/_app/sermons/verse-strips'
+      path: '/sermons/verse-strips'
+      fullPath: '/sermons/verse-strips'
+      preLoaderRoute: typeof AppSermonsVerseStripsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/api/people/export': {
       id: '/api/people/export'
       path: '/api/people/export'
@@ -372,6 +593,76 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WebhooksSermonsSpeakerKeysRouteImport
       parentRoute: typeof WebhooksSermonsRoute
     }
+    '/_app/music/hymns/': {
+      id: '/_app/music/hymns/'
+      path: '/music/hymns'
+      fullPath: '/music/hymns/'
+      preLoaderRoute: typeof AppMusicHymnsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/music/specials/': {
+      id: '/_app/music/specials/'
+      path: '/music/specials'
+      fullPath: '/music/specials/'
+      preLoaderRoute: typeof AppMusicSpecialsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/music/specials/$id': {
+      id: '/_app/music/specials/$id'
+      path: '/music/specials/$id'
+      fullPath: '/music/specials/$id'
+      preLoaderRoute: typeof AppMusicSpecialsIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/music/specials/new': {
+      id: '/_app/music/specials/new'
+      path: '/music/specials/new'
+      fullPath: '/music/specials/new'
+      preLoaderRoute: typeof AppMusicSpecialsNewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sermons/quotes/': {
+      id: '/_app/sermons/quotes/'
+      path: '/sermons/quotes'
+      fullPath: '/sermons/quotes/'
+      preLoaderRoute: typeof AppSermonsQuotesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sermons/quotes/$id': {
+      id: '/_app/sermons/quotes/$id'
+      path: '/sermons/quotes/$id'
+      fullPath: '/sermons/quotes/$id'
+      preLoaderRoute: typeof AppSermonsQuotesIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sermons/searches/': {
+      id: '/_app/sermons/searches/'
+      path: '/sermons/searches'
+      fullPath: '/sermons/searches/'
+      preLoaderRoute: typeof AppSermonsSearchesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sermons/searches/$id': {
+      id: '/_app/sermons/searches/$id'
+      path: '/sermons/searches/$id'
+      fullPath: '/sermons/searches/$id'
+      preLoaderRoute: typeof AppSermonsSearchesIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sermons/social/': {
+      id: '/_app/sermons/social/'
+      path: '/sermons/social'
+      fullPath: '/sermons/social/'
+      preLoaderRoute: typeof AppSermonsSocialIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sermons/social/$id': {
+      id: '/_app/sermons/social/$id'
+      path: '/sermons/social/$id'
+      fullPath: '/sermons/social/$id'
+      preLoaderRoute: typeof AppSermonsSocialIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/api/groups/$id/export': {
       id: '/api/groups/$id/export'
       path: '/api/groups/$id/export'
@@ -385,6 +676,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/webhooks/attendance/$token/record'
       preLoaderRoute: typeof WebhooksAttendanceTokenRecordRouteImport
       parentRoute: typeof WebhooksAttendanceTokenRoute
+    }
+    '/_app/music/hymns/searches/': {
+      id: '/_app/music/hymns/searches/'
+      path: '/music/hymns/searches'
+      fullPath: '/music/hymns/searches/'
+      preLoaderRoute: typeof AppMusicHymnsSearchesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/music/hymns/searches/$id': {
+      id: '/_app/music/hymns/searches/$id'
+      path: '/music/hymns/searches/$id'
+      fullPath: '/music/hymns/searches/$id'
+      preLoaderRoute: typeof AppMusicHymnsSearchesIdRouteImport
+      parentRoute: typeof AppRoute
     }
     '/webhooks/attendance/$token/week/$weekStart': {
       id: '/webhooks/attendance/$token/week/$weekStart'
@@ -474,16 +779,48 @@ interface AppRouteChildren {
   AppSplatRoute: typeof AppSplatRoute
   AppGroupsIdRoute: typeof AppGroupsIdRoute
   AppPeopleIdRoute: typeof AppPeopleIdRoute
+  AppRsvpIdRoute: typeof AppRsvpIdRoute
+  AppSermonsResearchRoute: typeof AppSermonsResearchRoute
+  AppSermonsVerseStripsRoute: typeof AppSermonsVerseStripsRoute
   AppGroupsIndexRoute: typeof AppGroupsIndexRoute
   AppPeopleIndexRoute: typeof AppPeopleIndexRoute
+  AppRsvpIndexRoute: typeof AppRsvpIndexRoute
+  AppMusicSpecialsIdRoute: typeof AppMusicSpecialsIdRoute
+  AppMusicSpecialsNewRoute: typeof AppMusicSpecialsNewRoute
+  AppSermonsQuotesIdRoute: typeof AppSermonsQuotesIdRoute
+  AppSermonsSearchesIdRoute: typeof AppSermonsSearchesIdRoute
+  AppSermonsSocialIdRoute: typeof AppSermonsSocialIdRoute
+  AppMusicHymnsIndexRoute: typeof AppMusicHymnsIndexRoute
+  AppMusicSpecialsIndexRoute: typeof AppMusicSpecialsIndexRoute
+  AppSermonsQuotesIndexRoute: typeof AppSermonsQuotesIndexRoute
+  AppSermonsSearchesIndexRoute: typeof AppSermonsSearchesIndexRoute
+  AppSermonsSocialIndexRoute: typeof AppSermonsSocialIndexRoute
+  AppMusicHymnsSearchesIdRoute: typeof AppMusicHymnsSearchesIdRoute
+  AppMusicHymnsSearchesIndexRoute: typeof AppMusicHymnsSearchesIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppSplatRoute: AppSplatRoute,
   AppGroupsIdRoute: AppGroupsIdRoute,
   AppPeopleIdRoute: AppPeopleIdRoute,
+  AppRsvpIdRoute: AppRsvpIdRoute,
+  AppSermonsResearchRoute: AppSermonsResearchRoute,
+  AppSermonsVerseStripsRoute: AppSermonsVerseStripsRoute,
   AppGroupsIndexRoute: AppGroupsIndexRoute,
   AppPeopleIndexRoute: AppPeopleIndexRoute,
+  AppRsvpIndexRoute: AppRsvpIndexRoute,
+  AppMusicSpecialsIdRoute: AppMusicSpecialsIdRoute,
+  AppMusicSpecialsNewRoute: AppMusicSpecialsNewRoute,
+  AppSermonsQuotesIdRoute: AppSermonsQuotesIdRoute,
+  AppSermonsSearchesIdRoute: AppSermonsSearchesIdRoute,
+  AppSermonsSocialIdRoute: AppSermonsSocialIdRoute,
+  AppMusicHymnsIndexRoute: AppMusicHymnsIndexRoute,
+  AppMusicSpecialsIndexRoute: AppMusicSpecialsIndexRoute,
+  AppSermonsQuotesIndexRoute: AppSermonsQuotesIndexRoute,
+  AppSermonsSearchesIndexRoute: AppSermonsSearchesIndexRoute,
+  AppSermonsSocialIndexRoute: AppSermonsSocialIndexRoute,
+  AppMusicHymnsSearchesIdRoute: AppMusicHymnsSearchesIdRoute,
+  AppMusicHymnsSearchesIndexRoute: AppMusicHymnsSearchesIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

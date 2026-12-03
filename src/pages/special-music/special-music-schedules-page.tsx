@@ -23,9 +23,9 @@ import {
   schedulesKeys,
 } from '@/lib/schedules-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {Copy, Plus, Trash2} from 'lucide-react'
 import {useMemo, useState} from 'react'
-import {useNavigate, useSearchParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
 const PAGE_SIZE = 25
@@ -62,8 +62,10 @@ function dayDelta(fromIso: string, toIso: string): number {
   return Math.round((new Date(toIso + 'T12:00:00').getTime() - new Date(fromIso + 'T12:00:00').getTime()) / 86400000)
 }
 
+const routeApi = getRouteApi('/_app/special-music/')
+
 export function SpecialMusicSchedulesPage() {
-  const navigate = useNavigate()
+  const navigate = useNavigate({from: '/special-music/'})
   const queryClient = useQueryClient()
   const [deleteTarget, setDeleteTarget] = useState<Schedule | null>(null)
   // A special_music entry belongs to its DATE, not to the schedule that shows
@@ -80,20 +82,14 @@ export function SpecialMusicSchedulesPage() {
   const debouncedSearch = useDebouncedValue(search, 250)
   const [page, setPage] = useState(1)
   const [createOpenManual, setCreateOpenManual] = useState(false)
-  const [params, setParams] = useSearchParams()
   // The command palette lands here with ?new=1; derived so the dialog opens on the first render.
-  const wantsNew = params.get('new') === '1'
+  const wantsNew = routeApi.useSearch().new === 1
   const createOpen = createOpenManual || wantsNew
   const setCreateOpen = (next: boolean) => {
     setCreateOpenManual(next)
-    if (!next && wantsNew)
-      setParams(
-        (p) => {
-          p.delete('new')
-          return p
-        },
-        {replace: true},
-      )
+    // Returned so a caller that navigates next can wait for it: TanStack Router's history merges a
+    // replace and a push made in the same tick, which would leave ?new=1 behind as the Back entry.
+    if (!next && wantsNew) return navigate({search: (prev) => ({...prev, new: undefined}), replace: true})
   }
 
   const [scopeStart, setScopeStart] = useState(isoToday())
@@ -144,7 +140,7 @@ export function SpecialMusicSchedulesPage() {
       setDuplicateTarget(null)
       const skipped = created.cellsSkipped ? ` (${created.cellsSkipped} skipped — existing cell on that date)` : ''
       toast.success(`Duplicated — ${created.cellsCopied} cell(s) copied${skipped}`)
-      navigate(`/special-music/${created.id}`)
+      navigate({to: '/special-music/$id', params: {id: String(created.id)}})
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : 'Failed to duplicate'),
   })
@@ -168,11 +164,11 @@ export function SpecialMusicSchedulesPage() {
         scopeEnd,
         scopeLabel: scopeLabel.trim() || autoLabel(scopeStart, scopeEnd),
       }),
-    onSuccess: (created) => {
+    onSuccess: async (created) => {
       queryClient.invalidateQueries({queryKey: schedulesKeys.list('special_music')})
-      setCreateOpen(false)
+      await setCreateOpen(false)
       toast.success('Schedule created')
-      navigate(`/special-music/${created.id}`)
+      navigate({to: '/special-music/$id', params: {id: String(created.id)}})
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : 'Failed to create'),
   })
@@ -218,7 +214,7 @@ export function SpecialMusicSchedulesPage() {
                 <TableRow
                   key={s.id}
                   className="hover:bg-muted/50 cursor-pointer"
-                  onClick={() => navigate(`/special-music/${s.id}`)}
+                  onClick={() => navigate({to: '/special-music/$id', params: {id: String(s.id)}})}
                 >
                   <TableCell className="font-medium">{s.scopeLabel}</TableCell>
                   <TableCell className="text-muted-foreground text-sm">

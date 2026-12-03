@@ -1,24 +1,23 @@
 import {PageSpinner} from '@/components/ui/spinner'
 import {schedulesQueries} from '@/lib/queries/schedules'
-import {cn} from '@/lib/utils'
 import {useQuery} from '@tanstack/react-query'
+import {Link, Outlet} from '@tanstack/react-router'
 import {Baby, ClipboardList, GraduationCap, HandHeart, ListMusic, Music, Settings, Tent} from 'lucide-react'
 import {Suspense} from 'react'
-import {NavLink, Outlet} from 'react-router-dom'
 
 // A left rail of routed sections. Each pane is a URL, so sections are
 // deep-linkable and the back button walks them — which also lets the command
 // palette offer "Settings → Sunday School" directly.
 const SECTIONS = [
-  {to: 'general', label: 'General', icon: Settings},
-  {to: 'music', label: 'Music Schedule', icon: ListMusic},
-  {to: 'prayer-sheet', label: 'Prayer Sheet', icon: HandHeart},
-  {to: 'nursery', label: 'Nursery', icon: Baby},
-  {to: 'special-music', label: 'Special Music', icon: Music},
-  {to: 'sunday-school', label: 'Workers’ Notes', icon: GraduationCap},
-  {to: 'sunday-school-roll', label: 'Sunday School Roll', icon: ClipboardList},
-  {to: 'fair-booth', label: 'Fair Booth', icon: Tent},
-]
+  {to: '/schedules/settings/general', label: 'General', icon: Settings},
+  {to: '/schedules/settings/music', label: 'Music Schedule', icon: ListMusic},
+  {to: '/schedules/settings/prayer-sheet', label: 'Prayer Sheet', icon: HandHeart},
+  {to: '/schedules/settings/nursery', label: 'Nursery', icon: Baby},
+  {to: '/schedules/settings/special-music', label: 'Special Music', icon: Music},
+  {to: '/schedules/settings/sunday-school', label: 'Workers’ Notes', icon: GraduationCap},
+  {to: '/schedules/settings/sunday-school-roll', label: 'Sunday School Roll', icon: ClipboardList},
+  {to: '/schedules/settings/fair-booth', label: 'Fair Booth', icon: Tent},
+] as const
 
 export function SchedulesSettingsLayout() {
   // Warm the cache here so every section child skips its own spinner on first mount.
@@ -35,19 +34,16 @@ export function SchedulesSettingsLayout() {
       <div className="flex flex-col gap-6 lg:flex-row">
         <nav className="flex shrink-0 gap-1 overflow-x-auto lg:w-52 lg:flex-col lg:overflow-visible">
           {SECTIONS.map(({to, label, icon: Icon}) => (
-            <NavLink
+            <Link
               key={to}
               to={to}
-              className={({isActive}) =>
-                cn(
-                  'flex items-center gap-2 rounded-md px-3 py-2 text-sm whitespace-nowrap transition-colors',
-                  isActive ? 'bg-muted font-medium' : 'text-muted-foreground hover:bg-muted/50',
-                )
-              }
+              className="flex items-center gap-2 rounded-md px-3 py-2 text-sm whitespace-nowrap transition-colors"
+              activeProps={{className: 'bg-muted font-medium'}}
+              inactiveProps={{className: 'text-muted-foreground hover:bg-muted/50'}}
             >
               <Icon className="h-4 w-4 shrink-0" />
               {label}
-            </NavLink>
+            </Link>
           ))}
         </nav>
 

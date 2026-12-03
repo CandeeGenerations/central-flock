@@ -15,9 +15,9 @@ import {deleteNurserySchedule, generateNurserySchedule} from '@/lib/nursery-api'
 import {nurseryKeys} from '@/lib/nursery-query-keys'
 import {nurseryQueries} from '@/lib/queries/nursery'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {Plus, Trash2} from 'lucide-react'
 import {useMemo, useState} from 'react'
-import {useNavigate, useSearchParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
 const MONTH_NAMES = [
@@ -37,6 +37,8 @@ const MONTH_NAMES = [
 
 const PAGE_SIZE = 25
 
+const routeApi = getRouteApi('/_app/nursery/')
+
 function getDefaultMonth(): {month: number; year: number} {
   const now = new Date()
   const next = new Date(now.getFullYear(), now.getMonth() + 1, 1)
@@ -44,27 +46,21 @@ function getDefaultMonth(): {month: number; year: number} {
 }
 
 export function NurserySchedulesPage() {
-  const navigate = useNavigate()
+  const navigate = useNavigate({from: '/nursery/'})
   const queryClient = useQueryClient()
   const [deleteTarget, setDeleteTarget] = useState<NurserySchedule | null>(null)
   const [search, setSearch] = useState('')
   const debouncedSearch = useDebouncedValue(search, 250)
   const [page, setPage] = useState(1)
   const [generateOpenManual, setGenerateOpenManual] = useState(false)
-  const [params, setParams] = useSearchParams()
   // The command palette lands here with ?new=1; derived so the dialog opens on the first render.
-  const wantsNew = params.get('new') === '1'
+  const wantsNew = routeApi.useSearch().new === 1
   const generateOpen = generateOpenManual || wantsNew
   const setGenerateOpen = (next: boolean) => {
     setGenerateOpenManual(next)
-    if (!next && wantsNew)
-      setParams(
-        (p) => {
-          p.delete('new')
-          return p
-        },
-        {replace: true},
-      )
+    // Returned so a caller that navigates next can wait for it: TanStack Router's history merges a
+    // replace and a push made in the same tick, which would leave ?new=1 behind as the Back entry.
+    if (!next && wantsNew) return navigate({search: (prev) => ({...prev, new: undefined}), replace: true})
   }
 
   const defaults = getDefaultMonth()
@@ -100,11 +96,11 @@ export function NurserySchedulesPage() {
 
   const generateMutation = useMutation({
     mutationFn: () => generateNurserySchedule(Number(selectedMonth), Number(selectedYear)),
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
       queryClient.invalidateQueries({queryKey: nurseryKeys.schedules})
-      setGenerateOpen(false)
+      await setGenerateOpen(false)
       toast.success('Schedule generated')
-      navigate(`/nursery/${data.id}`)
+      navigate({to: '/nursery/$id', params: {id: String(data.id)}})
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : 'Failed to generate'),
   })
@@ -152,7 +148,7 @@ export function NurserySchedulesPage() {
                 <TableRow
                   key={schedule.id}
                   className="cursor-pointer hover:bg-muted/50"
-                  onClick={() => navigate(`/nursery/${schedule.id}`)}
+                  onClick={() => navigate({to: '/nursery/$id', params: {id: String(schedule.id)}})}
                 >
                   <TableCell className="font-medium">
                     {MONTH_NAMES[schedule.month - 1]} {schedule.year}

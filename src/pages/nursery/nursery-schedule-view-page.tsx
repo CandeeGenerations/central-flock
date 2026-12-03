@@ -12,9 +12,9 @@ import {nurseryKeys} from '@/lib/nursery-query-keys'
 import {nurseryQueries} from '@/lib/queries/nursery'
 import {schedulesQueries} from '@/lib/queries/schedules'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {MessageSquare} from 'lucide-react'
 import {useCallback, useRef, useState} from 'react'
-import {useNavigate, useParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
 interface NurseryRecipient {
@@ -57,8 +57,10 @@ const MONTH_NAMES = [
   'December',
 ]
 
+const routeApi = getRouteApi('/_app/nursery/$id')
+
 export function NurseryScheduleViewPage() {
-  const {id} = useParams<{id: string}>()
+  const {id} = routeApi.useParams()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const pageRef = useRef<HTMLDivElement>(null)
@@ -179,7 +181,7 @@ export function NurseryScheduleViewPage() {
   return (
     <div className="space-y-6 p-4 md:p-6">
       <DocumentHeader
-        onBack={() => navigate('/nursery')}
+        onBack={() => navigate({to: '/nursery'})}
         title={`${MONTH_NAMES[schedule.month - 1]} ${schedule.year}`}
         status={schedule.status}
         onFinalize={() => finalizeMutation.mutate()}
@@ -245,7 +247,9 @@ export function NurseryScheduleViewPage() {
                 workers={workers}
                 onAssignmentChange={handleAssignmentChange}
                 exporting={forExport}
-                onCarryoverClick={(a) => a.sourceScheduleId && navigate(`/nursery/${a.sourceScheduleId}`)}
+                onCarryoverClick={(a) =>
+                  a.sourceScheduleId && navigate({to: '/nursery/$id', params: {id: String(a.sourceScheduleId)}})
+                }
                 highlightAssignmentIds={highlightAssignmentIds}
                 highlightDates={highlightDates}
                 doubleBookings={upcomingDoubleBookings}

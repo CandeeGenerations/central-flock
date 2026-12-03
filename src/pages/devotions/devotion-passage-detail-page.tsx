@@ -8,7 +8,7 @@ import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Textarea} from '@/components/ui/textarea'
-import {type PoolPassage, deletePoolPassage, youtubeSearchUrl} from '@/lib/devotion-api'
+import {deletePoolPassage, updatePoolPassage, youtubeSearchUrl} from '@/lib/devotion-api'
 import {devotionsQueries} from '@/lib/queries/devotions'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
@@ -37,20 +37,6 @@ interface PassageForm {
   talkingPoints: string
   subcode: string
   recorded: boolean
-}
-
-async function updatePoolPassage(id: number, data: PassageForm): Promise<PoolPassage> {
-  const res = await fetch(`/api/devotions/pool/${id}`, {
-    method: 'PUT',
-    credentials: 'include',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify(data),
-  })
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}))
-    throw new Error(err.error || `Request failed: ${res.status}`)
-  }
-  return res.json()
 }
 
 export function DevotionPassageDetailPage() {

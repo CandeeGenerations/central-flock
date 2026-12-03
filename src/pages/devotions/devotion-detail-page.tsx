@@ -27,6 +27,8 @@ import {
   generateSongDescription,
   generateSongTitle,
   generateYoutubeDescription,
+  insertIntoChain,
+  updateChainIgnores,
   updateDevotion,
   youtubeSearchUrl,
 } from '@/lib/devotion-api'
@@ -65,36 +67,6 @@ const TYPE_LABELS: Record<string, string> = {
   favorite: 'Favorite',
   guest: 'Guest',
   revisit: 'Revisit',
-}
-
-function insertIntoChain(id: number, numbers: number[]): Promise<{updated: number; currentChain: number[]}> {
-  return fetch(`/api/devotions/${id}/chain-insert`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({numbers}),
-  }).then(async (r) => {
-    if (!r.ok) {
-      const body = await r.json().catch(() => ({}))
-      throw new Error(body.error || `Request failed: ${r.status}`)
-    }
-    return r.json()
-  })
-}
-
-function updateChainIgnores(id: number, body: {add?: number[]; remove?: number[]}): Promise<{ignored: number[]}> {
-  return fetch(`/api/devotions/${id}/chain-ignore`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify(body),
-  }).then(async (r) => {
-    if (!r.ok) {
-      const body = await r.json().catch(() => ({}))
-      throw new Error(body.error || `Request failed: ${r.status}`)
-    }
-    return r.json()
-  })
 }
 
 interface DevotionForm {

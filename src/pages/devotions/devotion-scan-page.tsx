@@ -17,7 +17,16 @@ import {
   type ParsedScanDevotion,
   type PoolPassage,
   type PreviousTylerDevotion,
+  checkExistingDevotions,
+  createScanDraft,
+  deleteScanDraft,
+  enrichParsedDevotions,
+  fetchDevotions,
+  importParsedDevotions,
+  parseScanImage,
   pullPassagesForScan,
+  updateScanDraft,
+  validateParsedScan,
 } from '@/lib/devotion-api'
 import {devotionsQueries} from '@/lib/queries/devotions'
 import {queryKeys} from '@/lib/query-keys'
@@ -80,20 +89,6 @@ const TYPE_STYLES: Record<string, string> = {
   favorite: 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200',
   guest: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200',
   revisit: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
-}
-
-async function apiPost<T>(url: string, body: unknown): Promise<T> {
-  const res = await fetch(url, {
-    method: 'POST',
-    credentials: 'include',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify(body),
-  })
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}))
-    throw new Error(err.error || `Request failed: ${res.status}`)
-  }
-  return res.json()
 }
 
 function NotesModal({
@@ -474,7 +469,7 @@ export function DevotionScanPage() {
       }
       setValidating(true)
       try {
-        const data = await apiPost<{issues: ScanIssue[]}>('/api/devotions/validate-parsed', {
+        const data = await validateParsedScan<ScanIssue>({
           devotions: rows.map((r) => r.devotion),
           month: resultMeta?.month ?? null,
           year: resultMeta?.year ?? null,
@@ -556,14 +551,14 @@ export function DevotionScanPage() {
   async function loadParsedData(devotions: ParsedDevotion[], month: string, year: number) {
     // Check existing
     const numbers = devotions.map((d) => d.number)
-    const {existing} = await apiPost<{existing: number[]}>('/api/devotions/check-existing', {numbers})
+    const {existing} = await checkExistingDevotions(numbers)
     const existingSet = new Set(existing)
 
     // Enrich revisits
     setEnriching(true)
     let enrichments: EnrichResult[] = []
     try {
-      enrichments = await apiPost<EnrichResult[]>('/api/devotions/enrich-parsed', {devotions})
+      enrichments = await enrichParsedDevotions<EnrichResult>(devotions)
     } catch (err) {
       console.error('Enrich failed:', err)
     }
@@ -658,10 +653,10 @@ export function DevotionScanPage() {
     if (!imageData) return
     try {
       const data = await startParse(() =>
-        apiPost<{month: string; year: number; devotions: ParsedDevotion[]}>('/api/devotions/parse-image', {
-          image: imageData.base64,
-          mediaType: imageData.mediaType,
-        }),
+        parseScanImage<{month: string; year: number; devotions: ParsedDevotion[]}>(
+          imageData.base64,
+          imageData.mediaType,
+        ),
       )
       setResultMeta({month: data.month, year: data.year})
       await loadParsedData(data.devotions, data.month, data.year)
@@ -683,14 +678,9 @@ export function DevotionScanPage() {
         image: isNewImage ? imagePreview : undefined,
       }
       if (currentDraftId) {
-        await fetch(`/api/devotions/scan-drafts/${currentDraftId}`, {
-          method: 'PUT',
-          credentials: 'include',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify(body),
-        })
+        await updateScanDraft(currentDraftId, body)
       } else {
-        const result = await apiPost<{id: number}>('/api/devotions/scan-drafts', body)
+        const result = await createScanDraft(body)
         setCurrentDraftId(result.id)
       }
       toast.success('Draft saved')
@@ -703,7 +693,8 @@ export function DevotionScanPage() {
   }
 
   const handleDeleteDraft = async (id: number) => {
-    await fetch(`/api/devotions/scan-drafts/${id}`, {method: 'DELETE', credentials: 'include'})
+    // A failed delete was never reported here; the draft list refetch shows what's left.
+    await deleteScanDraft(id).catch(() => undefined)
     refetchDrafts()
     if (draftId === String(id) || currentDraftId === id) {
       setResultMeta(null)
@@ -734,10 +725,7 @@ export function DevotionScanPage() {
     }
     setImporting(true)
     try {
-      const data = await apiPost<{inserted: number; updated: number; errors: string[]}>(
-        '/api/devotions/import-parsed',
-        {devotions: selected},
-      )
+      const data = await importParsedDevotions(selected)
       toast.success(`Imported: ${data.inserted} new, ${data.updated} updated`)
       if (data.errors.length > 0) {
         toast.error(`${data.errors.length} errors: ${data.errors.slice(0, 3).join(', ')}`)
@@ -754,9 +742,7 @@ export function DevotionScanPage() {
     setRows((prev) => prev.map((r, i) => (i === index ? {...r, devotion: {...r.devotion, ...patch}} : r)))
     if (patch.number != null) {
       try {
-        const {existing} = await apiPost<{existing: number[]}>('/api/devotions/check-existing', {
-          numbers: [patch.number],
-        })
+        const {existing} = await checkExistingDevotions([patch.number])
         setRows((prev) => prev.map((r, i) => (i === index ? {...r, existing: existing.includes(patch.number!)} : r)))
       } catch {
         /* ignore */
@@ -771,9 +757,7 @@ export function DevotionScanPage() {
 
   const refreshExisting = async (next: RowState[]) => {
     try {
-      const {existing} = await apiPost<{existing: number[]}>('/api/devotions/check-existing', {
-        numbers: next.map((r) => r.devotion.number),
-      })
+      const {existing} = await checkExistingDevotions(next.map((r) => r.devotion.number))
       const existingSet = new Set(existing)
       setRows((prev) => prev.map((r) => ({...r, existing: existingSet.has(r.devotion.number)})))
     } catch {
@@ -905,16 +889,14 @@ export function DevotionScanPage() {
     try {
       const row = rows[editChainRow]
       const tempDevo = {...row.devotion, referencedDevotions: [num]}
-      const enrichments = await apiPost<EnrichResult[]>('/api/devotions/enrich-parsed', {
-        devotions: [
-          {
-            number: tempDevo.number,
-            devotionType: tempDevo.devotionType,
-            referencedDevotions: [num],
-            bibleReference: tempDevo.bibleReference,
-          },
-        ],
-      })
+      const enrichments = await enrichParsedDevotions<EnrichResult>([
+        {
+          number: tempDevo.number,
+          devotionType: tempDevo.devotionType,
+          referencedDevotions: [num],
+          bibleReference: tempDevo.bibleReference,
+        },
+      ])
       const enrichment = enrichments[0]
       setRows((prev) =>
         prev.map((r, i) =>
@@ -941,8 +923,7 @@ export function DevotionScanPage() {
 
   const showDevoDetail = async (num: number) => {
     try {
-      const res = await fetch(`/api/devotions?search=${num}&limit=1`, {credentials: 'include'})
-      const data = await res.json()
+      const data = await fetchDevotions({search: String(num), limit: 1})
       if (data.data?.[0]) {
         setDevoDetail(data.data[0])
       } else {

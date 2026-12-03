@@ -169,6 +169,34 @@ Decisions 11, 12, 15, 16, 20–23 and ADR 0044. `main` takes fixes only from the
 4. Port routes to TanStack Router file routes, section by section on sub-branches (one agent per
    section), with Zod-validated search params and loaders using `ensureQueryData`. Carry over
    ADR 0036's daily-core vs lazy-cluster split.
+
+   **Pilot: People and Groups, 2026-12-03.** Convention:
+   [docs/conventions/routes.md](../docs/conventions/routes.md).
+   - **The branch deploys the Start build.** `pnpm build`, `pnpm start` and `pnpm dev` now run
+     Start (the old `build:start`, `start:start` and `dev:start`), so PR environments and staging
+     test what will ship. The legacy client entry (`index.html`, `src/main.tsx`, `src/App.tsx`) is
+     gone. `vite.config.ts` stays only for the settings `vite.start.config.ts` imports, until step 5.
+   - **The shell is the `_app` layout route** (`src/routes/_app.tsx`, `src/components/app-shell.tsx`).
+     Pages not yet ported stay on React Router inside the catch-all (`src/routes/_app/$.tsx`,
+     `src/legacy-routes.tsx`). `ReactRouterBridge` gives React Router TanStack Router's location and
+     history, so links, Back and Forward work across both. The shell keeps React Router's hooks
+     until step 5.
+   - **The unsaved-changes guard** moved to TanStack Router's `useBlocker`. It holds navigations
+     from both routers; React Router's needs a data router, which the bridge isn't.
+   - **Loaders** use `preloadQuery` (`src/lib/route-loaders.ts`): cached data at once and a
+     background refresh, nothing when signed out (the layout checks the login first), and a failed
+     request left to the page's `useQuery`.
+   - **Code splitting:** the daily-core routes, the layout and the catch-all set
+     `codeSplitGroupings: []`. People, Groups, the shell, Home, Messages and Settings are in the
+     main chunk.
+   - **Links into pages not yet ported** use `LegacyLink` / `useLegacyNavigate`
+     (`src/lib/legacy-navigation.ts`), since TanStack Router's `Link` only takes paths in its tree.
+   - **Known gap:** local Canva/Metricool sign-in redirects to `127.0.0.1:5172`
+     (`server/lib/mcp-client/oauth.ts`), which `pnpm dev` no longer listens on. Production and
+     preview sign-ins use the public URL and are unaffected.
+
+   Next: the other sections, one agent per section, grouped as in #57–#63.
+
 5. Delete Express, React Router and `manualChunks`.
 6. Weekly `main` → branch merge; carry-over list kept in the PR description.
 7. CI check that `server/db/schema.ts` and migrations match `main`.

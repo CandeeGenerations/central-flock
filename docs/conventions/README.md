@@ -11,10 +11,11 @@ its message points back here. CLAUDE.md links each file under "Key Patterns".
 | [schedulers.md](./schedulers.md)                 | Background jobs, boot-time recovery, and the one-replica rule.            |
 | [data-loading.md](./data-loading.md)             | TanStack Query reads: one `queryOptions` factory per query, per section.  |
 | [server-functions.md](./server-functions.md)     | Start server functions and server routes; the login and error middleware. |
+| [routes.md](./routes.md)                         | TanStack Router file routes: search params, loaders, porting a section.   |
 | [deploy-and-staging.md](./deploy-and-staging.md) | How code reaches production, PR environments and the planned `staging`.   |
 
 More files land with the TanStack phases ([plans/tanstack-migration.md](../../plans/tanstack-migration.md),
-decision 25): routes and search params with the Start rewrite, then forms, tables, Pacer, Hotkeys and (if adopted) DB as each library phase finishes.
+decision 25): forms, tables, Pacer, Hotkeys and (if adopted) DB as each library phase finishes.
 
 ## Adding a convention
 

@@ -1,11 +1,13 @@
 import {ENV_BAR_KIND, ENV_BAR_TITLE_PREFIX} from '@/components/env-bar'
-import {HeadContent, Outlet, Scripts, createRootRoute} from '@tanstack/react-router'
+import type {QueryClient} from '@tanstack/react-query'
+import {HeadContent, Outlet, Scripts, createRootRouteWithContext} from '@tanstack/react-router'
 import type {ReactNode} from 'react'
 
 import appCss from '../index.css?url'
 
-// The document shell, prerendered once at build time (SPA mode). Mirrors the legacy index.html.
-export const Route = createRootRoute({
+// The document shell, prerendered once at build time (SPA mode). The app itself is the _app layout
+// route (src/routes/_app.tsx). The router's context carries the QueryClient (src/router.tsx).
+export const Route = createRootRouteWithContext<{queryClient: QueryClient}>()({
   head: () => ({
     meta: [
       {charSet: 'utf-8'},

@@ -4,8 +4,8 @@ Every TanStack Query read goes through a `queryOptions` factory in `src/lib/quer
 The factory owns the query key and the fetch function, so a query has exactly one key wherever it
 is used, and the route loaders in the TanStack Start port can prefetch the same thing a component
 reads (`queryClient.ensureQueryData(peopleQueries.detail(id))`). Part of
-[plans/tanstack-migration.md](../../plans/tanstack-migration.md) Phase 4, step 2; route loaders
-come in step 4.
+[plans/tanstack-migration.md](../../plans/tanstack-migration.md) Phase 4, step 2. Route loaders
+prefetch with these factories through `preloadQuery` ([routes.md](./routes.md)).
 
 ## Use
 

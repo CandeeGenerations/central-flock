@@ -14,14 +14,16 @@ import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {useDebouncedValue} from '@/hooks/use-debounced-value'
-import {usePersistedState} from '@/hooks/use-persisted-state'
+import {readPersistedState, usePersistedState} from '@/hooks/use-persisted-state'
 import {type Person, createPerson, deletePerson, exportPeopleCSV, togglePersonStatus} from '@/lib/api'
 import {formatDate} from '@/lib/date'
+import {useLegacyNavigate} from '@/lib/legacy-navigation'
 import {groupsQueries} from '@/lib/queries/groups'
-import {peopleQueries} from '@/lib/queries/people'
+import {type PeopleListParams, peopleQueries} from '@/lib/queries/people'
 import {queryKeys} from '@/lib/query-keys'
 import {cn, maskPhoneDisplay, phoneToE164} from '@/lib/utils'
 import {keepPreviousData, useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
 import {
   ArrowDown,
   ArrowUp,
@@ -39,18 +41,51 @@ import {
   X,
 } from 'lucide-react'
 import {useMemo, useRef, useState} from 'react'
-import {Link, useNavigate, useSearchParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
+const routeApi = getRouteApi('/_app/people/')
+const PAGE_SIZE = 50
+
+type PeopleSort = 'createdAt' | 'firstName' | 'lastName'
+type SortDir = 'asc' | 'desc'
+
+function peopleListParams(filters: {
+  search: string
+  statusFilter: string
+  page: number
+  sort: PeopleSort
+  sortDir: SortDir
+}): PeopleListParams {
+  return {
+    search: filters.search || undefined,
+    status: filters.statusFilter === 'all' ? undefined : filters.statusFilter,
+    page: filters.page,
+    limit: PAGE_SIZE,
+    sort: filters.sort,
+    sortDir: filters.sortDir,
+  }
+}
+
+/** The list query the page opens with, from the filters it keeps in localStorage. Its route's loader fetches it. */
+export function storedPeopleListParams(): PeopleListParams {
+  return peopleListParams({
+    search: readPersistedState('people.search', ''),
+    statusFilter: readPersistedState('people.statusFilter', 'all'),
+    page: readPersistedState('people.page', 1),
+    sort: readPersistedState<PeopleSort>('people.sort', 'createdAt'),
+    sortDir: readPersistedState<SortDir>('people.sortDir', 'desc'),
+  })
+}
+
 export function PeoplePage() {
-  const navigate = useNavigate()
+  const navigate = useNavigate({from: '/people/'})
+  const legacyNavigate = useLegacyNavigate()
   const queryClient = useQueryClient()
   const [search, setSearch] = usePersistedState('people.search', '')
   const debouncedSearch = useDebouncedValue(search, 250)
   const [statusFilter, setStatusFilter] = usePersistedState('people.statusFilter', 'all')
   const [page, setPage] = usePersistedState('people.page', 1)
-  const [searchParams, setSearchParams] = useSearchParams()
-  const addFromParam = searchParams.get('add') === '1'
+  const addFromParam = routeApi.useSearch().add === 1
   const [addOpenLocal, setAddOpenLocal] = useState(false)
   const addOpen = addFromParam || addOpenLocal
   const setAddOpen = (open: boolean) => {
@@ -60,20 +95,12 @@ export function PeoplePage() {
       setGroupHighlight(-1)
     }
     setAddOpenLocal(open)
-    if (!open && addFromParam) {
-      setSearchParams(
-        (p) => {
-          p.delete('add')
-          return p
-        },
-        {replace: true},
-      )
-    }
+    if (!open && addFromParam) navigate({search: (prev) => ({...prev, add: undefined}), replace: true})
   }
   const [duplicatesOpen, setDuplicatesOpen] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<number | null>(null)
-  const [sort, setSort] = usePersistedState<'createdAt' | 'firstName' | 'lastName'>('people.sort', 'createdAt')
-  const [sortDir, setSortDir] = usePersistedState<'asc' | 'desc'>('people.sortDir', 'desc')
+  const [sort, setSort] = usePersistedState<PeopleSort>('people.sort', 'createdAt')
+  const [sortDir, setSortDir] = usePersistedState<SortDir>('people.sortDir', 'desc')
   const [selectedGroupIds, setSelectedGroupIds] = useState<Set<number>>(new Set())
   const [groupSearch, setGroupSearch] = useState('')
   const debouncedGroupSearch = useDebouncedValue(groupSearch, 200)
@@ -93,14 +120,7 @@ export function PeoplePage() {
   })
 
   const {data, isLoading} = useQuery({
-    ...peopleQueries.list({
-      search: debouncedSearch || undefined,
-      status: statusFilter === 'all' ? undefined : statusFilter,
-      page,
-      limit: 50,
-      sort,
-      sortDir,
-    }),
+    ...peopleQueries.list(peopleListParams({search: debouncedSearch, statusFilter, page, sort, sortDir})),
     // Keep the current rows on screen while a new search loads, so the search box stays mounted and focused.
     placeholderData: keepPreviousData,
   })
@@ -241,14 +261,14 @@ export function PeoplePage() {
               </button>
               <button
                 className="hidden md:flex w-full items-center gap-2.5 text-left text-sm font-medium px-3 py-2 rounded-2xl hover:bg-foreground/10 transition-colors cursor-pointer"
-                onClick={() => navigate('/import')}
+                onClick={() => legacyNavigate('/import')}
               >
                 <Upload className="h-4 w-4" />
                 Import CSV
               </button>
               <button
                 className="flex w-full items-center gap-2.5 text-left text-sm font-medium px-3 py-2 rounded-2xl hover:bg-foreground/10 transition-colors cursor-pointer"
-                onClick={() => navigate('/import/contacts')}
+                onClick={() => legacyNavigate('/import/contacts')}
               >
                 <BookUser className="h-4 w-4" />
                 Import from Contacts
@@ -317,7 +337,8 @@ export function PeoplePage() {
                                   </TableCell>
                                   <TableCell>
                                     <Link
-                                      to={`/people/${p.id}`}
+                                      to="/people/$id"
+                                      params={{id: String(p.id)}}
                                       className="text-sm text-primary hover:underline"
                                       onClick={() => setDuplicatesOpen(false)}
                                     >
@@ -372,7 +393,8 @@ export function PeoplePage() {
                                   </TableCell>
                                   <TableCell>
                                     <Link
-                                      to={`/people/${p.id}`}
+                                      to="/people/$id"
+                                      params={{id: String(p.id)}}
                                       className="text-sm text-primary hover:underline"
                                       onClick={() => setDuplicatesOpen(false)}
                                     >
@@ -731,7 +753,7 @@ export function PeoplePage() {
                     <TableRow
                       key={person.id}
                       className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => navigate(`/people/${person.id}`)}
+                      onClick={() => navigate({to: '/people/$id', params: {id: String(person.id)}})}
                     >
                       <TableCell className="font-medium">
                         {person.firstName || <em className="text-muted-foreground">—</em>}
@@ -869,7 +891,13 @@ export function PeoplePage() {
               </Table>
             </div>
             <CardContent>
-              <Pagination page={page} pageSize={50} total={data?.total || 0} onPageChange={setPage} noun="people" />
+              <Pagination
+                page={page}
+                pageSize={PAGE_SIZE}
+                total={data?.total || 0}
+                onPageChange={setPage}
+                noun="people"
+              />
             </CardContent>
           </Card>
         </>

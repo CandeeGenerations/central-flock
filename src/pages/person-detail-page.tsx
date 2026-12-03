@@ -16,18 +16,21 @@ import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/compon
 import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {type Person, addGroupMembers, createMacContact, deletePerson, removeGroupMembers, updatePerson} from '@/lib/api'
 import {formatFullName} from '@/lib/format'
+import {LegacyLink} from '@/lib/legacy-navigation'
 import {groupsQueries} from '@/lib/queries/groups'
 import {peopleQueries} from '@/lib/queries/people'
 import {queryKeys} from '@/lib/query-keys'
 import {cn, maskPhoneDisplay, phoneToE164} from '@/lib/utils'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {ArrowLeft, Contact, MessageSquare, Save, Trash2, UserMinus, UserPlus, X} from 'lucide-react'
 import {useMemo, useRef, useState} from 'react'
-import {Link, useNavigate, useParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
+const routeApi = getRouteApi('/_app/people/$id')
+
 export function PersonDetailPage() {
-  const {id} = useParams<{id: string}>()
+  const {id} = routeApi.useParams()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [editing, setEditing] = useState(false)
@@ -61,7 +64,7 @@ export function PersonDetailPage() {
     mutationFn: () => deletePerson(Number(id)),
     onSuccess: () => {
       queryClient.invalidateQueries({queryKey: queryKeys.people})
-      navigate('/people')
+      navigate({to: '/people'})
       toast.success('Person deleted')
     },
   })
@@ -157,7 +160,7 @@ export function PersonDetailPage() {
   return (
     <div className="p-4 md:p-6 space-y-6 max-w-2xl">
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate('/people')}>
+        <Button variant="ghost" size="icon" onClick={() => navigate({to: '/people'})}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <h2 className="text-2xl font-bold">{formatFullName(person)}</h2>
@@ -189,12 +192,12 @@ export function PersonDetailPage() {
               Create Contact
             </Button>
             {person.phoneNumber ? (
-              <Link to={`/messages/compose?recipientId=${person.id}`}>
+              <LegacyLink to={`/messages/compose?recipientId=${person.id}`}>
                 <Button size="sm">
                   <MessageSquare className="h-4 w-4 mr-1" />
                   Send Message
                 </Button>
-              </Link>
+              </LegacyLink>
             ) : (
               <TooltipProvider>
                 <Tooltip>
@@ -535,7 +538,7 @@ export function PersonDetailPage() {
                     <TableRow
                       key={g.id}
                       className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => navigate(`/groups/${g.id}`)}
+                      onClick={() => navigate({to: '/groups/$id', params: {id: String(g.id)}})}
                     >
                       <TableCell className="font-medium">{g.name}</TableCell>
                       <TableCell onClick={(e) => e.stopPropagation()}>

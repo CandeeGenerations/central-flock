@@ -14,36 +14,30 @@ import {usePersistedState} from '@/hooks/use-persisted-state'
 import {PRAYER_REQUEST_GROUP_WARNING, usePrayerRequest} from '@/hooks/use-prayer-request'
 import {createGroup, deleteGroup, duplicateGroup} from '@/lib/api'
 import {formatDate} from '@/lib/date'
+import {LegacyLink} from '@/lib/legacy-navigation'
 import {groupsQueries} from '@/lib/queries/groups'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {ArrowDown, ArrowUp, ArrowUpDown, Copy, MessageSquare, Plus, Trash2} from 'lucide-react'
 import {useMemo, useState} from 'react'
-import {Link, useNavigate, useSearchParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
 type SortKey = 'name' | 'memberCount' | 'createdAt'
 type SortDir = 'asc' | 'desc'
 
+const routeApi = getRouteApi('/_app/groups/')
+
 export function GroupsPage() {
-  const navigate = useNavigate()
+  const navigate = useNavigate({from: '/groups/'})
   const prayerRequest = usePrayerRequest()
-  const [searchParams, setSearchParams] = useSearchParams()
   const queryClient = useQueryClient()
-  const addFromParam = searchParams.get('add') === '1'
+  const addFromParam = routeApi.useSearch().add === 1
   const [addOpenLocal, setAddOpenLocal] = useState(false)
   const addOpen = addFromParam || addOpenLocal
   const setAddOpen = (open: boolean) => {
     setAddOpenLocal(open)
-    if (!open && addFromParam) {
-      setSearchParams(
-        (p) => {
-          p.delete('add')
-          return p
-        },
-        {replace: true},
-      )
-    }
+    if (!open && addFromParam) navigate({search: (prev) => ({...prev, add: undefined}), replace: true})
   }
   const [newGroup, setNewGroup] = useState({name: '', description: ''})
   const [search, setSearch] = useState('')
@@ -223,7 +217,7 @@ export function GroupsPage() {
                   <TableRow
                     key={group.id}
                     className="cursor-pointer hover:bg-muted/50"
-                    onClick={() => navigate(`/groups/${group.id}`)}
+                    onClick={() => navigate({to: '/groups/$id', params: {id: String(group.id)}})}
                   >
                     <TableCell className="font-medium">
                       {group.name}
@@ -240,11 +234,14 @@ export function GroupsPage() {
                         <TooltipProvider>
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <Link to={`/messages/compose?groupId=${group.id}`} onClick={(e) => e.stopPropagation()}>
+                              <LegacyLink
+                                to={`/messages/compose?groupId=${group.id}`}
+                                onClick={(e) => e.stopPropagation()}
+                              >
                                 <Button variant="ghost" size="icon">
                                   <MessageSquare className="h-4 w-4" />
                                 </Button>
-                              </Link>
+                              </LegacyLink>
                             </TooltipTrigger>
                             <TooltipContent>Send message to group</TooltipContent>
                           </Tooltip>

@@ -14,6 +14,7 @@ const DEFAULTS: Record<string, string> = {
   birthdaySendTime: '07:00',
   birthdayPreNotifyDays: '',
   webhookUrl: '',
+  alertWebhookUrl: '',
   anniversarySendTime: '07:00',
   anniversaryPreNotifyDays: '',
   defaultAiModel: DEFAULT_AI_MODEL_KEY,
@@ -98,6 +99,7 @@ settingsRouter.put(
       !value &&
       key !== 'birthdayPreNotifyDays' &&
       key !== 'webhookUrl' &&
+      key !== 'alertWebhookUrl' &&
       key !== 'anniversaryPreNotifyDays' &&
       key !== 'churchCalendarNames' &&
       key !== 'gwendolynPersonId'

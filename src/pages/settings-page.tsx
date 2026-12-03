@@ -62,6 +62,7 @@ export function SettingsPage() {
 
   const defaultAiModel = settings?.defaultAiModel ?? 'sonnet'
   const webhookUrl = settings?.webhookUrl ?? ''
+  const alertWebhookUrl = settings?.alertWebhookUrl ?? ''
   const gwendolynPersonId = settings?.gwendolynPersonId ? Number(settings.gwendolynPersonId) : null
   const prayerGroupId = settings?.[PRAYER_REQUEST_GROUP_KEY] ?? ''
   const prayerTemplateId = settings?.[PRAYER_REQUEST_TEMPLATE_KEY] ?? ''
@@ -257,6 +258,20 @@ export function SettingsPage() {
                   {testingWebhook ? 'Testing...' : 'Test Webhook'}
                 </Button>
               )}
+            </div>
+            <div className="mt-6 space-y-2">
+              <Label>Mattermost Alert Webhook URL</Label>
+              <Input
+                type="url"
+                placeholder="https://..."
+                value={alertWebhookUrl}
+                onChange={(e) => mutation.mutate({key: 'alertWebhookUrl', value: e.target.value})}
+                className="w-full"
+              />
+              <p className="text-xs text-muted-foreground">
+                Used for sermon-ready alerts. The n8n <code>Send Mattermost Alert</code> workflow posts them to{' '}
+                <code>n8n-alerts</code>. If it fails, the alert goes to the Mattermost hook directly, then by text.
+              </p>
             </div>
           </CardContent>
         </Card>

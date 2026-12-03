@@ -157,7 +157,7 @@
     @apply bg-background text-foreground;
     padding-top: var(--env-bar-h);
   }
-  /* The app shell owns the only scroller (see <main> in App.tsx). Pinning the document
+  /* The app shell owns the only scroller (see <main> in src/components/app-shell.tsx). Pinning the document
      keeps iOS from adding a second one behind it once viewport-fit=cover is in play. */
   html,
   body {

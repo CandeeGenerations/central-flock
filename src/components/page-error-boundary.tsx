@@ -1,8 +1,9 @@
 import {Button} from '@/components/ui/button'
 import {Sentry} from '@/lib/sentry'
+import type {ErrorComponentProps} from '@tanstack/react-router'
 import {AlertTriangle} from 'lucide-react'
 import {useState} from 'react'
-import {useLocation, useNavigate} from 'react-router-dom'
+import {useLocation} from 'react-router-dom'
 
 /**
  * Catches render errors in the page area so a crash shows a clean message inside the shell
@@ -26,8 +27,16 @@ export function PageErrorBoundary({children}: {children: React.ReactNode}) {
 const CHUNK_LOAD_ERROR =
   /Importing a module script failed|Failed to fetch dynamically imported module|error loading dynamically imported module/i
 
+/**
+ * The same fallback for the file routes: TanStack Router's error component (src/router.tsx), which
+ * catches a route's render errors before they reach a boundary outside it. The router reports them
+ * (defaultOnCatch) and resets the error on the next navigation.
+ */
+export function RouteErrorFallback({error, reset}: ErrorComponentProps) {
+  return <PageErrorFallback error={error} onRetry={reset} />
+}
+
 function PageErrorFallback({error, onRetry}: {error: unknown; onRetry: () => void}) {
-  const navigate = useNavigate()
   const [showDetails, setShowDetails] = useState(false)
   const message = error instanceof Error ? error.message : String(error)
   const isChunkLoadError = CHUNK_LOAD_ERROR.test(message)
@@ -46,7 +55,7 @@ function PageErrorFallback({error, onRetry}: {error: unknown; onRetry: () => voi
           : 'The error has been reported. Try again, or go back.'}
       </p>
       <div className="mt-6 flex gap-2">
-        <Button variant="outline" onClick={() => navigate(-1)}>
+        <Button variant="outline" onClick={() => window.history.back()}>
           Go back
         </Button>
         <Button onClick={isChunkLoadError ? () => window.location.reload() : onRetry}>Try again</Button>

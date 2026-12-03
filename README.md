@@ -39,20 +39,20 @@ pnpm install
 # Push the database schema
 pnpm db:migrate
 
-# Start the dev server (frontend + backend)
+# Start the dev server
 pnpm dev
 ```
 
-The app will be available at [http://localhost:5173](http://localhost:5173). The API server runs on port 5172 and Vite proxies `/api` requests to it automatically.
+The app will be available at [http://localhost:5173](http://localhost:5173). One TanStack Start dev server serves the pages, the server functions and the Express API.
 
 ## Scripts
 
 | Command            | Description                                  |
 | ------------------ | -------------------------------------------- |
-| `pnpm dev`         | Start frontend and backend concurrently      |
-| `pnpm dev:client`  | Start Vite dev server only                   |
+| `pnpm dev`         | Start the TanStack Start dev server          |
 | `pnpm dev:server`  | Start Express backend only (with hot reload) |
-| `pnpm build`       | TypeScript compile + Vite production build   |
+| `pnpm build`       | TanStack Start production build (`.output/`) |
+| `pnpm start`       | Migrate, seed (sandbox only) and serve it    |
 | `pnpm lint`        | Run oxlint and TypeScript type checking      |
 | `pnpm db:generate` | Generate Drizzle migration files             |
 | `pnpm db:migrate`  | Push schema changes to the database          |
@@ -95,9 +95,10 @@ Scripts in `scripts/raycast/` provide quick start, stop, and toggle commands for
 │   ├── lib/
 │   │   ├── api.ts             # API client with TypeScript types
 │   │   └── utils.ts           # Shared utilities
-│   ├── pages/                 # Route page components
-│   ├── App.tsx                # Root layout with routing
-│   └── main.tsx               # React entry point
+│   ├── pages/                 # Page components
+│   ├── routes/                # TanStack Router file routes (_app/ holds the pages)
+│   ├── legacy-routes.tsx      # Pages still on React Router, until Phase 4 step 5
+│   └── router.tsx             # The router and its QueryClient
 ├── scripts/                   # Shell scripts for start/stop
 ├── drizzle.config.ts          # Drizzle ORM configuration
 └── vite.config.ts             # Vite configuration with API proxy

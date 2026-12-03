@@ -49,7 +49,7 @@ export const queryKeys = {
   settings: ['settings'] as const,
   availableCalendars: ['available-calendars'] as const,
   connections: ['connections'] as const,
-  /** Login state; gates the whole app (AuthGate in src/App.tsx). */
+  /** Login state; gates the whole app (AuthGate in src/components/app-shell.tsx). */
   /** Every Events Story key; invalidating it refreshes the open run, past runs, weeks and days. */
   eventsStory: ['events-story'] as const,
   eventsStoryRuns: (page?: number, pageSize?: number) => {

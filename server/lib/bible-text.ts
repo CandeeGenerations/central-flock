@@ -74,7 +74,7 @@ interface BibleIndex {
 
 // Beside this module when it runs from source (tsx, the legacy entry). The TanStack Start build bundles
 // it into .output/server/<chunk dir>/, where that path doesn't exist; that build runs from the repo
-// root (`pnpm start:start`), so fall back to the source copy there.
+// root (`pnpm start`), so fall back to the source copy there.
 const SOURCE_PATH = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'bible', 'akjv.json')
 const REPO_PATH = path.join(process.cwd(), 'server', 'data', 'bible', 'akjv.json')
 const DATA_PATH = fs.existsSync(SOURCE_PATH) || !fs.existsSync(REPO_PATH) ? SOURCE_PATH : REPO_PATH

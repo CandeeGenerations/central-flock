@@ -48,5 +48,5 @@ setting.
   handler.
 - Run a job in a sandbox. Put new jobs in `startBackgroundJobs()`, which a sandbox never reaches.
 - Do anything at build time. `vite build` boots the Start server to prerender the shell; the
-  plugin skips the hook when `CENTRAL_FLOCK_BUILDING=1` (set by `pnpm build:start`).
+  plugin skips the hook when `CENTRAL_FLOCK_BUILDING=1` (set by `pnpm build`).
 - Raise the replica count, or add a second service that opens the same database.

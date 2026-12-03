@@ -15,10 +15,12 @@ import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {PRAYER_REQUEST_GROUP_WARNING, usePrayerRequest} from '@/hooks/use-prayer-request'
 import {type Person, addGroupMembers, deleteGroup, exportGroupCSV, removeGroupMembers, updateGroup} from '@/lib/api'
 import {formatFullName} from '@/lib/format'
+import {LegacyLink} from '@/lib/legacy-navigation'
 import {groupsQueries} from '@/lib/queries/groups'
 import {queryKeys} from '@/lib/query-keys'
 import {cn} from '@/lib/utils'
 import {useInfiniteQuery, useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {
   ArrowLeft,
   CheckSquare,
@@ -32,11 +34,12 @@ import {
   X,
 } from 'lucide-react'
 import {useCallback, useMemo, useRef, useState} from 'react'
-import {Link, useNavigate, useParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
+const routeApi = getRouteApi('/_app/groups/$id')
+
 export function GroupDetailPage() {
-  const {id} = useParams<{id: string}>()
+  const {id} = routeApi.useParams()
   const prayerRequest = usePrayerRequest()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -139,7 +142,7 @@ export function GroupDetailPage() {
     mutationFn: () => deleteGroup(groupId),
     onSuccess: () => {
       queryClient.invalidateQueries({queryKey: queryKeys.groups})
-      navigate('/groups')
+      navigate({to: '/groups'})
       toast.success('Group deleted')
     },
   })
@@ -193,7 +196,7 @@ export function GroupDetailPage() {
   return (
     <div className="p-4 md:p-6 space-y-6">
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate('/groups')}>
+        <Button variant="ghost" size="icon" onClick={() => navigate({to: '/groups'})}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <h2 className="text-2xl font-bold">{group.name}</h2>
@@ -229,12 +232,12 @@ export function GroupDetailPage() {
               <CheckSquare className="h-4 w-4 mr-1" />
               Start RSVP List
             </Button>
-            <Link to={`/messages/compose?groupId=${group.id}`}>
+            <LegacyLink to={`/messages/compose?groupId=${group.id}`}>
               <Button size="sm">
                 <MessageSquare className="h-4 w-4 mr-1" />
                 Send Message
               </Button>
-            </Link>
+            </LegacyLink>
           </div>
         </CardHeader>
         <CardContent>
@@ -331,7 +334,7 @@ export function GroupDetailPage() {
                         <TableRow
                           key={m.id}
                           className="cursor-pointer hover:bg-muted/50"
-                          onClick={() => navigate(`/people/${m.id}`)}
+                          onClick={() => navigate({to: '/people/$id', params: {id: String(m.id)}})}
                         >
                           <TableCell className="font-medium">{formatFullName(m)}</TableCell>
                           <TableCell className="text-muted-foreground">{m.phoneDisplay || m.phoneNumber}</TableCell>

@@ -1,28 +1,32 @@
 name: Claude Review
 
-# Claude reviews each PR when it's opened, updated or marked ready, and leaves inline comments.
-# Runs on the Claude subscription via CLAUDE_CODE_OAUTH_TOKEN (made with `claude setup-token`), and
-# posts as the Claude GitHub App. It reads CLAUDE.md from the checkout. Drafts and bot PRs are skipped.
-# Setup: the CLAUDE_CODE_OAUTH_TOKEN repository secret, and the Claude GitHub App on the repo. The
-# action only runs once this file on main matches the PR's copy, so the PR that adds or changes it
-# is skipped. The review command reviews a PR once: it stops if Claude has already commented.
+# Claude reviews a PR when someone adds the `claude-review` label, and leaves inline comments. The
+# label is removed when the run ends, so adding it again asks for another review. Reviews used to
+# run on every push and cost too much to leave on (35 runs on Dec 3), so they are on request now.
+# Runs on the Claude subscription via CLAUDE_CODE_OAUTH_TOKEN (made with `claude setup-token`; it
+# starts with sk-ant-oat01-, never sk-ant-api or sk-ant-usr, which bill API credits), and posts as
+# the Claude GitHub App. It reads CLAUDE.md from the checkout. Bot PRs are skipped.
+# Setup: the CLAUDE_CODE_OAUTH_TOKEN repository secret, the `claude-review` label, and the Claude
+# GitHub App on the repo. The action only runs once this file on main matches the PR's copy, so the
+# PR that adds or changes it is skipped.
 
 on:
   pull_request:
-    types: [opened, synchronize, ready_for_review, reopened]
-
-concurrency:
-  group: claude-review-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+    types: [labeled]
 
 jobs:
   review:
-    if: github.event.pull_request.draft == false && github.event.pull_request.user.type != 'Bot'
+    if: github.event.label.name == 'claude-review' && github.event.pull_request.user.type != 'Bot'
+    # At job level, not workflow level: adding any other label starts a run whose job is skipped,
+    # and a workflow-level group would let that run cancel a review in progress.
+    concurrency:
+      group: claude-review-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pull-requests: read
-      issues: read
+      pull-requests: write
+      issues: write
       id-token: write
     steps:
       - uses: actions/checkout@v7
@@ -49,7 +53,7 @@ jobs:
           claude_args: >-
             --allowedTools "Agent,mcp__github_inline_comment__create_inline_comment,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr list:*),Bash(gh pr comment:*),Bash(gh issue view:*),Bash(gh issue list:*),Bash(gh search:*)"
             --disallowedTools "ScheduleWakeup,CronCreate,CronDelete,CronList,Monitor"
-            --append-system-prompt "In step 1 of the code review, only an earlier PR comment by the Claude GitHub App that starts with '## Code review' counts as Claude having already commented. The PR description's 'Generated with Claude Code' footer and comments by railway-app, github-actions or any other bot do not count. A PR written with Claude Code is not an automated PR: review it in full, through every step. Always launch the review agents the command calls for, at the models it names: never review the diff yourself instead. That includes merge PRs, merges of one branch into another and PRs whose changes were reviewed elsewhere. Every agent reads the whole diff. Never post 'No issues found' unless every review agent ran and none of their findings survived validation. This is a one-shot CI run: nothing will wake you after your turn ends, and the run ends with it. Launch every agent with run_in_background set to false, wait for each report before the next step, and finish every step, including posting the result, before you end your turn. When no issue survives validation, the PR comment keeps its first two lines, '## Code review' and 'No issues found. Checked for bugs and CLAUDE.md compliance.', and then adds a '### What was checked' heading with 3 to 6 one-line bullets taken from the agents' reports: what the reviewers checked, and each finding dropped in validation with the reason it was dropped. No praise and no suggestions."
+            --append-system-prompt "This run was requested by adding the claude-review label, so in step 1 of the code review an earlier Claude review does not stop it: review the PR as it is now. The PR description's 'Generated with Claude Code' footer and comments by railway-app, github-actions or any other bot do not count. A PR written with Claude Code is not an automated PR: review it in full, through every step. Always launch the review agents the command calls for, at the models it names: never review the diff yourself instead. That includes merge PRs, merges of one branch into another and PRs whose changes were reviewed elsewhere. Every agent reads the whole diff. Never post 'No issues found' unless every review agent ran and none of their findings survived validation. This is a one-shot CI run: nothing will wake you after your turn ends, and the run ends with it. Launch every agent with run_in_background set to false, wait for each report before the next step, and finish every step, including posting the result, before you end your turn. When no issue survives validation, the PR comment keeps its first two lines, '## Code review' and 'No issues found. Checked for bugs and CLAUDE.md compliance.', and then adds a '### What was checked' heading with 3 to 6 one-line bullets taken from the agents' reports: what the reviewers checked, and each finding dropped in validation with the reason it was dropped. No praise and no suggestions."
       # The action hides Claude's output, because the logs are public. Print an outline of the run:
       # each tool call (Bash shows the command, never its output), each sub-reviewer's report (its
       # SubagentHandback message, or the Agent result when it has none), and
@@ -95,3 +99,10 @@ jobs:
           f="$RUNNER_TEMP/claude-execution-output.json"
           if [ ! -f "$f" ]; then echo "No execution log at $f"; exit 0; fi
           jq -r '[.[] | select(.type == "result")] | last | "result: \(.result // "(no text)")\nerrors: \(.errors // [] | join(", "))"' "$f" | head -c 2000
+
+      # Take the label off whatever the outcome, so adding it again asks for another review.
+      - name: Remove the claude-review label
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X DELETE "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels/claude-review" || true

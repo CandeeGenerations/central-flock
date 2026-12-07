@@ -1,10 +1,11 @@
 name: Validate Branch
 
-# Runs on every branch: pushes to any branch, and pull requests into any branch (including
-# feat/tanstack-start), so nothing reaches a long-lived branch unchecked.
+# Runs on pull requests into any branch (including feat/tanstack-start) and on pushes to the
+# long-lived branches, so nothing reaches one unchecked. Pushes to other branches aren't checked on
+# their own: their PR checks the same commit, and checking it twice doubled the Actions minutes.
 on:
   push:
-    branches: ['**']
+    branches: [main, feat/tanstack-start]
   pull_request: {}
   merge_group: {}
 

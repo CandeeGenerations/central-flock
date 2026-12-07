@@ -23,9 +23,9 @@ import {queryKeys} from '@/lib/query-keys'
 import {type SermonListItem, createSermon, deleteSermon} from '@/lib/sermons-api'
 import {cn} from '@/lib/utils'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {useNavigate} from '@tanstack/react-router'
 import {FileText, Plus, Trash2, Upload, X} from 'lucide-react'
 import {useState} from 'react'
-import {useNavigate} from 'react-router-dom'
 import {toast} from 'sonner'
 
 const PAGE_SIZE = 25
@@ -131,7 +131,7 @@ export function SermonsPage() {
       setFileName('')
       setTitle('')
       setDateLocked(false)
-      navigate(`/sermons/social/${res.id}`)
+      navigate({to: '/sermons/social/$id', params: {id: String(res.id)}})
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : 'Generation failed'),
   })
@@ -235,7 +235,7 @@ export function SermonsPage() {
                   <TableRow
                     key={s.id}
                     className="cursor-pointer hover:bg-muted/50"
-                    onClick={() => navigate(`/sermons/social/${s.id}`)}
+                    onClick={() => navigate({to: '/sermons/social/$id', params: {id: String(s.id)}})}
                   >
                     <TableCell className="whitespace-nowrap">{fmtDate(s.sermonDate)}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{s.serviceTimeName}</TableCell>

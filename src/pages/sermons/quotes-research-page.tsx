@@ -9,9 +9,9 @@ import {Tabs, TabsContent, TabsList, TabsTrigger} from '@/components/ui/tabs'
 import {queryKeys} from '@/lib/query-keys'
 import {type MusicResult, type ResearchResult, runMusicSearch, runResearch} from '@/lib/quotes-api'
 import {useMutation, useQueryClient} from '@tanstack/react-query'
+import {Link} from '@tanstack/react-router'
 import {ArrowRight} from 'lucide-react'
 import {useState} from 'react'
-import {Link} from 'react-router-dom'
 import {toast} from 'sonner'
 
 const EXAMPLE_TOPICS = ['God is Light', 'power of Christ', 'suffering and hope']
@@ -41,7 +41,8 @@ function ResultCard({result}: {result: ResearchResult['results'][number]}) {
           <div className="flex items-center gap-2 shrink-0">
             <RelevanceBadge relevance={relevance} />
             <Link
-              to={`/sermons/quotes/${quote.id}`}
+              to="/sermons/quotes/$id"
+              params={{id: String(quote.id)}}
               className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-0.5"
             >
               view <ArrowRight className="h-3 w-3" />
@@ -217,7 +218,7 @@ export function QuotesResearchPage() {
                     <p className="text-sm leading-relaxed">{result.synthesis}</p>
                     <p className="text-xs text-muted-foreground mt-2">
                       {result.results.length} quotes from {result.candidateCount} candidates ·{' '}
-                      <Link to={`/sermons/searches/${result.searchId}`} className="underline">
+                      <Link to="/sermons/searches/$id" params={{id: String(result.searchId)}} className="underline">
                         view saved search
                       </Link>
                     </p>

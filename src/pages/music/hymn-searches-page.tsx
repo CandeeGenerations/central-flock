@@ -12,9 +12,9 @@ import {type HymnSearchListItem, deleteHymnSearch} from '@/lib/hymns-api'
 import {hymnsQueries} from '@/lib/queries/hymns'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {useNavigate} from '@tanstack/react-router'
 import {Plus, Trash2} from 'lucide-react'
 import {useState} from 'react'
-import {useNavigate} from 'react-router-dom'
 import {toast} from 'sonner'
 
 function fmtDate(iso: string | null): string {
@@ -57,7 +57,7 @@ export function HymnSearchesPage() {
           Song Services
           {data ? <span className="ml-2 text-base font-normal text-muted-foreground">({data.total})</span> : null}
         </h2>
-        <Button onClick={() => navigate('/music/hymns')}>
+        <Button onClick={() => navigate({to: '/music/hymns'})}>
           <Plus className="h-4 w-4 mr-1" /> New Song Service
         </Button>
       </div>
@@ -95,7 +95,7 @@ export function HymnSearchesPage() {
                   <TableRow
                     key={s.id}
                     className="cursor-pointer hover:bg-muted/50"
-                    onClick={() => navigate(`/music/hymns/searches/${s.id}`)}
+                    onClick={() => navigate({to: '/music/hymns/searches/$id', params: {id: String(s.id)}})}
                   >
                     <TableCell className="font-medium">{s.title}</TableCell>
                     <TableCell className="text-sm text-muted-foreground max-w-[20rem] truncate">{s.theme}</TableCell>

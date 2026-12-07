@@ -12,8 +12,8 @@ import {rsvpQueries} from '@/lib/queries/rsvp'
 import {queryKeys} from '@/lib/query-keys'
 import {createRsvpList} from '@/lib/rsvp-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {useNavigate} from '@tanstack/react-router'
 import {useState} from 'react'
-import {useNavigate} from 'react-router-dom'
 import {toast} from 'sonner'
 
 interface Props {
@@ -100,7 +100,7 @@ function CreateForm({onOpenChange, prefillGroupId, prefillCalendarEventUid, pref
       // ?new=1 away): TanStack Router merges a replace and a push made in the same tick, which
       // would leave ?new=1 as the Back entry and reopen this dialog.
       await onOpenChange(false)
-      navigate(`/rsvp/${list.id}`)
+      navigate({to: '/rsvp/$id', params: {id: String(list.id)}})
     },
     onError: (err: Error) => toast.error(err.message),
   })

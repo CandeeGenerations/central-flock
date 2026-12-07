@@ -97,7 +97,6 @@ Scripts in `scripts/raycast/` provide quick start, stop, and toggle commands for
 │   │   └── utils.ts           # Shared utilities
 │   ├── pages/                 # Page components
 │   ├── routes/                # TanStack Router file routes (_app/ holds the pages)
-│   ├── legacy-routes.tsx      # Pages still on React Router, until Phase 4 step 5
 │   └── router.tsx             # The router and its QueryClient
 ├── scripts/                   # Shell scripts for start/stop
 ├── drizzle.config.ts          # Drizzle ORM configuration

@@ -7,9 +7,8 @@ import {createRouter} from '@tanstack/react-router'
 
 import {routeTree} from './routeTree.gen'
 
-// TanStack Start's router (plans/tanstack-migration.md, Phase 4). Pages live in file routes under
-// src/routes/_app/ (docs/conventions/routes.md); the ones not ported yet are still matched by React
-// Router inside the catch-all route (src/routes/_app/$.tsx, src/legacy-routes.tsx).
+// TanStack Start's router (plans/tanstack-migration.md, Phase 4). Every page is a file route under
+// src/routes/_app/ (docs/conventions/routes.md); src/routes/_app/$.tsx is the not-found page.
 export function getRouter() {
   const queryClient = createQueryClient()
   return createRouter({

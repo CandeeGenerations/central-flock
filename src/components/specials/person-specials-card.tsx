@@ -5,8 +5,8 @@ import {formatDate} from '@/lib/date'
 import {specialsQueries} from '@/lib/queries/specials'
 import {SPECIAL_STATUS_LABELS} from '@/lib/specials-api'
 import {useQuery} from '@tanstack/react-query'
+import {Link} from '@tanstack/react-router'
 import {Music} from 'lucide-react'
-import {Link} from 'react-router-dom'
 
 export function PersonSpecialsCard({personId}: {personId: number}) {
   const serviceTimes = useServiceTimes()
@@ -25,7 +25,8 @@ export function PersonSpecialsCard({personId}: {personId: number}) {
         {data.map((s) => (
           <Link
             key={s.id}
-            to={`/music/specials/${s.id}`}
+            to="/music/specials/$id"
+            params={{id: String(s.id)}}
             className="flex items-center justify-between border rounded-md p-2 hover:bg-accent text-sm"
           >
             <div>

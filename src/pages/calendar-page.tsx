@@ -6,12 +6,12 @@ import {Pagination} from '@/components/ui/pagination'
 import {SearchInput} from '@/components/ui/search-input'
 import {PageSpinner} from '@/components/ui/spinner'
 import {type CalendarEvent, triggerCalendarSync} from '@/lib/api'
-import {LegacyLink} from '@/lib/legacy-navigation'
 import {calendarQueries} from '@/lib/queries/calendar'
 import {settingsQueries} from '@/lib/queries/settings'
 import {queryKeys} from '@/lib/query-keys'
 import {cn} from '@/lib/utils'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {Link} from '@tanstack/react-router'
 import {CalendarDays, Calendar as CalendarIcon, CheckSquare, MapPin, RefreshCw, Settings} from 'lucide-react'
 import {useMemo, useState} from 'react'
 
@@ -236,12 +236,12 @@ export function CalendarPage() {
             <CalendarIcon className="h-10 w-10 text-muted-foreground mx-auto" />
             <p className="text-sm font-medium">No calendars configured</p>
             <p className="text-sm text-muted-foreground">Select calendars to display in Settings.</p>
-            <LegacyLink to="/settings">
+            <Link to="/settings">
               <Button variant="outline" size="sm" className="mt-2">
                 <Settings className="h-4 w-4 mr-2" />
                 Open Settings
               </Button>
-            </LegacyLink>
+            </Link>
           </CardContent>
         </Card>
       </div>
@@ -300,9 +300,9 @@ export function CalendarPage() {
         >
           <span className="text-yellow-800 dark:text-yellow-200">
             Calendar &ldquo;{name}&rdquo; is no longer available — update in{' '}
-            <LegacyLink to="/settings" className="underline">
+            <Link to="/settings" className="underline">
               Settings
-            </LegacyLink>
+            </Link>
             .
           </span>
           <button

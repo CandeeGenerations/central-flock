@@ -14,7 +14,6 @@ import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/compon
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {formatDate, formatDateTime, localTimeFromUTC} from '@/lib/date'
 import {formatFullName} from '@/lib/format'
-import {useLegacyNavigate} from '@/lib/legacy-navigation'
 import {rsvpQueries} from '@/lib/queries/rsvp'
 import {queryKeys} from '@/lib/query-keys'
 import {
@@ -44,7 +43,6 @@ export function RsvpDetailPage() {
   const {id} = routeApi.useParams()
   const listId = Number(id)
   const navigate = useNavigate()
-  const legacyNavigate = useLegacyNavigate()
   const queryClient = useQueryClient()
 
   const [search, setSearch] = usePersistedState(`rsvp.detail.${id}.search`, '')
@@ -180,14 +178,13 @@ export function RsvpDetailPage() {
 
   const handleSendMessage = () => {
     if (audienceCount === 0) return
-    legacyNavigate('/messages/compose', {
-      state: {selectedIndividualIds: audienceIds, rsvpListId: list.id},
-    })
+    navigate({to: '/messages/compose', state: {selectedIndividualIds: audienceIds, rsvpListId: list.id}})
   }
 
   const handleSendInvites = () => {
     if (audienceCount === 0) return
-    legacyNavigate('/messages/compose', {
+    navigate({
+      to: '/messages/compose',
       state: {
         selectedIndividualIds: audienceIds,
         rsvpListId: list.id,

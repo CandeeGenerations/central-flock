@@ -1,5 +1,5 @@
+import {useNavigate} from '@tanstack/react-router'
 import {useEffect} from 'react'
-import {useNavigate} from 'react-router-dom'
 
 export function useKeyboardShortcuts(onToggleDark: () => void) {
   const navigate = useNavigate()
@@ -16,7 +16,7 @@ export function useKeyboardShortcuts(onToggleDark: () => void) {
       // ⌘, / Ctrl+, — open settings
       if ((e.metaKey || e.ctrlKey) && e.key === ',') {
         e.preventDefault()
-        navigate('/settings')
+        navigate({to: '/settings'})
         return
       }
     }

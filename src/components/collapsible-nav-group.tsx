@@ -1,10 +1,10 @@
 import {type NavGroup, isChildActive} from '@/lib/nav-config'
 import {cn} from '@/lib/utils'
+import {Link, useLocation} from '@tanstack/react-router'
 import {ChevronRight} from 'lucide-react'
 import {Collapsible as CollapsiblePrimitive, Popover as PopoverPrimitive} from 'radix-ui'
 import {createContext, useContext, useEffect, useRef, useState} from 'react'
 import type {ReactNode} from 'react'
-import {NavLink, useLocation} from 'react-router-dom'
 
 interface CollapsibleNavGroupProps {
   group: NavGroup
@@ -107,24 +107,21 @@ export function CollapsibleNavGroup({group, onNavClick, collapsed}: CollapsibleN
               {group.children.map((child) => {
                 const active = isChildActive(child, location.pathname, group.children)
                 return (
-                  <NavLink
+                  <Link
                     key={child.to}
                     to={child.to}
                     onClick={() => {
                       setPopoverOpen(false)
                       onNavClick?.()
                     }}
-                    end={child.end}
-                    className={() =>
-                      cn(
-                        'flex items-center gap-2 px-2 py-1.5 rounded-md text-sm font-medium transition-colors cursor-pointer',
-                        active ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'hover:bg-sidebar-accent/50',
-                      )
-                    }
+                    className={cn(
+                      'flex items-center gap-2 px-2 py-1.5 rounded-md text-sm font-medium transition-colors cursor-pointer',
+                      active ? 'bg-sidebar-accent text-sidebar-accent-foreground' : 'hover:bg-sidebar-accent/50',
+                    )}
                   >
                     <child.icon className="h-4 w-4 shrink-0" />
                     <span>{child.label}</span>
-                  </NavLink>
+                  </Link>
                 )
               })}
             </div>
@@ -153,15 +150,10 @@ export function CollapsibleNavGroup({group, onNavClick, collapsed}: CollapsibleN
           {group.children.map((child) => {
             const active = isChildActive(child, location.pathname, group.children)
             return (
-              <NavLink
-                key={child.to}
-                to={child.to}
-                onClick={onNavClick}
-                className={() => navLinkClass({isActive: active})}
-              >
+              <Link key={child.to} to={child.to} onClick={onNavClick} className={navLinkClass({isActive: active})}>
                 <child.icon className="h-5 w-5 md:h-4 md:w-4" />
                 <span className="flex-1">{child.label}</span>
-              </NavLink>
+              </Link>
             )
           })}
         </div>

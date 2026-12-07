@@ -22,7 +22,7 @@ Production runs on Railway at `https://flock.cgen.cc`; a merge to `main` deploys
 
 ## Architecture
 
-- **Frontend:** `src/` — React 19, TanStack Start (SPA mode) and TanStack Router, TailwindCSS 4, Radix UI, TanStack React Query. The shell still uses React Router's hooks through `ReactRouterBridge` until Phase 4 step 5
+- **Frontend:** `src/` — React 19, TanStack Start (SPA mode) and TanStack Router, TailwindCSS 4, Radix UI, TanStack React Query. React Router is gone (lint bans `react-router-dom`)
 - **Backend:** `server/` — Start server functions and server routes, Express 5 (mounted in the same process until step 5), Drizzle ORM, better-sqlite3
 - **Database:** SQLite, `/data/central-flock.db` on Railway (`CENTRAL_FLOCK_DB_PATH`); the repo's `./central-flock.db` is the Mac copy frozen at the 2026-11-25 switch and is only a local default. Schema in `server/db/schema.ts`
 - **Path alias:** `@` maps to `./src` (configured in `vite.config.ts` and `tsconfig.app.json`)

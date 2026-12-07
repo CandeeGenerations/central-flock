@@ -202,7 +202,7 @@ Decisions 11, 12, 15, 16, 20–23 and ADR 0044. `main` takes fixes only from the
    - **The catch-all is the not-found page.** `src/legacy-routes.tsx` and
      `src/lib/legacy-navigation.ts` are gone; `src/routes/_app/$.tsx` shows `NotFoundPage` inside
      the shell. Unknown URLs used to render an empty page area.
-   - **Every page link is typed** (`Link`/`navigate` with `params`); only the shell still uses
+   - **Every page link is typed** (`Link`/`navigate` with `params`); only the shell still used
      React Router, through `ReactRouterBridge`, until step 5.
    - **Gotcha found on the way:** a history replace and a push in the same tick lose the replace
      (closing a `?new=1` dialog, then opening the new record). Fixed in #80, #82, #84 and #85 by
@@ -212,6 +212,15 @@ Decisions 11, 12, 15, 16, 20–23 and ADR 0044. `main` takes fixes only from the
      `pnpm start` (set in the Railway dashboard).
 
 5. Delete Express, React Router and `manualChunks`.
+
+   **React Router done 2026-12-07.** The shell (sidebar, tab bar, FAB, Cmd+K, keyboard shortcuts,
+   page header, route-visit logger) moved to TanStack Router; `ReactRouterBridge`, `react-router-dom`
+   and `manualChunks` are gone, and lint bans `react-router-dom` / `react-router` in `src/`. Nav
+   entries are typed as route-tree paths (`AppPath`); runtime URLs (Cmd+K, Recents, the FAB) go
+   through `useNavigateHref()` (`src/lib/navigate-href.ts`). Still for the Express PR: `/api/auth`,
+   the Connections OAuth callbacks, the Express bridge, `concurrently`, the legacy `vite.config.ts`
+   build that `stubServerFunctions` / `viaServerFn` use, and the Express import ban.
+
 6. Weekly `main` → branch merge; carry-over list kept in the PR description.
 7. CI check that `server/db/schema.ts` and migrations match `main`.
 8. Parity checklist on the PR environment (seed data), then on `staging` (live-data copy).

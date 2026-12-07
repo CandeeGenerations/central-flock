@@ -16,13 +16,13 @@ A macOS desktop application for managing contacts and sending personalized bulk 
 
 ## Tech Stack
 
-| Layer    | Technology                                      |
-| -------- | ----------------------------------------------- |
-| Frontend | React 19, TypeScript, React Router, TailwindCSS |
-| Backend  | Express 5, TypeScript                           |
-| Database | SQLite (better-sqlite3) with Drizzle ORM        |
-| UI       | Radix UI, Lucide icons, Sonner toasts           |
-| Tooling  | Vite 7, pnpm, oxlint, Prettier, Husky           |
+| Layer    | Technology                                                 |
+| -------- | ---------------------------------------------------------- |
+| Frontend | React 19, TypeScript, TanStack Start / Router, TailwindCSS |
+| Backend  | Express 5, TypeScript                                      |
+| Database | SQLite (better-sqlite3) with Drizzle ORM                   |
+| UI       | Radix UI, Lucide icons, Sonner toasts                      |
+| Tooling  | Vite 7, pnpm, oxlint, Prettier, Husky                      |
 
 ## Prerequisites
 

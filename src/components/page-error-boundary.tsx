@@ -1,25 +1,7 @@
 import {Button} from '@/components/ui/button'
-import {Sentry} from '@/lib/sentry'
 import type {ErrorComponentProps} from '@tanstack/react-router'
 import {AlertTriangle} from 'lucide-react'
 import {useState} from 'react'
-import {useLocation} from 'react-router-dom'
-
-/**
- * Catches render errors in the page area so a crash shows a clean message inside the shell
- * (sidebar and nav keep working) instead of React Router's raw stack trace. Resets on navigation.
- */
-export function PageErrorBoundary({children}: {children: React.ReactNode}) {
-  const location = useLocation()
-  return (
-    <Sentry.ErrorBoundary
-      key={location.pathname}
-      fallback={({error, resetError}) => <PageErrorFallback error={error} onRetry={resetError} />}
-    >
-      {children}
-    </Sentry.ErrorBoundary>
-  )
-}
 
 // A lazy page whose chunk failed to download. React.lazy caches the rejected import, so
 // resetting the boundary just re-throws it — only a full reload fetches the module again.

@@ -18,7 +18,8 @@ import {toast} from 'sonner'
 
 interface Props {
   open: boolean
-  onOpenChange: (open: boolean) => void
+  /** May return a promise (a navigation it starts); the dialog waits for it before opening the new list. */
+  onOpenChange: (open: boolean) => void | Promise<unknown>
   prefillGroupId?: number
   prefillCalendarEventUid?: string
   prefillName?: string
@@ -92,10 +93,13 @@ function CreateForm({onOpenChange, prefillGroupId, prefillCalendarEventUid, pref
         standaloneEndTime: standaloneEndTime || null,
         seedGroupIds: groupIds.map((g) => Number(g)),
       }),
-    onSuccess: (list) => {
+    onSuccess: async (list) => {
       queryClient.invalidateQueries({queryKey: queryKeys.rsvpLists()})
       toast.success('RSVP list created')
-      onOpenChange(false)
+      // Wait for the caller's close to finish its own navigation (the RSVP list page replaces
+      // ?new=1 away): TanStack Router merges a replace and a push made in the same tick, which
+      // would leave ?new=1 as the Back entry and reopen this dialog.
+      await onOpenChange(false)
       navigate(`/rsvp/${list.id}`)
     },
     onError: (err: Error) => toast.error(err.message),

@@ -9,6 +9,7 @@ import {type MacContactMatch, dismissContacts, importMacContacts, undismissConta
 import {contactsQueries} from '@/lib/queries/contacts'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {Link} from '@tanstack/react-router'
 import {
   ArrowLeft,
   CheckCircle,
@@ -23,7 +24,6 @@ import {
   UserPlus,
 } from 'lucide-react'
 import {useMemo, useState} from 'react'
-import {Link} from 'react-router-dom'
 import {toast} from 'sonner'
 
 export function ContactsImportPage() {
@@ -362,7 +362,8 @@ export function ContactsImportPage() {
                   <div>
                     {contact.existingPersonId ? (
                       <Link
-                        to={`/people/${contact.existingPersonId}`}
+                        to="/people/$id"
+                        params={{id: String(contact.existingPersonId)}}
                         className="font-medium text-primary hover:underline inline-flex items-center gap-1"
                       >
                         {contact.firstName} {contact.lastName}

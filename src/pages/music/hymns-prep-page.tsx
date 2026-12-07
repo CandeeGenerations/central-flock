@@ -10,9 +10,9 @@ import {hymnsQueries} from '@/lib/queries/hymns'
 import {queryKeys} from '@/lib/query-keys'
 import {cn} from '@/lib/utils'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {Link} from '@tanstack/react-router'
 import {Sparkles} from 'lucide-react'
 import {useState} from 'react'
-import {Link} from 'react-router-dom'
 import {toast} from 'sonner'
 
 const FILTER_OPTIONS: Array<{value: HymnalFilter; label: string}> = [
@@ -143,7 +143,8 @@ export function HymnsPrepPage() {
               {recentSearches.searches.map((s) => (
                 <Link
                   key={s.id}
-                  to={`/music/hymns/searches/${s.id}`}
+                  to="/music/hymns/searches/$id"
+                  params={{id: String(s.id)}}
                   className="text-xs px-2 py-1 rounded-full border border-border hover:bg-muted transition-colors"
                 >
                   {s.title}
@@ -171,7 +172,7 @@ export function HymnsPrepPage() {
             <CardContent className="pt-4">
               <p className="text-xs text-muted-foreground">
                 Generated in {(result.durationMs / 1000).toFixed(1)}s from {result.candidateCount} hymns ·{' '}
-                <Link to={`/music/hymns/searches/${result.searchId}`} className="underline">
+                <Link to="/music/hymns/searches/$id" params={{id: String(result.searchId)}} className="underline">
                   view saved search
                 </Link>
               </p>

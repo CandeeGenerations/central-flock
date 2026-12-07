@@ -20,10 +20,12 @@ import {sermonsQueries} from '@/lib/queries/sermons'
 import {queryKeys} from '@/lib/query-keys'
 import {regenerateSermon, updateSermon} from '@/lib/sermons-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {ArrowLeft, Pencil, RefreshCw} from 'lucide-react'
 import {useState} from 'react'
-import {useNavigate, useParams} from 'react-router-dom'
 import {toast} from 'sonner'
+
+const routeApi = getRouteApi('/_app/sermons/social/$id')
 
 function fmtDate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number)
@@ -37,7 +39,7 @@ function fmtDate(iso: string): string {
 }
 
 export function SermonDetailPage() {
-  const {id} = useParams<{id: string}>()
+  const {id} = routeApi.useParams()
   const sermonId = Number(id)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -108,7 +110,7 @@ export function SermonDetailPage() {
     <div className="p-4 md:p-6 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="space-y-1">
-          <Button variant="ghost" size="sm" className="-ml-2" onClick={() => navigate('/sermons/social')}>
+          <Button variant="ghost" size="sm" className="-ml-2" onClick={() => navigate({to: '/sermons/social'})}>
             <ArrowLeft className="h-4 w-4 mr-1" /> Social Content
           </Button>
           <h2 className="text-2xl font-bold">{sermon.title || fmtDate(sermon.sermonDate)}</h2>

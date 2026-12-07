@@ -10,9 +10,9 @@ import {FA_METRIC_LABELS, type FaMetric} from '@/lib/fill-america-api'
 import {SEASONS, SEASON_LABELS, campaignShortLabel, seasonalPredecessors} from '@/lib/fill-america-core'
 import {fillAmericaQueries} from '@/lib/queries/fill-america'
 import {useQuery} from '@tanstack/react-query'
+import {useNavigate} from '@tanstack/react-router'
 import {TrendingDown, TrendingUp} from 'lucide-react'
 import {useMemo, useState} from 'react'
-import {useNavigate} from 'react-router-dom'
 import {Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis} from 'recharts'
 
 /** The picker's own "All time" preset, so the default matches a named option. */
@@ -359,7 +359,7 @@ function TopEffortsCard({season, from, to}: BoardFilter) {
                 <TableRow
                   key={`${r.householdId}-${r.campaignId}`}
                   className="cursor-pointer"
-                  onClick={() => navigate(`/fill-america/${r.campaignId}`)}
+                  onClick={() => navigate({to: '/fill-america/$id', params: {id: String(r.campaignId)}})}
                 >
                   <TableCell className="text-muted-foreground tabular-nums">{i + 1}</TableCell>
                   <TableCell className="font-medium">{r.householdName}</TableCell>

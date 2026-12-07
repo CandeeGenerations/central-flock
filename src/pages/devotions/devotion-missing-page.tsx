@@ -8,20 +8,22 @@ import {Spinner} from '@/components/ui/spinner'
 import {Textarea} from '@/components/ui/textarea'
 import {analyzeBibleVerses, createDevotion} from '@/lib/devotion-api'
 import {useMutation} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {BookOpen, Plus, Video} from 'lucide-react'
 import {useState} from 'react'
-import {useNavigate, useSearchParams} from 'react-router-dom'
 import {toast} from 'sonner'
+
+const routeApi = getRouteApi('/_app/devotions/missing')
 
 export function DevotionMissingPage() {
   const navigate = useNavigate()
-  const [params] = useSearchParams()
+  const params = routeApi.useSearch()
 
   const [url, setUrl] = useState('')
   const [analysis, setAnalysis] = useState('')
 
-  const [date, setDate] = useState(params.get('date') ?? '')
-  const [number, setNumber] = useState(params.get('number') ?? '')
+  const [date, setDate] = useState(params.date ?? '')
+  const [number, setNumber] = useState(params.number !== undefined ? String(params.number) : '')
   const [bibleReference, setBibleReference] = useState('')
   const [songName, setSongName] = useState('')
 
@@ -74,7 +76,7 @@ export function DevotionMissingPage() {
       }),
     onSuccess: (d) => {
       toast.success(`Devotion #${d.number} created`)
-      navigate(`/devotions/${d.id}`)
+      navigate({to: '/devotions/$id', params: {id: String(d.id)}})
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : 'Failed to create devotion'),
   })
@@ -181,7 +183,7 @@ export function DevotionMissingPage() {
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <Button variant="outline" onClick={() => navigate('/devotions/audit')}>
+            <Button variant="outline" onClick={() => navigate({to: '/devotions/audit'})}>
               Cancel
             </Button>
             <Button onClick={() => createMutation.mutate()} disabled={!canSubmit || createMutation.isPending}>

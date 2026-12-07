@@ -4,10 +4,12 @@ import {Calendar} from '@/components/ui/calendar'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover'
 import {PageSpinner} from '@/components/ui/spinner'
+import {LegacyLink} from '@/lib/legacy-navigation'
 import {homeQueries} from '@/lib/queries/home'
 import {rsvpQueries} from '@/lib/queries/rsvp'
 import {cn} from '@/lib/utils'
 import {useQuery} from '@tanstack/react-query'
+import {Link} from '@tanstack/react-router'
 import {
   BarChart2,
   CalendarClock,
@@ -24,7 +26,6 @@ import {
 import type {LucideIcon} from 'lucide-react'
 import {useEffect, useMemo, useState} from 'react'
 import type {DateRange} from 'react-day-picker'
-import {Link} from 'react-router-dom'
 import {Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis} from 'recharts'
 
 const isMac = typeof navigator !== 'undefined' && navigator.platform.toUpperCase().includes('MAC')
@@ -184,7 +185,7 @@ export function DashboardPage() {
               </kbd>
             </Button>
           </Link>
-          <Link to="/people?add=1">
+          <Link to="/people" search={{add: 1}}>
             <Button size="sm" variant="outline">
               <Plus className="h-4 w-4 mr-2" />
               Add Person
@@ -198,16 +199,21 @@ export function DashboardPage() {
 
       {/* Row 1 — Stat cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        <StatCard label="People" value={people.total} to="/people" icon={Users} />
-        <StatCard label="Groups" value={groups.total} to="/groups" icon={FolderOpen} />
-        <StatCard label="Messages Sent" value={messages.totalSent} to="/messages" icon={Send} />
-        <StatCard
-          label="Scheduled"
-          value={messages.scheduledMessages.length}
-          to="/messages?tab=scheduled"
-          icon={CalendarClock}
-        />
-        <StatCard label="Drafts" value={drafts.total} to="/messages?tab=drafts" icon={FileText} />
+        <Link to="/people">
+          <StatCard label="People" value={people.total} icon={Users} />
+        </Link>
+        <Link to="/groups">
+          <StatCard label="Groups" value={groups.total} icon={FolderOpen} />
+        </Link>
+        <Link to="/messages">
+          <StatCard label="Messages Sent" value={messages.totalSent} icon={Send} />
+        </Link>
+        <Link to="/messages" search={{tab: 'scheduled'}}>
+          <StatCard label="Scheduled" value={messages.scheduledMessages.length} icon={CalendarClock} />
+        </Link>
+        <Link to="/messages" search={{tab: 'drafts'}}>
+          <StatCard label="Drafts" value={drafts.total} icon={FileText} />
+        </Link>
       </div>
 
       {activeRsvpLists && activeRsvpLists.length > 0 && (
@@ -220,7 +226,7 @@ export function DashboardPage() {
           </CardHeader>
           <CardContent className="space-y-2">
             {activeRsvpLists.slice(0, 5).map((l) => (
-              <Link
+              <LegacyLink
                 key={l.id}
                 to={`/rsvp/${l.id}`}
                 className="flex items-center justify-between gap-3 px-2 py-1.5 -mx-2 rounded hover:bg-muted/60"
@@ -232,12 +238,12 @@ export function DashboardPage() {
                   </div>
                 </div>
                 <div className="text-sm tabular-nums whitespace-nowrap">{l.counts.expectedAttendees} expected</div>
-              </Link>
+              </LegacyLink>
             ))}
             {activeRsvpLists.length > 5 && (
-              <Link to="/rsvp" className="text-xs text-muted-foreground hover:underline">
+              <LegacyLink to="/rsvp" className="text-xs text-muted-foreground hover:underline">
                 + {activeRsvpLists.length - 5} more
-              </Link>
+              </LegacyLink>
             )}
           </CardContent>
         </Card>
@@ -509,20 +515,19 @@ export function DashboardPage() {
   )
 }
 
-function StatCard({label, value, to, icon: Icon}: {label: string; value: number; to: string; icon: LucideIcon}) {
+// Its caller wraps it in the Link to the list it counts.
+function StatCard({label, value, icon: Icon}: {label: string; value: number; icon: LucideIcon}) {
   return (
-    <Link to={to}>
-      <Card size="sm" className="hover:bg-muted/50 transition-colors h-full">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
-            <Icon className="h-4 w-4 shrink-0" />
-            {label}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <span className="text-3xl md:text-[28px] font-bold leading-none">{value.toLocaleString()}</span>
-        </CardContent>
-      </Card>
-    </Link>
+    <Card size="sm" className="hover:bg-muted/50 transition-colors h-full">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+          <Icon className="h-4 w-4 shrink-0" />
+          {label}
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <span className="text-3xl md:text-[28px] font-bold leading-none">{value.toLocaleString()}</span>
+      </CardContent>
+    </Card>
   )
 }

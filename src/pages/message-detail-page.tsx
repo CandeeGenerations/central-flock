@@ -17,9 +17,9 @@ import {formatFullName} from '@/lib/format'
 import {messagesQueries} from '@/lib/queries/messages'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
 import {AlertCircle, ArrowLeft, Copy, ExternalLink, FileText, Pencil, Play, RotateCcw, XCircle} from 'lucide-react'
 import {useMemo, useState} from 'react'
-import {Link, useNavigate, useParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
 type ErrorInfo = {name: string; error: string}
@@ -202,7 +202,8 @@ function RecipientsCard({
               )}
 
               <Link
-                to={`/people/${selectedRecipient.personId}`}
+                to="/people/$id"
+                params={{id: String(selectedRecipient.personId)}}
                 className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
@@ -216,8 +217,10 @@ function RecipientsCard({
   )
 }
 
+const routeApi = getRouteApi('/_app/messages/$id')
+
 export function MessageDetailPage() {
-  const {id} = useParams<{id: string}>()
+  const {id} = routeApi.useParams()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [errorInfo, setErrorInfo] = useState<ErrorInfo | null>(null)
@@ -227,8 +230,7 @@ export function MessageDetailPage() {
   const pageSize = 25
 
   const {data: message, isLoading} = useQuery({
-    ...messagesQueries.detail(id ?? 0),
-    enabled: !!id,
+    ...messagesQueries.detail(id),
     refetchInterval: (query) => {
       const msg = query.state.data
       return msg?.status === 'sending' || msg?.status === 'pending' || msg?.status === 'scheduled' ? 2000 : false
@@ -242,9 +244,9 @@ export function MessageDetailPage() {
       if (data.draftId) {
         queryClient.invalidateQueries({queryKey: queryKeys.drafts()})
         toast.success('Scheduled message moved to drafts')
-        navigate(`/messages/compose?draftId=${data.draftId}`)
+        navigate({to: '/messages/compose', search: {draftId: data.draftId}})
       } else {
-        queryClient.invalidateQueries({queryKey: queryKeys.message(id!)})
+        queryClient.invalidateQueries({queryKey: queryKeys.message(id)})
         toast.success('Message cancelled')
       }
     },
@@ -253,7 +255,7 @@ export function MessageDetailPage() {
   const sendNowMutation = useMutation({
     mutationFn: () => sendNowMessage(Number(id)),
     onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: queryKeys.message(id!)})
+      queryClient.invalidateQueries({queryKey: queryKeys.message(id)})
       queryClient.invalidateQueries({queryKey: queryKeys.messages()})
       toast.success('Message sending started')
     },
@@ -262,7 +264,7 @@ export function MessageDetailPage() {
   const resumeMutation = useMutation({
     mutationFn: () => resumeMessage(Number(id)),
     onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: queryKeys.message(id!)})
+      queryClient.invalidateQueries({queryKey: queryKeys.message(id)})
       queryClient.invalidateQueries({queryKey: queryKeys.messages()})
       toast.success('Message sending resumed')
     },
@@ -271,7 +273,7 @@ export function MessageDetailPage() {
   const resendFailedMutation = useMutation({
     mutationFn: () => resendFailedMessage(Number(id)),
     onSuccess: (data) => {
-      queryClient.invalidateQueries({queryKey: queryKeys.message(id!)})
+      queryClient.invalidateQueries({queryKey: queryKeys.message(id)})
       queryClient.invalidateQueries({queryKey: queryKeys.messages()})
       toast.success(`Resending to ${data.resent} failed recipient${data.resent === 1 ? '' : 's'}`)
     },
@@ -315,7 +317,7 @@ export function MessageDetailPage() {
       setSaveTemplateOpen(false)
       setTemplateName('')
       toast.success('Template created')
-      navigate(`/templates/${template.id}/edit`)
+      navigate({to: '/templates/$id/edit', params: {id: String(template.id)}})
     },
     onError: (err: Error) => toast.error(err.message),
   })
@@ -333,7 +335,7 @@ export function MessageDetailPage() {
     <div className="p-4 md:p-6 space-y-6 max-w-4xl">
       <div className="flex flex-col sm:flex-row sm:items-center gap-3">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/messages')}>
+          <Button variant="ghost" size="icon" onClick={() => navigate({to: '/messages'})}>
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <h2 className="text-2xl font-bold">Message Detail</h2>
@@ -350,7 +352,7 @@ export function MessageDetailPage() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => navigate(`/messages/compose?editMessageId=${message.id}`)}
+              onClick={() => navigate({to: '/messages/compose', search: {editMessageId: message.id}})}
             >
               <Pencil className="h-4 w-4 mr-1" />
               Edit
@@ -360,7 +362,8 @@ export function MessageDetailPage() {
             variant="outline"
             size="sm"
             onClick={() =>
-              navigate('/messages/compose', {
+              navigate({
+                to: '/messages/compose',
                 state: {
                   content: message.content,
                   groupIds: message.groupIds,

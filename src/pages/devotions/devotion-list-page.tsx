@@ -33,6 +33,7 @@ import {
 import {devotionsQueries} from '@/lib/queries/devotions'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {Link, useNavigate} from '@tanstack/react-router'
 import {
   AlertTriangle,
   ArrowDown,
@@ -47,7 +48,6 @@ import {
   X,
 } from 'lucide-react'
 import {useState} from 'react'
-import {Link, useNavigate} from 'react-router-dom'
 import {toast} from 'sonner'
 
 const TYPE_STYLES: Record<string, {className: string; label: string}> = {
@@ -439,7 +439,7 @@ export function DevotionListPage() {
                     <TableRow
                       key={devotion.id}
                       className="cursor-pointer hover:bg-muted"
-                      onClick={() => navigate(`/devotions/${devotion.id}`)}
+                      onClick={() => navigate({to: '/devotions/$id', params: {id: String(devotion.id)}})}
                     >
                       <TableCell className="text-center">
                         <FlagCell

@@ -6,7 +6,6 @@ import {Label} from '@/components/ui/label'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {useServiceTimes} from '@/hooks/use-service-times'
 import {formatDate} from '@/lib/date'
-import {useLegacyNavigate} from '@/lib/legacy-navigation'
 import {groupsQueries} from '@/lib/queries/groups'
 import {peopleQueries} from '@/lib/queries/people'
 import {schedulesQueries} from '@/lib/queries/schedules'
@@ -14,6 +13,7 @@ import {queryKeys} from '@/lib/query-keys'
 import {type SpecialMusicCell, schedulesKeys} from '@/lib/schedules-api'
 import {SPECIAL_TYPE_LABELS, type Special, type SpecialType, specialsApi} from '@/lib/specials-api'
 import {useMutation, useQueries, useQuery, useQueryClient} from '@tanstack/react-query'
+import {useNavigate} from '@tanstack/react-router'
 import {ExternalLink, Trash2} from 'lucide-react'
 import {useState} from 'react'
 import {toast} from 'sonner'
@@ -38,7 +38,7 @@ function deriveType(performerCount: number, guestCount: number): SpecialType {
 // Renders inside a <Dialog><DialogContent>. Provides its own header + footer
 // for the standard modal layout used elsewhere in the app.
 export function ScheduleCellEditor({date, serviceTimeId, cell, scheduleId, onClose, onSaved}: Props) {
-  const legacyNavigate = useLegacyNavigate()
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const serviceTimes = useServiceTimes()
   const [performerIds, setPerformerIds] = useState<number[]>(cell?.performers.map((p) => p.personId) ?? [])
@@ -255,7 +255,7 @@ export function ScheduleCellEditor({date, serviceTimeId, cell, scheduleId, onClo
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => legacyNavigate(`/music/specials/${cell.id}`)}
+                onClick={() => navigate({to: '/music/specials/$id', params: {id: String(cell.id)}})}
                 title="Open in Specials"
               >
                 <ExternalLink className="mr-1 h-4 w-4" />

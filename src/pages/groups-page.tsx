@@ -14,11 +14,10 @@ import {usePersistedState} from '@/hooks/use-persisted-state'
 import {PRAYER_REQUEST_GROUP_WARNING, usePrayerRequest} from '@/hooks/use-prayer-request'
 import {createGroup, deleteGroup, duplicateGroup} from '@/lib/api'
 import {formatDate} from '@/lib/date'
-import {LegacyLink} from '@/lib/legacy-navigation'
 import {groupsQueries} from '@/lib/queries/groups'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
-import {getRouteApi, useNavigate} from '@tanstack/react-router'
+import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
 import {ArrowDown, ArrowUp, ArrowUpDown, Copy, MessageSquare, Plus, Trash2} from 'lucide-react'
 import {useMemo, useState} from 'react'
 import {toast} from 'sonner'
@@ -234,14 +233,15 @@ export function GroupsPage() {
                         <TooltipProvider>
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <LegacyLink
-                                to={`/messages/compose?groupId=${group.id}`}
+                              <Link
+                                to="/messages/compose"
+                                search={{groupId: group.id}}
                                 onClick={(e) => e.stopPropagation()}
                               >
                                 <Button variant="ghost" size="icon">
                                   <MessageSquare className="h-4 w-4" />
                                 </Button>
-                              </LegacyLink>
+                              </Link>
                             </TooltipTrigger>
                             <TooltipContent>Send message to group</TooltipContent>
                           </Tooltip>

@@ -4,8 +4,8 @@ import {PageSpinner} from '@/components/ui/spinner'
 import {type DevotionStats} from '@/lib/devotion-api'
 import {devotionsQueries} from '@/lib/queries/devotions'
 import {useQuery} from '@tanstack/react-query'
+import {Link} from '@tanstack/react-router'
 import {AlertTriangle, ArrowRight, BookOpen, CheckCircle2, Hash, PieChartIcon} from 'lucide-react'
-import {Link} from 'react-router-dom'
 import {Cell, Pie, PieChart, ResponsiveContainer, Tooltip} from 'recharts'
 
 const TYPE_COLORS: Record<string, string> = {
@@ -262,7 +262,11 @@ export function DevotionStatsPage() {
                     return (
                       <tr key={d.id} className="border-b last:border-0">
                         <td className="py-2 px-3">
-                          <Link to={`/devotions/${d.id}`} className="text-primary hover:underline font-medium">
+                          <Link
+                            to="/devotions/$id"
+                            params={{id: String(d.id)}}
+                            className="text-primary hover:underline font-medium"
+                          >
                             #{String(d.number).padStart(3, '0')}
                           </Link>
                         </td>

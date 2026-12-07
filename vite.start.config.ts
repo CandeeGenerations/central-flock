@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react'
 import {nitro} from 'nitro/vite'
 import {defineConfig} from 'vite'
 
-import legacy, {sentryUploadPlugin} from './vite.config'
+import legacy, {sentryEnabled, sentryUploadPlugin} from './vite.config'
 
 // TanStack Start in SPA mode (plans/tanstack-migration.md, Phase 4; ADR 0044): the app's only build
 // since Phase 4 step 4 (vite.config.ts now only supplies the shared settings imported below, until
@@ -56,7 +56,9 @@ export default defineConfig({
   define: {...legacy.define, 'import.meta.env.TANSTACK_START': 'true'},
   resolve: legacy.resolve,
   server: {host: legacy.server?.host, allowedHosts: legacy.server?.allowedHosts},
-  build: {sourcemap: 'hidden'},
+  // Source maps only for the Sentry upload ('hidden': not referenced from the bundle), which deletes
+  // them afterwards. Without Sentry (PR environments, local builds) none are produced.
+  build: {sourcemap: sentryEnabled ? 'hidden' : false},
   environments: {
     ssr: {
       build: {

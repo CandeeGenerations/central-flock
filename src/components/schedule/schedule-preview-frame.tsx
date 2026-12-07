@@ -11,9 +11,9 @@ import {
 } from '@/components/print/schedule-scale'
 import {renderInline} from '@/lib/render-inline-markup'
 import type {FooterBlock} from '@/lib/schedules-api'
+import {Link, type LinkProps} from '@tanstack/react-router'
 import {AlertTriangle} from 'lucide-react'
 import {type ReactNode, useCallback, useLayoutEffect, useRef, useState} from 'react'
-import {Link} from 'react-router-dom'
 
 interface SchedulePreviewFrameProps {
   // Full computed title (e.g., "Nursery Schedule - January 2026" or
@@ -39,7 +39,7 @@ interface SchedulePreviewFrameProps {
   /** The live page node — what the export captures. */
   pageRef?: React.RefObject<HTMLDivElement | null>
   /** Where the overflow warning sends someone to shorten the Footer Blocks. */
-  settingsPath: string
+  settingsPath: LinkProps['to']
 }
 
 interface Regions {

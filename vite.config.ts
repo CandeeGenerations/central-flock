@@ -7,7 +7,7 @@ import {type Plugin, defineConfig} from 'vite'
 
 // Source maps are uploaded to Sentry on build when SENTRY_AUTH_TOKEN is set.
 // Run as: SENTRY_RELEASE=$(git rev-parse --short HEAD) pnpm build
-const sentryEnabled = Boolean(process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_ORG)
+export const sentryEnabled = Boolean(process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_ORG)
 // On Railway nothing sets the release or environment for the build, so default them from the
 // deployed commit and the environment. A PR environment inherits production's SENTRY_ENVIRONMENT,
 // so its own Railway name wins, as on the server (server/lib/preview-env.ts).
@@ -33,7 +33,9 @@ export function sentryUploadPlugin(assets: string) {
     project: process.env.SENTRY_PROJECT_WEB ?? 'central-flock-web',
     authToken: process.env.SENTRY_AUTH_TOKEN,
     release: {name: sentryRelease},
-    sourcemaps: {assets},
+    // The maps carry the full frontend source, and the server would hand them to anyone who appends
+    // .map to a bundle URL, so they're deleted once Sentry has them. `assets` ends in /**.
+    sourcemaps: {assets, filesToDeleteAfterUpload: [`${assets}/*.map`]},
     // The upload report is ~20 lines of debug-id tables on every deploy
     // and nobody reads it; failures still surface as build errors.
     silent: true,
@@ -74,8 +76,8 @@ export default defineConfig({
     ...(webEnvironment ? {'import.meta.env.VITE_SENTRY_ENVIRONMENT': JSON.stringify(webEnvironment)} : {}),
   },
   build: {
-    // Emit source maps for Sentry; 'hidden' means they're produced but not referenced from the bundle.
-    sourcemap: 'hidden',
+    // Source maps only for the Sentry upload, which deletes them afterwards (see sentryUploadPlugin).
+    sourcemap: sentryEnabled ? 'hidden' : false,
     rollupOptions: {
       output: {
         // Group the lazy pages into one chunk per sub-app rather than one per page, so

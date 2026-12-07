@@ -19,8 +19,8 @@ import {
   updateFairBoothSignup,
 } from '@/lib/schedules-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {ArrowDown, ArrowLeft, ArrowUp, ChevronLeft, ChevronRight, Plus, Trash2} from 'lucide-react'
-import {useNavigate, useParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
 import {FairBoothGrid} from './fair-booth-grid'
@@ -37,8 +37,10 @@ const TIERS: {role: FairBoothShiftRole; label: string; emptyMsg: string | null}[
   {role: 'worker', label: 'Workers', emptyMsg: null},
 ]
 
+const routeApi = getRouteApi('/_app/schedules/fair-booth/$id/day/$date')
+
 export function FairBoothDayPage() {
-  const {id, date} = useParams<{id: string; date: string}>()
+  const {id, date} = routeApi.useParams()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const scheduleId = Number(id)
@@ -120,7 +122,11 @@ export function FairBoothDayPage() {
   return (
     <div className="p-4 md:p-6 space-y-4">
       <div className="flex items-center gap-2">
-        <Button variant="ghost" size="icon" onClick={() => navigate(`/schedules/fair-booth/${scheduleId}`)}>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => navigate({to: '/schedules/fair-booth/$id', params: {id: String(scheduleId)}})}
+        >
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <h2 className="text-2xl font-bold">
@@ -131,7 +137,12 @@ export function FairBoothDayPage() {
             variant="outline"
             size="icon"
             disabled={dayIdx === 0}
-            onClick={() => navigate(`/schedules/fair-booth/${scheduleId}/day/${days[dayIdx - 1].date}`)}
+            onClick={() =>
+              navigate({
+                to: '/schedules/fair-booth/$id/day/$date',
+                params: {id: String(scheduleId), date: days[dayIdx - 1].date},
+              })
+            }
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
@@ -139,7 +150,12 @@ export function FairBoothDayPage() {
             variant="outline"
             size="icon"
             disabled={dayIdx === days.length - 1}
-            onClick={() => navigate(`/schedules/fair-booth/${scheduleId}/day/${days[dayIdx + 1].date}`)}
+            onClick={() =>
+              navigate({
+                to: '/schedules/fair-booth/$id/day/$date',
+                params: {id: String(scheduleId), date: days[dayIdx + 1].date},
+              })
+            }
           >
             <ChevronRight className="h-4 w-4" />
           </Button>

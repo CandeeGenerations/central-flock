@@ -21,10 +21,10 @@ import {
 import {devotionsQueries} from '@/lib/queries/devotions'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {useNavigate} from '@tanstack/react-router'
 import {ArrowDown, ArrowUp, Check, ChevronsUpDown, Loader2, Sparkles, Trash2, X} from 'lucide-react'
 import type React from 'react'
 import {useState} from 'react'
-import {useNavigate} from 'react-router-dom'
 import {toast} from 'sonner'
 
 type FilterMode = 'all' | 'available' | 'used'
@@ -267,7 +267,11 @@ export function DevotionPassagesPage() {
               </TableHeader>
               <TableBody>
                 {paginatedPassages.map((p) => (
-                  <PassageRow key={p.id} passage={p} onClick={() => navigate(`/devotions/passages/${p.id}`)} />
+                  <PassageRow
+                    key={p.id}
+                    passage={p}
+                    onClick={() => navigate({to: '/devotions/passages/$id', params: {id: String(p.id)}})}
+                  />
                 ))}
               </TableBody>
             </Table>
@@ -330,7 +334,7 @@ function PassageRow({passage, onClick}: {passage: PoolPassage; onClick: () => vo
             className="text-left text-primary hover:underline cursor-pointer truncate max-w-full"
             onClick={(e) => {
               e.stopPropagation()
-              navigate(`/devotions/${passage.assignedDevotion!.id}`)
+              navigate({to: '/devotions/$id', params: {id: String(passage.assignedDevotion!.id)}})
             }}
           >
             #{passage.assignedDevotion.number}

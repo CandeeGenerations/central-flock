@@ -13,9 +13,9 @@ import {queryKeys} from '@/lib/query-keys'
 import {type SpecialMusicCell, schedulesKeys} from '@/lib/schedules-api'
 import {SPECIAL_TYPE_LABELS, type Special, type SpecialType, specialsApi} from '@/lib/specials-api'
 import {useMutation, useQueries, useQuery, useQueryClient} from '@tanstack/react-query'
+import {useNavigate} from '@tanstack/react-router'
 import {ExternalLink, Trash2} from 'lucide-react'
 import {useState} from 'react'
-import {useNavigate} from 'react-router-dom'
 import {toast} from 'sonner'
 
 interface Props {
@@ -255,7 +255,7 @@ export function ScheduleCellEditor({date, serviceTimeId, cell, scheduleId, onClo
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => navigate(`/music/specials/${cell.id}`)}
+                onClick={() => navigate({to: '/music/specials/$id', params: {id: String(cell.id)}})}
                 title="Open in Specials"
               >
                 <ExternalLink className="mr-1 h-4 w-4" />

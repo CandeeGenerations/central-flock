@@ -194,11 +194,11 @@ export function HomePage() {
               <p className="text-sm text-muted-foreground">{stats.devotionsCompletionRate}% pipeline completion</p>
             </ToolCard>
           </LegacyLink>
-          <LegacyLink to="/nursery">
+          <Link to="/nursery">
             <ToolCard icon={Baby} title="Nursery Schedule">
               <p className="text-sm text-muted-foreground">Generate and manage monthly nursery schedules</p>
             </ToolCard>
-          </LegacyLink>
+          </Link>
           <LegacyLink to="/sermons/research">
             <ToolCard icon={ScrollText} title="Sermon Prep">
               <p className="text-sm text-muted-foreground">{stats.quotesTotal.toLocaleString()} quotes</p>
@@ -312,9 +312,9 @@ function NeedsAttention({attention}: {attention: HomeAttention}) {
       key: 'nursery',
       label: `Nursery (${attention.nurseryNextMonthLabel})`,
       link: (label) => (
-        <LegacyLink to="/nursery" className={linkClass}>
+        <Link to="/nursery" className={linkClass}>
           {label}
-        </LegacyLink>
+        </Link>
       ),
     })
   if (attention.devotionsIncomplete > 0)

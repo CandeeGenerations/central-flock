@@ -5,12 +5,12 @@ import {type Navigator, Router, type To, createPath} from 'react-router-dom'
 const toHref = (to: To) => (typeof to === 'string' ? to : createPath(to))
 
 /**
- * Phase 4 step 4 only; goes with React Router in step 5. TanStack Router owns the URL, but the shell
- * and the pages still in the catch-all route use react-router-dom's hooks. This <Router> gives them
- * TanStack Router's location and sends each of their navigations through TanStack Router's history:
+ * Goes with React Router in Phase 4 step 5. TanStack Router owns the URL, but the shell (sidebar, tab
+ * bar, Cmd+K, keyboard shortcuts) still uses react-router-dom's hooks. This <Router> gives it
+ * TanStack Router's location and sends each of its navigations through TanStack Router's history:
  *
- * - a legacy page's navigate('/people') lands on the People file route, and Back and Forward work
- *   across both;
+ * - the shell's navigate('/people') lands on the People file route, and Back and Forward work as
+ *   usual;
  * - blockers registered with TanStack Router's useBlocker (src/hooks/use-unsaved-changes.ts) see
  *   React Router's navigations too.
  *

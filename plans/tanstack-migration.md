@@ -101,7 +101,8 @@ Decisions 11, 12, 15, 16, 20–23 and ADR 0044. `main` takes fixes only from the
    - **Web source maps** now upload from the Start build too: `sentryUploadPlugin()`, shared from
      `vite.config.ts`, with `./.output/public/**` as the assets. Checked offline with a placeholder
      token: every client script gets a Sentry debug ID and the build still succeeds.
-   - Still to check: on staging, once it runs `pnpm build:start` / `pnpm start:start`, a real
+   - Still to check: on staging, once it runs `pnpm build` / `pnpm start` (#79 renamed the old
+     `build:start` / `start:start`), a real
      `/api` error reaches `central-flock-server` tagged `staging` with the short-SHA release. Source
      maps can't be checked there, because staging doesn't get the sealed `SENTRY_AUTH_TOKEN`; check
      them on production after the merge (a web error shows `src/...tsx` frames).
@@ -195,7 +196,20 @@ Decisions 11, 12, 15, 16, 20–23 and ADR 0044. `main` takes fixes only from the
      (`server/lib/mcp-client/oauth.ts`), which `pnpm dev` no longer listens on. Production and
      preview sign-ins use the public URL and are unaffected.
 
-   Next: the other sections, one agent per section, grouped as in #57–#63.
+   **Done 2026-12-07.** Every section ported in #80–#85 (attendance, devotions, sermons and
+   music, messages and settings, schedules, calendar and prayer sheet); the closing PR removed what
+   the port needed:
+   - **The catch-all is the not-found page.** `src/legacy-routes.tsx` and
+     `src/lib/legacy-navigation.ts` are gone; `src/routes/_app/$.tsx` shows `NotFoundPage` inside
+     the shell. Unknown URLs used to render an empty page area.
+   - **Every page link is typed** (`Link`/`navigate` with `params`); only the shell still uses
+     React Router, through `ReactRouterBridge`, until step 5.
+   - **Gotcha found on the way:** a history replace and a push in the same tick lose the replace
+     (closing a `?new=1` dialog, then opening the new record). Fixed in #80, #82, #84 and #85 by
+     awaiting the first navigation; now in routes.md.
+   - **Staging builds failed from #79 on**, because its Railway service still ran the removed
+     `build:start` / `start:start` scripts. Its build and start commands need to be `pnpm build` /
+     `pnpm start` (set in the Railway dashboard).
 
 5. Delete Express, React Router and `manualChunks`.
 6. Weekly `main` → branch merge; carry-over list kept in the PR description.

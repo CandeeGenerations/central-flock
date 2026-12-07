@@ -4,7 +4,6 @@ import {Calendar} from '@/components/ui/calendar'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover'
 import {PageSpinner} from '@/components/ui/spinner'
-import {LegacyLink} from '@/lib/legacy-navigation'
 import {homeQueries} from '@/lib/queries/home'
 import {rsvpQueries} from '@/lib/queries/rsvp'
 import {cn} from '@/lib/utils'
@@ -226,9 +225,10 @@ export function DashboardPage() {
           </CardHeader>
           <CardContent className="space-y-2">
             {activeRsvpLists.slice(0, 5).map((l) => (
-              <LegacyLink
+              <Link
                 key={l.id}
-                to={`/rsvp/${l.id}`}
+                to="/rsvp/$id"
+                params={{id: String(l.id)}}
                 className="flex items-center justify-between gap-3 px-2 py-1.5 -mx-2 rounded hover:bg-muted/60"
               >
                 <div className="min-w-0">
@@ -238,12 +238,12 @@ export function DashboardPage() {
                   </div>
                 </div>
                 <div className="text-sm tabular-nums whitespace-nowrap">{l.counts.expectedAttendees} expected</div>
-              </LegacyLink>
+              </Link>
             ))}
             {activeRsvpLists.length > 5 && (
-              <LegacyLink to="/rsvp" className="text-xs text-muted-foreground hover:underline">
+              <Link to="/rsvp" className="text-xs text-muted-foreground hover:underline">
                 + {activeRsvpLists.length - 5} more
-              </LegacyLink>
+              </Link>
             )}
           </CardContent>
         </Card>

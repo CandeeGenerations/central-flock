@@ -11,7 +11,6 @@ import {
   logout,
 } from '@/lib/api'
 import {localDateFromUTC, localTimeFromUTC} from '@/lib/date'
-import {LegacyLink} from '@/lib/legacy-navigation'
 import {authQueries} from '@/lib/queries/auth'
 import {homeQueries} from '@/lib/queries/home'
 import {rsvpQueries} from '@/lib/queries/rsvp'
@@ -22,7 +21,7 @@ import {dismissUnsent, listUnsent, unsentComposeSearch} from '@/lib/unsent-messa
 import {type RecentEntity} from '@/lib/usage-api'
 import {cn} from '@/lib/utils'
 import {useQuery, useQueryClient} from '@tanstack/react-query'
-import {Link} from '@tanstack/react-router'
+import {Link, type LinkProps} from '@tanstack/react-router'
 import {
   AlertTriangle,
   Baby,
@@ -185,7 +184,7 @@ export function HomePage() {
               </p>
             </ToolCard>
           </Link>
-          <LegacyLink to="/devotions/stats">
+          <Link to="/devotions/stats">
             <ToolCard icon={BookOpen} title="Devotions">
               <p className="text-sm text-muted-foreground">
                 {stats.devotionsTotal.toLocaleString()} total &middot; Latest #
@@ -193,18 +192,18 @@ export function HomePage() {
               </p>
               <p className="text-sm text-muted-foreground">{stats.devotionsCompletionRate}% pipeline completion</p>
             </ToolCard>
-          </LegacyLink>
+          </Link>
           <Link to="/nursery">
             <ToolCard icon={Baby} title="Nursery Schedule">
               <p className="text-sm text-muted-foreground">Generate and manage monthly nursery schedules</p>
             </ToolCard>
           </Link>
-          <LegacyLink to="/sermons/research">
+          <Link to="/sermons/research">
             <ToolCard icon={ScrollText} title="Sermon Prep">
               <p className="text-sm text-muted-foreground">{stats.quotesTotal.toLocaleString()} quotes</p>
               <p className="text-sm text-muted-foreground">AI-powered topic research</p>
             </ToolCard>
-          </LegacyLink>
+          </Link>
           <Link to="/calendar">
             <ToolCard icon={Calendar} title="Calendar">
               <p className="text-sm text-muted-foreground">
@@ -302,9 +301,9 @@ function NeedsAttention({attention}: {attention: HomeAttention}) {
       key: 'rsvp',
       label: `${attention.rsvpsNeedingReplies} RSVP${attention.rsvpsNeedingReplies !== 1 ? 's' : ''} need replies`,
       link: (label) => (
-        <LegacyLink to="/rsvp" className={linkClass}>
+        <Link to="/rsvp" className={linkClass}>
           {label}
-        </LegacyLink>
+        </Link>
       ),
     })
   if (attention.nurseryNextMonthUnfinalized)
@@ -322,9 +321,9 @@ function NeedsAttention({attention}: {attention: HomeAttention}) {
       key: 'devotions',
       label: `${attention.devotionsIncomplete} devotion${attention.devotionsIncomplete !== 1 ? 's' : ''}`,
       link: (label) => (
-        <LegacyLink to="/devotions/stats" className={linkClass}>
+        <Link to="/devotions/stats" className={linkClass}>
           {label}
-        </LegacyLink>
+        </Link>
       ),
     })
 
@@ -400,9 +399,10 @@ function TodaysRsvps() {
               list.standaloneTime ??
               (list.calendarEventStartDate ? localTimeFromUTC(list.calendarEventStartDate) : null)
             return (
-              <LegacyLink
+              <Link
                 key={list.id}
-                to={`/rsvp/${list.id}`}
+                to="/rsvp/$id"
+                params={{id: String(list.id)}}
                 className="flex items-center gap-3 px-3 py-2 rounded-md hover:bg-muted/50 transition-colors"
               >
                 <div className="flex-1 min-w-0">
@@ -420,7 +420,7 @@ function TodaysRsvps() {
                     attending{time ? ` · ${formatHHmm(time)}` : ''}
                   </p>
                 </div>
-              </LegacyLink>
+              </Link>
             )
           })}
         </div>
@@ -465,17 +465,17 @@ function JumpBackIn({recents}: {recents: RecentEntity[]}) {
       <div className="flex flex-wrap gap-2">
         {items.map((item) => {
           const Icon = ENTITY_ICON[item.entityType] ?? Hash
-          // The server's path can point into any section, ported or not, so it goes by URL.
+          // The server's path can point into any section, so it is a URL, not a typed route.
           return (
-            <LegacyLink
+            <Link
               key={item.path}
-              to={item.path}
+              to={item.path as LinkProps['to']}
               className="flex items-center gap-2 rounded-full border bg-card px-3 py-1.5 text-sm hover:bg-muted/50 transition-colors"
             >
               <Icon className="h-4 w-4 text-muted-foreground shrink-0" />
               <span className="font-medium truncate max-w-[200px]">{item.label}</span>
               <span className="text-xs text-muted-foreground">{item.typeLabel}</span>
-            </LegacyLink>
+            </Link>
           )
         })}
       </div>
@@ -625,17 +625,19 @@ function ToolCard({icon: Icon, title, children}: {icon: LucideIcon; title: strin
 // --- Stats footer ----------------------------------------------------------
 
 function StatsFooter({stats}: {stats: HomeResponse['stats']}) {
-  // `to` is a file route; `legacyTo` a page still in the catch-all (src/legacy-routes.tsx).
-  const chips: ({label: string; value: number; icon: LucideIcon} & (
-    {to: '/people' | '/groups' | '/messages' | '/templates' | '/calendar'} | {legacyTo: string}
-  ))[] = [
+  const chips: {
+    label: string
+    value: number
+    icon: LucideIcon
+    to: '/people' | '/groups' | '/messages' | '/templates' | '/calendar' | '/devotions' | '/sermons/quotes'
+  }[] = [
     {label: 'People', value: stats.people, to: '/people', icon: Users},
     {label: 'Groups', value: stats.groups, to: '/groups', icon: FolderOpen},
     {label: 'Messages', value: stats.messagesSentThisMonth, to: '/messages', icon: MessageSquare},
     {label: 'Templates', value: stats.templates, to: '/templates', icon: FileText},
-    {label: 'Devotions', value: stats.devotionsTotal, legacyTo: '/devotions', icon: BookOpen},
-    {label: 'Latest', value: stats.devotionsLatestNumber, legacyTo: '/devotions', icon: Hash},
-    {label: 'Quotes', value: stats.quotesTotal, legacyTo: '/sermons/quotes', icon: Quote},
+    {label: 'Devotions', value: stats.devotionsTotal, to: '/devotions', icon: BookOpen},
+    {label: 'Latest', value: stats.devotionsLatestNumber, to: '/devotions', icon: Hash},
+    {label: 'Quotes', value: stats.quotesTotal, to: '/sermons/quotes', icon: Quote},
     {label: 'Events', value: stats.upcomingChurchEventsTotal, to: '/calendar', icon: Calendar},
   ]
   const className = 'flex items-center gap-1.5 hover:text-foreground transition-colors'
@@ -650,14 +652,10 @@ function StatsFooter({stats}: {stats: HomeResponse['stats']}) {
             <span className="font-semibold text-foreground">{chip.value.toLocaleString()}</span>
           </>
         )
-        return 'to' in chip ? (
+        return (
           <Link key={chip.label} to={chip.to} className={className}>
             {body}
           </Link>
-        ) : (
-          <LegacyLink key={chip.label} to={chip.legacyTo} className={className}>
-            {body}
-          </LegacyLink>
         )
       })}
     </div>

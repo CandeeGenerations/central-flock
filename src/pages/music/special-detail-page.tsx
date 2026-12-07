@@ -7,7 +7,6 @@ import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {PageSpinner} from '@/components/ui/spinner'
 import {useServiceTimes} from '@/hooks/use-service-times'
 import {formatDate} from '@/lib/date'
-import {LegacyLink} from '@/lib/legacy-navigation'
 import {specialsQueries} from '@/lib/queries/specials'
 import {queryKeys} from '@/lib/query-keys'
 import {schedulesKeys} from '@/lib/schedules-api'
@@ -22,7 +21,7 @@ import {
   specialsApi,
 } from '@/lib/specials-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
-import {getRouteApi, useNavigate} from '@tanstack/react-router'
+import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
 import {AlertTriangle, Check, FileText, Trash2, Upload} from 'lucide-react'
 import {useRef, useState} from 'react'
 import {toast} from 'sonner'
@@ -186,9 +185,9 @@ function SpecialEditor({data}: SpecialEditorProps) {
                     <li key={c.nurseryAssignmentId}>
                       <span className="font-medium">{c.personName}</span> is also working the nursery for{' '}
                       {c.serviceName} on {formatDate(c.date)}.{' '}
-                      <LegacyLink to="/nursery" className="underline">
+                      <Link to="/nursery" className="underline">
                         Nursery schedule
-                      </LegacyLink>
+                      </Link>
                     </li>
                   ))}
                 </ul>

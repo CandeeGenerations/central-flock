@@ -24,9 +24,9 @@ import {
   updateSchedule,
 } from '@/lib/schedules-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {Eraser, MessageSquare} from 'lucide-react'
 import {useRef, useState} from 'react'
-import {useNavigate, useParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
 interface OpenCell {
@@ -108,8 +108,10 @@ function buildSpecialMusicRecipients(cells: SpecialMusicCell[], households: Hous
   return result.sort((a, b) => a.name.localeCompare(b.name))
 }
 
+const routeApi = getRouteApi('/_app/special-music/$id')
+
 export function SpecialMusicScheduleViewPage() {
-  const {id} = useParams<{id: string}>()
+  const {id} = routeApi.useParams()
   const scheduleId = Number(id)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -258,7 +260,7 @@ export function SpecialMusicScheduleViewPage() {
   return (
     <div className="space-y-6 p-4 md:p-6">
       <DocumentHeader
-        onBack={() => navigate('/special-music')}
+        onBack={() => navigate({to: '/special-music'})}
         title={schedule.scopeLabel}
         status={schedule.status}
         onFinalize={() => finalizeMutation.mutate()}

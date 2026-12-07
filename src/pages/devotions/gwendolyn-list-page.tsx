@@ -28,9 +28,9 @@ import {
 import {gwendolynDevotionsQueries} from '@/lib/queries/gwendolyn-devotions'
 import {queryKeys} from '@/lib/query-keys'
 import {keepPreviousData, useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {Link, useNavigate} from '@tanstack/react-router'
 import {EllipsisVertical, Plus, Trash2} from 'lucide-react'
 import {useEffect, useState} from 'react'
-import {Link, useNavigate} from 'react-router-dom'
 import {toast} from 'sonner'
 
 const PAGE_SIZES: PageSize[] = [10, 25, 50, 'all']
@@ -191,7 +191,7 @@ export function GwendolynListPage() {
                       <TableRow
                         key={d.id}
                         className="cursor-pointer hover:bg-muted/50"
-                        onClick={() => navigate(`/devotions/gwendolyn/${d.id}`)}
+                        onClick={() => navigate({to: '/devotions/gwendolyn/$id', params: {id: String(d.id)}})}
                       >
                         <TableCell className="text-sm">{formatDate(d.date)}</TableCell>
                         <TableCell className="font-medium">

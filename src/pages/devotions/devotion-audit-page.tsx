@@ -6,9 +6,9 @@ import {fixChainRoot} from '@/lib/devotion-api'
 import {devotionsQueries} from '@/lib/queries/devotions'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {Link} from '@tanstack/react-router'
 import {AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Wrench} from 'lucide-react'
 import {useState} from 'react'
-import {Link} from 'react-router-dom'
 import {toast} from 'sonner'
 
 function fmtDate(d: string) {
@@ -74,7 +74,8 @@ export function DevotionAuditPage() {
             {audit.missingNumbers.map((n) => (
               <Link
                 key={n}
-                to={`/devotions/missing?number=${n}`}
+                to="/devotions/missing"
+                search={{number: n}}
                 className="rounded-md hover:bg-accent transition-colors"
               >
                 <Badge variant="outline">#{n}</Badge>
@@ -118,7 +119,12 @@ export function DevotionAuditPage() {
             <div key={dup.date} className="flex items-center gap-2 flex-wrap">
               <span className="text-sm font-medium">{fmtDate(dup.date)}:</span>
               {dup.devotions.map((d) => (
-                <Link key={d.id} to={`/devotions/${d.id}`} className="text-primary hover:underline text-sm">
+                <Link
+                  key={d.id}
+                  to="/devotions/$id"
+                  params={{id: String(d.id)}}
+                  className="text-primary hover:underline text-sm"
+                >
                   <Badge variant="outline">#{String(d.number).padStart(3, '0')}</Badge>
                 </Link>
               ))}
@@ -143,7 +149,11 @@ export function DevotionAuditPage() {
               {audit.noReference.map((d) => (
                 <tr key={d.id} className="border-b last:border-0">
                   <td className="py-2 px-3">
-                    <Link to={`/devotions/${d.id}`} className="text-primary hover:underline font-medium">
+                    <Link
+                      to="/devotions/$id"
+                      params={{id: String(d.id)}}
+                      className="text-primary hover:underline font-medium"
+                    >
                       #{String(d.number).padStart(3, '0')}
                     </Link>
                   </td>
@@ -172,7 +182,11 @@ export function DevotionAuditPage() {
               {audit.guestsNoNumber.map((d) => (
                 <tr key={d.id} className="border-b last:border-0">
                   <td className="py-2 px-3">
-                    <Link to={`/devotions/${d.id}`} className="text-primary hover:underline font-medium">
+                    <Link
+                      to="/devotions/$id"
+                      params={{id: String(d.id)}}
+                      className="text-primary hover:underline font-medium"
+                    >
                       #{String(d.number).padStart(3, '0')}
                     </Link>
                   </td>
@@ -199,7 +213,11 @@ export function DevotionAuditPage() {
               {audit.guestsNoSpeaker.map((d) => (
                 <tr key={d.id} className="border-b last:border-0">
                   <td className="py-2 px-3">
-                    <Link to={`/devotions/${d.id}`} className="text-primary hover:underline font-medium">
+                    <Link
+                      to="/devotions/$id"
+                      params={{id: String(d.id)}}
+                      className="text-primary hover:underline font-medium"
+                    >
                       #{String(d.number).padStart(3, '0')}
                     </Link>
                   </td>
@@ -228,7 +246,11 @@ export function DevotionAuditPage() {
               {audit.brokenChains.map((bc) => (
                 <tr key={bc.id} className="border-b last:border-0 align-top">
                   <td className="py-2 px-3">
-                    <Link to={`/devotions/${bc.id}`} className="text-primary hover:underline font-medium">
+                    <Link
+                      to="/devotions/$id"
+                      params={{id: String(bc.id)}}
+                      className="text-primary hover:underline font-medium"
+                    >
                       #{String(bc.number).padStart(3, '0')}
                     </Link>
                   </td>
@@ -281,7 +303,11 @@ export function DevotionAuditPage() {
               {audit.chainLineageIssues.map((li) => (
                 <tr key={li.id} className="border-b last:border-0 align-top">
                   <td className="py-2 px-3">
-                    <Link to={`/devotions/${li.id}`} className="text-primary hover:underline font-medium">
+                    <Link
+                      to="/devotions/$id"
+                      params={{id: String(li.id)}}
+                      className="text-primary hover:underline font-medium"
+                    >
                       #{String(li.number).padStart(3, '0')}
                     </Link>
                   </td>
@@ -348,7 +374,11 @@ export function DevotionAuditPage() {
               {audit.mismatchedRevisits.map((m) => (
                 <tr key={m.id} className="border-b last:border-0 align-top">
                   <td className="py-2 px-3">
-                    <Link to={`/devotions/${m.id}`} className="text-primary hover:underline font-medium">
+                    <Link
+                      to="/devotions/$id"
+                      params={{id: String(m.id)}}
+                      className="text-primary hover:underline font-medium"
+                    >
                       #{String(m.number).padStart(3, '0')}
                     </Link>
                   </td>

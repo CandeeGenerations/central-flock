@@ -35,6 +35,7 @@ import {
 import {devotionsQueries} from '@/lib/queries/devotions'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {Link, useNavigate, useParams} from '@tanstack/react-router'
 import {
   AlertTriangle,
   ArrowLeft,
@@ -50,7 +51,6 @@ import {
   Trash2,
 } from 'lucide-react'
 import {useState} from 'react'
-import {Link, useNavigate, useParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
 type DevotionType = 'original' | 'favorite' | 'guest' | 'revisit'
@@ -250,7 +250,8 @@ function PassagePickerModal({
 }
 
 export function DevotionDetailPage() {
-  const {id} = useParams<{id: string}>()
+  // Rendered by both /devotions/new (no id) and /devotions/$id.
+  const {id} = useParams({strict: false})
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const isNew = !id
@@ -336,7 +337,7 @@ export function DevotionDetailPage() {
     onSuccess: (created) => {
       queryClient.invalidateQueries({queryKey: queryKeys.devotions})
       toast.success('Devotion created')
-      navigate(`/devotions/${created.id}`, {replace: true})
+      navigate({to: '/devotions/$id', params: {id: String(created.id)}, replace: true})
     },
     onError: (err: Error) => toast.error(err.message),
   })
@@ -360,7 +361,7 @@ export function DevotionDetailPage() {
     mutationFn: () => deleteDevotion(Number(id)),
     onSuccess: () => {
       queryClient.invalidateQueries({queryKey: queryKeys.devotions})
-      navigate('/devotions')
+      navigate({to: '/devotions'})
       toast.success('Devotion deleted')
     },
     onError: (err: Error) => toast.error(err.message),
@@ -604,7 +605,7 @@ export function DevotionDetailPage() {
   return (
     <div className="p-4 md:p-6 space-y-6 w-full">
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate('/devotions')}>
+        <Button variant="ghost" size="icon" onClick={() => navigate({to: '/devotions'})}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <h2 className="text-2xl font-bold">
@@ -854,7 +855,7 @@ export function DevotionDetailPage() {
                   Delete
                 </Button>
               )}
-              <Button variant="outline" size="sm" onClick={() => navigate('/devotions')}>
+              <Button variant="outline" size="sm" onClick={() => navigate({to: '/devotions'})}>
                 <ArrowLeft className="h-4 w-4 mr-1.5" />
                 Back
               </Button>
@@ -930,7 +931,8 @@ export function DevotionDetailPage() {
                                   </td>
                                   <td className="py-2 px-3">
                                     <Link
-                                      to={`/devotions/${m.id}`}
+                                      to="/devotions/$id"
+                                      params={{id: String(m.id)}}
                                       className="text-primary hover:underline font-medium"
                                     >
                                       #{String(m.number).padStart(3, '0')}
@@ -1045,7 +1047,8 @@ export function DevotionDetailPage() {
                                 <td className="py-2 px-3">
                                   {d ? (
                                     <Link
-                                      to={`/devotions/${d.id}`}
+                                      to="/devotions/$id"
+                                      params={{id: String(d.id)}}
                                       className="text-primary hover:underline font-medium"
                                     >
                                       #{String(num).padStart(3, '0')}
@@ -1125,7 +1128,11 @@ export function DevotionDetailPage() {
                             key={d.id}
                             className={`flex items-center gap-3 py-2 border-b last:border-0 ${inChain ? 'bg-green-50 dark:bg-green-950/30 -mx-3 px-3 rounded' : ''}`}
                           >
-                            <Link to={`/devotions/${d.id}`} className="text-primary hover:underline font-medium">
+                            <Link
+                              to="/devotions/$id"
+                              params={{id: String(d.id)}}
+                              className="text-primary hover:underline font-medium"
+                            >
                               #{String(d.number).padStart(3, '0')}
                             </Link>
                             <span className="text-sm text-muted-foreground">

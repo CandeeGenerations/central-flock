@@ -20,8 +20,8 @@ import {
   performerDisplayName,
 } from '@/lib/specials-api'
 import {useQuery} from '@tanstack/react-query'
+import {Link, useNavigate} from '@tanstack/react-router'
 import {FileText, Music, Plus, Video} from 'lucide-react'
-import {Link, useNavigate} from 'react-router-dom'
 
 const STATUS_OPTIONS: {value: SpecialStatus; label: string}[] = (
   Object.keys(SPECIAL_STATUS_LABELS) as SpecialStatus[]
@@ -78,7 +78,7 @@ export function SpecialsListPage() {
           </h1>
           <p className="text-sm text-muted-foreground">Special music performed at services.</p>
         </div>
-        <Button onClick={() => navigate('/music/specials/new')}>
+        <Button onClick={() => navigate({to: '/music/specials/new'})}>
           <Plus className="h-4 w-4 mr-1" /> New Special
         </Button>
       </div>
@@ -139,14 +139,14 @@ export function SpecialsListPage() {
                 <TableRow
                   key={s.id}
                   className="cursor-pointer hover:bg-accent/40"
-                  onClick={() => navigate(`/music/specials/${s.id}`)}
+                  onClick={() => navigate({to: '/music/specials/$id', params: {id: String(s.id)}})}
                 >
                   <TableCell className="whitespace-nowrap">{formatDate(s.date)}</TableCell>
                   <TableCell className="whitespace-nowrap">
                     {serviceTimes.label(s.serviceTimeId, s.serviceLabel)}
                   </TableCell>
                   <TableCell>
-                    <Link to={`/music/specials/${s.id}`} className="hover:underline">
+                    <Link to="/music/specials/$id" params={{id: String(s.id)}} className="hover:underline">
                       {s.songTitle}
                     </Link>
                   </TableCell>

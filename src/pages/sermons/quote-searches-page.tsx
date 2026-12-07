@@ -12,9 +12,9 @@ import {quotesQueries} from '@/lib/queries/quotes'
 import {queryKeys} from '@/lib/query-keys'
 import {type QuoteSearch, deleteSearch} from '@/lib/quotes-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {useNavigate} from '@tanstack/react-router'
 import {Plus, Trash2} from 'lucide-react'
 import {useState} from 'react'
-import {useNavigate} from 'react-router-dom'
 import {toast} from 'sonner'
 
 function fmtDate(iso: string | null): string {
@@ -51,7 +51,7 @@ export function QuoteSearchesPage() {
           Quote Searches
           {data ? <span className="ml-2 text-base font-normal text-muted-foreground">({data.total})</span> : null}
         </h2>
-        <Button onClick={() => navigate('/sermons/research')}>
+        <Button onClick={() => navigate({to: '/sermons/research'})}>
           <Plus className="h-4 w-4 mr-1" /> New Quote Research
         </Button>
       </div>
@@ -89,7 +89,7 @@ export function QuoteSearchesPage() {
                   <TableRow
                     key={s.id}
                     className="cursor-pointer hover:bg-muted/50"
-                    onClick={() => navigate(`/sermons/searches/${s.id}`)}
+                    onClick={() => navigate({to: '/sermons/searches/$id', params: {id: String(s.id)}})}
                   >
                     <TableCell className="font-medium">{s.topic}</TableCell>
                     <TableCell>

@@ -12,9 +12,9 @@ import {deletePoolPassage, updatePoolPassage, youtubeSearchUrl} from '@/lib/devo
 import {devotionsQueries} from '@/lib/queries/devotions'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
 import {ArrowLeft, ExternalLink, Maximize2, Save, Trash2} from 'lucide-react'
 import {useState} from 'react'
-import {Link, useNavigate, useParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
 const TYPE_COLORS: Record<string, string> = {
@@ -39,8 +39,10 @@ interface PassageForm {
   recorded: boolean
 }
 
+const routeApi = getRouteApi('/_app/devotions/passages/$id')
+
 export function DevotionPassageDetailPage() {
-  const {id} = useParams<{id: string}>()
+  const {id} = routeApi.useParams()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
@@ -90,7 +92,7 @@ export function DevotionPassageDetailPage() {
     mutationFn: () => deletePoolPassage(Number(id)),
     onSuccess: () => {
       queryClient.invalidateQueries({queryKey: queryKeys.passagesPool()})
-      navigate('/devotions/passages')
+      navigate({to: '/devotions/passages'})
       toast.success('Passage deleted')
     },
     onError: (err: Error) => toast.error(err.message),
@@ -107,7 +109,7 @@ export function DevotionPassageDetailPage() {
   return (
     <div className="p-4 md:p-6 space-y-6 max-w-2xl">
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate('/devotions/passages')}>
+        <Button variant="ghost" size="icon" onClick={() => navigate({to: '/devotions/passages'})}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <h2 className="text-2xl font-bold">Passage</h2>
@@ -184,7 +186,11 @@ export function DevotionPassageDetailPage() {
           {passage.devotionId && (
             <div className="text-sm text-muted-foreground">
               Assigned to devotion{' '}
-              <Link to={`/devotions/${passage.devotionId}`} className="text-primary hover:underline">
+              <Link
+                to="/devotions/$id"
+                params={{id: String(passage.devotionId)}}
+                className="text-primary hover:underline"
+              >
                 #{passage.devotionId}
               </Link>
             </div>
@@ -206,7 +212,11 @@ export function DevotionPassageDetailPage() {
             <div className="space-y-2">
               {matchingDevotions.map((d) => (
                 <div key={d.id} className="flex items-center gap-3 py-2 border-b last:border-0">
-                  <Link to={`/devotions/${d.id}`} className="text-primary hover:underline font-medium">
+                  <Link
+                    to="/devotions/$id"
+                    params={{id: String(d.id)}}
+                    className="text-primary hover:underline font-medium"
+                  >
                     #{String(d.number).padStart(3, '0')}
                   </Link>
                   <span className="text-sm text-muted-foreground">{formatDate(d.date)}</span>
@@ -242,7 +252,7 @@ export function DevotionPassageDetailPage() {
             Delete
           </Button>
         )}
-        <Button variant="outline" size="sm" onClick={() => navigate('/devotions/passages')}>
+        <Button variant="outline" size="sm" onClick={() => navigate({to: '/devotions/passages'})}>
           <ArrowLeft className="h-4 w-4 mr-1.5" />
           Back
         </Button>

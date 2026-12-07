@@ -14,12 +14,14 @@ import {
 import {eventsStoryQueries} from '@/lib/queries/events-story'
 import {queryKeys} from '@/lib/query-keys'
 import {keepPreviousData, useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {ExternalLink, Images, Plus} from 'lucide-react'
 import {useEffect, useRef, useState} from 'react'
-import {useSearchParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
 const PAGE_SIZE = 10
+
+const routeApi = getRouteApi('/_app/calendar/events-story')
 
 // Weekly Events Story: pick five Calendar Print Events, draft the Canva design, approve, schedule.
 // Every stage lives on the server (the Story Run), so a refresh or another device resumes it.
@@ -27,11 +29,12 @@ export function EventsStoryPage() {
   const queryClient = useQueryClient()
   // New Story state lives in the URL (?new=1&week=YYYY-MM-DD) so a refresh lands back on the same
   // step; once the picker autosaves, the 'editing' run on the server carries it.
-  const [params, setParams] = useSearchParams()
-  const composing = params.get('new') === '1'
-  const week = params.get('week')
+  const search = routeApi.useSearch()
+  const navigate = useNavigate({from: '/calendar/events-story'})
+  const composing = search.new === 1
+  const week = search.week ?? null
   const setComposing = (on: boolean, nextWeek: string | null = null) =>
-    setParams(on ? {new: '1', ...(nextWeek ? {week: nextWeek} : {})} : {}, {replace: true})
+    navigate({search: on ? {new: 1, ...(nextWeek ? {week: nextWeek} : {})} : {}, replace: true})
   const [late, setLate] = useState<LateSuggestion | null | undefined>(undefined)
 
   // The open run; polled every second while the server is drafting or scheduling it.

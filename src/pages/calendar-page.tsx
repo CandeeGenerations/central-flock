@@ -6,6 +6,7 @@ import {Pagination} from '@/components/ui/pagination'
 import {SearchInput} from '@/components/ui/search-input'
 import {PageSpinner} from '@/components/ui/spinner'
 import {type CalendarEvent, triggerCalendarSync} from '@/lib/api'
+import {LegacyLink} from '@/lib/legacy-navigation'
 import {calendarQueries} from '@/lib/queries/calendar'
 import {settingsQueries} from '@/lib/queries/settings'
 import {queryKeys} from '@/lib/query-keys'
@@ -13,7 +14,6 @@ import {cn} from '@/lib/utils'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {CalendarDays, Calendar as CalendarIcon, CheckSquare, MapPin, RefreshCw, Settings} from 'lucide-react'
 import {useMemo, useState} from 'react'
-import {Link} from 'react-router-dom'
 
 const DAYS_AHEAD = 180
 const PAGE_SIZE = 10
@@ -236,12 +236,12 @@ export function CalendarPage() {
             <CalendarIcon className="h-10 w-10 text-muted-foreground mx-auto" />
             <p className="text-sm font-medium">No calendars configured</p>
             <p className="text-sm text-muted-foreground">Select calendars to display in Settings.</p>
-            <Link to="/settings">
+            <LegacyLink to="/settings">
               <Button variant="outline" size="sm" className="mt-2">
                 <Settings className="h-4 w-4 mr-2" />
                 Open Settings
               </Button>
-            </Link>
+            </LegacyLink>
           </CardContent>
         </Card>
       </div>
@@ -300,9 +300,9 @@ export function CalendarPage() {
         >
           <span className="text-yellow-800 dark:text-yellow-200">
             Calendar &ldquo;{name}&rdquo; is no longer available — update in{' '}
-            <Link to="/settings" className="underline">
+            <LegacyLink to="/settings" className="underline">
               Settings
-            </Link>
+            </LegacyLink>
             .
           </span>
           <button

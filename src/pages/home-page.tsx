@@ -205,13 +205,13 @@ export function HomePage() {
               <p className="text-sm text-muted-foreground">AI-powered topic research</p>
             </ToolCard>
           </LegacyLink>
-          <LegacyLink to="/calendar">
+          <Link to="/calendar">
             <ToolCard icon={Calendar} title="Calendar">
               <p className="text-sm text-muted-foreground">
                 {stats.upcomingChurchEventsTotal.toLocaleString()} events in next 30 days
               </p>
             </ToolCard>
-          </LegacyLink>
+          </Link>
         </div>
       </section>
 
@@ -545,7 +545,7 @@ function UpcomingCard({
         <div className="space-y-1">
           {rows.map((row, idx) =>
             row.kind === 'event' ? (
-              <LegacyLink
+              <Link
                 key={`event-${row.event.id}-${idx}`}
                 to="/calendar"
                 className="flex items-center gap-3 px-3 py-2 rounded-md hover:bg-muted/50 transition-colors"
@@ -570,7 +570,7 @@ function UpcomingCard({
                   </Badge>
                   <p className="text-[10px] text-muted-foreground mt-0.5">{formatChurchEventTime(row.event)}</p>
                 </div>
-              </LegacyLink>
+              </Link>
             ) : (
               <Link
                 key={`msg-${row.message.id}`}
@@ -627,7 +627,7 @@ function ToolCard({icon: Icon, title, children}: {icon: LucideIcon; title: strin
 function StatsFooter({stats}: {stats: HomeResponse['stats']}) {
   // `to` is a file route; `legacyTo` a page still in the catch-all (src/legacy-routes.tsx).
   const chips: ({label: string; value: number; icon: LucideIcon} & (
-    {to: '/people' | '/groups' | '/messages' | '/templates'} | {legacyTo: string}
+    {to: '/people' | '/groups' | '/messages' | '/templates' | '/calendar'} | {legacyTo: string}
   ))[] = [
     {label: 'People', value: stats.people, to: '/people', icon: Users},
     {label: 'Groups', value: stats.groups, to: '/groups', icon: FolderOpen},
@@ -636,7 +636,7 @@ function StatsFooter({stats}: {stats: HomeResponse['stats']}) {
     {label: 'Devotions', value: stats.devotionsTotal, legacyTo: '/devotions', icon: BookOpen},
     {label: 'Latest', value: stats.devotionsLatestNumber, legacyTo: '/devotions', icon: Hash},
     {label: 'Quotes', value: stats.quotesTotal, legacyTo: '/sermons/quotes', icon: Quote},
-    {label: 'Events', value: stats.upcomingChurchEventsTotal, legacyTo: '/calendar', icon: Calendar},
+    {label: 'Events', value: stats.upcomingChurchEventsTotal, to: '/calendar', icon: Calendar},
   ]
   const className = 'flex items-center gap-1.5 hover:text-foreground transition-colors'
   return (

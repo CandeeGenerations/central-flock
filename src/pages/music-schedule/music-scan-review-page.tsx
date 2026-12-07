@@ -24,9 +24,9 @@ import {type MusicService, musicScheduleKeys} from '@/lib/music-schedule-api'
 import {ROLE_LABELS, hymnRef, toTitleCase, weekLabel} from '@/lib/music-schedule-core'
 import {musicScanQueries} from '@/lib/queries/music-scans'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {AlertTriangle, ArrowLeft, Check, Images, StickyNote} from 'lucide-react'
 import {useState} from 'react'
-import {useNavigate, useParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
 import type {SongValue} from './song-picker'
@@ -38,13 +38,15 @@ function shortDate(iso: string) {
   return `${DAY[d.getDay()]} ${d.toLocaleDateString(undefined, {month: 'short', day: 'numeric'})}`
 }
 
+const routeApi = getRouteApi('/_app/schedules/music/scans/$id')
+
 /**
  * The review step of a Schedule Scan: what the pastor's pages say each service
  * should be, against the week as it would be copied forward. Nothing is written
  * to the Music Schedule until Create week.
  */
 export function MusicScanReviewPage() {
-  const scanId = Number(useParams<{id: string}>().id)
+  const scanId = Number(routeApi.useParams().id)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [photosOpen, setPhotosOpen] = useState(false)
@@ -67,7 +69,7 @@ export function MusicScanReviewPage() {
       queryClient.invalidateQueries({queryKey: musicScanKeys.all})
       queryClient.invalidateQueries({queryKey: musicScheduleKeys.all})
       toast.success('Week created from the scan')
-      navigate(`/schedules/music/${weekId}`)
+      navigate({to: '/schedules/music/$id', params: {id: String(weekId)}})
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : 'Could not create the week'),
   })
@@ -76,7 +78,7 @@ export function MusicScanReviewPage() {
     mutationFn: () => discardMusicScan(scanId),
     onSuccess: () => {
       queryClient.invalidateQueries({queryKey: musicScanKeys.all})
-      navigate('/schedules/music')
+      navigate({to: '/schedules/music'})
     },
   })
 
@@ -90,7 +92,7 @@ export function MusicScanReviewPage() {
   return (
     <div className="space-y-4 p-4 md:p-6">
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="ghost" size="icon" onClick={() => navigate('/schedules/music')}>
+        <Button variant="ghost" size="icon" onClick={() => navigate({to: '/schedules/music'})}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div className="min-w-0">
@@ -122,7 +124,9 @@ export function MusicScanReviewPage() {
               </Button>
             </>
           ) : scan.musicScheduleId ? (
-            <Button onClick={() => navigate(`/schedules/music/${scan.musicScheduleId}`)}>Open week</Button>
+            <Button onClick={() => navigate({to: '/schedules/music/$id', params: {id: String(scan.musicScheduleId)}})}>
+              Open week
+            </Button>
           ) : null}
         </div>
       </div>

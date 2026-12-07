@@ -47,10 +47,12 @@ import {type CalendarExportFormat, generateCalendarExport} from '@/lib/calendar-
 import {calendarQueries} from '@/lib/queries/calendar'
 import {type RepeatRule, describeRule, guessRule, parseRule, ruleAlternatives, sameRule} from '@/lib/repeat-rules'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {CalendarPlus, ChevronDown, ChevronLeft, ChevronRight, Download} from 'lucide-react'
 import {useEffect, useMemo, useRef, useState} from 'react'
-import {useSearchParams} from 'react-router-dom'
 import {toast} from 'sonner'
+
+const routeApi = getRouteApi('/_app/calendar/print')
 
 const MONTH_NAMES = [
   'January',
@@ -224,35 +226,23 @@ const COLORS_BY_MONTH: Record<number, ColorSuggestion[]> = {
 
 export function CalendarPrintPage() {
   const today = new Date()
-  const [params, setParams] = useSearchParams()
+  const search = routeApi.useSearch()
+  const navigate = useNavigate({from: '/calendar/print'})
   // ?month=YYYY-MM (from the command palette) picks the month shown on arrival.
-  const linkedMonth = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(params.get('month') ?? '')
+  const linkedMonth = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(search.month ?? '')
   const [year, setYear] = useState<number>(() => (linkedMonth ? Number(linkedMonth[1]) : today.getFullYear()))
   const [month, setMonth] = useState<number>(() => (linkedMonth ? Number(linkedMonth[2]) : today.getMonth() + 1))
   useEffect(() => {
-    if (!params.has('month')) return
-    setParams(
-      (p) => {
-        p.delete('month')
-        return p
-      },
-      {replace: true},
-    )
-  }, [params, setParams])
+    if (search.month === undefined) return
+    navigate({search: (prev) => ({...prev, month: undefined}), replace: true})
+  }, [search.month, navigate])
   const [yearCopyOpenManual, setYearCopyOpenManual] = useState(false)
   // The command palette lands here with ?yearCopy=1; derived so the dialog opens on the first render.
-  const wantsYearCopy = params.get('yearCopy') === '1'
+  const wantsYearCopy = search.yearCopy === 1
   const yearCopyOpen = yearCopyOpenManual || wantsYearCopy
   const setYearCopyOpen = (next: boolean) => {
     setYearCopyOpenManual(next)
-    if (!next && wantsYearCopy)
-      setParams(
-        (p) => {
-          p.delete('yearCopy')
-          return p
-        },
-        {replace: true},
-      )
+    if (!next && wantsYearCopy) navigate({search: (prev) => ({...prev, yearCopy: undefined}), replace: true})
   }
   const [pickerOpen, setPickerOpen] = useState(false)
   // The year shown in the month picker; browsing it doesn't move the page until a month is clicked.

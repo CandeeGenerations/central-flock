@@ -1,31 +1,17 @@
 import {PageErrorBoundary} from '@/components/page-error-boundary'
 import {PageSpinner} from '@/components/ui/spinner'
-import {HomePage} from '@/pages/home-page'
-import {MessageComposePage} from '@/pages/message-compose-page'
-import {MessageDetailPage} from '@/pages/message-detail-page'
-import {MessageHistoryPage} from '@/pages/message-history-page'
-import {SettingsPage} from '@/pages/settings-page'
 import {Suspense, lazy} from 'react'
-import {Navigate, Route, Routes, useSearchParams} from 'react-router-dom'
+import {Navigate, Route, Routes} from 'react-router-dom'
 
 // The pages not yet ported to TanStack Router file routes (Phase 4 step 4), matched by React Router
 // inside the catch-all route (src/routes/_app/$.tsx). A section's agent moves its <Route>s out of here
 // into src/routes/_app/; when this list is empty, it and the catch-all go (step 5).
-//
-// Hybrid code splitting: the daily core (Home, People, Groups, Messages, Settings) stays in
-// the main chunk so a cold iOS relaunch does not pay a tunnel round trip for it. Everything
-// else — the burst-use sub-apps, and every page that pulls in recharts — is lazy, and is
-// grouped into per-cluster chunks by manualChunks in vite.config.ts.
-// See docs/adr/0036-ios-relaunch-restore-not-prevent.md.
+// Every page left here is a React.lazy import; the daily core (ADR 0036) already has file routes.
 const CalendarPage = lazy(() => import('@/pages/calendar-page').then((m) => ({default: m.CalendarPage})))
 const EventsStoryPage = lazy(() => import('@/pages/events-story-page').then((m) => ({default: m.EventsStoryPage})))
 const CalendarPrintPage = lazy(() =>
   import('@/pages/calendar-print-page').then((m) => ({default: m.CalendarPrintPage})),
 )
-const ContactsImportPage = lazy(() =>
-  import('@/pages/contacts-import-page').then((m) => ({default: m.ContactsImportPage})),
-)
-const DashboardPage = lazy(() => import('@/pages/dashboard-page').then((m) => ({default: m.DashboardPage})))
 const FairBoothDayPage = lazy(() =>
   import('@/pages/fair-booth/fair-booth-day-page').then((m) => ({default: m.FairBoothDayPage})),
 )
@@ -41,7 +27,6 @@ const FairBoothSettingsSection = lazy(() =>
 const GeneralSettingsSection = lazy(() =>
   import('@/pages/schedules-settings/general-section').then((m) => ({default: m.GeneralSettingsSection})),
 )
-const ImportPage = lazy(() => import('@/pages/import-page').then((m) => ({default: m.ImportPage})))
 const MusicScheduleSettingsSection = lazy(() =>
   import('@/pages/schedules-settings/music-schedule-section').then((m) => ({default: m.MusicScheduleSettingsSection})),
 )
@@ -109,8 +94,6 @@ const SundaySchoolSettingsSection = lazy(() =>
 const SundaySchoolThemesPane = lazy(() =>
   import('@/pages/schedules-settings/sunday-school-themes').then((m) => ({default: m.SundaySchoolThemesPane})),
 )
-const TemplateEditPage = lazy(() => import('@/pages/template-edit-page').then((m) => ({default: m.TemplateEditPage})))
-const TemplatesPage = lazy(() => import('@/pages/templates-page').then((m) => ({default: m.TemplatesPage})))
 const PrayerSheetListPage = lazy(() =>
   import('@/pages/prayer-sheet/prayer-sheet-list-page').then((m) => ({default: m.PrayerSheetListPage})),
 )
@@ -139,39 +122,11 @@ const WorkersNotesViewPage = lazy(() =>
   import('@/pages/sunday-school/workers-notes-view-page').then((m) => ({default: m.WorkersNotesViewPage})),
 )
 
-// The compose form is initialized from its context — a Draft, a scheduled message, a Prayer
-// Request, or a plain new message — so switching context has to remount it: pressing the
-// Prayer Request shortcut while already composing must re-run the prefill. Keyed on the
-// context alone, so an unrelated setSearchParams does not throw the form away.
-function ComposeRoute() {
-  const [params] = useSearchParams()
-  const editMessageId = params.get('editMessageId')
-  const draftId = params.get('draftId')
-  const key = editMessageId
-    ? `msg:${editMessageId}`
-    : draftId
-      ? `draft:${draftId}`
-      : params.get('prayerRequest') === '1'
-        ? 'prayer-request'
-        : 'new'
-  return <MessageComposePage key={key} />
-}
-
 export function LegacyRoutes() {
   return (
     <PageErrorBoundary>
       <Suspense fallback={<PageSpinner />}>
         <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/messages" element={<MessageHistoryPage />} />
-          <Route path="/messages/compose" element={<ComposeRoute />} />
-          <Route path="/messages/:id" element={<MessageDetailPage />} />
-          <Route path="/templates" element={<TemplatesPage />} />
-          <Route path="/templates/new" element={<TemplateEditPage />} />
-          <Route path="/templates/:id/edit" element={<TemplateEditPage />} />
-          <Route path="/import" element={<ImportPage />} />
-          <Route path="/import/contacts" element={<ContactsImportPage />} />
           <Route path="/nursery" element={<NurserySchedulesPage />} />
           <Route path="/nursery/workers" element={<Navigate to="/schedules/settings/nursery/workers" replace />} />
           <Route path="/nursery/settings" element={<Navigate to="/schedules/settings" replace />} />
@@ -219,7 +174,6 @@ export function LegacyRoutes() {
           <Route path="/prayer-sheet" element={<PrayerSheetListPage />} />
           <Route path="/prayer-sheet/settings" element={<Navigate to="/schedules/settings/prayer-sheet" replace />} />
           <Route path="/prayer-sheet/:id" element={<PrayerSheetEditorPage />} />
-          <Route path="/settings" element={<SettingsPage />} />
         </Routes>
       </Suspense>
     </PageErrorBoundary>

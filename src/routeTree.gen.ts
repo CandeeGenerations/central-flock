@@ -11,7 +11,10 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as WebhooksRouteRouteImport } from './routes/webhooks/route'
+import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppSplatRouteImport } from './routes/_app/$'
+import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
+import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as WebhooksSplatRouteImport } from './routes/webhooks/$'
 import { Route as WebhooksQuotesRouteImport } from './routes/webhooks/quotes'
 import { Route as WebhooksSermonsRouteImport } from './routes/webhooks/sermons'
@@ -31,6 +34,11 @@ import { Route as AppFillAmericaIndexRouteImport } from './routes/_app/fill-amer
 import { Route as AppFillAmericaIdRouteImport } from './routes/_app/fill-america/$id'
 import { Route as AppGroupsIndexRouteImport } from './routes/_app/groups/index'
 import { Route as AppGroupsIdRouteImport } from './routes/_app/groups/$id'
+import { Route as AppImportIndexRouteImport } from './routes/_app/import/index'
+import { Route as AppImportContactsRouteImport } from './routes/_app/import/contacts'
+import { Route as AppMessagesIndexRouteImport } from './routes/_app/messages/index'
+import { Route as AppMessagesIdRouteImport } from './routes/_app/messages/$id'
+import { Route as AppMessagesComposeRouteImport } from './routes/_app/messages/compose'
 import { Route as AppPeopleIndexRouteImport } from './routes/_app/people/index'
 import { Route as AppPeopleIdRouteImport } from './routes/_app/people/$id'
 import { Route as AppRsvpIndexRouteImport } from './routes/_app/rsvp/index'
@@ -38,6 +46,8 @@ import { Route as AppRsvpIdRouteImport } from './routes/_app/rsvp/$id'
 import { Route as AppSermonsResearchRouteImport } from './routes/_app/sermons/research'
 import { Route as AppSermonsVerseStripsRouteImport } from './routes/_app/sermons/verse-strips'
 import { Route as AppSundaySchoolStatsRouteImport } from './routes/_app/sunday-school/stats'
+import { Route as AppTemplatesIndexRouteImport } from './routes/_app/templates/index'
+import { Route as AppTemplatesNewRouteImport } from './routes/_app/templates/new'
 import { Route as ApiPeopleExportRouteImport } from './routes/api/people.export'
 import { Route as WebhooksAttendanceTokenRouteImport } from './routes/webhooks/attendance/$token'
 import { Route as WebhooksNurseryDayRouteImport } from './routes/webhooks/nursery.day'
@@ -63,6 +73,7 @@ import { Route as AppSermonsSearchesIndexRouteImport } from './routes/_app/sermo
 import { Route as AppSermonsSearchesIdRouteImport } from './routes/_app/sermons/searches/$id'
 import { Route as AppSermonsSocialIndexRouteImport } from './routes/_app/sermons/social/index'
 import { Route as AppSermonsSocialIdRouteImport } from './routes/_app/sermons/social/$id'
+import { Route as AppTemplatesIdEditRouteImport } from './routes/_app/templates/$id/edit'
 import { Route as ApiGroupsIdExportRouteImport } from './routes/api/groups.$id.export'
 import { Route as WebhooksAttendanceTokenRecordRouteImport } from './routes/webhooks/attendance/$token.record'
 import { Route as AppMusicHymnsSearchesIndexRouteImport } from './routes/_app/music/hymns/searches/index'
@@ -79,9 +90,24 @@ const WebhooksRouteRoute = WebhooksRouteRouteImport.update({
   path: '/webhooks',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppIndexRoute = AppIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSplatRoute = AppSplatRouteImport.update({
   id: '/$',
   path: '/$',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDashboardRoute = AppDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsRoute = AppSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => AppRoute,
 } as any)
 const WebhooksSplatRoute = WebhooksSplatRouteImport.update({
@@ -180,6 +206,31 @@ const AppGroupsIdRoute = AppGroupsIdRouteImport.update({
   path: '/groups/$id',
   getParentRoute: () => AppRoute,
 } as any)
+const AppImportIndexRoute = AppImportIndexRouteImport.update({
+  id: '/import/',
+  path: '/import/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppImportContactsRoute = AppImportContactsRouteImport.update({
+  id: '/import/contacts',
+  path: '/import/contacts',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMessagesIndexRoute = AppMessagesIndexRouteImport.update({
+  id: '/messages/',
+  path: '/messages/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMessagesIdRoute = AppMessagesIdRouteImport.update({
+  id: '/messages/$id',
+  path: '/messages/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMessagesComposeRoute = AppMessagesComposeRouteImport.update({
+  id: '/messages/compose',
+  path: '/messages/compose',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppPeopleIndexRoute = AppPeopleIndexRouteImport.update({
   id: '/people/',
   path: '/people/',
@@ -213,6 +264,16 @@ const AppSermonsVerseStripsRoute = AppSermonsVerseStripsRouteImport.update({
 const AppSundaySchoolStatsRoute = AppSundaySchoolStatsRouteImport.update({
   id: '/sunday-school/stats',
   path: '/sunday-school/stats',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTemplatesIndexRoute = AppTemplatesIndexRouteImport.update({
+  id: '/templates/',
+  path: '/templates/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTemplatesNewRoute = AppTemplatesNewRouteImport.update({
+  id: '/templates/new',
+  path: '/templates/new',
   getParentRoute: () => AppRoute,
 } as any)
 const ApiPeopleExportRoute = ApiPeopleExportRouteImport.update({
@@ -349,6 +410,11 @@ const AppSermonsSocialIdRoute = AppSermonsSocialIdRouteImport.update({
   path: '/sermons/social/$id',
   getParentRoute: () => AppRoute,
 } as any)
+const AppTemplatesIdEditRoute = AppTemplatesIdEditRouteImport.update({
+  id: '/templates/$id/edit',
+  path: '/templates/$id/edit',
+  getParentRoute: () => AppRoute,
+} as any)
 const ApiGroupsIdExportRoute = ApiGroupsIdExportRouteImport.update({
   id: '/api/groups/$id/export',
   path: '/api/groups/$id/export',
@@ -386,8 +452,10 @@ const WebhooksAttendanceTokenRecordServiceTimeIdDateRoute =
 
 export interface FileRoutesByFullPath {
   '/webhooks': typeof WebhooksRouteRouteWithChildren
-  '/': typeof AppRouteWithChildren
+  '/': typeof AppIndexRoute
   '/$': typeof AppSplatRoute
+  '/dashboard': typeof AppDashboardRoute
+  '/settings': typeof AppSettingsRoute
   '/webhooks/$': typeof WebhooksSplatRoute
   '/webhooks/quotes': typeof WebhooksQuotesRoute
   '/webhooks/sermons': typeof WebhooksSermonsRouteWithChildren
@@ -403,11 +471,15 @@ export interface FileRoutesByFullPath {
   '/devotions/stats': typeof AppDevotionsStatsRoute
   '/fill-america/$id': typeof AppFillAmericaIdRoute
   '/groups/$id': typeof AppGroupsIdRoute
+  '/import/contacts': typeof AppImportContactsRoute
+  '/messages/$id': typeof AppMessagesIdRoute
+  '/messages/compose': typeof AppMessagesComposeRoute
   '/people/$id': typeof AppPeopleIdRoute
   '/rsvp/$id': typeof AppRsvpIdRoute
   '/sermons/research': typeof AppSermonsResearchRoute
   '/sermons/verse-strips': typeof AppSermonsVerseStripsRoute
   '/sunday-school/stats': typeof AppSundaySchoolStatsRoute
+  '/templates/new': typeof AppTemplatesNewRoute
   '/api/people/export': typeof ApiPeopleExportRoute
   '/webhooks/attendance/$token': typeof WebhooksAttendanceTokenRouteWithChildren
   '/webhooks/nursery/day': typeof WebhooksNurseryDayRoute
@@ -417,8 +489,11 @@ export interface FileRoutesByFullPath {
   '/devotions/': typeof AppDevotionsIndexRoute
   '/fill-america/': typeof AppFillAmericaIndexRoute
   '/groups/': typeof AppGroupsIndexRoute
+  '/import/': typeof AppImportIndexRoute
+  '/messages/': typeof AppMessagesIndexRoute
   '/people/': typeof AppPeopleIndexRoute
   '/rsvp/': typeof AppRsvpIndexRoute
+  '/templates/': typeof AppTemplatesIndexRoute
   '/attendance/settings/departments': typeof AppAttendanceSettingsDepartmentsRoute
   '/attendance/settings/households': typeof AppAttendanceSettingsHouseholdsRoute
   '/attendance/settings/recorders': typeof AppAttendanceSettingsRecordersRoute
@@ -431,6 +506,7 @@ export interface FileRoutesByFullPath {
   '/sermons/quotes/$id': typeof AppSermonsQuotesIdRoute
   '/sermons/searches/$id': typeof AppSermonsSearchesIdRoute
   '/sermons/social/$id': typeof AppSermonsSocialIdRoute
+  '/templates/$id/edit': typeof AppTemplatesIdEditRoute
   '/api/groups/$id/export': typeof ApiGroupsIdExportRoute
   '/webhooks/attendance/$token/record': typeof WebhooksAttendanceTokenRecordRouteWithChildren
   '/attendance/settings/': typeof AppAttendanceSettingsIndexRoute
@@ -448,11 +524,13 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/webhooks': typeof WebhooksRouteRouteWithChildren
-  '/': typeof AppRouteWithChildren
   '/$': typeof AppSplatRoute
+  '/dashboard': typeof AppDashboardRoute
+  '/settings': typeof AppSettingsRoute
   '/webhooks/$': typeof WebhooksSplatRoute
   '/webhooks/quotes': typeof WebhooksQuotesRoute
   '/webhooks/sermons': typeof WebhooksSermonsRouteWithChildren
+  '/': typeof AppIndexRoute
   '/attendance/recorders': typeof AppAttendanceRecordersRoute
   '/attendance/times': typeof AppAttendanceTimesRoute
   '/devotions/$id': typeof AppDevotionsIdRoute
@@ -464,11 +542,15 @@ export interface FileRoutesByTo {
   '/devotions/stats': typeof AppDevotionsStatsRoute
   '/fill-america/$id': typeof AppFillAmericaIdRoute
   '/groups/$id': typeof AppGroupsIdRoute
+  '/import/contacts': typeof AppImportContactsRoute
+  '/messages/$id': typeof AppMessagesIdRoute
+  '/messages/compose': typeof AppMessagesComposeRoute
   '/people/$id': typeof AppPeopleIdRoute
   '/rsvp/$id': typeof AppRsvpIdRoute
   '/sermons/research': typeof AppSermonsResearchRoute
   '/sermons/verse-strips': typeof AppSermonsVerseStripsRoute
   '/sunday-school/stats': typeof AppSundaySchoolStatsRoute
+  '/templates/new': typeof AppTemplatesNewRoute
   '/api/people/export': typeof ApiPeopleExportRoute
   '/webhooks/attendance/$token': typeof WebhooksAttendanceTokenRouteWithChildren
   '/webhooks/nursery/day': typeof WebhooksNurseryDayRoute
@@ -478,8 +560,11 @@ export interface FileRoutesByTo {
   '/devotions': typeof AppDevotionsIndexRoute
   '/fill-america': typeof AppFillAmericaIndexRoute
   '/groups': typeof AppGroupsIndexRoute
+  '/import': typeof AppImportIndexRoute
+  '/messages': typeof AppMessagesIndexRoute
   '/people': typeof AppPeopleIndexRoute
   '/rsvp': typeof AppRsvpIndexRoute
+  '/templates': typeof AppTemplatesIndexRoute
   '/attendance/settings/departments': typeof AppAttendanceSettingsDepartmentsRoute
   '/attendance/settings/households': typeof AppAttendanceSettingsHouseholdsRoute
   '/attendance/settings/recorders': typeof AppAttendanceSettingsRecordersRoute
@@ -492,6 +577,7 @@ export interface FileRoutesByTo {
   '/sermons/quotes/$id': typeof AppSermonsQuotesIdRoute
   '/sermons/searches/$id': typeof AppSermonsSearchesIdRoute
   '/sermons/social/$id': typeof AppSermonsSocialIdRoute
+  '/templates/$id/edit': typeof AppTemplatesIdEditRoute
   '/api/groups/$id/export': typeof ApiGroupsIdExportRoute
   '/webhooks/attendance/$token/record': typeof WebhooksAttendanceTokenRecordRouteWithChildren
   '/attendance/settings': typeof AppAttendanceSettingsIndexRoute
@@ -512,9 +598,12 @@ export interface FileRoutesById {
   '/webhooks': typeof WebhooksRouteRouteWithChildren
   '/_app': typeof AppRouteWithChildren
   '/_app/$': typeof AppSplatRoute
+  '/_app/dashboard': typeof AppDashboardRoute
+  '/_app/settings': typeof AppSettingsRoute
   '/webhooks/$': typeof WebhooksSplatRoute
   '/webhooks/quotes': typeof WebhooksQuotesRoute
   '/webhooks/sermons': typeof WebhooksSermonsRouteWithChildren
+  '/_app/': typeof AppIndexRoute
   '/_app/attendance/settings': typeof AppAttendanceSettingsRouteRouteWithChildren
   '/_app/attendance/recorders': typeof AppAttendanceRecordersRoute
   '/_app/attendance/times': typeof AppAttendanceTimesRoute
@@ -527,11 +616,15 @@ export interface FileRoutesById {
   '/_app/devotions/stats': typeof AppDevotionsStatsRoute
   '/_app/fill-america/$id': typeof AppFillAmericaIdRoute
   '/_app/groups/$id': typeof AppGroupsIdRoute
+  '/_app/import/contacts': typeof AppImportContactsRoute
+  '/_app/messages/$id': typeof AppMessagesIdRoute
+  '/_app/messages/compose': typeof AppMessagesComposeRoute
   '/_app/people/$id': typeof AppPeopleIdRoute
   '/_app/rsvp/$id': typeof AppRsvpIdRoute
   '/_app/sermons/research': typeof AppSermonsResearchRoute
   '/_app/sermons/verse-strips': typeof AppSermonsVerseStripsRoute
   '/_app/sunday-school/stats': typeof AppSundaySchoolStatsRoute
+  '/_app/templates/new': typeof AppTemplatesNewRoute
   '/api/people/export': typeof ApiPeopleExportRoute
   '/webhooks/attendance/$token': typeof WebhooksAttendanceTokenRouteWithChildren
   '/webhooks/nursery/day': typeof WebhooksNurseryDayRoute
@@ -541,8 +634,11 @@ export interface FileRoutesById {
   '/_app/devotions/': typeof AppDevotionsIndexRoute
   '/_app/fill-america/': typeof AppFillAmericaIndexRoute
   '/_app/groups/': typeof AppGroupsIndexRoute
+  '/_app/import/': typeof AppImportIndexRoute
+  '/_app/messages/': typeof AppMessagesIndexRoute
   '/_app/people/': typeof AppPeopleIndexRoute
   '/_app/rsvp/': typeof AppRsvpIndexRoute
+  '/_app/templates/': typeof AppTemplatesIndexRoute
   '/_app/attendance/settings/departments': typeof AppAttendanceSettingsDepartmentsRoute
   '/_app/attendance/settings/households': typeof AppAttendanceSettingsHouseholdsRoute
   '/_app/attendance/settings/recorders': typeof AppAttendanceSettingsRecordersRoute
@@ -555,6 +651,7 @@ export interface FileRoutesById {
   '/_app/sermons/quotes/$id': typeof AppSermonsQuotesIdRoute
   '/_app/sermons/searches/$id': typeof AppSermonsSearchesIdRoute
   '/_app/sermons/social/$id': typeof AppSermonsSocialIdRoute
+  '/_app/templates/$id/edit': typeof AppTemplatesIdEditRoute
   '/api/groups/$id/export': typeof ApiGroupsIdExportRoute
   '/webhooks/attendance/$token/record': typeof WebhooksAttendanceTokenRecordRouteWithChildren
   '/_app/attendance/settings/': typeof AppAttendanceSettingsIndexRoute
@@ -576,6 +673,8 @@ export interface FileRouteTypes {
     | '/webhooks'
     | '/'
     | '/$'
+    | '/dashboard'
+    | '/settings'
     | '/webhooks/$'
     | '/webhooks/quotes'
     | '/webhooks/sermons'
@@ -591,11 +690,15 @@ export interface FileRouteTypes {
     | '/devotions/stats'
     | '/fill-america/$id'
     | '/groups/$id'
+    | '/import/contacts'
+    | '/messages/$id'
+    | '/messages/compose'
     | '/people/$id'
     | '/rsvp/$id'
     | '/sermons/research'
     | '/sermons/verse-strips'
     | '/sunday-school/stats'
+    | '/templates/new'
     | '/api/people/export'
     | '/webhooks/attendance/$token'
     | '/webhooks/nursery/day'
@@ -605,8 +708,11 @@ export interface FileRouteTypes {
     | '/devotions/'
     | '/fill-america/'
     | '/groups/'
+    | '/import/'
+    | '/messages/'
     | '/people/'
     | '/rsvp/'
+    | '/templates/'
     | '/attendance/settings/departments'
     | '/attendance/settings/households'
     | '/attendance/settings/recorders'
@@ -619,6 +725,7 @@ export interface FileRouteTypes {
     | '/sermons/quotes/$id'
     | '/sermons/searches/$id'
     | '/sermons/social/$id'
+    | '/templates/$id/edit'
     | '/api/groups/$id/export'
     | '/webhooks/attendance/$token/record'
     | '/attendance/settings/'
@@ -636,11 +743,13 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/webhooks'
-    | '/'
     | '/$'
+    | '/dashboard'
+    | '/settings'
     | '/webhooks/$'
     | '/webhooks/quotes'
     | '/webhooks/sermons'
+    | '/'
     | '/attendance/recorders'
     | '/attendance/times'
     | '/devotions/$id'
@@ -652,11 +761,15 @@ export interface FileRouteTypes {
     | '/devotions/stats'
     | '/fill-america/$id'
     | '/groups/$id'
+    | '/import/contacts'
+    | '/messages/$id'
+    | '/messages/compose'
     | '/people/$id'
     | '/rsvp/$id'
     | '/sermons/research'
     | '/sermons/verse-strips'
     | '/sunday-school/stats'
+    | '/templates/new'
     | '/api/people/export'
     | '/webhooks/attendance/$token'
     | '/webhooks/nursery/day'
@@ -666,8 +779,11 @@ export interface FileRouteTypes {
     | '/devotions'
     | '/fill-america'
     | '/groups'
+    | '/import'
+    | '/messages'
     | '/people'
     | '/rsvp'
+    | '/templates'
     | '/attendance/settings/departments'
     | '/attendance/settings/households'
     | '/attendance/settings/recorders'
@@ -680,6 +796,7 @@ export interface FileRouteTypes {
     | '/sermons/quotes/$id'
     | '/sermons/searches/$id'
     | '/sermons/social/$id'
+    | '/templates/$id/edit'
     | '/api/groups/$id/export'
     | '/webhooks/attendance/$token/record'
     | '/attendance/settings'
@@ -699,9 +816,12 @@ export interface FileRouteTypes {
     | '/webhooks'
     | '/_app'
     | '/_app/$'
+    | '/_app/dashboard'
+    | '/_app/settings'
     | '/webhooks/$'
     | '/webhooks/quotes'
     | '/webhooks/sermons'
+    | '/_app/'
     | '/_app/attendance/settings'
     | '/_app/attendance/recorders'
     | '/_app/attendance/times'
@@ -714,11 +834,15 @@ export interface FileRouteTypes {
     | '/_app/devotions/stats'
     | '/_app/fill-america/$id'
     | '/_app/groups/$id'
+    | '/_app/import/contacts'
+    | '/_app/messages/$id'
+    | '/_app/messages/compose'
     | '/_app/people/$id'
     | '/_app/rsvp/$id'
     | '/_app/sermons/research'
     | '/_app/sermons/verse-strips'
     | '/_app/sunday-school/stats'
+    | '/_app/templates/new'
     | '/api/people/export'
     | '/webhooks/attendance/$token'
     | '/webhooks/nursery/day'
@@ -728,8 +852,11 @@ export interface FileRouteTypes {
     | '/_app/devotions/'
     | '/_app/fill-america/'
     | '/_app/groups/'
+    | '/_app/import/'
+    | '/_app/messages/'
     | '/_app/people/'
     | '/_app/rsvp/'
+    | '/_app/templates/'
     | '/_app/attendance/settings/departments'
     | '/_app/attendance/settings/households'
     | '/_app/attendance/settings/recorders'
@@ -742,6 +869,7 @@ export interface FileRouteTypes {
     | '/_app/sermons/quotes/$id'
     | '/_app/sermons/searches/$id'
     | '/_app/sermons/social/$id'
+    | '/_app/templates/$id/edit'
     | '/api/groups/$id/export'
     | '/webhooks/attendance/$token/record'
     | '/_app/attendance/settings/'
@@ -781,11 +909,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WebhooksRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/': {
+      id: '/_app/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/$': {
       id: '/_app/$'
       path: '/$'
       fullPath: '/$'
       preLoaderRoute: typeof AppSplatRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dashboard': {
+      id: '/_app/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AppDashboardRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings': {
+      id: '/_app/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
     }
     '/webhooks/$': {
@@ -921,6 +1070,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppGroupsIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/import/': {
+      id: '/_app/import/'
+      path: '/import'
+      fullPath: '/import/'
+      preLoaderRoute: typeof AppImportIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/import/contacts': {
+      id: '/_app/import/contacts'
+      path: '/import/contacts'
+      fullPath: '/import/contacts'
+      preLoaderRoute: typeof AppImportContactsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/messages/': {
+      id: '/_app/messages/'
+      path: '/messages'
+      fullPath: '/messages/'
+      preLoaderRoute: typeof AppMessagesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/messages/$id': {
+      id: '/_app/messages/$id'
+      path: '/messages/$id'
+      fullPath: '/messages/$id'
+      preLoaderRoute: typeof AppMessagesIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/messages/compose': {
+      id: '/_app/messages/compose'
+      path: '/messages/compose'
+      fullPath: '/messages/compose'
+      preLoaderRoute: typeof AppMessagesComposeRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/people/': {
       id: '/_app/people/'
       path: '/people'
@@ -968,6 +1152,20 @@ declare module '@tanstack/react-router' {
       path: '/sunday-school/stats'
       fullPath: '/sunday-school/stats'
       preLoaderRoute: typeof AppSundaySchoolStatsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/templates/': {
+      id: '/_app/templates/'
+      path: '/templates'
+      fullPath: '/templates/'
+      preLoaderRoute: typeof AppTemplatesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/templates/new': {
+      id: '/_app/templates/new'
+      path: '/templates/new'
+      fullPath: '/templates/new'
+      preLoaderRoute: typeof AppTemplatesNewRouteImport
       parentRoute: typeof AppRoute
     }
     '/api/people/export': {
@@ -1145,6 +1343,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSermonsSocialIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/templates/$id/edit': {
+      id: '/_app/templates/$id/edit'
+      path: '/templates/$id/edit'
+      fullPath: '/templates/$id/edit'
+      preLoaderRoute: typeof AppTemplatesIdEditRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/api/groups/$id/export': {
       id: '/api/groups/$id/export'
       path: '/api/groups/$id/export'
@@ -1282,6 +1487,9 @@ const AppAttendanceSettingsRouteRouteWithChildren =
 
 interface AppRouteChildren {
   AppSplatRoute: typeof AppSplatRoute
+  AppDashboardRoute: typeof AppDashboardRoute
+  AppSettingsRoute: typeof AppSettingsRoute
+  AppIndexRoute: typeof AppIndexRoute
   AppAttendanceSettingsRouteRoute: typeof AppAttendanceSettingsRouteRouteWithChildren
   AppAttendanceRecordersRoute: typeof AppAttendanceRecordersRoute
   AppAttendanceTimesRoute: typeof AppAttendanceTimesRoute
@@ -1294,17 +1502,24 @@ interface AppRouteChildren {
   AppDevotionsStatsRoute: typeof AppDevotionsStatsRoute
   AppFillAmericaIdRoute: typeof AppFillAmericaIdRoute
   AppGroupsIdRoute: typeof AppGroupsIdRoute
+  AppImportContactsRoute: typeof AppImportContactsRoute
+  AppMessagesIdRoute: typeof AppMessagesIdRoute
+  AppMessagesComposeRoute: typeof AppMessagesComposeRoute
   AppPeopleIdRoute: typeof AppPeopleIdRoute
   AppRsvpIdRoute: typeof AppRsvpIdRoute
   AppSermonsResearchRoute: typeof AppSermonsResearchRoute
   AppSermonsVerseStripsRoute: typeof AppSermonsVerseStripsRoute
   AppSundaySchoolStatsRoute: typeof AppSundaySchoolStatsRoute
+  AppTemplatesNewRoute: typeof AppTemplatesNewRoute
   AppAttendanceIndexRoute: typeof AppAttendanceIndexRoute
   AppDevotionsIndexRoute: typeof AppDevotionsIndexRoute
   AppFillAmericaIndexRoute: typeof AppFillAmericaIndexRoute
   AppGroupsIndexRoute: typeof AppGroupsIndexRoute
+  AppImportIndexRoute: typeof AppImportIndexRoute
+  AppMessagesIndexRoute: typeof AppMessagesIndexRoute
   AppPeopleIndexRoute: typeof AppPeopleIndexRoute
   AppRsvpIndexRoute: typeof AppRsvpIndexRoute
+  AppTemplatesIndexRoute: typeof AppTemplatesIndexRoute
   AppDevotionsGwendolynIdRoute: typeof AppDevotionsGwendolynIdRoute
   AppDevotionsGwendolynNewRoute: typeof AppDevotionsGwendolynNewRoute
   AppDevotionsPassagesIdRoute: typeof AppDevotionsPassagesIdRoute
@@ -1313,6 +1528,7 @@ interface AppRouteChildren {
   AppSermonsQuotesIdRoute: typeof AppSermonsQuotesIdRoute
   AppSermonsSearchesIdRoute: typeof AppSermonsSearchesIdRoute
   AppSermonsSocialIdRoute: typeof AppSermonsSocialIdRoute
+  AppTemplatesIdEditRoute: typeof AppTemplatesIdEditRoute
   AppDevotionsGwendolynIndexRoute: typeof AppDevotionsGwendolynIndexRoute
   AppDevotionsPassagesIndexRoute: typeof AppDevotionsPassagesIndexRoute
   AppMusicHymnsIndexRoute: typeof AppMusicHymnsIndexRoute
@@ -1326,6 +1542,9 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppSplatRoute: AppSplatRoute,
+  AppDashboardRoute: AppDashboardRoute,
+  AppSettingsRoute: AppSettingsRoute,
+  AppIndexRoute: AppIndexRoute,
   AppAttendanceSettingsRouteRoute: AppAttendanceSettingsRouteRouteWithChildren,
   AppAttendanceRecordersRoute: AppAttendanceRecordersRoute,
   AppAttendanceTimesRoute: AppAttendanceTimesRoute,
@@ -1338,17 +1557,24 @@ const AppRouteChildren: AppRouteChildren = {
   AppDevotionsStatsRoute: AppDevotionsStatsRoute,
   AppFillAmericaIdRoute: AppFillAmericaIdRoute,
   AppGroupsIdRoute: AppGroupsIdRoute,
+  AppImportContactsRoute: AppImportContactsRoute,
+  AppMessagesIdRoute: AppMessagesIdRoute,
+  AppMessagesComposeRoute: AppMessagesComposeRoute,
   AppPeopleIdRoute: AppPeopleIdRoute,
   AppRsvpIdRoute: AppRsvpIdRoute,
   AppSermonsResearchRoute: AppSermonsResearchRoute,
   AppSermonsVerseStripsRoute: AppSermonsVerseStripsRoute,
   AppSundaySchoolStatsRoute: AppSundaySchoolStatsRoute,
+  AppTemplatesNewRoute: AppTemplatesNewRoute,
   AppAttendanceIndexRoute: AppAttendanceIndexRoute,
   AppDevotionsIndexRoute: AppDevotionsIndexRoute,
   AppFillAmericaIndexRoute: AppFillAmericaIndexRoute,
   AppGroupsIndexRoute: AppGroupsIndexRoute,
+  AppImportIndexRoute: AppImportIndexRoute,
+  AppMessagesIndexRoute: AppMessagesIndexRoute,
   AppPeopleIndexRoute: AppPeopleIndexRoute,
   AppRsvpIndexRoute: AppRsvpIndexRoute,
+  AppTemplatesIndexRoute: AppTemplatesIndexRoute,
   AppDevotionsGwendolynIdRoute: AppDevotionsGwendolynIdRoute,
   AppDevotionsGwendolynNewRoute: AppDevotionsGwendolynNewRoute,
   AppDevotionsPassagesIdRoute: AppDevotionsPassagesIdRoute,
@@ -1357,6 +1583,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSermonsQuotesIdRoute: AppSermonsQuotesIdRoute,
   AppSermonsSearchesIdRoute: AppSermonsSearchesIdRoute,
   AppSermonsSocialIdRoute: AppSermonsSocialIdRoute,
+  AppTemplatesIdEditRoute: AppTemplatesIdEditRoute,
   AppDevotionsGwendolynIndexRoute: AppDevotionsGwendolynIndexRoute,
   AppDevotionsPassagesIndexRoute: AppDevotionsPassagesIndexRoute,
   AppMusicHymnsIndexRoute: AppMusicHymnsIndexRoute,

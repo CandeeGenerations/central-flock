@@ -30,7 +30,9 @@ export default defineConfig({
           project: process.env.SENTRY_PROJECT_WEB ?? 'central-flock-web',
           authToken: process.env.SENTRY_AUTH_TOKEN,
           release: {name: sentryRelease},
-          sourcemaps: {assets: './dist/**'},
+          // The maps carry the full frontend source, and express.static would serve them to anyone
+          // who appends .map to a bundle URL, so they're deleted once Sentry has them.
+          sourcemaps: {assets: './dist/**', filesToDeleteAfterUpload: ['./dist/**/*.map']},
           // The upload report is ~20 lines of debug-id tables on every deploy
           // and nobody reads it; failures still surface as build errors.
           silent: true,
@@ -48,8 +50,9 @@ export default defineConfig({
     ...(webEnvironment ? {'import.meta.env.VITE_SENTRY_ENVIRONMENT': JSON.stringify(webEnvironment)} : {}),
   },
   build: {
-    // Emit source maps for Sentry; 'hidden' means they're produced but not referenced from the bundle.
-    sourcemap: 'hidden',
+    // Source maps only for the Sentry upload ('hidden': not referenced from the bundle), which deletes
+    // them afterwards. Without Sentry (PR environments, local builds) none are produced.
+    sourcemap: sentryEnabled ? 'hidden' : false,
     rollupOptions: {
       output: {
         // Group the lazy pages into one chunk per sub-app rather than one per page, so

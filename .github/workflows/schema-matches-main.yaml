@@ -1,0 +1,39 @@
+name: Schema Matches Main
+
+# The rewrite changes no schema (plans/tanstack-migration.md, decision 22): while
+# feat/tanstack-start is open, its server/db/schema.ts and migrations must be exactly main's, so the
+# merge can't migrate production's database. Fails a PR into the branch, or a push to it, that
+# differs. If main gains a migration (a fix), merge main into the branch to bring it over.
+# Delete this workflow once the branch has merged.
+on:
+  push:
+    branches: [feat/tanstack-start]
+  pull_request:
+    branches: [feat/tanstack-start]
+
+concurrency:
+  group: schema-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  schema:
+    name: Schema and migrations match main
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+      - name: Fetch main
+        run: git fetch --no-tags --depth=1 origin main
+      - name: Compare with main
+        run: |
+          paths="server/db/schema.ts server/db/migrations"
+          if git diff --quiet FETCH_HEAD HEAD -- $paths; then
+            echo "Schema and migrations match main."
+            exit 0
+          fi
+          echo "::error::server/db/schema.ts or server/db/migrations differs from main. The rewrite changes no schema (decision 22)."
+          git diff --stat FETCH_HEAD HEAD -- $paths
+          echo
+          echo "If main gained a migration, merge main into feat/tanstack-start. Otherwise undo the schema change here."
+          exit 1

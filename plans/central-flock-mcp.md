@@ -1,6 +1,6 @@
 # Central Flock MCP server
 
-Status: **Design settled 2026-11-24, revisited 2026-12-08 (decisions 15–18). Nothing built yet.**
+Status: **Design settled 2026-11-24, revisited 2026-12-08 (decisions 15–19). Nothing built yet.**
 
 ## Goal
 
@@ -151,6 +151,12 @@ is not documented. Sources: [xAI connectors](https://docs.x.ai/grok/connectors),
     asked for, ticked by default ("Devotions — read history and check references", "Nursery — read
     the schedule"); you untick any it shouldn't have. Every tool checks the Bot's Areas on each call.
     Release 2's "Devotions — add Passages" is a separate Area, so read access never implies write.
+
+19. **The check tool returns the earlier talking points** (decided 2026-12-08). The history tool
+    stays small (references, dates, titles, no points). For each overlap, the check tool returns
+    the earlier use's title and talking points: the devotion's number and date, or the pool Passage.
+    Grok sees what was said on a verse before proposing new points, so in release 1 it can avoid
+    repeats on its own; release 2's similar-points warning is the backstop.
 
 ## Open
 

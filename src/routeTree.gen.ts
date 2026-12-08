@@ -10,16 +10,24 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as McpRouteImport } from './routes/mcp'
 import { Route as WebhooksRouteRouteImport } from './routes/webhooks/route'
+import { Route as DotwellKnownOauthAuthorizationServerRouteImport } from './routes/[.]well-known/oauth-authorization-server'
+import { Route as DotwellKnownOauthProtectedResourceRouteImport } from './routes/[.]well-known/oauth-protected-resource'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppSplatRouteImport } from './routes/_app/$'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
+import { Route as OauthAuthorizeRouteImport } from './routes/oauth.authorize'
+import { Route as OauthRegisterRouteImport } from './routes/oauth.register'
+import { Route as OauthRevokeRouteImport } from './routes/oauth.revoke'
+import { Route as OauthTokenRouteImport } from './routes/oauth.token'
 import { Route as UploadsSplatRouteImport } from './routes/uploads/$'
 import { Route as WebhooksSplatRouteImport } from './routes/webhooks/$'
 import { Route as WebhooksQuotesRouteImport } from './routes/webhooks/quotes'
 import { Route as WebhooksSermonsRouteImport } from './routes/webhooks/sermons'
+import { Route as DotwellKnownOauthProtectedResourceSplatRouteImport } from './routes/[.]well-known/oauth-protected-resource/$'
 import { Route as AppAttendanceIndexRouteImport } from './routes/_app/attendance/index'
 import { Route as AppAttendanceRecordersRouteImport } from './routes/_app/attendance/recorders'
 import { Route as AppAttendanceSettingsRouteRouteImport } from './routes/_app/attendance/settings/route'
@@ -136,11 +144,28 @@ const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
+const McpRoute = McpRouteImport.update({
+  id: '/mcp',
+  path: '/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WebhooksRouteRoute = WebhooksRouteRouteImport.update({
   id: '/webhooks',
   path: '/webhooks',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DotwellKnownOauthAuthorizationServerRoute =
+  DotwellKnownOauthAuthorizationServerRouteImport.update({
+    id: '/.well-known/oauth-authorization-server',
+    path: '/.well-known/oauth-authorization-server',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const DotwellKnownOauthProtectedResourceRoute =
+  DotwellKnownOauthProtectedResourceRouteImport.update({
+    id: '/.well-known/oauth-protected-resource',
+    path: '/.well-known/oauth-protected-resource',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -166,6 +191,26 @@ const ApiSplatRoute = ApiSplatRouteImport.update({
   path: '/api/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OauthAuthorizeRoute = OauthAuthorizeRouteImport.update({
+  id: '/oauth/authorize',
+  path: '/oauth/authorize',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OauthRegisterRoute = OauthRegisterRouteImport.update({
+  id: '/oauth/register',
+  path: '/oauth/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OauthRevokeRoute = OauthRevokeRouteImport.update({
+  id: '/oauth/revoke',
+  path: '/oauth/revoke',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OauthTokenRoute = OauthTokenRouteImport.update({
+  id: '/oauth/token',
+  path: '/oauth/token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const UploadsSplatRoute = UploadsSplatRouteImport.update({
   id: '/uploads/$',
   path: '/uploads/$',
@@ -186,6 +231,12 @@ const WebhooksSermonsRoute = WebhooksSermonsRouteImport.update({
   path: '/sermons',
   getParentRoute: () => WebhooksRouteRoute,
 } as any)
+const DotwellKnownOauthProtectedResourceSplatRoute =
+  DotwellKnownOauthProtectedResourceSplatRouteImport.update({
+    id: '/$',
+    path: '/$',
+    getParentRoute: () => DotwellKnownOauthProtectedResourceRoute,
+  } as any)
 const AppAttendanceIndexRoute = AppAttendanceIndexRouteImport.update({
   id: '/attendance/',
   path: '/attendance/',
@@ -791,16 +842,24 @@ const WebhooksAttendanceTokenRecordServiceTimeIdDateRoute =
 export interface FileRoutesByFullPath {
   '/webhooks': typeof WebhooksRouteRouteWithChildren
   '/': typeof AppIndexRoute
+  '/mcp': typeof McpRoute
+  '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
+  '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   '/$': typeof AppSplatRoute
   '/dashboard': typeof AppDashboardRoute
   '/settings': typeof AppSettingsRoute
   '/api/$': typeof ApiSplatRoute
+  '/oauth/authorize': typeof OauthAuthorizeRoute
+  '/oauth/register': typeof OauthRegisterRoute
+  '/oauth/revoke': typeof OauthRevokeRoute
+  '/oauth/token': typeof OauthTokenRoute
   '/uploads/$': typeof UploadsSplatRoute
   '/webhooks/$': typeof WebhooksSplatRoute
   '/webhooks/quotes': typeof WebhooksQuotesRoute
   '/webhooks/sermons': typeof WebhooksSermonsRouteWithChildren
   '/attendance/settings': typeof AppAttendanceSettingsRouteRouteWithChildren
   '/schedules/settings': typeof AppSchedulesSettingsRouteRouteWithChildren
+  '/.well-known/oauth-protected-resource/$': typeof DotwellKnownOauthProtectedResourceSplatRoute
   '/attendance/recorders': typeof AppAttendanceRecordersRoute
   '/attendance/times': typeof AppAttendanceTimesRoute
   '/calendar/events-story': typeof AppCalendarEventsStoryRoute
@@ -913,15 +972,23 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/webhooks': typeof WebhooksRouteRouteWithChildren
+  '/mcp': typeof McpRoute
+  '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
+  '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   '/$': typeof AppSplatRoute
   '/dashboard': typeof AppDashboardRoute
   '/settings': typeof AppSettingsRoute
   '/api/$': typeof ApiSplatRoute
+  '/oauth/authorize': typeof OauthAuthorizeRoute
+  '/oauth/register': typeof OauthRegisterRoute
+  '/oauth/revoke': typeof OauthRevokeRoute
+  '/oauth/token': typeof OauthTokenRoute
   '/uploads/$': typeof UploadsSplatRoute
   '/webhooks/$': typeof WebhooksSplatRoute
   '/webhooks/quotes': typeof WebhooksQuotesRoute
   '/webhooks/sermons': typeof WebhooksSermonsRouteWithChildren
   '/': typeof AppIndexRoute
+  '/.well-known/oauth-protected-resource/$': typeof DotwellKnownOauthProtectedResourceSplatRoute
   '/attendance/recorders': typeof AppAttendanceRecordersRoute
   '/attendance/times': typeof AppAttendanceTimesRoute
   '/calendar/events-story': typeof AppCalendarEventsStoryRoute
@@ -1034,10 +1101,17 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/webhooks': typeof WebhooksRouteRouteWithChildren
   '/_app': typeof AppRouteWithChildren
+  '/mcp': typeof McpRoute
+  '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
+  '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   '/_app/$': typeof AppSplatRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/settings': typeof AppSettingsRoute
   '/api/$': typeof ApiSplatRoute
+  '/oauth/authorize': typeof OauthAuthorizeRoute
+  '/oauth/register': typeof OauthRegisterRoute
+  '/oauth/revoke': typeof OauthRevokeRoute
+  '/oauth/token': typeof OauthTokenRoute
   '/uploads/$': typeof UploadsSplatRoute
   '/webhooks/$': typeof WebhooksSplatRoute
   '/webhooks/quotes': typeof WebhooksQuotesRoute
@@ -1045,6 +1119,7 @@ export interface FileRoutesById {
   '/_app/': typeof AppIndexRoute
   '/_app/attendance/settings': typeof AppAttendanceSettingsRouteRouteWithChildren
   '/_app/schedules/settings': typeof AppSchedulesSettingsRouteRouteWithChildren
+  '/.well-known/oauth-protected-resource/$': typeof DotwellKnownOauthProtectedResourceSplatRoute
   '/_app/attendance/recorders': typeof AppAttendanceRecordersRoute
   '/_app/attendance/times': typeof AppAttendanceTimesRoute
   '/_app/calendar/events-story': typeof AppCalendarEventsStoryRoute
@@ -1160,16 +1235,24 @@ export interface FileRouteTypes {
   fullPaths:
     | '/webhooks'
     | '/'
+    | '/mcp'
+    | '/.well-known/oauth-authorization-server'
+    | '/.well-known/oauth-protected-resource'
     | '/$'
     | '/dashboard'
     | '/settings'
     | '/api/$'
+    | '/oauth/authorize'
+    | '/oauth/register'
+    | '/oauth/revoke'
+    | '/oauth/token'
     | '/uploads/$'
     | '/webhooks/$'
     | '/webhooks/quotes'
     | '/webhooks/sermons'
     | '/attendance/settings'
     | '/schedules/settings'
+    | '/.well-known/oauth-protected-resource/$'
     | '/attendance/recorders'
     | '/attendance/times'
     | '/calendar/events-story'
@@ -1282,15 +1365,23 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/webhooks'
+    | '/mcp'
+    | '/.well-known/oauth-authorization-server'
+    | '/.well-known/oauth-protected-resource'
     | '/$'
     | '/dashboard'
     | '/settings'
     | '/api/$'
+    | '/oauth/authorize'
+    | '/oauth/register'
+    | '/oauth/revoke'
+    | '/oauth/token'
     | '/uploads/$'
     | '/webhooks/$'
     | '/webhooks/quotes'
     | '/webhooks/sermons'
     | '/'
+    | '/.well-known/oauth-protected-resource/$'
     | '/attendance/recorders'
     | '/attendance/times'
     | '/calendar/events-story'
@@ -1402,10 +1493,17 @@ export interface FileRouteTypes {
     | '__root__'
     | '/webhooks'
     | '/_app'
+    | '/mcp'
+    | '/.well-known/oauth-authorization-server'
+    | '/.well-known/oauth-protected-resource'
     | '/_app/$'
     | '/_app/dashboard'
     | '/_app/settings'
     | '/api/$'
+    | '/oauth/authorize'
+    | '/oauth/register'
+    | '/oauth/revoke'
+    | '/oauth/token'
     | '/uploads/$'
     | '/webhooks/$'
     | '/webhooks/quotes'
@@ -1413,6 +1511,7 @@ export interface FileRouteTypes {
     | '/_app/'
     | '/_app/attendance/settings'
     | '/_app/schedules/settings'
+    | '/.well-known/oauth-protected-resource/$'
     | '/_app/attendance/recorders'
     | '/_app/attendance/times'
     | '/_app/calendar/events-story'
@@ -1527,7 +1626,14 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   WebhooksRouteRoute: typeof WebhooksRouteRouteWithChildren
   AppRoute: typeof AppRouteWithChildren
+  McpRoute: typeof McpRoute
+  DotwellKnownOauthAuthorizationServerRoute: typeof DotwellKnownOauthAuthorizationServerRoute
+  DotwellKnownOauthProtectedResourceRoute: typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   ApiSplatRoute: typeof ApiSplatRoute
+  OauthAuthorizeRoute: typeof OauthAuthorizeRoute
+  OauthRegisterRoute: typeof OauthRegisterRoute
+  OauthRevokeRoute: typeof OauthRevokeRoute
+  OauthTokenRoute: typeof OauthTokenRoute
   UploadsSplatRoute: typeof UploadsSplatRoute
   ApiAuthLoginRoute: typeof ApiAuthLoginRoute
   ApiAuthLogoutRoute: typeof ApiAuthLogoutRoute
@@ -1547,11 +1653,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/mcp': {
+      id: '/mcp'
+      path: '/mcp'
+      fullPath: '/mcp'
+      preLoaderRoute: typeof McpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/webhooks': {
       id: '/webhooks'
       path: '/webhooks'
       fullPath: '/webhooks'
       preLoaderRoute: typeof WebhooksRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/oauth-authorization-server': {
+      id: '/.well-known/oauth-authorization-server'
+      path: '/.well-known/oauth-authorization-server'
+      fullPath: '/.well-known/oauth-authorization-server'
+      preLoaderRoute: typeof DotwellKnownOauthAuthorizationServerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/oauth-protected-resource': {
+      id: '/.well-known/oauth-protected-resource'
+      path: '/.well-known/oauth-protected-resource'
+      fullPath: '/.well-known/oauth-protected-resource'
+      preLoaderRoute: typeof DotwellKnownOauthProtectedResourceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/': {
@@ -1589,6 +1716,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/oauth/authorize': {
+      id: '/oauth/authorize'
+      path: '/oauth/authorize'
+      fullPath: '/oauth/authorize'
+      preLoaderRoute: typeof OauthAuthorizeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/oauth/register': {
+      id: '/oauth/register'
+      path: '/oauth/register'
+      fullPath: '/oauth/register'
+      preLoaderRoute: typeof OauthRegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/oauth/revoke': {
+      id: '/oauth/revoke'
+      path: '/oauth/revoke'
+      fullPath: '/oauth/revoke'
+      preLoaderRoute: typeof OauthRevokeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/oauth/token': {
+      id: '/oauth/token'
+      path: '/oauth/token'
+      fullPath: '/oauth/token'
+      preLoaderRoute: typeof OauthTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/uploads/$': {
       id: '/uploads/$'
       path: '/uploads/$'
@@ -1616,6 +1771,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/webhooks/sermons'
       preLoaderRoute: typeof WebhooksSermonsRouteImport
       parentRoute: typeof WebhooksRouteRoute
+    }
+    '/.well-known/oauth-protected-resource/$': {
+      id: '/.well-known/oauth-protected-resource/$'
+      path: '/$'
+      fullPath: '/.well-known/oauth-protected-resource/$'
+      preLoaderRoute: typeof DotwellKnownOauthProtectedResourceSplatRouteImport
+      parentRoute: typeof DotwellKnownOauthProtectedResourceRoute
     }
     '/_app/attendance/': {
       id: '/_app/attendance/'
@@ -2737,10 +2899,34 @@ const AppRouteChildren: AppRouteChildren = {
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
+interface DotwellKnownOauthProtectedResourceRouteChildren {
+  DotwellKnownOauthProtectedResourceSplatRoute: typeof DotwellKnownOauthProtectedResourceSplatRoute
+}
+
+const DotwellKnownOauthProtectedResourceRouteChildren: DotwellKnownOauthProtectedResourceRouteChildren =
+  {
+    DotwellKnownOauthProtectedResourceSplatRoute:
+      DotwellKnownOauthProtectedResourceSplatRoute,
+  }
+
+const DotwellKnownOauthProtectedResourceRouteWithChildren =
+  DotwellKnownOauthProtectedResourceRoute._addFileChildren(
+    DotwellKnownOauthProtectedResourceRouteChildren,
+  )
+
 const rootRouteChildren: RootRouteChildren = {
   WebhooksRouteRoute: WebhooksRouteRouteWithChildren,
   AppRoute: AppRouteWithChildren,
+  McpRoute: McpRoute,
+  DotwellKnownOauthAuthorizationServerRoute:
+    DotwellKnownOauthAuthorizationServerRoute,
+  DotwellKnownOauthProtectedResourceRoute:
+    DotwellKnownOauthProtectedResourceRouteWithChildren,
   ApiSplatRoute: ApiSplatRoute,
+  OauthAuthorizeRoute: OauthAuthorizeRoute,
+  OauthRegisterRoute: OauthRegisterRoute,
+  OauthRevokeRoute: OauthRevokeRoute,
+  OauthTokenRoute: OauthTokenRoute,
   UploadsSplatRoute: UploadsSplatRoute,
   ApiAuthLoginRoute: ApiAuthLoginRoute,
   ApiAuthLogoutRoute: ApiAuthLogoutRoute,

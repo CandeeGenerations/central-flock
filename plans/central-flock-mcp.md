@@ -1,6 +1,7 @@
 # Central Flock MCP server
 
-Status: **Design settled 2026-11-24, revisited 2026-12-08 (decisions 15–20). Nothing built yet.**
+Status: **Design settled 2026-11-24, revisited 2026-12-08 (decisions 15–20). Release 1, PR 1 (sign-in,
+Bots, `/mcp`, nursery tool) built; PR 2 (reference parser) and PR 3 (devotion tools) to come.**
 
 ## Goal
 

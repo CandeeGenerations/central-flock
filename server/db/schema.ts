@@ -1,4 +1,5 @@
 export * from './schema-attendance.js'
+export * from './schema-bots.js'
 export * from './schema-calendar-print.js'
 export * from './schema-connections.js'
 export * from './schema-prayer-sheet.js'

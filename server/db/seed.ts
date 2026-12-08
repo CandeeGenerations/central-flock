@@ -397,5 +397,18 @@ export function seedDatabase(db: Db, today = new Date()): void {
         })),
       )
       .run()
+
+    // One Bot signed in through MCP (Settings → the Shepherd's Assistant), used yesterday.
+    tx.insert(schema.bots)
+      .values({
+        id: 'seed-bot',
+        name: 'Grok',
+        redirectUris: JSON.stringify(['https://example.com/oauth/callback']),
+        areas: JSON.stringify(['nursery:read']),
+        createdAt: new Date(today.getTime() - 7 * 86400_000).toISOString(),
+        approvedAt: new Date(today.getTime() - 7 * 86400_000).toISOString(),
+        lastUsedAt: new Date(today.getTime() - 86400_000).toISOString(),
+      })
+      .run()
   })
 }

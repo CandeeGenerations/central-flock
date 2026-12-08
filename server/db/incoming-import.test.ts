@@ -80,6 +80,30 @@ describe('importIncomingCopy', () => {
     expect(fs.readdirSync(incomingDir)).toEqual([])
   })
 
+  it("signs out production's Bots: the copy keeps no Bot or token", () => {
+    const copy = path.join(incomingDir, 'central-flock.db')
+    makeDb(copy, 'copy')
+    const conn = new Database(copy)
+    conn.exec(`
+      CREATE TABLE bots (id TEXT PRIMARY KEY, name TEXT);
+      CREATE TABLE bot_tokens (hash TEXT PRIMARY KEY, bot_id TEXT);
+      INSERT INTO bots VALUES ('grok', 'Grok');
+      INSERT INTO bot_tokens VALUES ('h', 'grok');
+    `)
+    conn.close()
+
+    expect(importIncomingCopy({dbPath, incomingDir, uploadsDir, sandbox: true, runMigrations: vi.fn()})).toBe(
+      'imported',
+    )
+    const result = new Database(dbPath, {readonly: true})
+    try {
+      expect(result.prepare('SELECT COUNT(*) AS n FROM bots').get()).toEqual({n: 0})
+      expect(result.prepare('SELECT COUNT(*) AS n FROM bot_tokens').get()).toEqual({n: 0})
+    } finally {
+      result.close()
+    }
+  })
+
   it('leaves no -wal/-shm behind in incoming for a WAL-mode copy, even with stale ones there', () => {
     const copy = path.join(incomingDir, 'central-flock.db')
     const conn = new Database(copy)

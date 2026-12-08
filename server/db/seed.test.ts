@@ -34,6 +34,7 @@ describe('seedDatabase', () => {
     expect(count('nursery_assignments')).toBeGreaterThan(0)
     expect(count('service_records')).toBeGreaterThan(0)
     expect(count('rsvp_entries')).toBe(10)
+    expect(count('bots')).toBe(1)
     conn.close()
   })
 

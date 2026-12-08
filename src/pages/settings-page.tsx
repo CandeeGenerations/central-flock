@@ -1,4 +1,5 @@
 import {ConnectionsCard} from '@/components/settings/connections-card'
+import {ShepherdsAssistantCard} from '@/components/settings/shepherds-assistant-card'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
@@ -235,6 +236,8 @@ export function SettingsPage() {
         </Card>
 
         <ConnectionsCard />
+
+        <ShepherdsAssistantCard />
 
         <ChurchCalendarsCard
           selectedNames={churchCalendarNames}

@@ -149,6 +149,21 @@ a squash.
 
 Investigate what went wrong on a copy (load it into `staging`, see above), not on production.
 
+## Bots (the Shepherd's Assistant)
+
+Outside AIs sign in to Central Flock's MCP server at `/mcp` (plans/central-flock-mcp.md). Grok
+connects to **production only**; staging's import signs every Bot out of the copy.
+
+- **Connect Grok:** grok.com → Connectors → New Connector → Custom, URL `https://flock.cgen.cc/mcp`.
+  Grok opens Central Flock's sign-in in a popup: log in, tick the Areas it should have, Allow.
+- **See or switch one off:** Settings → The Shepherd's Assistant shows each Bot, its Areas and its
+  last use. Switch off stops its tokens at once; it signs in again through the consent page.
+- **Lifetimes:** an access token lasts an hour; the refresh token is replaced on every use and
+  lapses after 90 days unused, so an active Bot stays signed in.
+- **Test a change on a PR environment** with `pnpm mcp:check https://<pr-environment>.up.railway.app`:
+  it registers, clicks Allow in a headless browser, calls every tool and checks token refresh.
+  Never point it, or any test client, at production.
+
 ## Upgrading Claude models
 
 Models are configured only in `server/lib/ai-models.ts` (`AI_MODELS`). To upgrade:

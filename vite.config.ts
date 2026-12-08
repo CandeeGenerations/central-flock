@@ -27,8 +27,11 @@ const railwayEnvironment = process.env.RAILWAY_ENVIRONMENT_NAME
 const previewEnvironment = railwayEnvironment && railwayEnvironment !== 'production' ? railwayEnvironment : undefined
 const webEnvironment = process.env.VITE_SENTRY_ENVIRONMENT ?? previewEnvironment ?? process.env.SENTRY_ENVIRONMENT
 // Red bar on staging (Railway's IS_STAGING=true), blue on a PR environment (any other
-// non-production Railway environment), labelled with its branch when Railway provides one.
-const envBar = process.env.IS_STAGING === 'true' ? 'staging' : previewEnvironment ? 'preview' : undefined
+// non-production Railway environment), labelled with its branch when Railway provides one. PR
+// environments copy staging's variables (it's their base environment), IS_STAGING included, so the
+// red bar also needs the environment to be staging itself.
+const isStaging = process.env.IS_STAGING === 'true' && railwayEnvironment === 'staging'
+const envBar = isStaging ? 'staging' : previewEnvironment ? 'preview' : undefined
 const previewBranch = process.env.RAILWAY_GIT_BRANCH ?? previewEnvironment
 // The version in the sidebar (src/lib/app-version.ts): package.json's, which cgen-release-bot bumps
 // on each release (RUNBOOK.md → Releasing), and the deployed commit where Railway provides it.

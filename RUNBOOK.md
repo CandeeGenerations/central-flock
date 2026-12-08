@@ -17,10 +17,11 @@ Calendar) goes through cgen-api on the Mac mini
 
 ## PR preview environments (Railway)
 
-Railway can give each pull request its own environment (Project Settings → Environments → PR
-Environments). Railway copies production's **unsealed** variables into it, so the app doesn't
-rely on them: any Railway environment whose `RAILWAY_ENVIRONMENT_NAME` isn't `production` is
-forced into sandbox mode at start-up (`server/lib/preview-env.ts`). That means:
+Railway gives each pull request its own environment (Project Settings → Environments → PR
+Environments). Its **Base Environment** is `staging`, so PRs into `staging` (every feature PR) get
+one; with no base set, Railway only made them for PRs into `main`. Railway copies the base
+environment's **unsealed** variables into it, so the app doesn't rely on them: any Railway
+environment whose `RAILWAY_ENVIRONMENT_NAME` isn't `production` is forced into sandbox mode at start-up (`server/lib/preview-env.ts`). That means:
 
 - its own database and uploads under `/data/preview/`, seeded with fake people (555 numbers);
   production's files are never opened, even if the volume was copied;

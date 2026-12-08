@@ -139,8 +139,8 @@ Decisions 11, 12, 15, 16, 20–23 and ADR 0044. `main` takes fixes only from the
    - **While both exist:** server functions live at their own `/_serverFn` path, so they never
      clash with Express's `/api`. A section's Express router is removed when its server functions
      land; Express itself goes in step 5.
-   - **`API_KEY`** (the `x-api-key` bypass in `requireAuth`) has no caller; it is dropped with
-     Express in step 5 rather than carried into the server-function middleware.
+   - **`API_KEY`** (the `x-api-key` bypass in `requireAuth`) is not carried into the
+     server-function middleware. (Step 5 found one caller, the Premiere plugin; see there.)
 
    **Shared plumbing: done 2026-12-02.** `/webhooks/*` are Start server routes
    (`src/routes/webhooks/`) over transport-free handlers in `server/webhooks/` that the Express
@@ -226,8 +226,12 @@ Decisions 11, 12, 15, 16, 20–23 and ADR 0044. `main` takes fixes only from the
    - **Last endpoints ported:** login, logout and the auth status are public server routes at their
      old URLs (`src/routes/api/auth.*.ts`, same `token` cookie and 5-a-minute limit); the Connections
      OAuth callback and `/uploads/*` are server routes; any other `/api` path answers a JSON 404.
-     The Home pin/unpin endpoints had no caller since the Home rework and were dropped, as was the
-     `x-api-key` bypass (no caller, decided in step 3).
+     The Home pin/unpin endpoints had no caller since the Home rework and were dropped.
+   - **`X-API-Key` stays for one caller:** the Premiere plugin on the Windows editing machine
+     (`S:\automation\premiere-plugin\index.js`, `devotionalCovers()`) sends a Tyler devotion's
+     outro timestamp to `POST /api/devotions/timestamps`. That route is a server route behind a
+     session cookie or `X-API-Key` (`src/routes/api/devotions.timestamps.ts`); it is the plugin's only
+     call to Central Flock. `POST /api/devotions/scan-drafts/cleanup` stays dropped (start-up runs it).
    - **Removed:** `server/app.ts`, `server/index.ts`, `server/routes/`, the Nitro handlers and both
      bridges, `viaServerFn` (every `*-api.ts` function calls its server function), the legacy
      `vite.config.ts` (the Start config took its name; `stubServerFunctions` moved to

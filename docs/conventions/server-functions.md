@@ -64,7 +64,9 @@ Unit tests run without Start's compiler, so `vitest.config.ts` stubs every `*.fu
   module scope there.
 - Check the login, catch errors for Sentry, or redirect to `/login` inside a server function. The
   middleware does it once for all of them.
-- Bring back the `x-api-key` bypass Express's `requireAuth` had. Nothing called it.
+- Accept `X-API-Key` in the server-function middleware. A tool outside the app gets a server route
+  behind `requireApiAccess` (`src/routes/api/-api-route.ts`: a session cookie or `X-API-Key` matching
+  `API_KEY`), as `POST /api/devotions/timestamps` has for the Premiere plugin.
 - Import `express`, `cors`, `cookie-parser` or `express-rate-limit` in `server/` (lint-enforced).
   Rate limits use `hitRateLimit` (`server/lib/rate-limit.ts`).
 - `fetch('/api/...')` from a route loader: call the server function.

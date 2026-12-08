@@ -363,8 +363,10 @@ export function resolveReference(ref: string): Resolved {
     if (book === null || !/^\d/.test(nums)) return fail('unparseable', `Can't read "${ref}"`)
     lastBook = book
 
-    // A one-chapter book's bare numbers are verses: "Jude 3" is Jude 1:3.
-    let curChapter: number | null = b.books[book].chapters.length === 1 && !nums.includes(':') ? 1 : null
+    // A one-chapter book's bare numbers are verses: "Jude 3" is Jude 1:3. A lone "1" stays the whole
+    // chapter, as it always read: "Jude 1" is all of Jude.
+    const oneChapter = b.books[book].chapters.length === 1 && !nums.includes(':') && nums.trim() !== '1'
+    let curChapter: number | null = oneChapter ? 1 : null
     for (const rawPart of nums.split(',')) {
       const part = rawPart.trim()
       const cv = part.match(/^(\d+):(\d+)([ab])?(?:\s*-\s*(?:(\d+):)?(\d+)([ab])?)?$/)

@@ -24,6 +24,9 @@ describe('resolveReference: hand-typed forms', () => {
     ['John 3:16/ 1 John 4:9', 'John 3:16; 1 John 4:9', 2],
     ['Jude 3', 'Jude 1:3', 1],
     ['Jude 20-21', 'Jude 1:20-21', 2],
+    ['Jude 1', 'Jude 1', 25],
+    ['Jude 1-3', 'Jude 1:1-3', 3],
+    ['Philemon 1', 'Philemon 1', 25],
     ['Genesis 1:1-2:3', 'Genesis 1:1-2:3', 34],
     ['Romans 8:28 (KJV)', 'Romans 8:28', 1],
   ])('%s → %s', (input, canonical, count) => {
@@ -52,6 +55,10 @@ describe('compareReferences', () => {
   })
 
   it('treats a whole chapter as every verse in it', () => {
+    expect(compareReferences(resolved('Jude 20-21'), resolved('Jude 1'))).toEqual({
+      kind: 'overlap',
+      shared: 'Jude 1:20-21',
+    })
     expect(compareReferences(resolved('Psalm 23:4'), resolved('Psalm 23'))).toEqual({
       kind: 'overlap',
       shared: 'Psalm 23:4',

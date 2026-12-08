@@ -38,7 +38,11 @@ production, so Railway never copies them into another environment.
 `staging` is meant to be login-protected, because it will hold real data, and to always run in
 sandbox mode.
 It sets `IS_STAGING=true`, which the build turns into a red "STAGING" bar across the top of every
-page. PR environments get a blue "PREVIEW" bar with their branch, and the local dev server a green
+page (only in the environment named `staging`).
+
+**PR environments are based on `staging`** (Railway → Project Settings → Environments → Base
+Environment), so PRs into `staging` get one, and each copies staging's unsealed variables. A PR
+environment still runs as a sandbox on its own seed data, whatever it copies. PR environments get a blue "PREVIEW" bar with their branch, and the local dev server a green
 "DEVELOPMENT" one (`src/components/env-bar.tsx`), so no copy can be mistaken for production.
 
 ## Use

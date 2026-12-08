@@ -10,6 +10,7 @@ import {usePrayerRequest} from '@/hooks/use-prayer-request'
 import {useRouteVisitLogger} from '@/hooks/use-route-visit-logger'
 import {useSidebarCollapsed} from '@/hooks/use-sidebar-collapsed'
 import {logout} from '@/lib/api'
+import {appVersionInfo} from '@/lib/app-version'
 import {findActiveGroup, isChildActive, navGroups} from '@/lib/nav-config'
 import {type AppPath, useNavigateHref} from '@/lib/navigate-href'
 import {authQueries} from '@/lib/queries/auth'
@@ -151,6 +152,7 @@ function SidebarFooter({onNavClick, collapsed}: {onNavClick?: () => void; collap
             <TooltipContent side="right">Logout</TooltipContent>
           </Tooltip>
         )}
+        <AppVersion collapsed />
       </div>
     )
   }
@@ -197,7 +199,33 @@ function SidebarFooter({onNavClick, collapsed}: {onNavClick?: () => void; collap
           <span className="flex-1 text-left">Logout</span>
         </button>
       )}
+      <AppVersion />
     </div>
+  )
+}
+
+// The version at the foot of the sidebar: the release in production, the release plus the commit in
+// a copy (src/lib/app-version.ts). Collapsed, it shows only the version; the tooltip names the commit.
+function AppVersion({collapsed}: {collapsed?: boolean}) {
+  const info = appVersionInfo()
+  const text = collapsed ? info.label.split(' ')[0] : info.label
+  const className = cn(
+    'block truncate font-mono text-[10px] text-sidebar-foreground/50 transition-colors',
+    collapsed ? 'pt-1 text-center w-full' : 'px-3 pt-1',
+    info.href && 'hover:text-sidebar-foreground hover:underline',
+  )
+  const content = info.href ? (
+    <a href={info.href} target="_blank" rel="noreferrer" className={className} aria-label={info.title}>
+      {text}
+    </a>
+  ) : (
+    <span className={className}>{text}</span>
+  )
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{content}</TooltipTrigger>
+      <TooltipContent side={collapsed ? 'right' : 'top'}>{info.title}</TooltipContent>
+    </Tooltip>
   )
 }
 

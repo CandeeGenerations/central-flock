@@ -4,6 +4,10 @@
 // needs, and is offered and run only for a token that has it.
 
 export const BOT_AREAS = {
+  'devotions:read': {
+    label: 'Devotions',
+    description: 'Read the Scripture used in past devotions and the Passage Pool, and check new references',
+  },
   'nursery:read': {label: 'Nursery', description: 'Read the nursery schedule'},
 } as const satisfies Record<string, {label: string; description: string}>
 

@@ -1,7 +1,7 @@
 # Central Flock MCP server
 
 Status: **Design settled 2026-11-24, revisited 2026-12-08 (decisions 15–20). Release 1: PR 1 (sign-in, Bots,
-`/mcp`, nursery tool) merged; PR 2 (reference resolver and overlap check) built; PR 3 (devotion tools) to come.**
+`/mcp`, nursery tool) merged; PR 2 (reference resolver and overlap check) merged; PR 3 (devotion tools) built.**
 
 ## Goal
 

@@ -113,6 +113,11 @@ async function connect(provider: CheckProvider): Promise<Client> {
   return client
 }
 
+// Arguments for tools that need some; every other tool is called with none.
+const SAMPLE_ARGUMENTS: Record<string, Record<string, unknown>> = {
+  check_scripture_references: {references: ['John 10:11', 'Psalm 23', 'John 3:40']},
+}
+
 async function main() {
   const provider = new CheckProvider()
   const client = await connect(provider)
@@ -121,7 +126,7 @@ async function main() {
   const {tools} = await client.listTools()
   console.log(`✓ tools: ${tools.map((t) => t.name).join(', ')}`)
   for (const tool of tools) {
-    const result = await client.callTool({name: tool.name, arguments: {}})
+    const result = await client.callTool({name: tool.name, arguments: SAMPLE_ARGUMENTS[tool.name] ?? {}})
     if (result.isError) throw new Error(`${tool.name} failed: ${JSON.stringify(result.content)}`)
     const text = (result.content as {type: string; text?: string}[])[0]?.text ?? ''
     console.log(`✓ ${tool.name}: ${text.replace(/\s+/g, ' ').slice(0, 160)}…`)

@@ -118,8 +118,8 @@ Every change goes through `staging` first, then a release carries it to `main`:
    **Release Tag** then tags the release commit `vX.Y.Z` and publishes a GitHub Release with the
    changelog entry.
 
-The bump goes through a PR because `staging`'s ruleset requires one, and GitHub lets Actions bypass a
-ruleset only in an organization's repo. The workflow's token opens the version PR, so GitHub starts
+The bump goes through a PR because `staging`'s ruleset requires one, and GitHub refused the GitHub
+Actions app as a bypass actor. The workflow's token opens the version PR, so GitHub starts
 no checks for it; the workflow starts Validate Branch on the `release/vX.Y.Z` branch by hand instead.
 Only `feat`, `fix`, `perf` and `revert` commits appear in the changelog, so PR titles are the
 changelog: write them for a reader.

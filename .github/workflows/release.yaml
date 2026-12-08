@@ -5,7 +5,7 @@ name: Release
 #      last tag (commit-and-tag-version, configured in .versionrc.json), on a release/vX.Y.Z branch
 #      cut from staging;
 #   2. opens the version PR, release/vX.Y.Z → staging. staging's ruleset requires a PR, and GitHub
-#      won't let Actions bypass a ruleset in a personal repo, so the bump can't be pushed straight.
+#      refused the GitHub Actions app as a bypass actor, so the bump can't be pushed straight.
 # Merging the version PR lets release-pr.yaml open the release PR (staging → main), and merging that
 # deploys production and lets release-tag.yaml tag it.
 # The workflow's token pushes the branch and opens the PR, and GitHub starts no workflows for

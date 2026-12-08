@@ -17,17 +17,19 @@ Calendar) goes through cgen-api on the Mac mini
 
 ## PR preview environments (Railway)
 
-Railway can give each pull request its own environment (Project Settings → Environments → PR
-Environments). Railway copies production's **unsealed** variables into it, so the app doesn't
-rely on them: any Railway environment whose `RAILWAY_ENVIRONMENT_NAME` isn't `production` is
-forced into sandbox mode at start-up (`server/lib/preview-env.ts`). That means:
+Railway gives each pull request its own environment (Project Settings → Environments → PR
+Environments). Its **Base Environment** is `staging`, so PRs into `staging` (every feature PR) get
+one; with no base set, Railway only made them for PRs into `main`. Railway copies the base
+environment's **unsealed** variables into it, so the app doesn't rely on them: any Railway
+environment whose `RAILWAY_ENVIRONMENT_NAME` isn't `production` is forced into sandbox mode at start-up (`server/lib/preview-env.ts`). That means:
 
 - its own database and uploads under `/data/preview/`, seeded with fake people (555 numbers);
   production's files are never opened, even if the volume was copied;
 - no texts, Claude calls, MCP, webhooks or background jobs; no snapshots; Sentry tags errors with
   the environment's name;
-- no login, because the sealed `AUTH_PASSWORD_HASH`/`JWT_SECRET` aren't copied. It holds only fake
-  data, but don't paste anything real into it.
+- staging's login: staging's `AUTH_PASSWORD_HASH`/`JWT_SECRET` aren't sealed, so they're copied
+  (sealing them on staging would leave PR environments with no login). It holds only fake data, but
+  don't paste anything real into it.
 
 A PR branch cut from `main` before this guard merged (PR 32) doesn't have it: merge or rebase
 it onto `main` before it gets a preview. Railway deletes the environment when the PR is merged or

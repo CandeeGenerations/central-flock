@@ -11,7 +11,7 @@ Central Flock is a macOS desktop app for managing contacts and sending personali
 - `pnpm lint` — Run TypeScript type checking (both `tsconfig.app.json` and `tsconfig.server.json`) + oxlint
 - `pnpm test` — Offline unit tests (Vitest; DB module is stubbed)
 - `pnpm test:ai` — Live Claude smoke test, one call per AI feature against a temp DB copy (costs cents; `AI_TEST_ALL=1` adds the expensive features)
-- `pnpm release` — Bump the version and write the `CHANGELOG.md` entry (the Release workflow runs it; see RUNBOOK.md → Releasing)
+- `pnpm release` — Bump the version and write the `CHANGELOG.md` entry (the Release workflow runs it after each merge to `main`; see RUNBOOK.md → Releasing)
 - `pnpm db:generate` — Generate Drizzle migration files
 - `pnpm db:migrate` — Apply pending migration files (idempotent; ledger in `__drizzle_migrations`)
 - `pnpm db:push` — Diff schema and push directly (skips migration files; dev convenience, not for prod)
@@ -19,7 +19,7 @@ Central Flock is a macOS desktop app for managing contacts and sending personali
 
 ## Operations
 
-Production runs on Railway at `https://flock.cgen.cc`; a merge to `main` deploys it. PRs target `staging` (which deploys the staging environment), and the Release workflow carries `staging` to `main` with a version bump and a `CHANGELOG.md` entry; PR titles become the changelog. Its database is `/data/central-flock.db` on the Railway volume, and it is the only live data. Test on a PR environment (fake seed data), `staging` (a copy of production) or locally with `CENTRAL_FLOCK_SANDBOX=1`. See [RUNBOOK.md](./RUNBOOK.md) for deploys, destructive migrations, rollback and backups.
+Production runs on Railway at `https://flock.cgen.cc`; a merge to `main` deploys it. PRs target `staging` (the default branch, which deploys the staging environment); every merge there updates the release PR (`staging` → `main`), and merging that releases: cgen-release-bot commits the version and `CHANGELOG.md` entry, tags it and syncs `staging`. PR titles become the changelog. Its database is `/data/central-flock.db` on the Railway volume, and it is the only live data. Test on a PR environment (fake seed data), `staging` (a copy of production) or locally with `CENTRAL_FLOCK_SANDBOX=1`. See [RUNBOOK.md](./RUNBOOK.md) for deploys, destructive migrations, rollback and backups.
 
 ## Architecture
 
@@ -48,7 +48,7 @@ Schema is in `server/db/schema.ts` using Drizzle ORM. Tables: `people`, `groups`
 - Outbound calls: anything that leaves the app goes through an approved client that checks sandbox mode; no raw `fetch` in `server/` (lint-enforced) — see `docs/conventions/outbound-calls.md`.
 - Seed data: a new table or feature adds fake rows to `server/db/seed.ts` in the same change, 555-0100–0199 numbers only — see `docs/conventions/seed-data.md`.
 - Background jobs start only from the one start-up hook, `runStartup()` in `server/startup.ts`, after the sandbox check; production stays at 1 replica — see `docs/conventions/schedulers.md`.
-- Deploys: PRs merge into `staging`; a release PR (`staging` → `main`, merge commit) deploys to Railway; PR environments are sandboxes on seed data — see `docs/conventions/deploy-and-staging.md`.
+- Deploys: PRs merge into `staging`; the release PR (`staging` → `main`, merge commit) deploys to Railway; PR environments are sandboxes on seed data — see `docs/conventions/deploy-and-staging.md`.
 - Data loading: every TanStack Query read goes through a `queryOptions` factory in `src/lib/queries/<section>.ts` with keys from `queryKeys`; no inline query keys — see `docs/conventions/data-loading.md`.
 - Server functions (Start): `createServerFn` in `src/lib/server-fns/<section>.functions.ts`, server code imported inside the handler, called from the section's `src/lib/*-api.ts` function; login and errors come from the global middleware in `src/start.ts`; anything called by URL from outside is a server route — see `docs/conventions/server-functions.md`.
 - Routes (TanStack Router): pages are file routes under `src/routes/_app/` with Zod-validated search params and loaders that call `preloadQuery`; links use TanStack Router's typed `Link`/`navigate` — see `docs/conventions/routes.md`.

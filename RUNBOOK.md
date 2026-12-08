@@ -103,37 +103,39 @@ the deploy.
 
 ## Releasing
 
-Every change goes through `staging` first, then a release carries it to `main`:
+Every change goes through `staging` first. Releasing is one merge; the rest is automatic:
 
-1. **Feature PRs target `staging`.** Squash-merging them is fine. Each gets a PR environment (seed
-   data); after the merge, Railway deploys `staging`, which runs it on the copy of real data.
-2. **Cut a release** when `staging` is ready: Actions → **Release** → Run workflow, with `bump` left
-   on `auto` (`feat` → minor, `fix` → patch, a breaking change → major) or set by hand. It bumps
-   `package.json` and adds the `CHANGELOG.md` entry from the conventional commit titles since the
-   last tag (`commit-and-tag-version`, configured in `.versionrc.json`) on a `release/vX.Y.Z`
-   branch, and opens the **version PR** into `staging`, titled `chore(release): vX.Y.Z`.
-3. **Merge the version PR** (squash is fine). **Release PR** then opens the **release PR**,
-   `staging` → `main`, with the changelog entry as its description.
-4. **Merge the release PR with "Create a merge commit", never a squash.** That deploys production.
-   **Release Tag** then tags the release commit `vX.Y.Z` and publishes a GitHub Release with the
-   changelog entry.
+1. **Feature PRs target `staging`** (the default branch). Squash-merging them is fine. Each gets a PR
+   environment (seed data); after the merge, Railway deploys `staging`, which runs it on the copy of
+   real data.
+2. **Release PR** (`.github/workflows/release-pr.yaml`) opens the release PR, `staging` → `main`, on
+   the first merge into `staging` after a release, and updates it on every merge after that. Its
+   title and description preview the next version and `CHANGELOG.md` entry, worked out from the
+   conventional commit titles since the last tag (`commit-and-tag-version`, configured in
+   `.versionrc.json`): `feat` → minor, `fix` → patch, a breaking change (`feat!:`) → major.
+3. **Merge the release PR with "Create a merge commit"** when `staging` has been checked. `main`'s
+   ruleset allows nothing else. That deploys production. **Release**
+   (`.github/workflows/release.yaml`) then:
+   - commits the version and changelog entry to `main` (a second, small deploy);
+   - tags that commit `vX.Y.Z` and publishes a GitHub Release with the entry;
+   - fast-forwards `staging` to `main`.
 
-The bump goes through a PR because `staging`'s ruleset requires one, and GitHub refused the GitHub
-Actions app as a bypass actor. The workflow's token opens the version PR, so GitHub starts
-no checks for it; the workflow starts Validate Branch on the `release/vX.Y.Z` branch by hand instead.
+Both workflows run as the **cgen-release-bot** GitHub App (an app of the CandeeGenerations
+organization, secrets `RELEASE_APP_ID` and `RELEASE_APP_PRIVATE_KEY`). Both rulesets let it bypass
+the PR rule, so it can push the version commit, and its PRs get their checks like a person's would.
 Only `feat`, `fix`, `perf` and `revert` commits appear in the changelog, so PR titles are the
 changelog: write them for a reader.
 
-**Hotfix:** a PR straight into `main`, merged with a merge commit, deploys production at once. Then
-open a PR from `main` into `staging` and merge it with a merge commit. **Staging Synced** fails on
-every push to `main` while `main` has commits `staging` lacks (a hotfix, or a squashed release),
-until that sync lands.
+**Hotfix:** a PR straight into `main` (merge commit) is a release too: Release bumps the patch
+version, tags it and brings `staging` up to date. If `staging` has commits `main` lacks, it can't be
+fast-forwarded, so Release opens a sync PR, `main` → `staging`: merge it with a merge commit, never
+a squash.
 
 ## Rolling back a bad deploy
 
 1. **Code only (no schema change):** revert the commit on `main` and merge the revert (for a
    release, `git revert -m 1 <merge commit>`). Then merge `main` into `staging`, so staging has the
-   revert too (Staging Synced fails until it does). Railway
+   revert too (Release opens that sync PR when it can't fast-forward `staging`). Railway
    deploys it like any other merge. Railway's dashboard can also roll the service back to an earlier
    deployment, which is quicker but leaves `main` out of step until the revert lands.
 2. **The deploy ran a migration:** the old code may not work on the new schema, so restore the

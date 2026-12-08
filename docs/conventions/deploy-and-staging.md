@@ -7,9 +7,9 @@ and [plans/railway-cutover.md](../../plans/railway-cutover.md).
 ## How code reaches production
 
 - **PRs target `staging`; a release carries `staging` to `main`.** A merge to `staging` deploys
-  staging (real data, sandboxed). The Release workflow opens a version PR (bump and `CHANGELOG.md`)
-  into `staging`; merging it opens the `staging` → `main` release PR; merge that with a merge
-  commit. See RUNBOOK.md → Releasing.
+  staging (real data, sandboxed) and opens or updates the release PR (`staging` → `main`). Merging
+  that with a merge commit deploys production, and cgen-release-bot commits the version and
+  `CHANGELOG.md` entry, tags it and brings `staging` up to date. See RUNBOOK.md → Releasing.
 - **A merge to `main` deploys.** Railway builds with `pnpm build`, then starts with `pnpm start`,
   which runs `db:migrate`, `db:seed` (a no-op in production) and the server. There is no
   pre-deploy command: Railway doesn't mount the volume for one.
@@ -51,8 +51,8 @@ page. PR environments get a blue "PREVIEW" bar with their branch, and the local 
 
 ## Don't
 
-- Squash a release PR (`staging` → `main`) or a sync PR (`main` → `staging`): merge them with a merge
-  commit.
+- Squash a sync PR (`main` → `staging`): merge it with a merge commit. (`main`'s ruleset already
+  refuses a squashed release PR.)
 - Deploy from the Mac. `scripts/deploy.sh` and the post-commit hook belong to the retired Mac
   service.
 - Point a test copy at production data, cgen-api or a real webhook.

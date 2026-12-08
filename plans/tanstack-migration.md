@@ -243,7 +243,22 @@ Decisions 11, 12, 15, 16, 20–23 and ADR 0044. `main` takes fixes only from the
      production's `flock.cgen.cc` redirect is unchanged.
 
 6. Weekly `main` → branch merge; carry-over list kept in the PR description.
+
+   **Started 2026-12-08.** The earlier syncs (#68, #87) and the parallel fixes (#89, #92) were
+   squash-merged, so git still saw 11 of `main`'s commits as unmerged and a real merge conflicted in
+   files the rewrite had deleted or ported. Every line they added was checked against the branch and
+   found there (ported where the code moved), so the sync PR merges `main` with strategy `ours`: the
+   branch's tree is unchanged and `main` is recorded as merged. **Merge sync PRs with a merge commit,
+   never a squash**, or `main`'s commits show as unmerged again. A weekly Actions check on `main`
+   (`main-synced.yaml`) fails while `main` has commits the branch lacks. Carry-over list: empty (every
+   fix on `main` so far is on the branch).
+
 7. CI check that `server/db/schema.ts` and migrations match `main`.
+
+   **Done 2026-12-08.** `.github/workflows/schema-matches-main.yaml` fails any PR into the branch,
+   and any push to it, whose `server/db/schema.ts` or `server/db/migrations/` differs from `main`'s.
+   They match today. Delete the workflow after the merge.
+
 8. Parity checklist on the PR environment (seed data), then on `staging` (live-data copy).
 9. Merge day: manual backup, merge, verify; rollback = revert.
 

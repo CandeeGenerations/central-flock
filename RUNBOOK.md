@@ -27,9 +27,8 @@ environment whose `RAILWAY_ENVIRONMENT_NAME` isn't `production` is forced into s
   production's files are never opened, even if the volume was copied;
 - no texts, Claude calls, MCP, webhooks or background jobs; no snapshots; Sentry tags errors with
   the environment's name;
-- staging's login: staging's `AUTH_PASSWORD_HASH`/`JWT_SECRET` aren't sealed, so they're copied
-  (sealing them on staging would leave PR environments with no login). It holds only fake data, but
-  don't paste anything real into it.
+- no login: it drops the `AUTH_PASSWORD_HASH`/`JWT_SECRET` it copies from staging (staging keeps its
+  own). It holds only fake data, but don't paste anything real into it.
 
 A PR branch cut from `main` before this guard merged (PR 32) doesn't have it: merge or rebase
 it onto `main` before it gets a preview. Railway deletes the environment when the PR is merged or

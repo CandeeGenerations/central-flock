@@ -42,7 +42,8 @@ page (only in the environment named `staging`).
 
 **PR environments are based on `staging`** (Railway → Project Settings → Environments → Base
 Environment), so PRs into `staging` get one, and each copies staging's unsealed variables. A PR
-environment still runs as a sandbox on its own seed data, whatever it copies. PR environments get a blue "PREVIEW" bar with their branch, and the local dev server a green
+environment still runs as a sandbox on its own seed data, with no login, whatever it copies
+(`server/lib/preview-env.ts`). PR environments get a blue "PREVIEW" bar with their branch, and the local dev server a green
 "DEVELOPMENT" one (`src/components/env-bar.tsx`), so no copy can be mistaken for production.
 
 ## Use

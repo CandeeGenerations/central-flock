@@ -48,6 +48,22 @@ describe('applyPreviewEnvironment', () => {
     expect(fs.existsSync(env.UPLOADS_DIR!)).toBe(true)
   })
 
+  it("drops the login a PR environment copies from staging, and keeps staging's own", () => {
+    const volume = fs.mkdtempSync(path.join(os.tmpdir(), 'preview-env-'))
+    dirs.push(volume)
+    const login = {AUTH_PASSWORD_HASH: 'hash', JWT_SECRET: 'secret', RAILWAY_VOLUME_MOUNT_PATH: volume}
+
+    const pr: NodeJS.ProcessEnv = {...login, RAILWAY_ENVIRONMENT_NAME: 'central-flock-pr-104', IS_STAGING: 'true'}
+    applyPreviewEnvironment(pr)
+    expect(pr.AUTH_PASSWORD_HASH).toBeUndefined()
+    expect(pr.JWT_SECRET).toBeUndefined()
+
+    const staging: NodeJS.ProcessEnv = {...login, RAILWAY_ENVIRONMENT_NAME: 'staging', IS_STAGING: 'true'}
+    applyPreviewEnvironment(staging)
+    expect(staging.AUTH_PASSWORD_HASH).toBe('hash')
+    expect(staging.JWT_SECRET).toBe('secret')
+  })
+
   it('makes isSandbox true in a PR environment even without CENTRAL_FLOCK_SANDBOX', () => {
     delete process.env.CENTRAL_FLOCK_SANDBOX
     process.env.RAILWAY_ENVIRONMENT_NAME = 'central-flock-pr-32'

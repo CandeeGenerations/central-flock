@@ -4,6 +4,12 @@ Each release lists the `feat`, `fix`, `perf` and `revert` commits that reached `
 before. The Release workflow (`.github/workflows/release.yaml`) writes these entries; see
 RUNBOOK.md → Releasing.
 
+## [1.1.1](https://github.com/CandeeGenerations/central-flock/compare/v1.1.0...v1.1.1) (2026-12-08)
+
+### Bug Fixes
+
+* no login on pr environments ([#106](https://github.com/CandeeGenerations/central-flock/issues/106)) ([263d2d5](https://github.com/CandeeGenerations/central-flock/commit/263d2d561db86ded59ef9de4b90f41f02ebcb222))
+
 ## [1.1.0](https://github.com/CandeeGenerations/central-flock/compare/v1.0.1...v1.1.0) (2026-12-08)
 
 ### Features

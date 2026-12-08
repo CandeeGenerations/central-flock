@@ -11,13 +11,14 @@ describe('appVersionInfo', () => {
     })
   })
 
-  it('adds the commit and links to it outside production', () => {
-    const info = appVersionInfo('1.0.1', '46bc5e5', false)
-    expect(info.label).toBe('v1.0.1 · 46bc5e5')
-    expect(info.href).toBe('https://github.com/CandeeGenerations/central-flock/commit/46bc5e5')
+  it('adds the commit outside production, and still links to the release', () => {
+    expect(appVersionInfo('1.0.1', '46bc5e5', false)).toMatchObject({
+      label: 'v1.0.1 · 46bc5e5',
+      href: 'https://github.com/CandeeGenerations/central-flock/releases/tag/v1.0.1',
+    })
   })
 
-  it('has no link outside production without a commit (the local dev server)', () => {
-    expect(appVersionInfo('1.0.1', undefined, false)).toMatchObject({label: 'v1.0.1', href: undefined})
+  it('shows just the version without a commit (the local dev server)', () => {
+    expect(appVersionInfo('1.0.1', undefined, false)).toMatchObject({label: 'v1.0.1'})
   })
 })

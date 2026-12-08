@@ -1,6 +1,6 @@
 // The message a failed request answers with: the error's own message, or the inner message of an
-// Anthropic SDK error ("529 {...overloaded_error...}"). Used by asyncHandler (Express) and by the
-// Start server routes and server functions, so a failure reads the same from either.
+// Anthropic SDK error ("529 {...overloaded_error...}"). Used by the Start server routes and
+// server functions, so a failure reads the same from either.
 export function parseErrorMessage(error: unknown): string {
   if (!(error instanceof Error)) return 'Internal server error'
   const msg = error.message

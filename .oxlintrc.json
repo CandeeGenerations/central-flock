@@ -22,6 +22,29 @@
             "name": "fetch",
             "message": "Outbound calls go through an approved client that checks sandbox mode. See docs/conventions/outbound-calls.md."
           }
+        ],
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "express",
+                "message": "Express is gone: data goes through server functions, URLs called from outside are Start server routes. See docs/conventions/server-functions.md."
+              },
+              {
+                "name": "express-rate-limit",
+                "message": "Express is gone: data goes through server functions, URLs called from outside are Start server routes. See docs/conventions/server-functions.md."
+              },
+              {
+                "name": "cors",
+                "message": "Express is gone: data goes through server functions, URLs called from outside are Start server routes. See docs/conventions/server-functions.md."
+              },
+              {
+                "name": "cookie-parser",
+                "message": "Express is gone: data goes through server functions, URLs called from outside are Start server routes. See docs/conventions/server-functions.md."
+              }
+            ]
+          }
         ]
       }
     },

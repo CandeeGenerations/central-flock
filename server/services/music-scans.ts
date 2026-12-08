@@ -29,9 +29,8 @@ import {
 } from './music-schedule-store.js'
 
 // Schedule Scan: photos of the pastor's pages in, a reviewable proposal out, and
-// the week created only on apply. See CONTEXT.md → Schedule Scan. The Express router
-// (server/routes/music-schedule-scans.ts, /api/schedules/music/scans) and the server functions
-// (src/lib/server-fns/music-scans.functions.ts) both call these; each returns the response body or
+// the week created only on apply. See CONTEXT.md → Schedule Scan. The server functions
+// (src/lib/server-fns/music-scans.functions.ts) call these; each returns the response body or
 // throws an HttpError with the route's status and message.
 
 type Body = Record<string, unknown>

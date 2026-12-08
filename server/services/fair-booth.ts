@@ -14,8 +14,8 @@ import {processSendJob} from './messages.js'
 import {getSetting, setSetting} from './settings.js'
 
 // Fair Booth schedules: the envelope, per-schedule roster attributes, signups and the Reminder Runs
-// (queue, preview, cancel, reschedule, send now). Served by server/routes/fair-booth.ts (Express, the
-// legacy entry) and, under TanStack Start, by src/lib/server-fns/fair-booth.functions.ts. Expected
+// (queue, preview, cancel, reschedule, send now). Served by
+// src/lib/server-fns/fair-booth.functions.ts. Expected
 // failures throw HttpError with the status and message /api answered with.
 //
 // Sending: "send now" goes through fireReminderRun, the path the reminder poller uses, which records

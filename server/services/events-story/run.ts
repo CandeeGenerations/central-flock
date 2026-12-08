@@ -78,8 +78,8 @@ export function loadCandidates(fromDate: string): Candidate[] {
 // The New Story screen is reopened often (a refresh, an iPad waking up, another device), and each
 // open used to re-ask Canva and Metricool. Best times are historical averages and a working
 // Connection stays working, so both are kept in memory for a while. Failures are never cached.
-// Both live in processState(), so the Express bridge's copy of this module and the server functions'
-// copy (TanStack Start loads server modules twice) share one cache.
+// Both live in processState(), so every copy of this module in the process (Nitro's bundle and
+// Start's SSR bundle each load one) shares one cache.
 
 const BEST_TIMES_TTL_MS = 6 * 60 * 60_000
 const CONNECTION_TTL_MS = 30 * 60_000

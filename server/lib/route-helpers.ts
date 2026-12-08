@@ -1,32 +1,8 @@
-import * as Sentry from '@sentry/node'
 import {eq, inArray} from 'drizzle-orm'
-import type {Request, Response} from 'express'
 
 import {db, schema} from '../db/index.js'
-import {parseErrorMessage} from './error-message.js'
-import {HttpError} from './http-error.js'
-import {SandboxBlockedError} from './sandbox.js'
 
-export function asyncHandler(
-  fn: (req: Request, res: Response) => Promise<void>,
-): (req: Request, res: Response) => void {
-  return (req, res) => {
-    fn(req, res).catch((error) => {
-      if (error instanceof HttpError) {
-        res.status(error.status).json({error: error.message, ...error.extra})
-        return
-      }
-      if (error instanceof SandboxBlockedError) {
-        res.status(409).json({error: error.message})
-        return
-      }
-      Sentry.captureException(error)
-      console.error('Unhandled route error:', error)
-      const message = parseErrorMessage(error)
-      res.status(500).json({error: message})
-    })
-  }
-}
+// Lookups the services share.
 
 export function getGroupName(groupId: number): string | null {
   const group = db.select({name: schema.groups.name}).from(schema.groups).where(eq(schema.groups.id, groupId)).get()

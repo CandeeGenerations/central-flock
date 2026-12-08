@@ -3,11 +3,11 @@ import {createServerFn} from '@tanstack/react-start'
 import type {QuoteBody} from '../../../server/services/quotes'
 
 // Quotes' server functions (docs/conventions/server-functions.md): the same data and errors as
-// /api/quotes, which the legacy build still calls. The login check and error handling come from the
-// global middleware in src/start.ts (a sandbox refusal of an AI call keeps its message). Server code
-// is imported inside each validator and handler, which the client build drops. Research, the music
-// portion and AI tags wait for Claude, as the Express routes did. Quotes captured elsewhere stay a
-// webhook (src/routes/webhooks/).
+// /api/quotes under Express. The login check and error handling come from the global middleware in
+// src/start.ts (a sandbox refusal of an AI call keeps its message). Server code is imported inside
+// each validator and handler, which the client build drops. Research, the music portion and AI tags
+// wait for Claude, as the Express routes did. Quotes captured elsewhere stay a webhook
+// (src/routes/webhooks/).
 
 type ListQuery = Record<string, string | undefined> | undefined
 

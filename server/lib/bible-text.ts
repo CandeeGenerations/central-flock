@@ -72,7 +72,7 @@ interface BibleIndex {
   positions: Map<string, number[]>
 }
 
-// Beside this module when it runs from source (tsx, the legacy entry). The TanStack Start build bundles
+// Beside this module when it runs from source (tsx scripts, tests). The TanStack Start build bundles
 // it into .output/server/<chunk dir>/, where that path doesn't exist; that build runs from the repo
 // root (`pnpm start`), so fall back to the source copy there.
 const SOURCE_PATH = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'bible', 'akjv.json')
@@ -80,7 +80,7 @@ const REPO_PATH = path.join(process.cwd(), 'server', 'data', 'bible', 'akjv.json
 const DATA_PATH = fs.existsSync(SOURCE_PATH) || !fs.existsSync(REPO_PATH) ? SOURCE_PATH : REPO_PATH
 
 // Built once per process, on first use. The TanStack Start build loads server modules twice (Nitro's
-// copy for the Express bridge, the SSR copy for server functions), so the index is process state
+// copy for the start-up plugin, the SSR copy for server functions), so the index is process state
 // (server/lib/process-state.ts) rather than a module variable, or each copy would read and index the
 // whole text.
 function bible(): BibleIndex {

@@ -3,9 +3,9 @@ import {createServerFn} from '@tanstack/react-start'
 import type {RosterAttrsBody, SignupBody} from '../../../server/services/fair-booth'
 
 // Fair Booth's server functions (docs/conventions/server-functions.md): the same data and errors as
-// /api/schedules/fair-booth, which the legacy build still calls. The login check and error handling
-// come from the global middleware in src/start.ts. Server code is imported inside each validator and
-// handler, which the client build drops.
+// /api/schedules/fair-booth under Express. The login check and error handling come from the global
+// middleware in src/start.ts. Server code is imported inside each validator and handler, which the
+// client build drops.
 //
 // "Send now" calls the same service as the route (sendReminderRunNow → fireReminderRun), which moves
 // the Run to completed before the text is queued, so neither a second click nor the reminder poller

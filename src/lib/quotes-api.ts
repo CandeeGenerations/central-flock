@@ -1,4 +1,3 @@
-import {viaServerFn} from '@/lib/server-fn'
 import {
   aiTagQuoteFn,
   createQuoteFn,
@@ -15,25 +14,6 @@ import {
   updateQuoteFn,
 } from '@/lib/server-fns/quotes.functions'
 
-const BASE_URL = '/api'
-
-async function request<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE_URL}${url}`, {
-    credentials: 'include',
-    headers: {'Content-Type': 'application/json'},
-    ...options,
-  })
-  if (res.status === 401) {
-    window.location.href = '/login'
-    throw new Error('Unauthorized')
-  }
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}))
-    throw new Error((body as {error?: string}).error || `Request failed: ${res.status}`)
-  }
-  return res.json() as Promise<T>
-}
-
 // The query as strings, without empty values: what the query string carried to Express.
 function queryParams(params?: object): Record<string, string> {
   const query: Record<string, string> = {}
@@ -41,11 +21,6 @@ function queryParams(params?: object): Record<string, string> {
     if (value !== undefined && value !== '') query[key] = String(value)
   }
   return query
-}
-
-function buildQueryString(params?: object): string {
-  const qs = new URLSearchParams(queryParams(params)).toString()
-  return qs ? `?${qs}` : ''
 }
 
 export interface Quote {
@@ -104,56 +79,31 @@ export interface QuoteUpdateInput {
 }
 
 export function listQuotes(params?: QuoteListParams): Promise<QuoteListResponse> {
-  return viaServerFn(
-    () => getQuotesFn({data: queryParams(params)}) as Promise<QuoteListResponse>,
-    () => request<QuoteListResponse>(`/quotes${buildQueryString(params)}`),
-  )
+  return getQuotesFn({data: queryParams(params)}) as Promise<QuoteListResponse>
 }
 
 export function getQuote(id: number): Promise<Quote> {
-  return viaServerFn(
-    () => getQuoteFn({data: {id}}) as Promise<Quote>,
-    () => request<Quote>(`/quotes/${id}`),
-  )
+  return getQuoteFn({data: {id}}) as Promise<Quote>
 }
 
 export function listAuthors(): Promise<string[]> {
-  return viaServerFn(
-    () => getQuoteAuthorsFn(),
-    () => request<string[]>('/quotes/authors'),
-  )
+  return getQuoteAuthorsFn()
 }
 
 export function createQuote(input: QuoteCreateInput): Promise<{id: number}> {
-  return viaServerFn(
-    () => createQuoteFn({data: input}),
-    () => request<{id: number}>('/quotes', {method: 'POST', body: JSON.stringify(input)}),
-  )
+  return createQuoteFn({data: input})
 }
 
 export function updateQuote(id: number, input: QuoteUpdateInput): Promise<{ok: boolean}> {
-  return viaServerFn(
-    () => updateQuoteFn({data: {id, body: input}}),
-    () => request<{ok: boolean}>(`/quotes/${id}`, {method: 'PATCH', body: JSON.stringify(input)}),
-  )
+  return updateQuoteFn({data: {id, body: input}})
 }
 
 export function deleteQuote(id: number): Promise<{ok: boolean}> {
-  return viaServerFn(
-    () => deleteQuoteFn({data: {id}}),
-    () => request<{ok: boolean}>(`/quotes/${id}`, {method: 'DELETE'}),
-  )
+  return deleteQuoteFn({data: {id}})
 }
 
 export function aiTagQuote(quoteText: string): Promise<{summary: string; tags: string[]}> {
-  return viaServerFn(
-    () => aiTagQuoteFn({data: {quoteText}}),
-    () =>
-      request<{summary: string; tags: string[]}>('/quotes/ai-tags', {
-        method: 'POST',
-        body: JSON.stringify({quoteText}),
-      }),
-  )
+  return aiTagQuoteFn({data: {quoteText}})
 }
 
 // Music (song lyric) results — self-contained (ADR 0010)
@@ -188,36 +138,22 @@ export function runResearch(
   topic: string,
   opts?: {includeQuotes?: boolean; includeMusic?: boolean},
 ): Promise<ResearchResult> {
-  return viaServerFn(
-    () => researchQuoteTopicFn({data: {topic, ...opts}}) as Promise<ResearchResult>,
-    () =>
-      request<ResearchResult>('/quotes/research', {
-        method: 'POST',
-        body: JSON.stringify({topic, ...opts}),
-      }),
-  )
+  return researchQuoteTopicFn({data: {topic, ...opts}}) as Promise<ResearchResult>
 }
 
 export function runMusicSearch(searchId: number): Promise<{musicResults: MusicResult[]}> {
-  return viaServerFn(
-    () => runQuoteSearchMusicFn({data: {id: searchId}}),
-    () => request<{musicResults: MusicResult[]}>(`/quotes/searches/${searchId}/music`, {method: 'POST'}),
-  )
+  return runQuoteSearchMusicFn({data: {id: searchId}})
 }
 
 export function runQuotesForSearch(
   searchId: number,
 ): Promise<{synthesis: string; results: ResearchResult['results']; candidateCount: number; durationMs: number}> {
-  return viaServerFn(
-    () =>
-      runQuoteSearchQuotesFn({data: {id: searchId}}) as Promise<{
-        synthesis: string
-        results: ResearchResult['results']
-        candidateCount: number
-        durationMs: number
-      }>,
-    () => request(`/quotes/searches/${searchId}/quotes`, {method: 'POST'}),
-  )
+  return runQuoteSearchQuotesFn({data: {id: searchId}}) as Promise<{
+    synthesis: string
+    results: ResearchResult['results']
+    candidateCount: number
+    durationMs: number
+  }>
 }
 
 // Search history
@@ -259,22 +195,13 @@ export function listSearches(params?: {
   pageSize?: number
   q?: string
 }): Promise<QuoteSearchListResponse> {
-  return viaServerFn(
-    () => getQuoteSearchesFn({data: queryParams(params)}),
-    () => request<QuoteSearchListResponse>(`/quotes/searches${buildQueryString(params)}`),
-  )
+  return getQuoteSearchesFn({data: queryParams(params)})
 }
 
 export function getSearch(id: number): Promise<QuoteSearchDetail> {
-  return viaServerFn(
-    () => getQuoteSearchFn({data: {id}}) as Promise<QuoteSearchDetail>,
-    () => request<QuoteSearchDetail>(`/quotes/searches/${id}`),
-  )
+  return getQuoteSearchFn({data: {id}}) as Promise<QuoteSearchDetail>
 }
 
 export function deleteSearch(id: number): Promise<{ok: boolean}> {
-  return viaServerFn(
-    () => deleteQuoteSearchFn({data: {id}}),
-    () => request<{ok: boolean}>(`/quotes/searches/${id}`, {method: 'DELETE'}),
-  )
+  return deleteQuoteSearchFn({data: {id}})
 }

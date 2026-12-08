@@ -3,9 +3,9 @@ import {createServerFn} from '@tanstack/react-start'
 import type {DismissContactInput, ImportContactInput} from '../../../server/services/contacts'
 import {inputObject, stringField} from './validate'
 
-// Contacts' server functions (docs/conventions/server-functions.md), the same as /api/contacts, which
-// the legacy build still calls. The Mac is reached through mac-bridge.ts (its timeouts and messages
-// unchanged); a failure reaches the page as the same message the route answered with.
+// Contacts' server functions (docs/conventions/server-functions.md), the same as /api/contacts under
+// Express. The Mac is reached through mac-bridge.ts (its timeouts and messages unchanged); a failure
+// reaches the page as the same message the route answered with.
 
 export const getMacContactsFn = createServerFn({method: 'GET'}).handler(async () => {
   const {listMacContacts} = await import('../../../server/services/contacts')

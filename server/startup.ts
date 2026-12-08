@@ -1,22 +1,22 @@
 import {sqlite} from './db/index.js'
 import {isSandbox} from './lib/sandbox.js'
 import {UPLOADS_DIR} from './lib/uploads.js'
-import {cleanupOrphanedScanImages} from './routes/devotions.js'
-import {processSendJob} from './routes/messages.js'
-import {recoverUngeneratedSermons} from './routes/sermons-webhook.js'
 import {startBirthdayScheduler} from './services/birthday-scheduler.js'
 import {backfillRepeatRules} from './services/calendar-print-year-copy.js'
 import {startCalendarSyncScheduler} from './services/calendar-sync.js'
 import {startSnapshotScheduler} from './services/db-snapshot.js'
+import {cleanupOrphanedScanImages} from './services/devotion-scan.js'
 import {recoverInterruptedRuns} from './services/events-story/run.js'
 import {startFairBoothReminderScheduler} from './services/fair-booth-reminders.js'
+import {processSendJob} from './services/messages.js'
 import {startMusicScanCleanup} from './services/music-scan-cleanup.js'
 import {startScheduler} from './services/scheduler.js'
 import {startSpecialsScheduler} from './services/specials-scheduler.js'
+import {recoverUngeneratedSermons} from './webhooks/sermons.js'
 
 // The one server start-up hook (plans/tanstack-migration.md decision 15; docs/conventions/schedulers.md).
-// Called once per process, before the server answers requests: by server/index.ts (Express) and by
-// the Nitro plugin under TanStack Start. Nothing else may start timers or boot-time work.
+// Called once per process, before the server answers requests, by the Nitro plugin. Nothing else may
+// start timers or boot-time work.
 //
 // - Boot tasks (idempotent migrations, backfills, recovery of interrupted runs) always run.
 // - Background jobs (schedulers, the send queue, snapshots, cleanups, sermon recovery) are skipped in

@@ -1,25 +1,13 @@
-// Client side of server functions (docs/conventions/server-functions.md). A section moves an
-// `src/lib/*-api.ts` function from `request('/api/...')` to a server function without changing its
-// name, signature or return type, so the queryOptions factories and their callers don't change:
+// Client side of server functions (docs/conventions/server-functions.md). Each `src/lib/*-api.ts`
+// function calls its server function directly, with the name, signature and return type it had when
+// it called `request('/api/...')`, so the queryOptions factories and their callers didn't change:
 //
 //   export function fetchHome(): Promise<HomeResponse> {
-//     return viaServerFn(() => getHome(), () => request<HomeResponse>('/home'))
+//     return getHome()
 //   }
 //
 // Errors read as they did from request(): serverFnFetch below runs for every server-function call
 // (src/start.ts registers it), and the server side (server/start/server-fn.ts) keeps the messages.
-
-/**
- * True in the TanStack Start build (vite.start.config.ts defines it). The legacy Vite build has no
- * server functions (its vite.config.ts stubs every `*.functions.ts` module), so there a function keeps
- * calling Express until Express goes in Phase 4 step 5.
- */
-export const isStartBuild = import.meta.env.TANSTACK_START === true
-
-/** Call the server function under Start, the legacy Express route otherwise. */
-export function viaServerFn<T>(serverFn: () => Promise<T>, legacy: () => Promise<T>): Promise<T> {
-  return isStartBuild ? serverFn() : legacy()
-}
 
 // Statuses that mean the request never reached the app: gateway errors from Railway's edge
 // (502/503/504) and Cloudflare's origin errors (520–530). Shared with request() in api.ts.

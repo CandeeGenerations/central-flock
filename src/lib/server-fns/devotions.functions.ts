@@ -8,8 +8,9 @@ import {createServerFn} from '@tanstack/react-start'
 // The validators check the shape the Express routes relied on (an object body, numeric ids) and
 // leave the field checks, with their messages, to the services in server/services/devotion-*.ts.
 //
-// Still on Express only, with no caller in the app: POST /api/devotions/timestamps and
-// POST /api/devotions/scan-drafts/cleanup (start-up runs the cleanup itself).
+// POST /api/devotions/timestamps is a server route instead (src/routes/api/devotions.timestamps.ts),
+// since the devotion script on the Mac calls it by URL. POST /api/devotions/scan-drafts/cleanup wasn't
+// carried over: start-up runs the cleanup itself.
 
 type Fields = Record<string, unknown>
 

@@ -7,10 +7,10 @@ import {createMiddleware, createStart} from '@tanstack/react-start'
 // 1. serverFnErrors: on the client, every call uses serverFnFetch (unreachable server → "Server
 //    unreachable", 401 → /login); on the server, a thrown error reaches the client as /api's did
 //    (a sandbox refusal keeps its message and skips Sentry; anything else is reported).
-// 2. requireLogin: the session cookie's JWT, as requireAuth checks it for /api.
+// 2. requireLogin: the session cookie's JWT, as Express's requireAuth checked it for /api.
 //
-// Public endpoints (login, the auth status, webhooks) are server routes or Express, never server
-// functions. Server code is imported inside .server(), which the client build drops.
+// Public endpoints (login, the auth status, webhooks) are server routes, never server functions.
+// Server code is imported inside .server(), which the client build drops.
 
 const serverFnErrors = createMiddleware({type: 'function'})
   .client(({next}) => next({fetch: serverFnFetch}))

@@ -1,9 +1,9 @@
 import {createServerFn} from '@tanstack/react-start'
 
 // Calendar Print's server functions (docs/conventions/server-functions.md): the same data and errors
-// as /api/calendar-print, which the legacy build still calls. Server code is imported inside each
-// validator and handler, which the client build drops. The print views render in the browser from
-// these reads; there is no file response.
+// as /api/calendar-print under Express. Server code is imported inside each validator and handler,
+// which the client build drops. The print views render in the browser from these reads; there is no
+// file response.
 
 const service = () => import('../../../server/services/calendar-print')
 

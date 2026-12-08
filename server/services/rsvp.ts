@@ -5,8 +5,8 @@ import {db, schema, sqlite} from '../db/index.js'
 import {HttpError} from '../lib/http-error.js'
 
 // RSVP lists and entries: list, detail, create/update/delete, entry edits, the add-person picker, the
-// compose-page context, and merging lists. Served by server/routes/rsvp.ts (Express, the legacy entry)
-// and, under TanStack Start, by the server functions in src/lib/server-fns/rsvp.functions.ts. Expected
+// compose-page context, and merging lists. Served by the server functions in
+// src/lib/server-fns/rsvp.functions.ts. Expected
 // failures throw HttpError with the status and message /api answered with. The public RSVP page
 // (token-gated, via cgen-api) is server/webhooks/rsvp.ts.
 

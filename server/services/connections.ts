@@ -5,10 +5,9 @@ import {type RedirectTarget, startSignIn} from '../lib/mcp-client/oauth.js'
 import {PROVIDERS, type ProviderId, isProviderId, missingEnv} from '../lib/mcp-client/providers.js'
 import {deleteConnection, getConnectionRow, loadSecrets} from '../lib/mcp-client/store.js'
 
-// Connections: saved sign-ins to Canva and Metricool (server/lib/mcp-client). The authenticated
-// /api/connections endpoints (server/routes/connections.ts) and the Connections server functions
-// (src/lib/server-fns/connections.functions.ts) call these. The OAuth callback the provider
-// redirects the browser to stays an Express route (connectionsCallbackRouter).
+// Connections: saved sign-ins to Canva and Metricool (server/lib/mcp-client). The Connections server
+// functions (src/lib/server-fns/connections.functions.ts) call these. The OAuth callback the provider
+// redirects the browser to is a server route (src/routes/api/connections.$provider.callback.ts).
 
 function providerId(value: unknown): ProviderId {
   if (typeof value === 'string' && isProviderId(value)) return value

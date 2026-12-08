@@ -1,9 +1,9 @@
 import {createServerFn} from '@tanstack/react-start'
 
-// Schedule Scan's server functions (docs/conventions/server-functions.md): the same data and errors as
-// /api/schedules/music/scans, which the legacy build still calls. Server code is imported inside each
-// validator and handler, which the client build drops. Errors reach the client with only their
-// message, so a 409's `weekId` (sent next to `error` by Express) is not carried; nothing reads it.
+// Schedule Scan's server functions (docs/conventions/server-functions.md): the same data and errors
+// as /api/schedules/music/scans under Express. Server code is imported inside each validator and
+// handler, which the client build drops. Errors reach the client with only their message, so a 409's
+// `weekId` (sent next to `error` by Express) is not carried; nothing reads it.
 
 const service = () => import('../../../server/services/music-scans')
 

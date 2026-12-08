@@ -1,4 +1,3 @@
-import {viaServerFn} from '@/lib/server-fn'
 import {
   createWorkersNotesEditionFn,
   deleteBettyLukensStoryFn,
@@ -19,26 +18,6 @@ import {
 } from '@/lib/server-fns/workers-notes.functions'
 
 import type {LessonKind, ResolvedLessonRow} from './workers-notes-core'
-
-const BASE_URL = '/api/schedules/workers-notes'
-
-async function request<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE_URL}${url}`, {
-    credentials: 'include',
-    headers: {'Content-Type': 'application/json'},
-    ...options,
-  })
-  if (res.status === 401) {
-    window.location.href = '/login'
-    throw new Error('Unauthorized')
-  }
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}))
-    throw new Error(body.error || `Request failed: ${res.status}`)
-  }
-  if (res.status === 204) return undefined as T
-  return res.json()
-}
 
 export type BlockKind = 'note' | 'spacer' | 'next_term_forms' | 'growth_plan' | 'month_themes'
 
@@ -118,67 +97,33 @@ export const workersNotesKeys = {
   hymns: (q: string) => ['workers-notes', 'hymns', q] as const,
 }
 
-// Each call goes to its server function under Start (src/lib/server-fns/workers-notes.functions.ts) and
-// to /api/schedules/workers-notes in the legacy build (src/lib/server-fn.ts).
+// Each call is a server function (src/lib/server-fns/workers-notes.functions.ts).
 
-export const fetchWorkersNotesEditions = () =>
-  viaServerFn<WorkersNotesEditionSummary[]>(
-    () => getWorkersNotesEditionsFn(),
-    () => request<WorkersNotesEditionSummary[]>('/'),
-  )
+export const fetchWorkersNotesEditions = () => getWorkersNotesEditionsFn()
 
-export const fetchWorkersNotesEdition = (id: number) =>
-  viaServerFn<WorkersNotesEdition>(
-    () => getWorkersNotesEditionFn({data: {id}}),
-    () => request<WorkersNotesEdition>(`/${id}`),
-  )
+export const fetchWorkersNotesEdition = (id: number) => getWorkersNotesEditionFn({data: {id}})
 
 /** The new edition; the answer has no `scopeStart`/`scopeEnd` (the list refetch brings them). */
 export const createWorkersNotesEdition = (body: {year: number; term: number; startingLessonNumber?: number}) =>
-  viaServerFn<Omit<WorkersNotesEditionSummary, 'scopeStart' | 'scopeEnd'>>(
-    () => createWorkersNotesEditionFn({data: body}),
-    () =>
-      request<Omit<WorkersNotesEditionSummary, 'scopeStart' | 'scopeEnd'>>('/', {
-        method: 'POST',
-        body: JSON.stringify(body),
-      }),
-  )
+  createWorkersNotesEditionFn({data: body})
 
 export const updateWorkersNotesEdition = (
   id: number,
   body: {status?: 'draft' | 'final'; startingLessonNumber?: number},
-) =>
-  viaServerFn<{ok: true}>(
-    () => updateWorkersNotesEditionFn({data: {id, body}}),
-    () => request<{ok: true}>(`/${id}`, {method: 'PATCH', body: JSON.stringify(body)}),
-  )
+) => updateWorkersNotesEditionFn({data: {id, body}})
 
-export const deleteWorkersNotesEdition = (id: number) =>
-  viaServerFn<void>(
-    () => deleteWorkersNotesEditionFn({data: {id}}),
-    () => request<void>(`/${id}`, {method: 'DELETE'}),
-  )
+export const deleteWorkersNotesEdition = (id: number) => deleteWorkersNotesEditionFn({data: {id}})
 
 export const saveWorkersNotesBlocks = (id: number, blocks: WorkersNotesBlock[]) =>
-  viaServerFn<{ok: true}>(
-    () => saveWorkersNotesBlocksFn({data: {id, body: {blocks}}}),
-    () => request<{ok: true}>(`/${id}/blocks`, {method: 'PUT', body: JSON.stringify({blocks})}),
-  )
+  saveWorkersNotesBlocksFn({data: {id, body: {blocks}}})
 
 export const saveWorkersNotesMonths = (
   id: number,
   months: {month: number; hymnId: number | null; songTitleOverride: string | null; motto: string; verse: string}[],
-) =>
-  viaServerFn<{ok: true}>(
-    () => saveWorkersNotesMonthsFn({data: {id, body: {months}}}),
-    () => request<{ok: true}>(`/${id}/months`, {method: 'PUT', body: JSON.stringify({months})}),
-  )
+) => saveWorkersNotesMonthsFn({data: {id, body: {months}}})
 
 export const saveWorkersNotesLessons = (id: number, rows: LessonRowPayload[]) =>
-  viaServerFn<{lessonRows: ResolvedLessonRow[]}>(
-    () => saveWorkersNotesLessonsFn({data: {id, body: {rows}}}),
-    () => request<{lessonRows: ResolvedLessonRow[]}>(`/${id}/lessons`, {method: 'PUT', body: JSON.stringify({rows})}),
-  )
+  saveWorkersNotesLessonsFn({data: {id, body: {rows}}})
 
 export interface HymnOption {
   id: number
@@ -187,53 +132,22 @@ export interface HymnOption {
   title: string
 }
 
-export const searchHymns = (q: string) =>
-  viaServerFn<HymnOption[]>(
-    () => searchWorkersNotesHymnsFn({data: {q}}),
-    () => request<HymnOption[]>(`/hymns?q=${encodeURIComponent(q)}`),
-  )
+export const searchHymns = (q: string) => searchWorkersNotesHymnsFn({data: {q}})
 
-export const fetchYearlyThemes = () =>
-  viaServerFn<YearlyTheme[]>(
-    () => getYearlyThemesFn(),
-    () => request<YearlyTheme[]>('/themes'),
-  )
+export const fetchYearlyThemes = () => getYearlyThemesFn()
 
-export const fetchYearlyTheme = (year: number) =>
-  viaServerFn<YearlyTheme>(
-    () => getYearlyThemeFn({data: {year}}),
-    () => request<YearlyTheme>(`/themes/${year}`),
-  )
+export const fetchYearlyTheme = (year: number) => getYearlyThemeFn({data: {year}})
 
 export const saveYearlyTheme = (year: number, body: Omit<YearlyTheme, 'id' | 'year'>) =>
-  viaServerFn<YearlyTheme>(
-    () => saveYearlyThemeFn({data: {year, body}}),
-    () => request<YearlyTheme>(`/themes/${year}`, {method: 'PUT', body: JSON.stringify(body)}),
-  )
+  saveYearlyThemeFn({data: {year, body}})
 
-export const deleteYearlyTheme = (year: number) =>
-  viaServerFn<void>(
-    () => deleteYearlyThemeFn({data: {year}}),
-    () => request<void>(`/themes/${year}`, {method: 'DELETE'}),
-  )
+export const deleteYearlyTheme = (year: number) => deleteYearlyThemeFn({data: {year}})
 
-export const fetchBettyLukensStories = () =>
-  viaServerFn<BettyLukensStory[]>(
-    () => getBettyLukensStoriesFn(),
-    () => request<BettyLukensStory[]>('/stories'),
-  )
+export const fetchBettyLukensStories = () => getBettyLukensStoriesFn()
 
 export const saveBettyLukensStory = (
   number: number,
   body: {title?: string; page?: number | null; lastPoints?: string | null},
-) =>
-  viaServerFn<BettyLukensStory>(
-    () => saveBettyLukensStoryFn({data: {number, body}}),
-    () => request<BettyLukensStory>(`/stories/${number}`, {method: 'PUT', body: JSON.stringify(body)}),
-  )
+) => saveBettyLukensStoryFn({data: {number, body}})
 
-export const deleteBettyLukensStory = (number: number) =>
-  viaServerFn<void>(
-    () => deleteBettyLukensStoryFn({data: {number}}),
-    () => request<void>(`/stories/${number}`, {method: 'DELETE'}),
-  )
+export const deleteBettyLukensStory = (number: number) => deleteBettyLukensStoryFn({data: {number}})

@@ -1,4 +1,3 @@
-import {viaServerFn} from '@/lib/server-fn'
 import {
   createNurseryWorkerFn,
   deleteNurseryScheduleFn,
@@ -16,28 +15,9 @@ import {
   updateWorkerServicesFn,
 } from '@/lib/server-fns/nursery.functions'
 
-// Each call goes to its server function under TanStack Start and to /api/nursery (Express) in the
-// legacy build (src/lib/server-fn.ts). Names, signatures and return types are as before, so the
-// queryOptions factories in src/lib/queries/nursery.ts and their callers don't change.
-
-const BASE_URL = '/api'
-
-async function request<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE_URL}${url}`, {
-    credentials: 'include',
-    headers: {'Content-Type': 'application/json'},
-    ...options,
-  })
-  if (res.status === 401 && !url.startsWith('/auth/')) {
-    window.location.href = '/login'
-    throw new Error('Unauthorized')
-  }
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}))
-    throw new Error(body.error || `Request failed: ${res.status}`)
-  }
-  return res.json()
-}
+// Each call is a server function (src/lib/server-fns/nursery.functions.ts). Names, signatures and
+// return types are as before, so the queryOptions factories in src/lib/queries/nursery.ts and their
+// callers don't change.
 
 // ── Types ────────────────────────────────────────────────────────────
 
@@ -138,10 +118,7 @@ export interface ScheduleWithAssignments extends NurserySchedule {
 // ── Workers ──────────────────────────────────────────────────────────
 
 export function fetchNurseryWorkers(): Promise<NurseryWorker[]> {
-  return viaServerFn<NurseryWorker[]>(
-    () => getNurseryWorkers(),
-    () => request('/nursery/workers'),
-  )
+  return getNurseryWorkers()
 }
 
 export function createNurseryWorker(data: {
@@ -151,10 +128,7 @@ export function createNurseryWorker(data: {
   allowMultiplePerDay?: boolean
   services?: {serviceTimeId: number; maxPerMonth?: number | null}[]
 }): Promise<NurseryWorker> {
-  return viaServerFn<NurseryWorker>(
-    () => createNurseryWorkerFn({data}),
-    () => request('/nursery/workers', {method: 'POST', body: JSON.stringify(data)}),
-  )
+  return createNurseryWorkerFn({data})
 }
 
 export function updateNurseryWorker(
@@ -167,17 +141,11 @@ export function updateNurseryWorker(
     isActive: boolean
   }>,
 ): Promise<NurseryWorker> {
-  return viaServerFn<NurseryWorker>(
-    () => updateNurseryWorkerFn({data: {id, body: data}}),
-    () => request(`/nursery/workers/${id}`, {method: 'PUT', body: JSON.stringify(data)}),
-  )
+  return updateNurseryWorkerFn({data: {id, body: data}})
 }
 
 export function deleteNurseryWorker(id: number): Promise<{success: boolean}> {
-  return viaServerFn<{success: boolean}>(
-    () => deleteNurseryWorkerFn({data: {id}}),
-    () => request(`/nursery/workers/${id}`, {method: 'DELETE'}),
-  )
+  return deleteNurseryWorkerFn({data: {id}})
 }
 
 // The route answers the worker row and its services without displayName, as it always has; the
@@ -186,28 +154,19 @@ export function updateWorkerServices(
   id: number,
   services: {serviceTimeId: number; maxPerMonth: number | null}[],
 ): Promise<NurseryWorker> {
-  return viaServerFn<NurseryWorker>(
-    () => updateWorkerServicesFn({data: {id, body: {services}}}) as Promise<NurseryWorker>,
-    () => request(`/nursery/workers/${id}/services`, {method: 'PUT', body: JSON.stringify({services})}),
-  )
+  return updateWorkerServicesFn({data: {id, body: {services}}}) as Promise<NurseryWorker>
 }
 
 // ── Service Config ───────────────────────────────────────────────────
 
 export function fetchServiceConfig(): Promise<ServiceConfig[]> {
-  return viaServerFn<ServiceConfig[]>(
-    () => getNurseryServiceConfig(),
-    () => request('/nursery/service-config'),
-  )
+  return getNurseryServiceConfig()
 }
 
 // The route answers the nursery_service_config row (serviceTimeId, workerCount), not the joined
 // ServiceConfig; the return type is what callers were given before.
 export function updateServiceConfig(serviceTimeId: number, workerCount: number): Promise<ServiceConfig> {
-  return viaServerFn<ServiceConfig>(
-    () => updateServiceConfigFn({data: {id: serviceTimeId, body: {workerCount}}}) as Promise<ServiceConfig>,
-    () => request(`/nursery/service-config/${serviceTimeId}`, {method: 'PUT', body: JSON.stringify({workerCount})}),
-  )
+  return updateServiceConfigFn({data: {id: serviceTimeId, body: {workerCount}}}) as Promise<ServiceConfig>
 }
 
 // ── Schedules ────────────────────────────────────────────────────────
@@ -215,47 +174,29 @@ export function updateServiceConfig(serviceTimeId: number, workerCount: number):
 // schedules always set them, which is how the client types read them.
 
 export function fetchNurserySchedules(): Promise<NurserySchedule[]> {
-  return viaServerFn<NurserySchedule[]>(
-    () => getNurserySchedules() as Promise<NurserySchedule[]>,
-    () => request('/nursery/schedules'),
-  )
+  return getNurserySchedules() as Promise<NurserySchedule[]>
 }
 
 export function generateNurserySchedule(month: number, year: number): Promise<ScheduleWithAssignments> {
-  return viaServerFn<ScheduleWithAssignments>(
-    () => generateNurseryScheduleFn({data: {month, year}}) as Promise<ScheduleWithAssignments>,
-    () => request('/nursery/schedules/generate', {method: 'POST', body: JSON.stringify({month, year})}),
-  )
+  return generateNurseryScheduleFn({data: {month, year}}) as Promise<ScheduleWithAssignments>
 }
 
 export function fetchNurserySchedule(id: number): Promise<ScheduleWithAssignments> {
-  return viaServerFn<ScheduleWithAssignments>(
-    () => getNurseryScheduleFn({data: {id}}) as Promise<ScheduleWithAssignments>,
-    () => request(`/nursery/schedules/${id}`),
-  )
+  return getNurseryScheduleFn({data: {id}}) as Promise<ScheduleWithAssignments>
 }
 
 export function updateScheduleStatus(id: number, status: 'draft' | 'final'): Promise<NurserySchedule> {
-  return viaServerFn<NurserySchedule>(
-    () => updateNurseryScheduleStatusFn({data: {id, body: {status}}}) as Promise<NurserySchedule>,
-    () => request(`/nursery/schedules/${id}/status`, {method: 'PUT', body: JSON.stringify({status})}),
-  )
+  return updateNurseryScheduleStatusFn({data: {id, body: {status}}}) as Promise<NurserySchedule>
 }
 
 export function deleteNurserySchedule(id: number): Promise<{success: boolean}> {
-  return viaServerFn<{success: boolean}>(
-    () => deleteNurseryScheduleFn({data: {id}}),
-    () => request(`/nursery/schedules/${id}`, {method: 'DELETE'}),
-  )
+  return deleteNurseryScheduleFn({data: {id}})
 }
 
 // The route answers the assignment row with workerName, without the carryover fields; the return
 // type is what callers were given before.
 export function updateAssignment(id: number, workerId: number | null): Promise<NurseryAssignment> {
-  return viaServerFn<NurseryAssignment>(
-    () => updateNurseryAssignmentFn({data: {id, body: {workerId}}}) as Promise<NurseryAssignment>,
-    () => request(`/nursery/schedules/assignments/${id}`, {method: 'PATCH', body: JSON.stringify({workerId})}),
-  )
+  return updateNurseryAssignmentFn({data: {id, body: {workerId}}}) as Promise<NurseryAssignment>
 }
 
 // Nursery-specific settings (logo + footer + title prefix) consolidated
@@ -277,8 +218,5 @@ export function sendScheduleImage(params: {
   recipientIds: number[]
   caption?: string
 }): Promise<{results: SendImageResult[]}> {
-  return viaServerFn<{results: SendImageResult[]}>(
-    () => sendNurseryScheduleImageFn({data: params}),
-    () => request('/nursery/send-image', {method: 'POST', body: JSON.stringify(params)}),
-  )
+  return sendNurseryScheduleImageFn({data: params})
 }

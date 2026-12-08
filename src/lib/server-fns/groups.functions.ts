@@ -3,9 +3,9 @@ import {createServerFn} from '@tanstack/react-start'
 import type {GroupInput, NonMembersQuery} from '../../../server/services/groups'
 
 // Groups' server functions (docs/conventions/server-functions.md): the same data and errors as
-// /api/groups, which the legacy build still calls. The login check and error handling come from the
-// global middleware in src/start.ts. Server code is imported inside each validator and handler, which
-// the client build drops. The CSV export is a server route (src/routes/api/groups.$id.export.ts).
+// /api/groups under Express. The login check and error handling come from the global middleware in
+// src/start.ts. Server code is imported inside each validator and handler, which the client build
+// drops. The CSV export is a server route (src/routes/api/groups.$id.export.ts).
 
 /** GET /api/groups. */
 export const getGroups = createServerFn({method: 'GET'}).handler(async () => {

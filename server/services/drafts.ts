@@ -8,8 +8,7 @@ import {badRequest, notFound} from '../lib/http-error.js'
 import {getDraftGroupIds, getGroupNames} from '../lib/route-helpers.js'
 import {buildRsvpLinkMap, rsvpLinkFor} from './rsvp-link.js'
 
-// Drafts. /api/drafts (server/routes/drafts.ts) and the Drafts server functions
-// (src/lib/server-fns/drafts.functions.ts) both call these.
+// Drafts. Served by the Drafts server functions (src/lib/server-fns/drafts.functions.ts).
 
 export interface DraftInput {
   name?: string | null

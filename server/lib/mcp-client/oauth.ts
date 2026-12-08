@@ -23,19 +23,20 @@ export function publicBaseUrl(): string {
   return (process.env.FLOCK_PUBLIC_URL || 'https://flock.cgen.cc').replace(/\/$/, '')
 }
 
-const LOCAL_SERVER_BASE = 'http://127.0.0.1:5172'
-const LOCAL_APP_BASE = 'http://127.0.0.1:5173'
+// `pnpm dev` serves the pages and the callback on one port. A provider with a registered redirect
+// list (Canva's Developer Portal) needs this callback URL on it for local sign-in.
+const LOCAL_BASE = 'http://127.0.0.1:5173'
 
 export type RedirectTarget = 'public' | 'local'
 
 export function callbackUrl(provider: ProviderId, target: RedirectTarget): string {
-  const base = target === 'public' ? publicBaseUrl() : LOCAL_SERVER_BASE
+  const base = target === 'public' ? publicBaseUrl() : LOCAL_BASE
   return `${base}/api/connections/${provider}/callback`
 }
 
 // Where the browser lands once the callback has stored the tokens.
 export function appReturnUrl(provider: ProviderId, target: RedirectTarget, error?: string): string {
-  const base = target === 'public' ? publicBaseUrl() : LOCAL_APP_BASE
+  const base = target === 'public' ? publicBaseUrl() : LOCAL_BASE
   const params = new URLSearchParams({connection: provider})
   if (error) params.set('connectionError', error)
   return `${base}/settings?${params}`

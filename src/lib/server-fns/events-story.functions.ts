@@ -1,15 +1,15 @@
 import {createServerFn} from '@tanstack/react-start'
 
 // Events Story's server functions (docs/conventions/server-functions.md): the same data and errors as
-// /api/events-story, which the legacy build still calls. The login check and error handling come from
-// the global middleware in src/start.ts. Server code is imported inside each validator and handler,
-// which the client build drops.
+// /api/events-story under Express. The login check and error handling come from the global middleware
+// in src/start.ts. Server code is imported inside each validator and handler, which the client build
+// drops.
 //
 // "Make draft", approve, retry and redraft return as soon as the run row is updated; Canva and
 // Metricool run in the background, as from Express. Their progress is in the run row, which the UI
-// polls with getEventsStoryRunFn and which boot recovery (recoverInterruptedRuns) reads, whichever
-// entry started the run. A late approval comes back as `{ok: false, late: true, suggestion}` (Express
-// answered 409 with the same suggestion).
+// polls with getEventsStoryRunFn and which boot recovery (recoverInterruptedRuns) reads. A late
+// approval comes back as `{ok: false, late: true, suggestion}` (Express answered 409 with the same
+// suggestion).
 
 type RunInput = {postDate: string; postMinute: number; lines: unknown[]}
 

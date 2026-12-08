@@ -7,9 +7,8 @@ import {computeQuoteResearch, rehydrateSearch, runQuoteResearch, serializeQuoteR
 import {QuoteTagsParseError, generateQuoteTags} from './quote-tags.js'
 
 // The Quote corpus and topic research: the list, one quote, manual create/edit/delete, AI tags, and
-// saved research searches with their quote and music portions. Served by server/routes/quotes.ts
-// (Express, the legacy entry) and, under TanStack Start, by the server functions in
-// src/lib/server-fns/quotes.functions.ts. Quotes captured elsewhere arrive through
+// saved research searches with their quote and music portions. Served by the server functions
+// in src/lib/server-fns/quotes.functions.ts. Quotes captured elsewhere arrive through
 // server/webhooks/quotes.ts, which shares extractCitedAuthor. Expected failures throw HttpError with
 // the status and message /api answered with. The AI calls hold the request open until they finish,
 // as the Express routes did; nothing is kept in memory.

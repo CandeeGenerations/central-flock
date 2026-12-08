@@ -34,9 +34,8 @@ import {
   weekWithSchedule,
 } from './music-schedule-store.js'
 
-// /api/schedules/music: the Music Schedule's weeks, services, orders and Sound Booth lines. The
-// Express router (server/routes/music-schedules.ts) and the server functions
-// (src/lib/server-fns/music-schedules.functions.ts) both call these. Each takes the path parameters,
+// The Music Schedule's weeks, services, orders and Sound Booth lines, served by the server functions
+// in src/lib/server-fns/music-schedules.functions.ts. Each takes the path parameters,
 // the query or the JSON body as Express parsed them, and returns the response body or throws an
 // HttpError with the status and message the route answered with. See CONTEXT.md → Music Schedule.
 

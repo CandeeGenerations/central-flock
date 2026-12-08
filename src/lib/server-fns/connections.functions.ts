@@ -3,8 +3,8 @@ import {createServerFn} from '@tanstack/react-start'
 import {inputObject, stringField} from './validate'
 
 // Connections' server functions (docs/conventions/server-functions.md), the same as the authenticated
-// /api/connections endpoints, which the legacy build still calls. The OAuth callback Canva and
-// Metricool redirect the browser to stays on Express for now (connectionsCallbackRouter).
+// /api/connections endpoints under Express. The OAuth callback Canva and Metricool redirect the
+// browser to is a server route (src/routes/api/connections.$provider.callback.ts).
 
 export const getConnectionsFn = createServerFn({method: 'GET'}).handler(async () => {
   const {listConnections} = await import('../../../server/services/connections')

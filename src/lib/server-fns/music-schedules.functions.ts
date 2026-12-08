@@ -1,11 +1,11 @@
 import {createServerFn} from '@tanstack/react-start'
 
 // The Music Schedule's server functions (docs/conventions/server-functions.md): the same data and
-// errors as /api/schedules/music, which the legacy build still calls. The login check and error
-// handling come from the global middleware in src/start.ts; a service's HttpError keeps its status and
-// message. Server code is imported inside each validator and handler, which the client build drops.
-// The validators check the shape the Express routes relied on (an object body, `Number(...)` path
-// parameters, string query values) and leave the field checks to server/services/music-schedules.ts.
+// errors as /api/schedules/music under Express. The login check and error handling come from the
+// global middleware in src/start.ts; a service's HttpError keeps its status and message. Server code
+// is imported inside each validator and handler, which the client build drops. The validators check
+// the shape the Express routes relied on (an object body, `Number(...)` path parameters, string query
+// values) and leave the field checks to server/services/music-schedules.ts.
 
 const service = () => import('../../../server/services/music-schedules')
 

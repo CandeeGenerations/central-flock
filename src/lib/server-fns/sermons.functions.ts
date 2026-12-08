@@ -3,11 +3,11 @@ import {createServerFn} from '@tanstack/react-start'
 import type {CreateSermonBody} from '../../../server/services/sermons'
 
 // Sermons' server functions (docs/conventions/server-functions.md): the same data and errors as
-// /api/sermons, which the legacy build still calls. The login check and error handling come from the
-// global middleware in src/start.ts (a sandbox refusal of the generation keeps its message). Server
-// code is imported inside each validator and handler, which the client build drops. Creating,
-// replacing a transcript and regenerating wait for Claude, as the Express routes did. The sermon
-// pipeline's hand-off stays a webhook (src/routes/webhooks/).
+// /api/sermons under Express. The login check and error handling come from the global middleware in
+// src/start.ts (a sandbox refusal of the generation keeps its message). Server code is imported
+// inside each validator and handler, which the client build drops. Creating, replacing a transcript
+// and regenerating wait for Claude, as the Express routes did. The sermon pipeline's hand-off stays a
+// webhook (src/routes/webhooks/).
 
 type Curation = {used?: boolean; favorite?: boolean}
 

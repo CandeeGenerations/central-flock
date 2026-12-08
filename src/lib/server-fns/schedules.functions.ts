@@ -4,10 +4,10 @@ import type {SendScheduleImageInput} from '../../../server/services/schedule-sen
 import type {LogoSlot, SchedulesSettingsUpdate} from '../../../server/services/schedules'
 
 // Schedules' server functions (docs/conventions/server-functions.md): the same data and errors as
-// /api/schedules (settings, logos, households, the envelope and Special Music cells, send-image), which
-// the legacy build still calls. The login check and error handling come from the global middleware in
-// src/start.ts. Server code is imported inside each validator and handler, which the client build
-// drops. Fair Booth and Sunday School Rolls, mounted under /api/schedules, have their own files.
+// /api/schedules (settings, logos, households, the envelope and Special Music cells, send-image)
+// under Express. The login check and error handling come from the global middleware in src/start.ts.
+// Server code is imported inside each validator and handler, which the client build drops. Fair Booth
+// and Sunday School Rolls, mounted under /api/schedules, have their own files.
 
 // ── Settings ────────────────────────────────────────────────────────────
 

@@ -16,13 +16,13 @@ A macOS desktop application for managing contacts and sending personalized bulk 
 
 ## Tech Stack
 
-| Layer    | Technology                                                 |
-| -------- | ---------------------------------------------------------- |
-| Frontend | React 19, TypeScript, TanStack Start / Router, TailwindCSS |
-| Backend  | Express 5, TypeScript                                      |
-| Database | SQLite (better-sqlite3) with Drizzle ORM                   |
-| UI       | Radix UI, Lucide icons, Sonner toasts                      |
-| Tooling  | Vite 7, pnpm, oxlint, Prettier, Husky                      |
+| Layer    | Technology                                                    |
+| -------- | ------------------------------------------------------------- |
+| Frontend | React 19, TypeScript, TanStack Start / Router, TailwindCSS    |
+| Backend  | TanStack Start server functions and server routes, TypeScript |
+| Database | SQLite (better-sqlite3) with Drizzle ORM                      |
+| UI       | Radix UI, Lucide icons, Sonner toasts                         |
+| Tooling  | Vite 7, pnpm, oxlint, Prettier, Husky                         |
 
 ## Prerequisites
 
@@ -43,14 +43,13 @@ pnpm db:migrate
 pnpm dev
 ```
 
-The app will be available at [http://localhost:5173](http://localhost:5173). One TanStack Start dev server serves the pages, the server functions and the Express API.
+The app will be available at [http://localhost:5173](http://localhost:5173). One TanStack Start dev server serves the pages, the server functions and the server routes.
 
 ## Scripts
 
 | Command            | Description                                  |
 | ------------------ | -------------------------------------------- |
 | `pnpm dev`         | Start the TanStack Start dev server          |
-| `pnpm dev:server`  | Start Express backend only (with hot reload) |
 | `pnpm build`       | TanStack Start production build (`.output/`) |
 | `pnpm start`       | Migrate, seed (sandbox only) and serve it    |
 | `pnpm lint`        | Run oxlint and TypeScript type checking      |
@@ -77,30 +76,26 @@ Scripts in `scripts/raycast/` provide quick start, stop, and toggle commands for
 │   │   ├── schema.ts          # Drizzle database schema
 │   │   ├── index.ts           # Database connection
 │   │   └── migrations/        # Generated migrations
-│   ├── routes/                # Express route handlers
-│   │   ├── people.ts
-│   │   ├── groups.ts
-│   │   ├── messages.ts
-│   │   ├── drafts.ts
-│   │   ├── import.ts
-│   │   └── contacts.ts
-│   ├── services/
+│   ├── services/              # One module per section, called by server functions and routes
 │   │   ├── applescript.ts     # macOS Messages & Contacts integration
 │   │   ├── csv-parser.ts      # CSV import parsing
 │   │   └── message-queue.ts   # Async batch send job tracking
-│   └── index.ts               # Express server entry point
+│   ├── start/                 # Server halves of the Start server routes and middleware
+│   ├── webhooks/              # /webhooks handlers (cgen-api)
+│   └── startup.ts             # The one start-up hook (schedulers, boot tasks)
 ├── src/
 │   ├── components/            # Reusable UI components
 │   ├── hooks/                 # Custom React hooks
 │   ├── lib/
-│   │   ├── api.ts             # API client with TypeScript types
+│   │   ├── api.ts             # Client functions and types (call the server functions)
+│   │   ├── server-fns/        # TanStack Start server functions, one file per section
 │   │   └── utils.ts           # Shared utilities
 │   ├── pages/                 # Page components
-│   ├── routes/                # TanStack Router file routes (_app/ holds the pages)
+│   ├── routes/                # File routes: _app/ holds the pages; api/, webhooks/, uploads/ are server routes
 │   └── router.tsx             # The router and its QueryClient
 ├── scripts/                   # Shell scripts for start/stop
 ├── drizzle.config.ts          # Drizzle ORM configuration
-└── vite.config.ts             # Vite configuration with API proxy
+└── vite.config.ts             # TanStack Start, Nitro and Vite configuration
 ```
 
 ## Authentication
@@ -169,7 +164,7 @@ tail -f ~/Library/Logs/cloudflared.log
 
 ## Monitoring (Sentry)
 
-Sentry instruments both the Express backend and the React frontend for error tracking, performance traces, and cron monitors on the four background schedulers. PII handling and rationale are in [`docs/adr/0002-sentry-pii-policy.md`](docs/adr/0002-sentry-pii-policy.md); the full implementation plan is in [`plans/sentry-integration.md`](plans/sentry-integration.md).
+Sentry instruments both the server and the React frontend for error tracking, performance traces, and cron monitors on the four background schedulers. PII handling and rationale are in [`docs/adr/0002-sentry-pii-policy.md`](docs/adr/0002-sentry-pii-policy.md); the full implementation plan is in [`plans/sentry-integration.md`](plans/sentry-integration.md).
 
 ### Required env vars
 

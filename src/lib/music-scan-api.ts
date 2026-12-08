@@ -1,4 +1,3 @@
-import {viaServerFn} from '@/lib/server-fn'
 import {
   applyMusicScanFn,
   createMusicScanFn,
@@ -8,29 +7,7 @@ import {
   updateMusicScanFn,
 } from '@/lib/server-fns/music-scans.functions'
 
-import type {MusicScan, MusicScanListItem, ScanServicePatch, ScanSummary} from './music-scan-types'
-
-const BASE_URL = '/api/schedules/music/scans'
-
-async function request<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE_URL}${url}`, {
-    credentials: 'include',
-    headers: {'Content-Type': 'application/json'},
-    ...options,
-  })
-  if (res.status === 401) {
-    window.location.href = '/login'
-    throw new Error('Unauthorized')
-  }
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}))
-    const err = new Error(body.error || `Request failed: ${res.status}`) as Error & {weekId?: number}
-    err.weekId = body.weekId
-    throw err
-  }
-  if (res.status === 204) return undefined as T
-  return res.json()
-}
+import type {ScanServicePatch} from './music-scan-types'
 
 export const musicScanKeys = {
   all: ['music-scans'] as const,
@@ -38,50 +15,22 @@ export const musicScanKeys = {
   detail: (id: number | string) => ['music-scans', 'detail', Number(id)] as const,
 }
 
-// Each call goes to its server function under Start (src/lib/server-fns/music-scans.functions.ts) and to
-// /api/schedules/music/scans in the legacy build. Under Start an error carries only its message, not
-// the `weekId` that request() above copies onto it (nothing reads it).
+// Each call is a server function (src/lib/server-fns/music-scans.functions.ts). An error carries only
+// its message, not the `weekId` that /api sent with a 409 (nothing reads it).
 
-export const fetchMusicScans = () =>
-  viaServerFn<MusicScanListItem[]>(
-    () => getMusicScansFn(),
-    () => request<MusicScanListItem[]>('/'),
-  )
+export const fetchMusicScans = () => getMusicScansFn()
 
-export const fetchMusicScan = (id: number) =>
-  viaServerFn<MusicScan>(
-    () => getMusicScanFn({data: {id}}),
-    () => request<MusicScan>(`/${id}`),
-  )
+export const fetchMusicScan = (id: number) => getMusicScanFn({data: {id}})
 
 /** Photos as JPEG data URLs, already downscaled. Runs the AI read — takes ~20s. */
-export const createMusicScan = (photos: string[]) =>
-  viaServerFn<{id: number; weekStart: string | null; summary: ScanSummary}>(
-    () => createMusicScanFn({data: {photos}}),
-    () =>
-      request<{id: number; weekStart: string | null; summary: ScanSummary}>('/', {
-        method: 'POST',
-        body: JSON.stringify({photos}),
-      }),
-  )
+export const createMusicScan = (photos: string[]) => createMusicScanFn({data: {photos}})
 
 export const updateMusicScan = (id: number, services: ScanServicePatch[]) =>
-  viaServerFn<MusicScan>(
-    () => updateMusicScanFn({data: {id, body: {services}}}),
-    () => request<MusicScan>(`/${id}`, {method: 'PATCH', body: JSON.stringify({services})}),
-  )
+  updateMusicScanFn({data: {id, body: {services}}})
 
-export const applyMusicScan = (id: number) =>
-  viaServerFn<{weekId: number}>(
-    () => applyMusicScanFn({data: {id}}),
-    () => request<{weekId: number}>(`/${id}/apply`, {method: 'POST'}),
-  )
+export const applyMusicScan = (id: number) => applyMusicScanFn({data: {id}})
 
-export const discardMusicScan = (id: number) =>
-  viaServerFn<void>(
-    () => discardMusicScanFn({data: {id}}),
-    () => request<void>(`/${id}`, {method: 'DELETE'}),
-  )
+export const discardMusicScan = (id: number) => discardMusicScanFn({data: {id}})
 
 /**
  * Downscale a photo to fit `maxEdge` on its long side and re-encode as JPEG. Phone

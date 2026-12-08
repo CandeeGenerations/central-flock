@@ -9,8 +9,8 @@ import {findForSpecialMusic} from './double-booking.js'
 import {DEFAULT_REMINDER_SEND_TIME, REMINDER_SEND_TIME_KEY, sendAtForTargetDay} from './fair-booth-reminders.js'
 
 // Schedules: the shared settings (and their logos), households, and the schedule envelope with the
-// Special Music body (its cells over special_music). Served by server/routes/schedules.ts (Express,
-// the legacy entry) and, under TanStack Start, by src/lib/server-fns/schedules.functions.ts.
+// Special Music body (its cells over special_music). Served by
+// src/lib/server-fns/schedules.functions.ts.
 // Expected failures throw HttpError with the status and message /api answered with.
 
 const LOGOS_DIR = uploadPath('schedule-logos')

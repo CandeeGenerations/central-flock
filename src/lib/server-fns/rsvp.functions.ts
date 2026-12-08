@@ -3,10 +3,10 @@ import {createServerFn} from '@tanstack/react-start'
 import type {CreateRsvpListBody, RsvpEntryUpdate} from '../../../server/services/rsvp'
 
 // RSVP's server functions (docs/conventions/server-functions.md): the same data and errors as
-// /api/rsvp, which the legacy build still calls. The login check and error handling come from the
-// global middleware in src/start.ts. Server code is imported inside each validator and handler, which
-// the client build drops. The public RSVP page stays a webhook (src/routes/webhooks/), gated by the
-// entry's public token.
+// /api/rsvp under Express. The login check and error handling come from the global middleware in
+// src/start.ts. Server code is imported inside each validator and handler, which the client build
+// drops. The public RSVP page stays a webhook (src/routes/webhooks/), gated by the entry's public
+// token.
 
 /** GET /api/rsvp/lists?archived=… */
 export const getRsvpListsFn = createServerFn({method: 'GET'})

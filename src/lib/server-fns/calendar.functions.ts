@@ -3,7 +3,7 @@ import {createServerFn} from '@tanstack/react-start'
 import {inputObject} from './validate'
 
 // The Calendar page's server functions (docs/conventions/server-functions.md), the same as
-// /api/calendar, which the legacy build still calls. Not /api/calendar-print or /api/calendar-events.
+// /api/calendar under Express. Not /api/calendar-print or /api/calendar-events.
 
 export const getAvailableCalendarsFn = createServerFn({method: 'GET'}).handler(async () => {
   const {listAvailableCalendars} = await import('../../../server/services/calendar-events')

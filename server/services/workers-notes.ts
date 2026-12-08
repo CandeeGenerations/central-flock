@@ -14,10 +14,10 @@ import {
 import {db, schema} from '../db/index.js'
 import {HttpError, badRequest, notFound} from '../lib/http-error.js'
 
-// Workers' Notes: yearly themes, the Betty Lukens catalogue, and the editions with their body lists.
-// The Express router (server/routes/workers-notes.ts, /api/schedules/workers-notes) and the server
-// functions (src/lib/server-fns/workers-notes.functions.ts) both call these; each returns the response
-// body or throws an HttpError with the route's status and message. See CONTEXT.md → Workers' Notes.
+// Workers' Notes: yearly themes, the Betty Lukens catalogue, and the editions with their body
+// lists. The server functions (src/lib/server-fns/workers-notes.functions.ts) call these; each
+// returns the response body or throws an HttpError with the route's status and message. See
+// CONTEXT.md → Workers' Notes.
 
 type Body = Record<string, unknown>
 type Query = Record<string, unknown>

@@ -1,4 +1,3 @@
-import {viaServerFn} from '@/lib/server-fn'
 import {
   changeRosterHouseholdFn,
   createCampaignFn,
@@ -22,28 +21,8 @@ import {
 
 import type {Season} from './fill-america-core'
 
-// Fill America's API. Under TanStack Start each call is a server function
-// (src/lib/server-fns/fill-america.functions.ts); the legacy build calls /api/fill-america. A query goes
-// to the server function as the same string pairs its query string carried, so both read it alike.
-
-const BASE_URL = '/api/fill-america'
-
-async function request<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE_URL}${url}`, {
-    credentials: 'include',
-    headers: {'Content-Type': 'application/json'},
-    ...options,
-  })
-  if (res.status === 401) {
-    window.location.href = '/login'
-    throw new Error('Unauthorized')
-  }
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}))
-    throw new Error(body.error || `Request failed: ${res.status}`)
-  }
-  return res.json()
-}
+// Fill America's API. Each call is a server function (src/lib/server-fns/fill-america.functions.ts).
+// A query goes to the server function as the same string pairs its query string carried.
 
 export interface Household {
   id: number
@@ -111,49 +90,23 @@ export interface CampaignDetail {
 
 // --- Households ---
 export const fetchHouseholds = (includeInactive = false) =>
-  viaServerFn<Household[]>(
-    () => getHouseholdsFn({data: includeInactive ? {includeInactive: '1'} : {}}),
-    () => request<Household[]>(`/households${includeInactive ? '?includeInactive=1' : ''}`),
-  )
+  getHouseholdsFn({data: includeInactive ? {includeInactive: '1'} : {}})
 
 // The create and update answers are the household row, without the list's counts, as
 // /api/fill-america always sent them; the client type has long claimed a whole Household.
-export const createHousehold = (name: string) =>
-  viaServerFn<Household>(
-    () => createHouseholdFn({data: {name}}) as unknown as Promise<Household>,
-    () => request<Household>('/households', {method: 'POST', body: JSON.stringify({name})}),
-  )
+export const createHousehold = (name: string) => createHouseholdFn({data: {name}}) as unknown as Promise<Household>
 
 export const updateHousehold = (id: number, data: Partial<{name: string; active: boolean; sortOrder: number}>) =>
-  viaServerFn<Household>(
-    () => updateHouseholdFn({data: {id, body: data}}) as unknown as Promise<Household>,
-    () => request<Household>(`/households/${id}`, {method: 'PATCH', body: JSON.stringify(data)}),
-  )
+  updateHouseholdFn({data: {id, body: data}}) as unknown as Promise<Household>
 
-export const deleteHousehold = (id: number) =>
-  viaServerFn<{ok: true}>(
-    () => deleteHouseholdFn({data: {id}}),
-    () => request<{ok: true}>(`/households/${id}`, {method: 'DELETE'}),
-  )
+export const deleteHousehold = (id: number) => deleteHouseholdFn({data: {id}})
 
-export const reorderHouseholds = (ids: number[]) =>
-  viaServerFn<{ok: true}>(
-    () => reorderHouseholdsFn({data: {ids}}),
-    () => request<{ok: true}>('/households/reorder', {method: 'POST', body: JSON.stringify({ids})}),
-  )
+export const reorderHouseholds = (ids: number[]) => reorderHouseholdsFn({data: {ids}})
 
 // --- Campaigns ---
-export const fetchCampaigns = () =>
-  viaServerFn<CampaignSummary[]>(
-    () => getCampaignsFn(),
-    () => request<CampaignSummary[]>('/campaigns'),
-  )
+export const fetchCampaigns = () => getCampaignsFn()
 
-export const fetchCampaign = (id: number | string) =>
-  viaServerFn<CampaignDetail>(
-    () => getCampaignFn({data: {id}}),
-    () => request<CampaignDetail>(`/campaigns/${id}`),
-  )
+export const fetchCampaign = (id: number | string) => getCampaignFn({data: {id}})
 
 // The create and update answers are the campaign row, without the summary's derived totals, as
 // /api/fill-america always sent them.
@@ -163,79 +116,35 @@ export const createCampaign = (data: {
   season?: Season
   title?: string
   doorHangerGoal?: number | null
-}) =>
-  viaServerFn<CampaignSummary>(
-    () => createCampaignFn({data}) as unknown as Promise<CampaignSummary>,
-    () => request<CampaignSummary>('/campaigns', {method: 'POST', body: JSON.stringify(data)}),
-  )
+}) => createCampaignFn({data}) as unknown as Promise<CampaignSummary>
 
 export const updateCampaign = (
   id: number,
   data: Partial<{startDate: string; endDate: string; season: Season; title: string; doorHangerGoal: number | null}>,
-) =>
-  viaServerFn<CampaignSummary>(
-    () => updateCampaignFn({data: {id, body: data}}) as unknown as Promise<CampaignSummary>,
-    () => request<CampaignSummary>(`/campaigns/${id}`, {method: 'PATCH', body: JSON.stringify(data)}),
-  )
+) => updateCampaignFn({data: {id, body: data}}) as unknown as Promise<CampaignSummary>
 
-export const deleteCampaign = (id: number) =>
-  viaServerFn<{ok: true}>(
-    () => deleteCampaignFn({data: {id}}),
-    () => request<{ok: true}>(`/campaigns/${id}`, {method: 'DELETE'}),
-  )
+export const deleteCampaign = (id: number) => deleteCampaignFn({data: {id}})
 
 // --- Grid writes ---
 // The answers are the written rows (a week, a roster entry), not the read shapes the types name, as
 // /api/fill-america always sent them; callers only refetch the campaign.
 export const saveDoorHangers = (campaignId: number, weekNo: number, doorHangers: number | null) =>
-  viaServerFn<CampaignWeek>(
-    () => saveDoorHangersFn({data: {id: campaignId, weekNo, body: {doorHangers}}}) as unknown as Promise<CampaignWeek>,
-    () =>
-      request<CampaignWeek>(`/campaigns/${campaignId}/weeks/${weekNo}`, {
-        method: 'PUT',
-        body: JSON.stringify({doorHangers}),
-      }),
-  )
+  saveDoorHangersFn({data: {id: campaignId, weekNo, body: {doorHangers}}}) as unknown as Promise<CampaignWeek>
 
 export const saveRosterEntry = (campaignId: number, householdId: number, data: {size: number; goal: number | null}) =>
-  viaServerFn<RosterEntry>(
-    () => saveRosterEntryFn({data: {id: campaignId, householdId, body: data}}) as unknown as Promise<RosterEntry>,
-    () =>
-      request<RosterEntry>(`/campaigns/${campaignId}/roster/${householdId}`, {
-        method: 'PUT',
-        body: JSON.stringify(data),
-      }),
-  )
+  saveRosterEntryFn({data: {id: campaignId, householdId, body: data}}) as unknown as Promise<RosterEntry>
 
 /** Repoint a roster row at another household, keeping its size, goal and tracts. */
 export const changeRosterHousehold = (campaignId: number, fromHouseholdId: number, householdId: number) =>
-  viaServerFn<RosterEntry>(
-    () =>
-      changeRosterHouseholdFn({
-        data: {id: campaignId, householdId: fromHouseholdId, body: {householdId}},
-      }) as unknown as Promise<RosterEntry>,
-    () =>
-      request<RosterEntry>(`/campaigns/${campaignId}/roster/${fromHouseholdId}/household`, {
-        method: 'PUT',
-        body: JSON.stringify({householdId}),
-      }),
-  )
+  changeRosterHouseholdFn({
+    data: {id: campaignId, householdId: fromHouseholdId, body: {householdId}},
+  }) as unknown as Promise<RosterEntry>
 
 export const removeRosterEntry = (campaignId: number, householdId: number) =>
-  viaServerFn<{ok: true}>(
-    () => removeRosterEntryFn({data: {id: campaignId, householdId}}),
-    () => request<{ok: true}>(`/campaigns/${campaignId}/roster/${householdId}`, {method: 'DELETE'}),
-  )
+  removeRosterEntryFn({data: {id: campaignId, householdId}})
 
 export const saveTracts = (campaignId: number, householdId: number, weekNo: number, tracts: number | null) =>
-  viaServerFn<unknown>(
-    () => saveTractsFn({data: {id: campaignId, body: {householdId, weekNo, tracts}}}),
-    () =>
-      request<unknown>(`/campaigns/${campaignId}/tracts`, {
-        method: 'PUT',
-        body: JSON.stringify({householdId, weekNo, tracts}),
-      }),
-  )
+  saveTractsFn({data: {id: campaignId, body: {householdId, weekNo, tracts}}})
 
 // --- Dashboard ---
 
@@ -311,39 +220,20 @@ function queryPairs(parts: object): Record<string, string> {
   return out
 }
 
-function query(parts: object): string {
-  const s = new URLSearchParams(queryPairs(parts)).toString()
-  return s ? `?${s}` : ''
-}
-
 export const fetchFaSeries = (f: DashboardFilter & {metric: FaMetric}) =>
-  viaServerFn<FaSeries>(
-    () => getFaSeriesFn({data: queryPairs(f)}) as Promise<FaSeries>,
-    () => request<FaSeries>(`/series${query(f)}`),
-  )
+  getFaSeriesFn({data: queryPairs(f)}) as Promise<FaSeries>
 
 export const fetchFaSummary = (householdId: string) =>
-  viaServerFn<FaSummary>(
-    () => getFaSummaryFn({data: queryPairs({householdId})}) as Promise<FaSummary>,
-    () => request<FaSummary>(`/summary${query({householdId})}`),
-  )
+  getFaSummaryFn({data: queryPairs({householdId})}) as Promise<FaSummary>
 
 export const fetchHouseholdBoard = (f: DashboardFilter & {limit?: number}) =>
-  viaServerFn<{scope: 'household'; rows: HouseholdBoardRow[]}>(
-    () =>
-      getLeaderboardFn({data: queryPairs({...f, scope: 'household'})}) as Promise<{
-        scope: 'household'
-        rows: HouseholdBoardRow[]
-      }>,
-    () => request<{scope: 'household'; rows: HouseholdBoardRow[]}>(`/leaderboard${query({...f, scope: 'household'})}`),
-  )
+  getLeaderboardFn({data: queryPairs({...f, scope: 'household'})}) as Promise<{
+    scope: 'household'
+    rows: HouseholdBoardRow[]
+  }>
 
 export const fetchEffortBoard = (f: DashboardFilter & {limit?: number}) =>
-  viaServerFn<{scope: 'effort'; rows: EffortBoardRow[]}>(
-    () =>
-      getLeaderboardFn({data: queryPairs({...f, scope: 'effort'})}) as Promise<{
-        scope: 'effort'
-        rows: EffortBoardRow[]
-      }>,
-    () => request<{scope: 'effort'; rows: EffortBoardRow[]}>(`/leaderboard${query({...f, scope: 'effort'})}`),
-  )
+  getLeaderboardFn({data: queryPairs({...f, scope: 'effort'})}) as Promise<{
+    scope: 'effort'
+    rows: EffortBoardRow[]
+  }>

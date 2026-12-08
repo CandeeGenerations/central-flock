@@ -2,8 +2,8 @@ import {afterEach, beforeEach, describe, expect, it} from 'vitest'
 
 import {checkInternalSecret, hitWebhooksRateLimit, resetWebhooksRateLimitForTest} from './guard.js'
 
-// The Start server routes' guard. scripts/webhooks-replay.ts compares it with the Express app end to
-// end; this covers what the replay can't toggle per request (an unset secret) and the 429.
+// The Start server routes' guard: the secret check (an unset secret included), and the rate limit's
+// headers and 429.
 
 describe('checkInternalSecret', () => {
   const original = process.env.CENTRAL_FLOCK_INTERNAL_SECRET

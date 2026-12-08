@@ -3,8 +3,7 @@ import {desc, eq, sql} from 'drizzle-orm'
 import {db, schema} from '../db/index.js'
 import {badRequest, notFound} from '../lib/http-error.js'
 
-// Templates. /api/templates (server/routes/templates.ts) and the Templates server functions
-// (src/lib/server-fns/templates.functions.ts) both call these.
+// Templates. Served by the Templates server functions (src/lib/server-fns/templates.functions.ts).
 
 export interface TemplateInput {
   name?: string

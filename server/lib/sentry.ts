@@ -5,7 +5,7 @@ import * as Sentry from '@sentry/node'
 import './preview-env.js'
 
 // Loaded via Node's --import preload flag (see package.json scripts and the
-// launchd plist's ProgramArguments) so Sentry.init runs before http/express
+// launchd plist's ProgramArguments) so Sentry.init runs before the http
 // modules load. That's what lets Sentry's instrumentation hook them and emit
 // perf spans automatically.
 const dsn = process.env.SENTRY_DSN_SERVER

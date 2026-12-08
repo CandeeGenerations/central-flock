@@ -5,9 +5,8 @@ import {parseSqliteUtc, visitWeight} from '../lib/frecency.js'
 import {badRequest} from '../lib/http-error.js'
 import {parsePath, resolveEntity} from './usage-entity-resolver.js'
 
-// Usage frecency: route visits feed the Navigation order and the Recent group. /api/usage
-// (server/routes/usage.ts) and the Usage server functions (src/lib/server-fns/usage.functions.ts)
-// both call these.
+// Usage frecency: route visits feed the Navigation order and the Recent group. Served by the Usage
+// server functions (src/lib/server-fns/usage.functions.ts).
 
 const RECENTS_LIMIT = 50
 

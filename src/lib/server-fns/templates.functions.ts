@@ -3,8 +3,8 @@ import {createServerFn} from '@tanstack/react-start'
 import type {TemplateInput} from '../../../server/services/templates'
 import {type Search, idAndBody, idInput, idsInput, inputObject, searchInput} from './validate'
 
-// Templates' server functions (docs/conventions/server-functions.md), the same as /api/templates, which
-// the legacy build still calls. Login and errors come from the global middleware in src/start.ts.
+// Templates' server functions (docs/conventions/server-functions.md), the same as /api/templates
+// under Express. Login and errors come from the global middleware in src/start.ts.
 
 export const getTemplatesFn = createServerFn({method: 'GET'})
   .validator((data: Search) => searchInput(data))

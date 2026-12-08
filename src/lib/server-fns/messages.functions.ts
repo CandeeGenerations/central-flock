@@ -3,10 +3,10 @@ import {createServerFn} from '@tanstack/react-start'
 import type {SendMessageInput} from '../../../server/services/messages'
 import {type Search, idAndBody, idInput, idsInput, inputObject, searchInput} from './validate'
 
-// Messages' server functions (docs/conventions/server-functions.md), the same as /api/messages, which
-// the legacy build still calls. Login and errors come from the global middleware in src/start.ts;
-// server code is imported inside each handler. A send starts in the background and the function
-// answers at once, as the route did; the page polls getMessageStatusFn for progress.
+// Messages' server functions (docs/conventions/server-functions.md), the same as /api/messages under
+// Express. Login and errors come from the global middleware in src/start.ts; server code is imported
+// inside each handler. A send starts in the background and the function answers at once, as the route
+// did; the page polls getMessageStatusFn for progress.
 
 export const getMessagesFn = createServerFn({method: 'GET'})
   .validator((data: Search) => searchInput(data))

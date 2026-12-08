@@ -3,8 +3,8 @@ import {createServerFn} from '@tanstack/react-start'
 import type {DraftInput} from '../../../server/services/drafts'
 import {type Search, idAndBody, idInput, idsInput, inputObject, searchInput} from './validate'
 
-// Drafts' server functions (docs/conventions/server-functions.md), the same as /api/drafts, which the
-// legacy build still calls. Login and errors come from the global middleware in src/start.ts.
+// Drafts' server functions (docs/conventions/server-functions.md), the same as /api/drafts under
+// Express. Login and errors come from the global middleware in src/start.ts.
 
 export const getDraftsFn = createServerFn({method: 'GET'})
   .validator((data: Search) => searchInput(data))

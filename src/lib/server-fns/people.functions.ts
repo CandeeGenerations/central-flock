@@ -3,9 +3,9 @@ import {createServerFn} from '@tanstack/react-start'
 import type {PeopleListQuery, PersonInput} from '../../../server/services/people'
 
 // People's server functions (docs/conventions/server-functions.md): the same data and errors as
-// /api/people, which the legacy build still calls. The login check and error handling come from the
-// global middleware in src/start.ts. Server code is imported inside each validator and handler, which
-// the client build drops. The CSV export is a server route (src/routes/api/people.export.ts).
+// /api/people under Express. The login check and error handling come from the global middleware in
+// src/start.ts. Server code is imported inside each validator and handler, which the client build
+// drops. The CSV export is a server route (src/routes/api/people.export.ts).
 
 /** GET /api/people/duplicates. */
 export const getDuplicatePeople = createServerFn({method: 'GET'}).handler(async () => {

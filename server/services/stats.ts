@@ -3,8 +3,7 @@ import {type SQL, and, sql} from 'drizzle-orm'
 import {db, schema} from '../db/index.js'
 import {getGroupNames, getMessageGroupIds} from '../lib/route-helpers.js'
 
-// Stats. /api/stats (server/routes/stats.ts) and the Stats server functions
-// (src/lib/server-fns/stats.functions.ts) both call these.
+// Stats. Served by the Stats server functions (src/lib/server-fns/stats.functions.ts).
 
 function buildMessageDateFilter(from?: string, to?: string) {
   const conditions: SQL[] = [sql`${schema.messages.status} != 'cancelled'`]

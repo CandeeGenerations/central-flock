@@ -139,8 +139,8 @@ Decisions 11, 12, 15, 16, 20–23 and ADR 0044. `main` takes fixes only from the
    - **While both exist:** server functions live at their own `/_serverFn` path, so they never
      clash with Express's `/api`. A section's Express router is removed when its server functions
      land; Express itself goes in step 5.
-   - **`API_KEY`** (the `x-api-key` bypass in `requireAuth`) has no caller; it is dropped with
-     Express in step 5 rather than carried into the server-function middleware.
+   - **`API_KEY`** (the `x-api-key` bypass in `requireAuth`) is not carried into the
+     server-function middleware. (Step 5 found one caller, the Premiere plugin; see there.)
 
    **Shared plumbing: done 2026-12-02.** `/webhooks/*` are Start server routes
    (`src/routes/webhooks/`) over transport-free handlers in `server/webhooks/` that the Express
@@ -219,7 +219,28 @@ Decisions 11, 12, 15, 16, 20–23 and ADR 0044. `main` takes fixes only from the
    entries are typed as route-tree paths (`AppPath`); runtime URLs (Cmd+K, Recents, the FAB) go
    through `useNavigateHref()` (`src/lib/navigate-href.ts`). Still for the Express PR: `/api/auth`,
    the Connections OAuth callbacks, the Express bridge, `concurrently`, the legacy `vite.config.ts`
-   build that `stubServerFunctions` / `viaServerFn` use, and the Express import ban.
+   build that `stubServerFunctions` / `viaServerFn` use, and the Express import ban (done below).
+
+   **Express done 2026-12-08.** Start serves everything; Express, its routers and the legacy build
+   are gone:
+   - **Last endpoints ported:** login, logout and the auth status are public server routes at their
+     old URLs (`src/routes/api/auth.*.ts`, same `token` cookie and 5-a-minute limit); the Connections
+     OAuth callback and `/uploads/*` are server routes; any other `/api` path answers a JSON 404.
+     The Home pin/unpin endpoints had no caller since the Home rework and were dropped.
+   - **`X-API-Key` stays for one caller:** the Premiere plugin on the Windows editing machine
+     (`S:\automation\premiere-plugin\index.js`, `devotionalCovers()`) sends a Tyler devotion's
+     outro timestamp to `POST /api/devotions/timestamps`. That route is a server route behind a
+     session cookie or `X-API-Key` (`src/routes/api/devotions.timestamps.ts`); it is the plugin's only
+     call to Central Flock. `POST /api/devotions/scan-drafts/cleanup` stays dropped (start-up runs it).
+   - **Removed:** `server/app.ts`, `server/index.ts`, `server/routes/`, the Nitro handlers and both
+     bridges, `viaServerFn` (every `*-api.ts` function calls its server function), the legacy
+     `vite.config.ts` (the Start config took its name; `stubServerFunctions` moved to
+     `vitest.config.ts` for tests), `scripts/webhooks-replay.ts`, and the `express`, `cors`,
+     `cookie-parser`, `express-rate-limit` and `concurrently` packages. Rate limits use
+     `server/lib/rate-limit.ts`. Lint bans Express imports in `server/`.
+   - **Local OAuth:** the local callback is now `http://127.0.0.1:5173/api/connections/<provider>/callback`
+     (one dev server). Canva's Developer Portal needs that redirect registered for local sign-in;
+     production's `flock.cgen.cc` redirect is unchanged.
 
 6. Weekly `main` → branch merge; carry-over list kept in the PR description.
 7. CI check that `server/db/schema.ts` and migrations match `main`.

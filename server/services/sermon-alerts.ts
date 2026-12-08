@@ -82,7 +82,7 @@ export function testSermonReadyAlert(): Alert {
 
 /**
  * The Settings "Send Test Alert" button: post the test alert through the alert webhook once. A
- * failure is a 422 with what went wrong, so the toast shows it under either build.
+ * failure is a 422 with what went wrong, so the toast shows it.
  */
 export async function sendTestSermonAlert(): Promise<{success: true}> {
   const error = await testAlertWebhook(testSermonReadyAlert())

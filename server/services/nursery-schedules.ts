@@ -9,7 +9,6 @@ import {workerDisplayName} from './nursery-workers.js'
 
 // Nursery schedules: generate a month, read one with its assignments (and the prior month's carryover
 // dates, resolved live), finalize, delete, and edit one assignment. Served by
-// server/routes/nursery-schedules.ts (Express, the legacy entry) and, under TanStack Start, by
 // src/lib/server-fns/nursery.functions.ts. Expected failures throw HttpError with the status and
 // message /api answered with.
 

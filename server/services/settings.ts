@@ -7,9 +7,9 @@ import {HttpError, badRequest} from '../lib/http-error.js'
 import {isSandbox} from '../lib/sandbox.js'
 import {syncCalendarEvents} from './calendar-sync.js'
 
-// App settings (key → string). /api/settings (server/routes/settings.ts) and the Settings server
-// functions (src/lib/server-fns/settings.functions.ts) both call these; getSetting and setSetting
-// are re-exported from the route module, where the rest of the server imports them.
+// App settings (key → string). Served by the Settings server functions
+// (src/lib/server-fns/settings.functions.ts); the rest of the server reads and writes settings with
+// getSetting and setSetting from here.
 
 const DEFAULTS: Record<string, string> = {
   birthdaySendTime: '07:00',

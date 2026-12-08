@@ -1,9 +1,9 @@
 import {createServerFn} from '@tanstack/react-start'
 
 // Sunday School stats' server functions (docs/conventions/server-functions.md): the same data and
-// errors as /api/sunday-school-stats, which the legacy build still calls. The login check and error
-// handling come from the global middleware in src/start.ts. Server code is imported inside each
-// validator and handler, which the client build drops.
+// errors as /api/sunday-school-stats under Express. The login check and error handling come from the
+// global middleware in src/start.ts. Server code is imported inside each validator and handler, which
+// the client build drops.
 
 type Query = Record<string, string>
 type Body = Record<string, unknown>

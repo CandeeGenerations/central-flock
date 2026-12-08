@@ -1,9 +1,9 @@
 import {createServerFn} from '@tanstack/react-start'
 
-// The Prayer Sheet's server functions (docs/conventions/server-functions.md): the same data and errors
-// as /api/prayer-sheet, which the legacy build still calls. Server code is imported inside each
-// validator and handler, which the client build drops. No file responses: the photo import takes the
-// image as base64 in the body, and the saved photo is served from /uploads.
+// The Prayer Sheet's server functions (docs/conventions/server-functions.md): the same data and
+// errors as /api/prayer-sheet under Express. Server code is imported inside each validator and
+// handler, which the client build drops. No file responses: the photo import takes the image as
+// base64 in the body, and the saved photo is served from /uploads.
 
 const service = () => import('../../../server/services/prayer-sheet')
 

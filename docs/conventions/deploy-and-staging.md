@@ -7,8 +7,9 @@ and [plans/railway-cutover.md](../../plans/railway-cutover.md).
 ## How code reaches production
 
 - **PRs target `staging`; a release carries `staging` to `main`.** A merge to `staging` deploys
-  staging (real data, sandboxed). The Release workflow bumps the version, writes `CHANGELOG.md` and
-  opens the `staging` → `main` PR; merge it with a merge commit. See RUNBOOK.md → Releasing.
+  staging (real data, sandboxed). The Release workflow opens a version PR (bump and `CHANGELOG.md`)
+  into `staging`; merging it opens the `staging` → `main` release PR; merge that with a merge
+  commit. See RUNBOOK.md → Releasing.
 - **A merge to `main` deploys.** Railway builds with `pnpm build`, then starts with `pnpm start`,
   which runs `db:migrate`, `db:seed` (a no-op in production) and the server. There is no
   pre-deploy command: Railway doesn't mount the volume for one.

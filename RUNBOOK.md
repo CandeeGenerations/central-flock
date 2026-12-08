@@ -108,19 +108,21 @@ Every change goes through `staging` first, then a release carries it to `main`:
 1. **Feature PRs target `staging`.** Squash-merging them is fine. Each gets a PR environment (seed
    data); after the merge, Railway deploys `staging`, which runs it on the copy of real data.
 2. **Cut a release** when `staging` is ready: Actions → **Release** → Run workflow, with `bump` left
-   on `auto` (`feat` → minor, `fix` → patch, a breaking change → major) or set by hand. It:
-   - bumps `package.json` and adds the `CHANGELOG.md` entry from the conventional commit titles
-     since the last tag (`commit-and-tag-version`, configured in `.versionrc.json`), and pushes that
-     commit to `staging`;
-   - opens the release PR, `staging` → `main`, titled `chore(release): vX.Y.Z`, with the entry as
-     its description.
-3. **Merge the release PR with "Create a merge commit", never a squash.** That deploys production.
+   on `auto` (`feat` → minor, `fix` → patch, a breaking change → major) or set by hand. It bumps
+   `package.json` and adds the `CHANGELOG.md` entry from the conventional commit titles since the
+   last tag (`commit-and-tag-version`, configured in `.versionrc.json`) on a `release/vX.Y.Z`
+   branch, and opens the **version PR** into `staging`, titled `chore(release): vX.Y.Z`.
+3. **Merge the version PR** (squash is fine). **Release PR** then opens the **release PR**,
+   `staging` → `main`, with the changelog entry as its description.
+4. **Merge the release PR with "Create a merge commit", never a squash.** That deploys production.
    **Release Tag** then tags the release commit `vX.Y.Z` and publishes a GitHub Release with the
    changelog entry.
 
-The workflow's token opens the release PR, so GitHub starts no checks for it; the workflow starts
-Validate Branch on `staging` by hand instead, which puts Lint and Prettier on the release commit. Only `feat`, `fix`, `perf` and `revert`
-commits appear in the changelog, so PR titles are the changelog: write them for a reader.
+The bump goes through a PR because `staging`'s ruleset requires one, and GitHub lets Actions bypass a
+ruleset only in an organization's repo. The workflow's token opens the version PR, so GitHub starts
+no checks for it; the workflow starts Validate Branch on the `release/vX.Y.Z` branch by hand instead.
+Only `feat`, `fix`, `perf` and `revert` commits appear in the changelog, so PR titles are the
+changelog: write them for a reader.
 
 **Hotfix:** a PR straight into `main`, merged with a merge commit, deploys production at once. Then
 open a PR from `main` into `staging` and merge it with a merge commit. **Staging Synced** fails on

@@ -1,15 +1,16 @@
 name: Release
 
-# Cuts a release from staging (RUNBOOK.md → Releasing). Run it from the Actions tab:
+# Cuts a release from staging (RUNBOOK.md → Releasing). Run it from the Actions tab. It:
 #   1. bumps package.json and writes the CHANGELOG.md entry from the conventional commits since the
-#      last tag (commit-and-tag-version, configured in .versionrc.json), and pushes that commit to
-#      staging;
-#   2. opens the release PR, staging → main. Merge it with "Create a merge commit", never a squash:
-#      a squash leaves main with a commit staging lacks (staging-synced.yaml fails on it).
-# release-tag.yaml tags the release once the PR has merged and deployed.
-# The workflow's token pushes the commit and opens the PR, and GitHub starts no workflows for
-# either. So it starts Validate Branch by hand on staging, which puts the Lint and Prettier checks
-# that main's ruleset requires on the release commit.
+#      last tag (commit-and-tag-version, configured in .versionrc.json), on a release/vX.Y.Z branch
+#      cut from staging;
+#   2. opens the version PR, release/vX.Y.Z → staging. staging's ruleset requires a PR, and GitHub
+#      won't let Actions bypass a ruleset in a personal repo, so the bump can't be pushed straight.
+# Merging the version PR lets release-pr.yaml open the release PR (staging → main), and merging that
+# deploys production and lets release-tag.yaml tag it.
+# The workflow's token pushes the branch and opens the PR, and GitHub starts no workflows for
+# either. So it starts Validate Branch by hand on the branch, which puts the Lint and Prettier checks
+# that staging's ruleset requires on the version commit.
 on:
   workflow_dispatch:
     inputs:
@@ -45,9 +46,10 @@ jobs:
             echo "::error::staging has nothing main lacks. Merge PRs into staging first."
             exit 1
           fi
-          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&base=main&head=${GITHUB_REPOSITORY_OWNER}:staging" --jq length)
+          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" \
+            --jq '[.[] | select((.base.ref == "main" and .head.ref == "staging") or (.head.ref | startswith("release/")))] | length')
           if [ "$open" != "0" ]; then
-            echo "::error::A release PR (staging → main) is already open. Merge or close it first."
+            echo "::error::A version PR (release/* → staging) or release PR (staging → main) is already open. Merge or close it first."
             exit 1
           fi
       - uses: pnpm/action-setup@v6
@@ -69,23 +71,21 @@ jobs:
           if [ "$BUMP" = auto ]; then pnpm run release; else pnpm run release --release-as "$BUMP"; fi
           version=$(node -p "require('./package.json').version")
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "branch=release/v$version" >> "$GITHUB_OUTPUT"
           # The new entry: from its heading to the line before the previous release's.
           awk 'NR > 1 && /^#+ \[?[0-9]+\.[0-9]+\.[0-9]+/ {n++} n == 1' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
-          git push origin HEAD:staging
-      - name: Open the release PR
+          git push origin "HEAD:refs/heads/release/v$version"
+      - name: Open the version PR
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.bump.outputs.version }}
+          BRANCH: ${{ steps.bump.outputs.branch }}
         run: |
           {
-            echo "Release **v$VERSION**: staging → main. Merging deploys production."
-            echo
-            echo '**Merge with "Create a merge commit", never a squash.**'
+            echo "Version **v$VERSION**: the version bump and changelog entry, into \`staging\`."
+            echo "Merging it (squash is fine) opens the release PR, \`staging\` → \`main\`."
             echo
             cat "$RUNNER_TEMP/notes.md"
           } > "$RUNNER_TEMP/body.md"
-          gh pr create --base main --head staging --title "chore(release): v$VERSION" --body-file "$RUNNER_TEMP/body.md"
-      - name: Check the release commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh workflow run validate-branch.yaml --ref staging
+          gh pr create --base staging --head "$BRANCH" --title "chore(release): v$VERSION" --body-file "$RUNNER_TEMP/body.md"
+          gh workflow run validate-branch.yaml --ref "$BRANCH"

@@ -1,0 +1,53 @@
+name: Release PR
+
+# The second half of a release (RUNBOOK.md → Releasing). When a push to staging changes the version
+# in package.json (the version PR from release.yaml has merged), this opens the release PR,
+# staging → main, with the version's CHANGELOG.md entry. Merging it deploys production. The merge
+# that triggered this was a person's, so Validate Branch runs on staging by itself and the PR has the
+# checks main's ruleset requires.
+on:
+  push:
+    branches: [staging]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  release-pr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - name: Open the release PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          before=$(git show HEAD^1:package.json | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).version")
+          if [ "$version" = "$before" ]; then
+            echo "The version is still $version: not a release."
+            exit 0
+          fi
+          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&base=main&head=${GITHUB_REPOSITORY_OWNER}:staging" --jq length)
+          if [ "$open" != "0" ]; then
+            echo "A release PR is already open."
+            exit 0
+          fi
+          awk -v v="$version" '
+            /^#+ \[?[0-9]+\.[0-9]+\.[0-9]+/ {
+              if (found) exit
+              match($0, /[0-9]+\.[0-9]+\.[0-9]+/)
+              if (substr($0, RSTART, RLENGTH) == v) { found = 1; next }
+            }
+            found
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          {
+            echo "Release **v$version**: \`staging\` → \`main\`. Merging deploys production."
+            echo
+            echo '**Merge with "Create a merge commit", never a squash.**'
+            echo
+            cat "$RUNNER_TEMP/notes.md"
+          } > "$RUNNER_TEMP/body.md"
+          gh pr create --base main --head staging --title "chore(release): v$version" --body-file "$RUNNER_TEMP/body.md"

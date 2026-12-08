@@ -6,6 +6,9 @@ and [plans/railway-cutover.md](../../plans/railway-cutover.md).
 
 ## How code reaches production
 
+- **PRs target `staging`; a release carries `staging` to `main`.** A merge to `staging` deploys
+  staging (real data, sandboxed). The Release workflow bumps the version, writes `CHANGELOG.md` and
+  opens the `staging` → `main` PR; merge it with a merge commit. See RUNBOOK.md → Releasing.
 - **A merge to `main` deploys.** Railway builds with `pnpm build`, then starts with `pnpm start`,
   which runs `db:migrate`, `db:seed` (a no-op in production) and the server. There is no
   pre-deploy command: Railway doesn't mount the volume for one.
@@ -20,11 +23,11 @@ and [plans/railway-cutover.md](../../plans/railway-cutover.md).
 
 ## Test copies
 
-| Environment    | Data                                      | Status                                        |
-| -------------- | ----------------------------------------- | --------------------------------------------- |
-| PR environment | Fake seed data, under `/data/preview`     | On: one per PR, deleted on merge or close     |
-| `staging`      | A copy of production, loaded by hand      | On; see RUNBOOK → Load real data into staging |
-| Local          | Your own file via `CENTRAL_FLOCK_DB_PATH` | Any time, with `CENTRAL_FLOCK_SANDBOX=1`      |
+| Environment    | Data                                      | Status                                    |
+| -------------- | ----------------------------------------- | ----------------------------------------- |
+| PR environment | Fake seed data, under `/data/preview`     | On: one per PR, deleted on merge or close |
+| `staging`      | A copy of production, loaded by hand      | Deploys the `staging` branch; see RUNBOOK |
+| Local          | Your own file via `CENTRAL_FLOCK_DB_PATH` | Any time, with `CENTRAL_FLOCK_SANDBOX=1`  |
 
 Any Railway environment that isn't `production` is forced into sandbox mode at start-up
 (`server/lib/preview-env.ts`), whatever its variables say. Secrets that reach outside
@@ -39,12 +42,16 @@ page. PR environments get a blue "PREVIEW" bar with their branch, and the local 
 
 ## Use
 
-- Check a change on its PR environment before merging, where the feature shows there.
+- Check a change on its PR environment before merging it into `staging`, and on `staging` before
+  releasing it.
+- Write PR titles for the changelog: `feat`, `fix`, `perf` and `revert` titles become its entries.
 - Keep the production service at 1 replica ([schedulers.md](./schedulers.md)).
 - Seal any new variable that grants access outside the app.
 
 ## Don't
 
+- Squash a release PR (`staging` → `main`) or a sync PR (`main` → `staging`): merge them with a merge
+  commit.
 - Deploy from the Mac. `scripts/deploy.sh` and the post-commit hook belong to the retired Mac
   service.
 - Point a test copy at production data, cgen-api or a real webhook.

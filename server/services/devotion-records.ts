@@ -506,8 +506,8 @@ export function swapDevotions(id: number, targetId: number): {a: DevotionRow; b:
 }
 
 /**
- * Write a Tyler devotion's YouTube description with its timestamps. It served POST
- * /api/devotions/timestamps under Express; nothing calls it now.
+ * Write a Tyler devotion's YouTube description with its timestamps. POST /api/devotions/timestamps
+ * (src/routes/api/devotions.timestamps.ts), which the devotion script on the Mac calls with X-API-Key.
  */
 export function addDevotionTimestamps(body: {number?: unknown; timestamp?: unknown}): DevotionRow {
   const {number, timestamp} = body

@@ -1,5 +1,7 @@
 import jwt from 'jsonwebtoken'
 
+import {secretMatches} from '../webhooks/guard.js'
+
 export const authEnabled = !!process.env.AUTH_PASSWORD_HASH && !!process.env.JWT_SECRET
 
 /**
@@ -16,4 +18,14 @@ export function sessionTokenValid(token: unknown): boolean {
   } catch {
     return false
   }
+}
+
+/**
+ * The X-API-Key header for tools outside the app (the devotion script on the Mac), checked against
+ * API_KEY in constant time. Never true when API_KEY is unset.
+ */
+export function apiKeyValid(header: string | null | undefined): boolean {
+  const apiKey = process.env.API_KEY
+  if (!apiKey || !header) return false
+  return secretMatches(header, apiKey)
 }

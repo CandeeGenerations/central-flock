@@ -66,6 +66,7 @@ import { Route as AppTemplatesNewRouteImport } from './routes/_app/templates/new
 import { Route as ApiAuthLoginRouteImport } from './routes/api/auth.login'
 import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth.logout'
 import { Route as ApiAuthStatusRouteImport } from './routes/api/auth.status'
+import { Route as ApiDevotionsTimestampsRouteImport } from './routes/api/devotions.timestamps'
 import { Route as ApiPeopleExportRouteImport } from './routes/api/people.export'
 import { Route as WebhooksAttendanceTokenRouteImport } from './routes/webhooks/attendance/$token'
 import { Route as WebhooksNurseryDayRouteImport } from './routes/webhooks/nursery.day'
@@ -415,6 +416,11 @@ const ApiAuthLogoutRoute = ApiAuthLogoutRouteImport.update({
 const ApiAuthStatusRoute = ApiAuthStatusRouteImport.update({
   id: '/api/auth/status',
   path: '/api/auth/status',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDevotionsTimestampsRoute = ApiDevotionsTimestampsRouteImport.update({
+  id: '/api/devotions/timestamps',
+  path: '/api/devotions/timestamps',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPeopleExportRoute = ApiPeopleExportRouteImport.update({
@@ -826,6 +832,7 @@ export interface FileRoutesByFullPath {
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/status': typeof ApiAuthStatusRoute
+  '/api/devotions/timestamps': typeof ApiDevotionsTimestampsRoute
   '/api/people/export': typeof ApiPeopleExportRoute
   '/webhooks/attendance/$token': typeof WebhooksAttendanceTokenRouteWithChildren
   '/webhooks/nursery/day': typeof WebhooksNurseryDayRoute
@@ -946,6 +953,7 @@ export interface FileRoutesByTo {
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/status': typeof ApiAuthStatusRoute
+  '/api/devotions/timestamps': typeof ApiDevotionsTimestampsRoute
   '/api/people/export': typeof ApiPeopleExportRoute
   '/webhooks/attendance/$token': typeof WebhooksAttendanceTokenRouteWithChildren
   '/webhooks/nursery/day': typeof WebhooksNurseryDayRoute
@@ -1068,6 +1076,7 @@ export interface FileRoutesById {
   '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/status': typeof ApiAuthStatusRoute
+  '/api/devotions/timestamps': typeof ApiDevotionsTimestampsRoute
   '/api/people/export': typeof ApiPeopleExportRoute
   '/webhooks/attendance/$token': typeof WebhooksAttendanceTokenRouteWithChildren
   '/webhooks/nursery/day': typeof WebhooksNurseryDayRoute
@@ -1192,6 +1201,7 @@ export interface FileRouteTypes {
     | '/api/auth/login'
     | '/api/auth/logout'
     | '/api/auth/status'
+    | '/api/devotions/timestamps'
     | '/api/people/export'
     | '/webhooks/attendance/$token'
     | '/webhooks/nursery/day'
@@ -1312,6 +1322,7 @@ export interface FileRouteTypes {
     | '/api/auth/login'
     | '/api/auth/logout'
     | '/api/auth/status'
+    | '/api/devotions/timestamps'
     | '/api/people/export'
     | '/webhooks/attendance/$token'
     | '/webhooks/nursery/day'
@@ -1433,6 +1444,7 @@ export interface FileRouteTypes {
     | '/api/auth/login'
     | '/api/auth/logout'
     | '/api/auth/status'
+    | '/api/devotions/timestamps'
     | '/api/people/export'
     | '/webhooks/attendance/$token'
     | '/webhooks/nursery/day'
@@ -1520,6 +1532,7 @@ export interface RootRouteChildren {
   ApiAuthLoginRoute: typeof ApiAuthLoginRoute
   ApiAuthLogoutRoute: typeof ApiAuthLogoutRoute
   ApiAuthStatusRoute: typeof ApiAuthStatusRoute
+  ApiDevotionsTimestampsRoute: typeof ApiDevotionsTimestampsRoute
   ApiPeopleExportRoute: typeof ApiPeopleExportRoute
   ApiConnectionsProviderCallbackRoute: typeof ApiConnectionsProviderCallbackRoute
   ApiGroupsIdExportRoute: typeof ApiGroupsIdExportRoute
@@ -1924,6 +1937,13 @@ declare module '@tanstack/react-router' {
       path: '/api/auth/status'
       fullPath: '/api/auth/status'
       preLoaderRoute: typeof ApiAuthStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/devotions/timestamps': {
+      id: '/api/devotions/timestamps'
+      path: '/api/devotions/timestamps'
+      fullPath: '/api/devotions/timestamps'
+      preLoaderRoute: typeof ApiDevotionsTimestampsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/people/export': {
@@ -2725,6 +2745,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthLoginRoute: ApiAuthLoginRoute,
   ApiAuthLogoutRoute: ApiAuthLogoutRoute,
   ApiAuthStatusRoute: ApiAuthStatusRoute,
+  ApiDevotionsTimestampsRoute: ApiDevotionsTimestampsRoute,
   ApiPeopleExportRoute: ApiPeopleExportRoute,
   ApiConnectionsProviderCallbackRoute: ApiConnectionsProviderCallbackRoute,
   ApiGroupsIdExportRoute: ApiGroupsIdExportRoute,

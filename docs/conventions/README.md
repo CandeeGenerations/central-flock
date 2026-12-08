@@ -12,7 +12,7 @@ its message points back here. CLAUDE.md links each file under "Key Patterns".
 | [data-loading.md](./data-loading.md)             | TanStack Query reads: one `queryOptions` factory per query, per section.  |
 | [server-functions.md](./server-functions.md)     | Start server functions and server routes; the login and error middleware. |
 | [routes.md](./routes.md)                         | TanStack Router file routes: search params, loaders, porting a section.   |
-| [deploy-and-staging.md](./deploy-and-staging.md) | How code reaches production: `staging`, releases and PR environments.    |
+| [deploy-and-staging.md](./deploy-and-staging.md) | How code reaches production: `staging`, releases and PR environments.     |
 | [pr-screenshots.md](./pr-screenshots.md)         | Screenshots in PR descriptions for visible changes, hosted on a branch.   |
 
 More files land with the TanStack phases ([plans/tanstack-migration.md](../../plans/tanstack-migration.md),

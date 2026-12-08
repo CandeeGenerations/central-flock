@@ -7,10 +7,9 @@ import {listHistory, recordChange, redo, restoreTo, undo} from './calendar-print
 import {getOrCreatePage, previewYearCopy, runYearCopy} from './calendar-print-year-copy.js'
 
 // Calendar Print: the monthly pages, their Events, the Normal Schedule lines and Day Overrides, the
-// History (docs/adr/0041) and Year Copy. The Express router (server/routes/calendar-print.ts,
-// /api/calendar-print) and the server functions (src/lib/server-fns/calendar-print.functions.ts) both
-// call these; each returns the response body or throws an HttpError with the route's status and
-// message. Every write goes through recordChange().
+// History (docs/adr/0041) and Year Copy. The server functions
+// (src/lib/server-fns/calendar-print.functions.ts) call these; each returns the response body or
+// throws an HttpError with the route's status and message. Every write goes through recordChange().
 
 type Body = Record<string, unknown>
 type Query = Record<string, unknown>

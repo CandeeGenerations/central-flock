@@ -5,9 +5,9 @@ import {HttpError} from '../lib/http-error.js'
 import {isUniqueConstraintError} from '../lib/route-helpers.js'
 import {type CsvExport, buildPeopleCsv, groupNamesByPerson} from './people.js'
 
-// Groups: list, detail, create/update/duplicate/delete, members and the CSV export. Served by
-// server/routes/groups.ts (Express, the legacy entry) and, under TanStack Start, by the server
-// functions in src/lib/server-fns/groups.functions.ts and the /api/groups/:id/export server route.
+// Groups: list, detail, create/update/duplicate/delete, members and the CSV export. Served by the
+// server functions in src/lib/server-fns/groups.functions.ts and the /api/groups/:id/export server
+// route.
 // Expected failures throw HttpError with the status and message /api answered with.
 
 /** The query string GET /api/groups/:id/non-members read: every value a string, as Express parsed it. */

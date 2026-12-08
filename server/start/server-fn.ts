@@ -12,7 +12,7 @@ import {sessionTokenValid} from '../middleware/auth.js'
 // build's prerender.
 
 /**
- * Every server function needs a login, as every /api route behind requireAuth does: the session
+ * Every server function needs a login, as every /api route did under Express: the session
  * cookie's JWT, or nothing when auth is off. A refusal answers 401, and the client's fetch
  * (src/lib/server-fn.ts) sends the browser to /login on it.
  */
@@ -22,7 +22,7 @@ export function assertLoggedIn(): void {
 }
 
 /**
- * What the client sees when a server function throws, matching asyncHandler for /api:
+ * What the client sees when a server function throws, matching what Express's asyncHandler sent:
  * - an HttpError (a service's 404, 400, 409…) keeps its status and message and stays out of Sentry;
  * - a sandbox refusal keeps its message, answers 409 and stays out of Sentry;
  * - Start's own control flow (a Response, redirect or notFound) passes through untouched;

@@ -5,8 +5,8 @@ import {db, schema} from '../db/index.js'
 import {HttpError, badRequest, notFound} from '../lib/http-error.js'
 
 // Sunday School stats: Departments, the quarter grid of per-Department counts, the chart series and
-// the summary tiles. /api/sunday-school-stats (server/routes/sunday-school-stats.ts) and the Sunday
-// School stats server functions (src/lib/server-fns/sunday-school-stats.functions.ts) both call these.
+// the summary tiles. Served by the Sunday School stats server functions
+// (src/lib/server-fns/sunday-school-stats.functions.ts).
 //
 // Modelled on Attendance's /series and /summary, but records a different thing entirely: this is the
 // per-Department children's count, never the usher's whole-room Service Record. The two are never

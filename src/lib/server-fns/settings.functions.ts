@@ -2,8 +2,8 @@ import {createServerFn} from '@tanstack/react-start'
 
 import {inputObject} from './validate'
 
-// Settings' server functions (docs/conventions/server-functions.md), the same as /api/settings, which
-// the legacy build still calls. Login and errors come from the global middleware in src/start.ts.
+// Settings' server functions (docs/conventions/server-functions.md), the same as /api/settings under
+// Express. Login and errors come from the global middleware in src/start.ts.
 
 export const getSettingsFn = createServerFn({method: 'GET'}).handler(async () => {
   const {listSettings} = await import('../../../server/services/settings')

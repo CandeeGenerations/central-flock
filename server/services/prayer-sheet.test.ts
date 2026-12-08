@@ -4,8 +4,8 @@ import * as schema from '../db/schema.js'
 import {HttpError} from '../lib/http-error.js'
 import {type MemoryDb, openMemoryDb, schemaDdl} from '../test/memory-db.js'
 
-// The Prayer Sheet services the Express routes and the server functions share, on a real in-memory
-// database. The photo import is left to the live AI tests.
+// The Prayer Sheet services the server functions call, on a real in-memory database. The photo
+// import is left to the live AI tests.
 
 const holder = vi.hoisted(() => ({db: null as unknown}))
 vi.mock('../db/index.js', async () => ({

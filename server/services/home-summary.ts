@@ -1,11 +1,10 @@
 import {and, eq, gte, inArray, lte, or, sql} from 'drizzle-orm'
 
 import {db, schema, sqlite} from '../db/index.js'
-import {getSetting} from '../routes/settings.js'
+import {getSetting} from '../services/settings.js'
 
 // The Home page summary: upcoming dates, counts, attention items, scheduled messages and pins.
-// Served by GET /api/home (Express, the legacy entry) and by the getHome server function under Start
-// (src/lib/server-fns/home.functions.ts), the Phase 4 step 3 pilot.
+// Served by the getHome server function (src/lib/server-fns/home.functions.ts).
 
 function getUpcomingDate(month: number, day: number): {daysUntil: number; year: number} {
   const now = new Date()

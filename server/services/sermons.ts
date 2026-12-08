@@ -6,12 +6,11 @@ import {pageParam} from '../lib/paging.js'
 import {isUniqueConstraintError} from '../lib/route-helpers.js'
 import {buildQuoteContext, generateSermonSocial, normalizeTranscript} from './sermon-social.js'
 
-// Sermons and their generated social content: list, detail, create (with generation), metadata edits,
-// transcript replacement, regeneration, quote/reflection curation and promoting a quote into the
-// Quote corpus. Served by server/routes/sermons.ts (Express, the legacy entry) and, under TanStack
-// Start, by the server functions in src/lib/server-fns/sermons.functions.ts. The sermon pipeline's
-// hand-off (server/webhooks/sermons.ts) runs runGeneration from here too. Expected failures throw
-// HttpError with the status and message /api answered with.
+// Sermons and their generated social content: list, detail, create (with generation), metadata
+// edits, transcript replacement, regeneration, quote/reflection curation and promoting a quote into
+// the Quote corpus. Served by the server functions in src/lib/server-fns/sermons.functions.ts. The
+// sermon pipeline's hand-off (server/webhooks/sermons.ts) runs runGeneration from here too.
+// Expected failures throw HttpError with the status and message /api answered with.
 //
 // Generation holds the request open until Claude answers, as the Express route did. Nothing is kept
 // in memory: an interrupted generation leaves `generatedAt` null, which recoverUngeneratedSermons

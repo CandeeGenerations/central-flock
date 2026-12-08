@@ -10,8 +10,8 @@ import {
 } from './hymn-suggestion.js'
 
 // Hymns and Song Service suggestions: the hymn list and one hymn (the Specials song picker), the AI
-// suggestion and its saved searches. Served by server/routes/hymns.ts (Express, the legacy entry)
-// and, under TanStack Start, by the server functions in src/lib/server-fns/hymns.functions.ts.
+// suggestion and its saved searches. Served by the server functions in
+// src/lib/server-fns/hymns.functions.ts.
 // Expected failures throw HttpError with the status and message /api answered with. A suggestion
 // holds the request open until Claude answers, as the Express route did; nothing is kept in memory.
 

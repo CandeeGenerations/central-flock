@@ -7,8 +7,7 @@ import {e164ToDisplay, normalizePhoneNumber} from './csv-parser.js'
 
 // Contacts: import people from the Mac's Contacts, and create Contacts from people. Everything that
 // touches the Mac goes through mac-bridge.ts (in a sandbox, reads are empty and creates only log).
-// /api/contacts (server/routes/contacts.ts) and the server functions
-// (src/lib/server-fns/contacts.functions.ts) both call these.
+// Served by the server functions in src/lib/server-fns/contacts.functions.ts.
 //
 // These endpoints never reported to Sentry: a failure is logged and answers 500 with a fixed
 // message, which is what the page shows. A 500 HttpError keeps it that way under both.

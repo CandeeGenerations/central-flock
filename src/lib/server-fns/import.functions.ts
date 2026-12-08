@@ -3,9 +3,9 @@ import {createServerFn} from '@tanstack/react-start'
 import type {ImportExecuteInput, ImportPreviewInput} from '../../../server/services/csv-import'
 
 // CSV import's server functions (docs/conventions/server-functions.md): the same data and errors as
-// /api/import, which the legacy build still calls. The login check and error handling come from the
-// global middleware in src/start.ts. Server code is imported inside each validator and handler, which
-// the client build drops. Start reads a POST body with no size limit; Express allowed 20 MB.
+// /api/import under Express. The login check and error handling come from the global middleware in
+// src/start.ts. Server code is imported inside each validator and handler, which the client build
+// drops. Start reads a POST body with no size limit; Express allowed 20 MB.
 
 /**
  * POST /api/import/preview: the body's fields reach the service unchecked (a bad one is its 400).

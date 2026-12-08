@@ -1,9 +1,9 @@
 import {createServerFn} from '@tanstack/react-start'
 
 // Fill America's server functions (docs/conventions/server-functions.md): the same data and errors as
-// /api/fill-america, which the legacy build still calls. The login check and error handling come from
-// the global middleware in src/start.ts. Server code is imported inside each validator and handler,
-// which the client build drops. The results text is sent through Messages (sendMessage), not here.
+// /api/fill-america under Express. The login check and error handling come from the global middleware
+// in src/start.ts. Server code is imported inside each validator and handler, which the client build
+// drops. The results text is sent through Messages (sendMessage), not here.
 
 type Query = Record<string, string>
 type Body = Record<string, unknown>

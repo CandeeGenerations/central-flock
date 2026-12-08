@@ -3,8 +3,8 @@ import {beforeAll, beforeEach, describe, expect, it, vi} from 'vitest'
 import {HttpError} from '../lib/http-error.js'
 import {type MemoryDb, openMemoryDb, schemaDdl} from '../test/memory-db.js'
 
-// The Calendar Print services the Express routes and the server functions share, on a real in-memory
-// database: validation, Events, Day Overrides and the History they record.
+// The Calendar Print services the server functions call, on a real in-memory database: validation,
+// Events, Day Overrides and the History they record.
 
 const holder = vi.hoisted(() => ({db: null as unknown}))
 vi.mock('../db/index.js', async () => ({

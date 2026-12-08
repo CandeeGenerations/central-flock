@@ -12,9 +12,9 @@ const {calls, record} = vi.hoisted(() => {
 
 vi.mock('./db/index.js', () => ({sqlite: {prepare: () => ({run: () => undefined})}}))
 vi.mock('./lib/uploads.js', () => ({UPLOADS_DIR: '/tmp/uploads'}))
-vi.mock('./routes/devotions.js', () => ({cleanupOrphanedScanImages: record('cleanupOrphanedScanImages')}))
-vi.mock('./routes/messages.js', () => ({processSendJob: () => undefined}))
-vi.mock('./routes/sermons-webhook.js', () => ({
+vi.mock('./services/devotion-scan.js', () => ({cleanupOrphanedScanImages: record('cleanupOrphanedScanImages')}))
+vi.mock('./services/messages.js', () => ({processSendJob: () => undefined}))
+vi.mock('./webhooks/sermons.js', () => ({
   recoverUngeneratedSermons: () => {
     calls.push('recoverUngeneratedSermons')
     return Promise.resolve()

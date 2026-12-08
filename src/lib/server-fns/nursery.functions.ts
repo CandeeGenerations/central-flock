@@ -4,10 +4,9 @@ import type {CreateWorkerBody, UpdateWorkerBody} from '../../../server/services/
 import type {SendScheduleImageInput} from '../../../server/services/schedule-send-image'
 
 // Nursery's server functions (docs/conventions/server-functions.md): the same data and errors as
-// /api/nursery (workers, service config, send-image) and /api/nursery/schedules, which the legacy
-// build still calls. The login check and error handling come from the global middleware in
-// src/start.ts. Server code is imported inside each validator and handler, which the client build
-// drops.
+// /api/nursery (workers, service config, send-image) and /api/nursery/schedules under Express. The
+// login check and error handling come from the global middleware in src/start.ts. Server code is
+// imported inside each validator and handler, which the client build drops.
 
 // ── Workers ──────────────────────────────────────────────────────────
 

@@ -1,9 +1,9 @@
 import {createServerFn} from '@tanstack/react-start'
 
 // Sunday School Rolls' server functions (docs/conventions/server-functions.md): the same data and
-// errors as /api/schedules/sunday-school-rolls, which the legacy build still calls. The login check
-// and error handling come from the global middleware in src/start.ts. Server code is imported inside
-// each validator and handler, which the client build drops.
+// errors as /api/schedules/sunday-school-rolls under Express. The login check and error handling come
+// from the global middleware in src/start.ts. Server code is imported inside each validator and
+// handler, which the client build drops.
 
 /** GET /api/schedules/sunday-school-rolls. */
 export const getSundaySchoolRolls = createServerFn({method: 'GET'}).handler(async () => {

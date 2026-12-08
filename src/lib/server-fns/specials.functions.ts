@@ -2,12 +2,12 @@ import {createServerFn} from '@tanstack/react-start'
 
 import type {CreateSpecialBody} from '../../../server/services/specials'
 
-// Special Music's server functions (docs/conventions/server-functions.md): the same data and errors as
-// /api/specials, which the legacy build still calls. The login check and error handling come from the
-// global middleware in src/start.ts. Server code is imported inside each validator and handler, which
-// the client build drops. Sheet music is uploaded as base64 in the call (as the JSON body carried it)
-// and served from /uploads, so no server route is needed. The YouTube extraction answers any
-// failure, a sandbox refusal included, as a 400 with its message, as the Express route did.
+// Special Music's server functions (docs/conventions/server-functions.md): the same data and errors
+// as /api/specials under Express. The login check and error handling come from the global middleware
+// in src/start.ts. Server code is imported inside each validator and handler, which the client build
+// drops. Sheet music is uploaded as base64 in the call (as the JSON body carried it) and served from
+// /uploads, so no server route is needed. The YouTube extraction answers any failure, a sandbox
+// refusal included, as a 400 with its message, as the Express route did.
 
 type ListQuery = Record<string, string | undefined> | undefined
 type UpdateBody = Partial<CreateSpecialBody> & {status?: string}

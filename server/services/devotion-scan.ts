@@ -11,12 +11,11 @@ import {type ValidatableDevotion, validateParsedDevotions} from './devotion-scan
 
 // Scanning a handwritten devotion sheet: saved scan drafts (with the sheet's image under
 // /uploads/scan-images), the Claude Vision read, re-validation, and the import. Served by
-// /api/devotions (Express, the legacy entry) and by the server functions in
-// src/lib/server-fns/devotions.functions.ts.
+// the server functions in src/lib/server-fns/devotions.functions.ts.
 
 const SCAN_IMAGES_DIR = uploadPath('scan-images')
 
-/** Delete scan images no draft points at any more. Runs at start-up and from POST /scan-drafts/cleanup. */
+/** Delete scan images no draft points at any more. Runs at start-up. */
 export function cleanupOrphanedScanImages(): {deleted: number; kept: number} {
   if (!fs.existsSync(SCAN_IMAGES_DIR)) return {deleted: 0, kept: 0}
 

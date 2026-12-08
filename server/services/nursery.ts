@@ -4,8 +4,8 @@ import {db, schema} from '../db/index.js'
 import {HttpError, badRequest, notFound} from '../lib/http-error.js'
 import {workerDisplayName} from './nursery-workers.js'
 
-// Nursery workers and the per-service worker counts. Served by server/routes/nursery.ts (Express, the
-// legacy entry) and, under TanStack Start, by src/lib/server-fns/nursery.functions.ts. Expected
+// Nursery workers and the per-service worker counts. Served by
+// src/lib/server-fns/nursery.functions.ts. Expected
 // failures throw HttpError with the status and message /api answered with. The schedules are in
 // nursery-schedules.ts; sending a schedule image is schedule-send-image.ts.
 

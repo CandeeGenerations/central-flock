@@ -6,8 +6,8 @@ import {isUniqueConstraintError} from '../lib/route-helpers.js'
 import {e164ToDisplay} from './csv-parser.js'
 
 // People: list, detail, create/update/delete, status toggle, duplicates and the CSV export.
-// Served by server/routes/people.ts (Express, the legacy entry) and, under TanStack Start, by the
-// server functions in src/lib/server-fns/people.functions.ts and the /api/people/export server route.
+// Served by the server functions in src/lib/server-fns/people.functions.ts and the /api/people/export
+// server route.
 // Expected failures throw HttpError with the status and message /api answered with.
 
 type PersonRow = typeof schema.people.$inferSelect

@@ -1,12 +1,11 @@
-import {MemoryStore, type Options} from 'express-rate-limit'
 import {Buffer} from 'node:buffer'
 import {createHash, timingSafeEqual} from 'node:crypto'
 
+import {hitRateLimit, resetRateLimit} from '../lib/rate-limit.js'
 import {type WebhookResult, webhookResult} from './result.js'
 
-// The two checks in front of every /webhooks/* route, transport-free so the Express middleware
-// (server/middleware/require-internal-secret.ts) and the Start server routes (src/routes/webhooks/)
-// apply the same rules. Order, as Express mounts them: rate limit, then the secret.
+// The two checks in front of every /webhooks/* route (src/routes/webhooks/), in the order Express
+// ran them before it went: rate limit, then the secret.
 
 /**
  * cgen-api → Central Flock: the X-Internal-Secret header must match CENTRAL_FLOCK_INTERNAL_SECRET.
@@ -42,26 +41,19 @@ export const WEBHOOKS_RATE_LIMIT = {
 export interface RateLimitOutcome {
   /** The 429 to answer with, or null to carry on. */
   refusal: WebhookResult | null
-  /** Headers for the response either way, as express-rate-limit's `standardHeaders: 'draft-8'`. */
+  /** Headers for the response either way, as express-rate-limit's `standardHeaders: 'draft-8'` sent them. */
   headers: Array<[string, string]>
 }
 
-let store: MemoryStore | undefined
-
 /**
- * Counts one webhook request against the shared bucket, the way express-rate-limit 8 does for the
- * Express side (fixed window, MemoryStore, draft-8 headers). Start's server routes use this; the
- * legacy Express app keeps its own limiter, and only one of the two serves /webhooks in a process.
+ * Counts one webhook request against the shared bucket, as express-rate-limit 8 did when Express
+ * served /webhooks (fixed window, draft-8 headers), so cgen-api sees the same answers.
  */
 export async function hitWebhooksRateLimit(): Promise<RateLimitOutcome> {
   const {windowMs, limit, key, message} = WEBHOOKS_RATE_LIMIT
-  if (!store) {
-    store = new MemoryStore()
-    store.init({windowMs} as Options)
-  }
-  const {totalHits, resetTime} = await store.increment(key)
+  const {totalHits, resetTime} = hitRateLimit(key, windowMs)
   const remaining = Math.max(limit - totalHits, 0)
-  const resetSeconds = resetTime ? Math.max(0, Math.ceil((resetTime.getTime() - Date.now()) / 1000)) : windowMs / 1000
+  const resetSeconds = Math.max(0, Math.ceil((resetTime - Date.now()) / 1000))
   const name = `"${limit}-in-${windowMs / 60_000}min"`
   const headers: Array<[string, string]> = [
     ['RateLimit', `${name}; r=${remaining}; t=${resetSeconds}`],
@@ -74,8 +66,7 @@ export async function hitWebhooksRateLimit(): Promise<RateLimitOutcome> {
 
 /** Test hook: start a fresh window. */
 export function resetWebhooksRateLimitForTest(): void {
-  store?.shutdown()
-  store = undefined
+  resetRateLimit(WEBHOOKS_RATE_LIMIT.key)
 }
 
 // express-rate-limit's draft-8 partition key: the first 12 hex characters of the key's SHA-256, in base64.

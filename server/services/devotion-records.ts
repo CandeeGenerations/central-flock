@@ -11,7 +11,7 @@ import {annotateChainAuditStatus, computeRevisitsWithChainIssues} from './devoti
 import {importDevotions, parseSheetRows} from './devotion-import.js'
 
 // Devotions: the list, one devotion, create/update/delete, swaps, imports and the YouTube verse
-// analysis. Served by /api/devotions (Express, the legacy entry) and by the server functions in
+// analysis. Served by the server functions in
 // src/lib/server-fns/devotions.functions.ts. Each takes plain input and returns plain data, or
 // throws an HttpError with the status and message the route answered with.
 
@@ -505,7 +505,10 @@ export function swapDevotions(id: number, targetId: number): {a: DevotionRow; b:
   return {a: updatedA!, b: updatedB!}
 }
 
-/** POST /api/devotions/timestamps: write a Tyler devotion's YouTube description with its timestamps. */
+/**
+ * Write a Tyler devotion's YouTube description with its timestamps. It served POST
+ * /api/devotions/timestamps under Express; nothing calls it now.
+ */
 export function addDevotionTimestamps(body: {number?: unknown; timestamp?: unknown}): DevotionRow {
   const {number, timestamp} = body
   if (!number || !timestamp) throw new HttpError(400, 'number and timestamp are required')

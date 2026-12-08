@@ -4,7 +4,7 @@ import {db, schema} from '../db/index.js'
 import {parseReference, referenceKeys} from '../lib/bible-reference.js'
 
 // Devotion statistics and scripture usage: the dashboard, the speaker breakdown and the scripture
-// lookups. Served by /api/devotions (Express, the legacy entry) and by the server functions in
+// lookups. Served by the server functions in
 // src/lib/server-fns/devotions.functions.ts.
 
 type DevotionRow = typeof schema.devotions.$inferSelect

@@ -3,7 +3,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {type Alert, sendAlert, testAlertWebhook} from './notify-me.js'
 
 const settings: Record<string, string> = {}
-vi.mock('../routes/settings.js', () => ({getSetting: (key: string) => settings[key] ?? ''}))
+vi.mock('../services/settings.js', () => ({getSetting: (key: string) => settings[key] ?? ''}))
 
 const ALERT_URL = 'https://n8n.example.test/webhook/alert'
 const HOOK_URL = 'https://chat.example.test/hooks/abc'

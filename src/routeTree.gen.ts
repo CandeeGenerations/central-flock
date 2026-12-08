@@ -15,6 +15,8 @@ import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppSplatRouteImport } from './routes/_app/$'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as ApiSplatRouteImport } from './routes/api/$'
+import { Route as UploadsSplatRouteImport } from './routes/uploads/$'
 import { Route as WebhooksSplatRouteImport } from './routes/webhooks/$'
 import { Route as WebhooksQuotesRouteImport } from './routes/webhooks/quotes'
 import { Route as WebhooksSermonsRouteImport } from './routes/webhooks/sermons'
@@ -61,6 +63,9 @@ import { Route as AppSpecialMusicIdRouteImport } from './routes/_app/special-mus
 import { Route as AppSundaySchoolStatsRouteImport } from './routes/_app/sunday-school/stats'
 import { Route as AppTemplatesIndexRouteImport } from './routes/_app/templates/index'
 import { Route as AppTemplatesNewRouteImport } from './routes/_app/templates/new'
+import { Route as ApiAuthLoginRouteImport } from './routes/api/auth.login'
+import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth.logout'
+import { Route as ApiAuthStatusRouteImport } from './routes/api/auth.status'
 import { Route as ApiPeopleExportRouteImport } from './routes/api/people.export'
 import { Route as WebhooksAttendanceTokenRouteImport } from './routes/webhooks/attendance/$token'
 import { Route as WebhooksNurseryDayRouteImport } from './routes/webhooks/nursery.day'
@@ -101,6 +106,7 @@ import { Route as AppSermonsSearchesIdRouteImport } from './routes/_app/sermons/
 import { Route as AppSermonsSocialIndexRouteImport } from './routes/_app/sermons/social/index'
 import { Route as AppSermonsSocialIdRouteImport } from './routes/_app/sermons/social/$id'
 import { Route as AppTemplatesIdEditRouteImport } from './routes/_app/templates/$id/edit'
+import { Route as ApiConnectionsProviderCallbackRouteImport } from './routes/api/connections.$provider.callback'
 import { Route as ApiGroupsIdExportRouteImport } from './routes/api/groups.$id.export'
 import { Route as WebhooksAttendanceTokenRecordRouteImport } from './routes/webhooks/attendance/$token.record'
 import { Route as AppMusicHymnsSearchesIndexRouteImport } from './routes/_app/music/hymns/searches/index'
@@ -153,6 +159,16 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
   getParentRoute: () => AppRoute,
+} as any)
+const ApiSplatRoute = ApiSplatRouteImport.update({
+  id: '/api/$',
+  path: '/api/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UploadsSplatRoute = UploadsSplatRouteImport.update({
+  id: '/uploads/$',
+  path: '/uploads/$',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const WebhooksSplatRoute = WebhooksSplatRouteImport.update({
   id: '/$',
@@ -386,6 +402,21 @@ const AppTemplatesNewRoute = AppTemplatesNewRouteImport.update({
   path: '/templates/new',
   getParentRoute: () => AppRoute,
 } as any)
+const ApiAuthLoginRoute = ApiAuthLoginRouteImport.update({
+  id: '/api/auth/login',
+  path: '/api/auth/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthLogoutRoute = ApiAuthLogoutRouteImport.update({
+  id: '/api/auth/logout',
+  path: '/api/auth/logout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthStatusRoute = ApiAuthStatusRouteImport.update({
+  id: '/api/auth/status',
+  path: '/api/auth/status',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPeopleExportRoute = ApiPeopleExportRouteImport.update({
   id: '/api/people/export',
   path: '/api/people/export',
@@ -608,6 +639,12 @@ const AppTemplatesIdEditRoute = AppTemplatesIdEditRouteImport.update({
   path: '/templates/$id/edit',
   getParentRoute: () => AppRoute,
 } as any)
+const ApiConnectionsProviderCallbackRoute =
+  ApiConnectionsProviderCallbackRouteImport.update({
+    id: '/api/connections/$provider/callback',
+    path: '/api/connections/$provider/callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiGroupsIdExportRoute = ApiGroupsIdExportRouteImport.update({
   id: '/api/groups/$id/export',
   path: '/api/groups/$id/export',
@@ -751,6 +788,8 @@ export interface FileRoutesByFullPath {
   '/$': typeof AppSplatRoute
   '/dashboard': typeof AppDashboardRoute
   '/settings': typeof AppSettingsRoute
+  '/api/$': typeof ApiSplatRoute
+  '/uploads/$': typeof UploadsSplatRoute
   '/webhooks/$': typeof WebhooksSplatRoute
   '/webhooks/quotes': typeof WebhooksQuotesRoute
   '/webhooks/sermons': typeof WebhooksSermonsRouteWithChildren
@@ -784,6 +823,9 @@ export interface FileRoutesByFullPath {
   '/special-music/$id': typeof AppSpecialMusicIdRoute
   '/sunday-school/stats': typeof AppSundaySchoolStatsRoute
   '/templates/new': typeof AppTemplatesNewRoute
+  '/api/auth/login': typeof ApiAuthLoginRoute
+  '/api/auth/logout': typeof ApiAuthLogoutRoute
+  '/api/auth/status': typeof ApiAuthStatusRoute
   '/api/people/export': typeof ApiPeopleExportRoute
   '/webhooks/attendance/$token': typeof WebhooksAttendanceTokenRouteWithChildren
   '/webhooks/nursery/day': typeof WebhooksNurseryDayRoute
@@ -824,6 +866,7 @@ export interface FileRoutesByFullPath {
   '/sermons/searches/$id': typeof AppSermonsSearchesIdRoute
   '/sermons/social/$id': typeof AppSermonsSocialIdRoute
   '/templates/$id/edit': typeof AppTemplatesIdEditRoute
+  '/api/connections/$provider/callback': typeof ApiConnectionsProviderCallbackRoute
   '/api/groups/$id/export': typeof ApiGroupsIdExportRoute
   '/webhooks/attendance/$token/record': typeof WebhooksAttendanceTokenRecordRouteWithChildren
   '/attendance/settings/': typeof AppAttendanceSettingsIndexRoute
@@ -866,6 +909,8 @@ export interface FileRoutesByTo {
   '/$': typeof AppSplatRoute
   '/dashboard': typeof AppDashboardRoute
   '/settings': typeof AppSettingsRoute
+  '/api/$': typeof ApiSplatRoute
+  '/uploads/$': typeof UploadsSplatRoute
   '/webhooks/$': typeof WebhooksSplatRoute
   '/webhooks/quotes': typeof WebhooksQuotesRoute
   '/webhooks/sermons': typeof WebhooksSermonsRouteWithChildren
@@ -898,6 +943,9 @@ export interface FileRoutesByTo {
   '/special-music/$id': typeof AppSpecialMusicIdRoute
   '/sunday-school/stats': typeof AppSundaySchoolStatsRoute
   '/templates/new': typeof AppTemplatesNewRoute
+  '/api/auth/login': typeof ApiAuthLoginRoute
+  '/api/auth/logout': typeof ApiAuthLogoutRoute
+  '/api/auth/status': typeof ApiAuthStatusRoute
   '/api/people/export': typeof ApiPeopleExportRoute
   '/webhooks/attendance/$token': typeof WebhooksAttendanceTokenRouteWithChildren
   '/webhooks/nursery/day': typeof WebhooksNurseryDayRoute
@@ -936,6 +984,7 @@ export interface FileRoutesByTo {
   '/sermons/searches/$id': typeof AppSermonsSearchesIdRoute
   '/sermons/social/$id': typeof AppSermonsSocialIdRoute
   '/templates/$id/edit': typeof AppTemplatesIdEditRoute
+  '/api/connections/$provider/callback': typeof ApiConnectionsProviderCallbackRoute
   '/api/groups/$id/export': typeof ApiGroupsIdExportRoute
   '/webhooks/attendance/$token/record': typeof WebhooksAttendanceTokenRecordRouteWithChildren
   '/attendance/settings': typeof AppAttendanceSettingsIndexRoute
@@ -980,6 +1029,8 @@ export interface FileRoutesById {
   '/_app/$': typeof AppSplatRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/settings': typeof AppSettingsRoute
+  '/api/$': typeof ApiSplatRoute
+  '/uploads/$': typeof UploadsSplatRoute
   '/webhooks/$': typeof WebhooksSplatRoute
   '/webhooks/quotes': typeof WebhooksQuotesRoute
   '/webhooks/sermons': typeof WebhooksSermonsRouteWithChildren
@@ -1014,6 +1065,9 @@ export interface FileRoutesById {
   '/_app/special-music/$id': typeof AppSpecialMusicIdRoute
   '/_app/sunday-school/stats': typeof AppSundaySchoolStatsRoute
   '/_app/templates/new': typeof AppTemplatesNewRoute
+  '/api/auth/login': typeof ApiAuthLoginRoute
+  '/api/auth/logout': typeof ApiAuthLogoutRoute
+  '/api/auth/status': typeof ApiAuthStatusRoute
   '/api/people/export': typeof ApiPeopleExportRoute
   '/webhooks/attendance/$token': typeof WebhooksAttendanceTokenRouteWithChildren
   '/webhooks/nursery/day': typeof WebhooksNurseryDayRoute
@@ -1054,6 +1108,7 @@ export interface FileRoutesById {
   '/_app/sermons/searches/$id': typeof AppSermonsSearchesIdRoute
   '/_app/sermons/social/$id': typeof AppSermonsSocialIdRoute
   '/_app/templates/$id/edit': typeof AppTemplatesIdEditRoute
+  '/api/connections/$provider/callback': typeof ApiConnectionsProviderCallbackRoute
   '/api/groups/$id/export': typeof ApiGroupsIdExportRoute
   '/webhooks/attendance/$token/record': typeof WebhooksAttendanceTokenRecordRouteWithChildren
   '/_app/attendance/settings/': typeof AppAttendanceSettingsIndexRoute
@@ -1099,6 +1154,8 @@ export interface FileRouteTypes {
     | '/$'
     | '/dashboard'
     | '/settings'
+    | '/api/$'
+    | '/uploads/$'
     | '/webhooks/$'
     | '/webhooks/quotes'
     | '/webhooks/sermons'
@@ -1132,6 +1189,9 @@ export interface FileRouteTypes {
     | '/special-music/$id'
     | '/sunday-school/stats'
     | '/templates/new'
+    | '/api/auth/login'
+    | '/api/auth/logout'
+    | '/api/auth/status'
     | '/api/people/export'
     | '/webhooks/attendance/$token'
     | '/webhooks/nursery/day'
@@ -1172,6 +1232,7 @@ export interface FileRouteTypes {
     | '/sermons/searches/$id'
     | '/sermons/social/$id'
     | '/templates/$id/edit'
+    | '/api/connections/$provider/callback'
     | '/api/groups/$id/export'
     | '/webhooks/attendance/$token/record'
     | '/attendance/settings/'
@@ -1214,6 +1275,8 @@ export interface FileRouteTypes {
     | '/$'
     | '/dashboard'
     | '/settings'
+    | '/api/$'
+    | '/uploads/$'
     | '/webhooks/$'
     | '/webhooks/quotes'
     | '/webhooks/sermons'
@@ -1246,6 +1309,9 @@ export interface FileRouteTypes {
     | '/special-music/$id'
     | '/sunday-school/stats'
     | '/templates/new'
+    | '/api/auth/login'
+    | '/api/auth/logout'
+    | '/api/auth/status'
     | '/api/people/export'
     | '/webhooks/attendance/$token'
     | '/webhooks/nursery/day'
@@ -1284,6 +1350,7 @@ export interface FileRouteTypes {
     | '/sermons/searches/$id'
     | '/sermons/social/$id'
     | '/templates/$id/edit'
+    | '/api/connections/$provider/callback'
     | '/api/groups/$id/export'
     | '/webhooks/attendance/$token/record'
     | '/attendance/settings'
@@ -1327,6 +1394,8 @@ export interface FileRouteTypes {
     | '/_app/$'
     | '/_app/dashboard'
     | '/_app/settings'
+    | '/api/$'
+    | '/uploads/$'
     | '/webhooks/$'
     | '/webhooks/quotes'
     | '/webhooks/sermons'
@@ -1361,6 +1430,9 @@ export interface FileRouteTypes {
     | '/_app/special-music/$id'
     | '/_app/sunday-school/stats'
     | '/_app/templates/new'
+    | '/api/auth/login'
+    | '/api/auth/logout'
+    | '/api/auth/status'
     | '/api/people/export'
     | '/webhooks/attendance/$token'
     | '/webhooks/nursery/day'
@@ -1401,6 +1473,7 @@ export interface FileRouteTypes {
     | '/_app/sermons/searches/$id'
     | '/_app/sermons/social/$id'
     | '/_app/templates/$id/edit'
+    | '/api/connections/$provider/callback'
     | '/api/groups/$id/export'
     | '/webhooks/attendance/$token/record'
     | '/_app/attendance/settings/'
@@ -1442,7 +1515,13 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   WebhooksRouteRoute: typeof WebhooksRouteRouteWithChildren
   AppRoute: typeof AppRouteWithChildren
+  ApiSplatRoute: typeof ApiSplatRoute
+  UploadsSplatRoute: typeof UploadsSplatRoute
+  ApiAuthLoginRoute: typeof ApiAuthLoginRoute
+  ApiAuthLogoutRoute: typeof ApiAuthLogoutRoute
+  ApiAuthStatusRoute: typeof ApiAuthStatusRoute
   ApiPeopleExportRoute: typeof ApiPeopleExportRoute
+  ApiConnectionsProviderCallbackRoute: typeof ApiConnectionsProviderCallbackRoute
   ApiGroupsIdExportRoute: typeof ApiGroupsIdExportRoute
 }
 
@@ -1489,6 +1568,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/settings'
       preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/api/$': {
+      id: '/api/$'
+      path: '/api/$'
+      fullPath: '/api/$'
+      preLoaderRoute: typeof ApiSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/uploads/$': {
+      id: '/uploads/$'
+      path: '/uploads/$'
+      fullPath: '/uploads/$'
+      preLoaderRoute: typeof UploadsSplatRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/webhooks/$': {
       id: '/webhooks/$'
@@ -1812,6 +1905,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTemplatesNewRouteImport
       parentRoute: typeof AppRoute
     }
+    '/api/auth/login': {
+      id: '/api/auth/login'
+      path: '/api/auth/login'
+      fullPath: '/api/auth/login'
+      preLoaderRoute: typeof ApiAuthLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/logout': {
+      id: '/api/auth/logout'
+      path: '/api/auth/logout'
+      fullPath: '/api/auth/logout'
+      preLoaderRoute: typeof ApiAuthLogoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/status': {
+      id: '/api/auth/status'
+      path: '/api/auth/status'
+      fullPath: '/api/auth/status'
+      preLoaderRoute: typeof ApiAuthStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/people/export': {
       id: '/api/people/export'
       path: '/api/people/export'
@@ -2091,6 +2205,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/templates/$id/edit'
       preLoaderRoute: typeof AppTemplatesIdEditRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/api/connections/$provider/callback': {
+      id: '/api/connections/$provider/callback'
+      path: '/api/connections/$provider/callback'
+      fullPath: '/api/connections/$provider/callback'
+      preLoaderRoute: typeof ApiConnectionsProviderCallbackRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/groups/$id/export': {
       id: '/api/groups/$id/export'
@@ -2599,7 +2720,13 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   WebhooksRouteRoute: WebhooksRouteRouteWithChildren,
   AppRoute: AppRouteWithChildren,
+  ApiSplatRoute: ApiSplatRoute,
+  UploadsSplatRoute: UploadsSplatRoute,
+  ApiAuthLoginRoute: ApiAuthLoginRoute,
+  ApiAuthLogoutRoute: ApiAuthLogoutRoute,
+  ApiAuthStatusRoute: ApiAuthStatusRoute,
   ApiPeopleExportRoute: ApiPeopleExportRoute,
+  ApiConnectionsProviderCallbackRoute: ApiConnectionsProviderCallbackRoute,
   ApiGroupsIdExportRoute: ApiGroupsIdExportRoute,
 }
 export const routeTree = rootRouteImport

@@ -1,9 +1,9 @@
 import {createServerFn} from '@tanstack/react-start'
 
-// Workers' Notes' server functions (docs/conventions/server-functions.md): the same data and errors as
-// /api/schedules/workers-notes, which the legacy build still calls. Server code is imported inside
-// each validator and handler, which the client build drops. Themes and stories are keyed by year and
-// story number, read as `Number(req.params.…)` as the routes read them.
+// Workers' Notes' server functions (docs/conventions/server-functions.md): the same data and errors
+// as /api/schedules/workers-notes under Express. Server code is imported inside each validator and
+// handler, which the client build drops. Themes and stories are keyed by year and story number, read
+// as `Number(req.params.…)` as the routes read them.
 
 const service = () => import('../../../server/services/workers-notes')
 

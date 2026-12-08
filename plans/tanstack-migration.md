@@ -219,7 +219,24 @@ Decisions 11, 12, 15, 16, 20–23 and ADR 0044. `main` takes fixes only from the
    entries are typed as route-tree paths (`AppPath`); runtime URLs (Cmd+K, Recents, the FAB) go
    through `useNavigateHref()` (`src/lib/navigate-href.ts`). Still for the Express PR: `/api/auth`,
    the Connections OAuth callbacks, the Express bridge, `concurrently`, the legacy `vite.config.ts`
-   build that `stubServerFunctions` / `viaServerFn` use, and the Express import ban.
+   build that `stubServerFunctions` / `viaServerFn` use, and the Express import ban (done below).
+
+   **Express done 2026-12-08.** Start serves everything; Express, its routers and the legacy build
+   are gone:
+   - **Last endpoints ported:** login, logout and the auth status are public server routes at their
+     old URLs (`src/routes/api/auth.*.ts`, same `token` cookie and 5-a-minute limit); the Connections
+     OAuth callback and `/uploads/*` are server routes; any other `/api` path answers a JSON 404.
+     The Home pin/unpin endpoints had no caller since the Home rework and were dropped, as was the
+     `x-api-key` bypass (no caller, decided in step 3).
+   - **Removed:** `server/app.ts`, `server/index.ts`, `server/routes/`, the Nitro handlers and both
+     bridges, `viaServerFn` (every `*-api.ts` function calls its server function), the legacy
+     `vite.config.ts` (the Start config took its name; `stubServerFunctions` moved to
+     `vitest.config.ts` for tests), `scripts/webhooks-replay.ts`, and the `express`, `cors`,
+     `cookie-parser`, `express-rate-limit` and `concurrently` packages. Rate limits use
+     `server/lib/rate-limit.ts`. Lint bans Express imports in `server/`.
+   - **Local OAuth:** the local callback is now `http://127.0.0.1:5173/api/connections/<provider>/callback`
+     (one dev server). Canva's Developer Portal needs that redirect registered for local sign-in;
+     production's `flock.cgen.cc` redirect is unchanged.
 
 6. Weekly `main` → branch merge; carry-over list kept in the PR description.
 7. CI check that `server/db/schema.ts` and migrations match `main`.

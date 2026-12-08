@@ -3,7 +3,7 @@ import {and, eq, sql} from 'drizzle-orm'
 
 import {db, schema} from '../db/index.js'
 import {sendText} from '../lib/mac-bridge.js'
-import {getSetting, setSetting} from '../routes/settings.js'
+import {getSetting, setSetting} from '../services/settings.js'
 import {sendNotifyMeText} from './notify-me.js'
 import {
   type DigestItem,

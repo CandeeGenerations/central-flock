@@ -6,8 +6,8 @@ import {fetchAvailableCalendars} from '../lib/mac-bridge.js'
 import {syncCalendarEvents} from './calendar-sync.js'
 import {getSetting} from './settings.js'
 
-// The Calendar page and the Settings calendar picker. /api/calendar (server/routes/calendar.ts) and
-// the Calendar server functions (src/lib/server-fns/calendar.functions.ts) both call these. Events
+// The Calendar page and the Settings calendar picker. Served by the Calendar server functions
+// (src/lib/server-fns/calendar.functions.ts). Events
 // come from the synced copy in the database (calendar-sync.ts), never live from the Mac.
 
 function parseJsonSetting<T>(key: string, fallback: T): T {

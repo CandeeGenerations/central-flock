@@ -5,11 +5,10 @@ import {randomBytes} from 'node:crypto'
 import {db, schema} from '../db/index.js'
 import {HttpError, badRequest, notFound} from '../lib/http-error.js'
 
-// Attendance admin: Service Times, Service Records, Recorders, the chart series and the summary tiles.
-// /api/attendance (server/routes/attendance.ts) and the Attendance server functions
-// (src/lib/server-fns/attendance.functions.ts) both call these. The public recorder link (the token
-// gate, tallies, week views) is server/webhooks/attendance.ts; it only reads the recorders and service
-// times kept here.
+// Attendance admin: Service Times, Service Records, Recorders, the chart series and the summary
+// tiles. Served by the Attendance server functions (src/lib/server-fns/attendance.functions.ts).
+// The public recorder link (the token gate, tallies, week views) is server/webhooks/attendance.ts;
+// it only reads the recorders and service times kept here.
 
 /** A query string as Express parsed it (`req.query`); only string values are read. */
 export type Query = Record<string, unknown>

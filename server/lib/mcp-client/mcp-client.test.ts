@@ -69,7 +69,7 @@ describe('withLock', () => {
 describe('redirect URLs', () => {
   it('uses the tunnel for public sign-ins and 127.0.0.1 for local ones', () => {
     expect(callbackUrl('canva', 'public')).toBe('https://flock.cgen.cc/api/connections/canva/callback')
-    expect(callbackUrl('canva', 'local')).toBe('http://127.0.0.1:5172/api/connections/canva/callback')
+    expect(callbackUrl('canva', 'local')).toBe('http://127.0.0.1:5173/api/connections/canva/callback')
   })
 
   it('returns to Settings with the outcome', () => {

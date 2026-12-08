@@ -6,9 +6,8 @@ import {HttpError} from '../lib/http-error.js'
 import {generateDevotionPassage} from './devotion-generation.js'
 
 // The passage pool: AI-generated devotion passages waiting to be assigned to a devotion. Served by
-// /api/devotions (Express, the legacy entry) and by the server functions in
-// src/lib/server-fns/devotions.functions.ts. Generation is a Claude call through createMessage, so
-// it refuses in a sandbox with a SandboxBlockedError.
+// the server functions in src/lib/server-fns/devotions.functions.ts. Generation is a Claude call
+// through createMessage, so it refuses in a sandbox with a SandboxBlockedError.
 
 type PassageRow = typeof schema.generatedPassages.$inferSelect
 

@@ -4,9 +4,8 @@ import {db, schema} from '../db/index.js'
 import {HttpError} from '../lib/http-error.js'
 import {type ParsedPerson, parseCSV} from './csv-parser.js'
 
-// CSV import: preview a file, then import the people it lists. Served by server/routes/import.ts
-// (Express, the legacy entry) and, under TanStack Start, by the server functions in
-// src/lib/server-fns/import.functions.ts. As the Express routes did, any failure is logged and
+// CSV import: preview a file, then import the people it lists. Served by the server functions
+// in src/lib/server-fns/import.functions.ts. As the Express routes did, any failure is logged and
 // answered with one message (400 for the preview, 500 for the import) and not sent to Sentry.
 
 export interface ImportPreviewPerson extends ParsedPerson {

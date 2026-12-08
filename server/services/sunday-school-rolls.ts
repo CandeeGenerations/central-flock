@@ -10,8 +10,7 @@ import {
 import {db, schema} from '../db/index.js'
 import {HttpError, badRequest, notFound} from '../lib/http-error.js'
 
-// Sunday School Rolls (CONTEXT.md → Sunday School Roll). Served by server/routes/sunday-school-rolls.ts
-// (Express, mounted at /api/schedules/sunday-school-rolls) and, under TanStack Start, by
+// Sunday School Rolls (CONTEXT.md → Sunday School Roll). Served by
 // src/lib/server-fns/sunday-school-rolls.functions.ts. Expected failures throw HttpError with the
 // status and message /api answered with.
 

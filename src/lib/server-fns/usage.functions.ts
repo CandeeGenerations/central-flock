@@ -2,8 +2,8 @@ import {createServerFn} from '@tanstack/react-start'
 
 import {inputObject} from './validate'
 
-// Usage frecency's server functions (docs/conventions/server-functions.md), the same as /api/usage,
-// which the legacy build still calls. Login and errors come from the global middleware in src/start.ts.
+// Usage frecency's server functions (docs/conventions/server-functions.md), the same as /api/usage
+// under Express. Login and errors come from the global middleware in src/start.ts.
 
 export const recordVisitFn = createServerFn({method: 'POST'})
   // The service answers a missing or relative path with "path required", as the route did.

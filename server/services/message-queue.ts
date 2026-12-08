@@ -7,8 +7,8 @@ export interface SendJob {
   cancelled: boolean
 }
 
-// One per process (see process-state.ts): the scheduler, the Express routes and the server functions
-// must all see the same jobs, or a cancel or a resume could miss a send in progress.
+// One per process (see process-state.ts): the scheduler and the server functions must all see the
+// same jobs, or a cancel or a resume could miss a send in progress.
 const queue = processState('message-queue', () => ({activeJobs: new Map<number, SendJob>(), jobCounter: 0}))
 
 export function createJob(messageId: number): SendJob {

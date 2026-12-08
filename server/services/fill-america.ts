@@ -16,8 +16,8 @@ import {db, schema} from '../db/index.js'
 import {HttpError, badRequest, notFound} from '../lib/http-error.js'
 
 // Fill America: Households, Campaigns with their weeks, rosters and tract reports, and the dashboard
-// (series, summary tiles, leaderboards). /api/fill-america (server/routes/fill-america.ts) and the
-// Fill America server functions (src/lib/server-fns/fill-america.functions.ts) both call these. The
+// (series, summary tiles, leaderboards). Served by the Fill America server functions
+// (src/lib/server-fns/fill-america.functions.ts). The
 // results text goes through Messages (sendMessage), not through anything here.
 //
 // Unique Participants and Tracts are computed on every read from the roster and never stored — there

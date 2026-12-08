@@ -2,7 +2,7 @@ import {and, asc, desc, eq, like, sql} from 'drizzle-orm'
 
 import {db, schema} from '../db/index.js'
 import {HttpError} from '../lib/http-error.js'
-import {getSetting} from '../routes/settings.js'
+import {getSetting} from '../services/settings.js'
 import {buildCorrectionNote} from './gwendolyn-correction-note.js'
 import {generateHashtags} from './gwendolyn-hashtags.js'
 import {parseDevotional} from './gwendolyn-parse.js'
@@ -16,10 +16,9 @@ import {
 } from './scripture-check.js'
 
 // Gwendolyn's devotionals: the list, one devotional with its Scripture Check, parsing pasted text,
-// CRUD, hashtags (a Claude call) and scheduling the text that sends her the video. Served by
-// /api/gwendolyn-devotions (Express, the legacy entry) and by the server functions in
-// src/lib/server-fns/gwendolyn-devotions.functions.ts. Nothing here leaves the app except the
-// Claude calls, which go through createMessage and refuse in a sandbox.
+// CRUD, hashtags (a Claude call) and scheduling the text that sends her the video. Served by the
+// server functions in src/lib/server-fns/gwendolyn-devotions.functions.ts. Nothing here leaves the
+// app except the Claude calls, which go through createMessage and refuse in a sandbox.
 
 const table = schema.gwendolynDevotions
 

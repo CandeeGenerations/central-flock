@@ -1,4 +1,3 @@
-import {viaServerFn} from '@/lib/server-fn'
 import {
   addRsvpEntriesFn,
   bulkUpdateRsvpEntriesFn,
@@ -16,25 +15,6 @@ import {
   updateRsvpEntryFn,
   updateRsvpListFn,
 } from '@/lib/server-fns/rsvp.functions'
-
-const BASE_URL = '/api/rsvp'
-
-async function request<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE_URL}${url}`, {
-    credentials: 'include',
-    headers: {'Content-Type': 'application/json'},
-    ...options,
-  })
-  if (res.status === 401) {
-    window.location.href = '/login'
-    throw new Error('Unauthorized')
-  }
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}))
-    throw new Error(body.error || `Request failed: ${res.status}`)
-  }
-  return res.json()
-}
 
 export type RsvpStatus = 'yes' | 'no' | 'maybe' | 'no_response'
 
@@ -126,82 +106,48 @@ export interface UpdateRsvpEntryBody {
 }
 
 export function fetchRsvpLists(includeArchived: boolean): Promise<RsvpListSummary[]> {
-  return viaServerFn(
-    () => getRsvpListsFn({data: {archived: includeArchived ? 'true' : 'false'}}) as Promise<RsvpListSummary[]>,
-    () => request(`/lists?archived=${includeArchived ? 'true' : 'false'}`),
-  )
+  return getRsvpListsFn({data: {archived: includeArchived ? 'true' : 'false'}}) as Promise<RsvpListSummary[]>
 }
 
 export function fetchRsvpList(id: number): Promise<RsvpListDetail> {
-  return viaServerFn(
-    () => getRsvpListFn({data: {id}}) as Promise<RsvpListDetail>,
-    () => request(`/lists/${id}`),
-  )
+  return getRsvpListFn({data: {id}}) as Promise<RsvpListDetail>
 }
 
 // Returns the list row (no counts or calendar event fields), as POST /api/rsvp/lists answered.
 export function createRsvpList(body: CreateRsvpListBody): Promise<RsvpListSummary> {
-  return viaServerFn(
-    () => createRsvpListFn({data: body}) as unknown as Promise<RsvpListSummary>,
-    () => request('/lists', {method: 'POST', body: JSON.stringify(body)}),
-  )
+  return createRsvpListFn({data: body}) as unknown as Promise<RsvpListSummary>
 }
 
 export function updateRsvpList(id: number, body: UpdateRsvpListBody): Promise<RsvpListSummary> {
-  return viaServerFn(
-    () => updateRsvpListFn({data: {id, body}}) as unknown as Promise<RsvpListSummary>,
-    () => request(`/lists/${id}`, {method: 'PATCH', body: JSON.stringify(body)}),
-  )
+  return updateRsvpListFn({data: {id, body}}) as unknown as Promise<RsvpListSummary>
 }
 
 export function deleteRsvpList(id: number): Promise<{success: true}> {
-  return viaServerFn(
-    () => deleteRsvpListFn({data: {id}}),
-    () => request(`/lists/${id}`, {method: 'DELETE'}),
-  )
+  return deleteRsvpListFn({data: {id}})
 }
 
 export function addRsvpEntries(listId: number, personIds: number[]): Promise<{added: number; alreadyOnList: number}> {
-  return viaServerFn(
-    () => addRsvpEntriesFn({data: {id: listId, body: {personIds}}}),
-    () =>
-      request(`/lists/${listId}/entries`, {
-        method: 'POST',
-        body: JSON.stringify({personIds}),
-      }),
-  )
+  return addRsvpEntriesFn({data: {id: listId, body: {personIds}}})
 }
 
 // Returns the entry row (no person fields), as PATCH /api/rsvp/entries/:id answered.
 export function updateRsvpEntry(id: number, body: UpdateRsvpEntryBody): Promise<RsvpEntry> {
-  return viaServerFn(
-    () => updateRsvpEntryFn({data: {id, body}}) as unknown as Promise<RsvpEntry>,
-    () => request(`/entries/${id}`, {method: 'PATCH', body: JSON.stringify(body)}),
-  )
+  return updateRsvpEntryFn({data: {id, body}}) as unknown as Promise<RsvpEntry>
 }
 
 export function bulkUpdateRsvpEntries(
   ids: number[],
   body: {status?: RsvpStatus; removeFromList?: boolean},
 ): Promise<{updated?: number; removed?: number}> {
-  return viaServerFn(
-    () => bulkUpdateRsvpEntriesFn({data: {ids, ...body}}),
-    () => request(`/entries/bulk`, {method: 'POST', body: JSON.stringify({ids, ...body})}),
-  )
+  return bulkUpdateRsvpEntriesFn({data: {ids, ...body}})
 }
 
 export function deleteRsvpEntry(id: number): Promise<{success: true}> {
-  return viaServerFn(
-    () => deleteRsvpEntryFn({data: {id}}),
-    () => request(`/entries/${id}`, {method: 'DELETE'}),
-  )
+  return deleteRsvpEntryFn({data: {id}})
 }
 
 export function fetchRsvpCalendarEvents(days = 120): Promise<RsvpCalendarEvent[]> {
-  return viaServerFn(
-    () => getRsvpCalendarEventsFn({data: {days: String(days)}}),
-    () => request(`/calendar-events?days=${days}`),
-  )
+  return getRsvpCalendarEventsFn({data: {days: String(days)}})
 }
 
 export interface NonEntryPerson {
@@ -227,11 +173,7 @@ export function fetchRsvpNonEntries(
   if (params.search) qs.set('search', params.search)
   if (params.page) qs.set('page', String(params.page))
   if (params.limit) qs.set('limit', String(params.limit))
-  const query = qs.toString()
-  return viaServerFn(
-    () => getRsvpNonEntriesFn({data: {id: listId, query: Object.fromEntries(qs)}}) as Promise<NonEntriesResponse>,
-    () => request(`/lists/${listId}/non-entries${query ? `?${query}` : ''}`),
-  )
+  return getRsvpNonEntriesFn({data: {id: listId, query: Object.fromEntries(qs)}}) as Promise<NonEntriesResponse>
 }
 
 export const STATUS_LABELS: Record<RsvpStatus, string> = {
@@ -254,10 +196,7 @@ export interface RsvpListContext {
 }
 
 export function fetchRsvpListContext(listId: number): Promise<RsvpListContext> {
-  return viaServerFn(
-    () => getRsvpListContextFn({data: {id: listId}}),
-    () => request(`/lists/${listId}/context`),
-  )
+  return getRsvpListContextFn({data: {id: listId}})
 }
 
 export interface MissingEntriesCheckResponse {
@@ -265,10 +204,7 @@ export interface MissingEntriesCheckResponse {
 }
 
 export function checkMissingRsvpEntries(listId: number, personIds: number[]): Promise<MissingEntriesCheckResponse> {
-  return viaServerFn(
-    () => checkMissingRsvpEntriesFn({data: {id: listId, body: {personIds}}}),
-    () => request(`/lists/${listId}/missing-entries`, {method: 'POST', body: JSON.stringify({personIds})}),
-  )
+  return checkMissingRsvpEntriesFn({data: {id: listId, body: {personIds}}})
 }
 
 export type MergeKeep = {kind: 'target'} | {kind: 'source'; sourceListId: number}
@@ -322,10 +258,7 @@ export interface MergeResult {
 }
 
 export function previewMergeRsvpLists(targetId: number, sourceIds: number[]): Promise<MergePreview> {
-  return viaServerFn(
-    () => previewRsvpMergeFn({data: {targetId, sourceIds}}),
-    () => request('/lists/merge/preview', {method: 'POST', body: JSON.stringify({targetId, sourceIds})}),
-  )
+  return previewRsvpMergeFn({data: {targetId, sourceIds}})
 }
 
 export function commitMergeRsvpLists(
@@ -333,8 +266,5 @@ export function commitMergeRsvpLists(
   sourceIds: number[],
   resolutions: {personId: number; keep: MergeKeep}[],
 ): Promise<MergeResult> {
-  return viaServerFn(
-    () => mergeRsvpListsFn({data: {targetId, sourceIds, resolutions}}),
-    () => request('/lists/merge', {method: 'POST', body: JSON.stringify({targetId, sourceIds, resolutions})}),
-  )
+  return mergeRsvpListsFn({data: {targetId, sourceIds, resolutions}})
 }

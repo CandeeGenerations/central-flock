@@ -3,10 +3,10 @@ import {createServerFn} from '@tanstack/react-start'
 import type {HymnalFilter} from '../../../server/services/hymn-suggestion'
 
 // Hymns' server functions (docs/conventions/server-functions.md): the same data and errors as
-// /api/hymns, which the legacy build still calls. The login check and error handling come from the
-// global middleware in src/start.ts (a sandbox refusal of the suggestion keeps its message). Server
-// code is imported inside each validator and handler, which the client build drops. A suggestion
-// waits for Claude, as the Express route did.
+// /api/hymns under Express. The login check and error handling come from the global middleware in
+// src/start.ts (a sandbox refusal of the suggestion keeps its message). Server code is imported
+// inside each validator and handler, which the client build drops. A suggestion waits for Claude, as
+// the Express route did.
 
 type ListQuery = Record<string, string | undefined> | undefined
 

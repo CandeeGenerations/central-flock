@@ -3,8 +3,8 @@ import {createServerFn} from '@tanstack/react-start'
 import {type Search, idAndBody, idInput, idsInput, inputObject, searchInput} from './validate'
 
 // Global variables' server functions (docs/conventions/server-functions.md), the same as
-// /api/global-variables, which the legacy build still calls. Login and errors come from the global
-// middleware in src/start.ts.
+// /api/global-variables under Express. Login and errors come from the global middleware in
+// src/start.ts.
 
 type VariableInput = {name?: string; value?: string}
 

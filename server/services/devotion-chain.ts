@@ -6,8 +6,8 @@ import {HttpError} from '../lib/http-error.js'
 
 // Revisit chains and the data-quality audit for Devotions. A revisit's `referencedDevotions` is a
 // JSON list of earlier devotion numbers, nearest parent first and its root original last; its
-// `chainIgnores` lists numbers the user has said don't belong. Served by /api/devotions (Express,
-// the legacy entry) and by the server functions in src/lib/server-fns/devotions.functions.ts.
+// `chainIgnores` lists numbers the user has said don't belong. Served by the server
+// functions in src/lib/server-fns/devotions.functions.ts.
 
 type DevotionRow = typeof schema.devotions.$inferSelect
 

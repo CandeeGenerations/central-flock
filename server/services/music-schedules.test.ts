@@ -6,8 +6,8 @@ import * as schema from '../db/schema.js'
 import {HttpError} from '../lib/http-error.js'
 import {type MemoryDb, openMemoryDb, schemaDdl} from '../test/memory-db.js'
 
-// The Music Schedule services the Express routes and the server functions share: the statuses and
-// messages they answer with, on a real in-memory database.
+// The Music Schedule services the server functions call: the statuses and messages they answer
+// with, on a real in-memory database.
 
 const holder = vi.hoisted(() => {
   process.env.UPLOADS_DIR = `${process.env.TMPDIR ?? '/tmp'}/central-flock-music-test-${process.pid}`

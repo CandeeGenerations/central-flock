@@ -50,7 +50,7 @@ export interface ResolvedRun {
 
 // ── time helpers ───────────────────────────────────────────────────────
 // messages.scheduled_at is stored as UTC 'YYYY-MM-DD HH:MM:SS' (see
-// server/routes/messages.ts). Runs use the same convention so both read the
+// server/services/messages.ts). Runs use the same convention so both read the
 // same way in the DB and both compare against datetime('now').
 
 export function toUtcStamp(d: Date): string {

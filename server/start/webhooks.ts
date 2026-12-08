@@ -14,7 +14,7 @@ import type {WebhookResult} from '../webhooks/result.js'
 // handlers) loads while the build prerenders the shell.
 
 const JSON_TYPE = 'application/json; charset=utf-8'
-const BODY_LIMIT = 20 * 1024 * 1024 // express.json({limit: '20mb'}) in server/app.ts
+const BODY_LIMIT = 20 * 1024 * 1024 // Express's express.json({limit: '20mb'})
 
 export function jsonResponse(result: Pick<WebhookResult, 'status' | 'body'>): Response {
   return new Response(JSON.stringify(result.body), {status: result.status, headers: {'Content-Type': JSON_TYPE}})
@@ -100,7 +100,7 @@ export function webhookNotFound(request: Request): Response {
 }
 
 /**
- * express.json() as server/app.ts configures it: only `application/json` bodies are parsed; no body
+ * express.json() as the Express app configured it: only `application/json` bodies are parsed; no body
  * at all leaves it undefined; an empty one is {}; strict mode takes only an object or array.
  */
 async function readJsonBody(request: Request): Promise<unknown> {

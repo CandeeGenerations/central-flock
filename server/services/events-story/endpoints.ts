@@ -25,14 +25,13 @@ import {
 } from './run.js'
 
 // The Events Story screens' calls, as /api/events-story answers them: a run as the UI reads it
-// (`present`), a RunInputError as a 400, a late approval as a suggestion. Served by
-// server/routes/events-story.ts (Express, the legacy entry) and, under TanStack Start, by the server
-// functions in src/lib/server-fns/events-story.functions.ts.
+// (`present`), a RunInputError as a 400, a late approval as a suggestion. Served by the
+// server functions in src/lib/server-fns/events-story.functions.ts.
 //
 // Drafting and scheduling run in the background after the call returns (run.ts); their progress and
 // outcome live in the run row, which the UI polls (getStoryRun / getOpenStoryRun) and boot recovery
-// (recoverInterruptedRuns) reads, so a run started from either entry is visible to both. The only
-// in-memory state, the best-times and Connection caches, is in processState() (run.ts).
+// (recoverInterruptedRuns) reads. The only in-memory state, the best-times and Connection caches, is
+// in processState() (run.ts).
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 

@@ -3,10 +3,9 @@ import {createMiddleware} from '@tanstack/react-start'
 import type {CsvExport} from '../../../server/services/people'
 
 // Shared by the CSV download server routes under /api (the leading `-` keeps this file out of the
-// route tree). Nitro sends only these paths to Start; the rest of /api is still the Express app
-// (vite.start.config.ts). Server code is imported inside the handlers, never at the top.
+// route tree). Server code is imported inside the handlers, never at the top.
 
-/** The login check requireAuth runs for /api: Express's 401 without a valid session cookie. */
+/** The login check Express's requireAuth ran for /api: its 401 without a valid session cookie. */
 export const requireLogin = createMiddleware().server(async ({next}) => {
   const {loginRefusal} = await import('../../../server/start/csv-exports')
   return loginRefusal() ?? next()

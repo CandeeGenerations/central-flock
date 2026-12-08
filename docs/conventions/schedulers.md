@@ -8,9 +8,8 @@ cleanup, the nightly snapshot, and boot-time recovery (Events Story runs, ungene
 
 - **Start a new job from the one start-up hook**, `runStartup()` in `server/startup.ts`: boot
   tasks in `runBootTasks()`, jobs in `startBackgroundJobs()`, which a sandbox skips. Nothing else
-  starts timers. The hook is called once per process, by the Express entry (`server/index.ts`)
-  and by the Nitro plugin under TanStack Start (`server/start/startup-plugin.ts`), and a guard
-  on `globalThis` makes a second call a no-op, so dev hot reload can't start a second copy.
+  starts timers. The hook is called once per process, by the Nitro plugin
+  (`server/start/startup-plugin.ts`), and a guard on `globalThis` makes a second call a no-op, so dev hot reload can't start a second copy.
 - **Do the work through the approved clients** ([outbound-calls.md](./outbound-calls.md)), so a
   job that slips past the sandbox check still can't reach anything.
 - **Make each job safe to restart.** Railway restarts the process on every deploy. A job must not

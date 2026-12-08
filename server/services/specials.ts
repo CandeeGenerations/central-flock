@@ -10,9 +10,8 @@ import {computeRepeatWarnings} from './specials-repeat.js'
 import {extractFromYoutube} from './youtube-extract.js'
 
 // Special Music: the list, one special, create/update/delete, mark reviewed, sheet music, the YouTube
-// extraction, repeat warnings and the Person/Hymn cross-links. Served by server/routes/specials.ts
-// (Express, the legacy entry) and, under TanStack Start, by the server functions in
-// src/lib/server-fns/specials.functions.ts. Expected failures throw HttpError with the status and
+// extraction, repeat warnings and the Person/Hymn cross-links. Served by the server functions
+// in src/lib/server-fns/specials.functions.ts. Expected failures throw HttpError with the status and
 // message /api answered with.
 //
 // Sheet music arrives as base64 in a JSON body (no multipart), so its upload is a server function

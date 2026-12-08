@@ -1,7 +1,7 @@
 import {describe, expect, it, vi} from 'vitest'
 
-// Under TanStack Start the Express bridge (with the scheduler) and the server functions each load
-// their own copy of this module. A fresh import stands in for the second copy: both must see the
+// Nitro's bundle (with the scheduler) and Start's SSR bundle (the server functions) each load their
+// own copy of this module. A fresh import stands in for the second copy: both must see the
 // same jobs, or a cancel or resume from one could miss a send started by the other.
 describe('message queue', () => {
   it('is shared by every copy of the module in the process', async () => {

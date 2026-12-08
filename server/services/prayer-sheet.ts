@@ -9,9 +9,8 @@ import {uploadPath, uploadUrl, urlToDiskPath} from '../lib/uploads.js'
 import {parsePrayerSheetPhoto} from './prayer-sheet-ocr.js'
 
 // The Prayer Sheet: editions, their Sundays and entries, the settings and the ministry items. The
-// Express router (server/routes/prayer-sheet.ts, /api/prayer-sheet) and the server functions
-// (src/lib/server-fns/prayer-sheet.functions.ts) both call these; each returns the response body or
-// throws an HttpError with the route's status and message.
+// server functions (src/lib/server-fns/prayer-sheet.functions.ts) call these; each returns the
+// response body or throws an HttpError with the route's status and message.
 
 type Body = Record<string, unknown>
 type Query = Record<string, unknown>

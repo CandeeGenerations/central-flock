@@ -9,8 +9,8 @@ import {getGroupNames, getMessageGroupIds} from '../lib/route-helpers.js'
 import {type SendJob, cancelJob, createJob, getJob} from './message-queue.js'
 import {buildRsvpLinkMap, rsvpLinkFor} from './rsvp-link.js'
 
-// Messages: history, sending and the send queue. GET/POST /api/messages (server/routes/messages.ts)
-// and the Messages server functions (src/lib/server-fns/messages.functions.ts) both call these.
+// Messages: history, sending and the send queue. Served by the Messages server functions
+// (src/lib/server-fns/messages.functions.ts).
 // A send starts processSendJob without waiting for it, so the caller answers at once; the page polls
 // getMessageStatus for progress.
 

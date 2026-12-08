@@ -3,9 +3,8 @@ import {desc, eq, sql} from 'drizzle-orm'
 import {db, schema} from '../db/index.js'
 import {HttpError, badRequest, notFound} from '../lib/http-error.js'
 
-// Global variables ({{name}} values every message can use). /api/global-variables
-// (server/routes/global-variables.ts) and the server functions
-// (src/lib/server-fns/global-variables.functions.ts) both call these.
+// Global variables ({{name}} values every message can use). Served by the server functions in
+// src/lib/server-fns/global-variables.functions.ts.
 
 const VAR_NAME_REGEX = /^[a-zA-Z][a-zA-Z0-9]*$/
 const RESERVED_NAMES = new Set(['firstName', 'lastName', 'fullName'])

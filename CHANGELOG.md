@@ -4,6 +4,8 @@ Each release lists the `feat`, `fix`, `perf` and `revert` commits that reached `
 before. The Release workflow (`.github/workflows/release.yaml`) writes these entries; see
 RUNBOOK.md → Releasing.
 
+## [1.0.1](https://github.com/CandeeGenerations/central-flock/compare/v1.0.0...v1.0.1) (2026-12-08)
+
 ## 1.0.0 (2026-12-08)
 
 The first tracked release: Central Flock on TanStack Start (#99).

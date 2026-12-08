@@ -204,26 +204,27 @@ function SidebarFooter({onNavClick, collapsed}: {onNavClick?: () => void; collap
   )
 }
 
-// The version at the foot of the sidebar: the release in production, the release plus the commit in
-// a copy (src/lib/app-version.ts). Collapsed, it shows only the version; the tooltip names the commit.
+// The version at the foot of the sidebar, linking to its GitHub Release, or in a PR environment to
+// its commit (src/lib/app-version.ts). Collapsed, it shows only the version; the tooltip names the commit.
 function AppVersion({collapsed}: {collapsed?: boolean}) {
   const info = appVersionInfo()
-  const text = collapsed ? info.label.split(' ')[0] : info.label
-  const className = cn(
-    'block truncate font-mono text-[10px] text-sidebar-foreground/50 transition-colors',
-    collapsed ? 'pt-1 text-center w-full' : 'px-3 pt-1',
-    info.href && 'hover:text-sidebar-foreground hover:underline',
-  )
-  const content = info.href ? (
-    <a href={info.href} target="_blank" rel="noreferrer" className={className} aria-label={info.title}>
-      {text}
-    </a>
-  ) : (
-    <span className={className}>{text}</span>
-  )
   return (
     <Tooltip>
-      <TooltipTrigger asChild>{content}</TooltipTrigger>
+      <TooltipTrigger asChild>
+        <a
+          href={info.href}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={info.title}
+          className={cn(
+            'block truncate text-center font-mono text-[10px] text-sidebar-foreground/50 transition-colors',
+            'hover:text-sidebar-foreground hover:underline',
+            collapsed ? 'w-full pt-1' : 'px-3 pt-1',
+          )}
+        >
+          {collapsed ? info.label.split(' ')[0] : info.label}
+        </a>
+      </TooltipTrigger>
       <TooltipContent side={collapsed ? 'right' : 'top'}>{info.title}</TooltipContent>
     </Tooltip>
   )

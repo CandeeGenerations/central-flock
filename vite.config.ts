@@ -3,6 +3,7 @@ import tailwindcss from '@tailwindcss/vite'
 import {tanstackStart} from '@tanstack/react-start/plugin/vite'
 import react from '@vitejs/plugin-react'
 import {nitro} from 'nitro/vite'
+import {readFileSync} from 'node:fs'
 import path from 'node:path'
 import {defineConfig} from 'vite'
 
@@ -29,6 +30,10 @@ const webEnvironment = process.env.VITE_SENTRY_ENVIRONMENT ?? previewEnvironment
 // non-production Railway environment), labelled with its branch when Railway provides one.
 const envBar = process.env.IS_STAGING === 'true' ? 'staging' : previewEnvironment ? 'preview' : undefined
 const previewBranch = process.env.RAILWAY_GIT_BRANCH ?? previewEnvironment
+// The version in the sidebar (src/lib/app-version.ts): package.json's, which cgen-release-bot bumps
+// on each release (RUNBOOK.md → Releasing), and the deployed commit where Railway provides it.
+const appVersion = (JSON.parse(readFileSync('./package.json', 'utf8')) as {version: string}).version
+const appCommit = process.env.RAILWAY_GIT_COMMIT_SHA?.slice(0, 7)
 
 /**
  * Uploads the client source maps to Sentry's web project, when SENTRY_AUTH_TOKEN and SENTRY_ORG are
@@ -74,6 +79,8 @@ export default defineConfig({
     ...(envBar === 'preview' && previewBranch
       ? {'import.meta.env.VITE_ENV_BAR_BRANCH': JSON.stringify(previewBranch)}
       : {}),
+    'import.meta.env.VITE_APP_VERSION': JSON.stringify(appVersion),
+    ...(appCommit ? {'import.meta.env.VITE_APP_COMMIT': JSON.stringify(appCommit)} : {}),
     ...(webRelease ? {'import.meta.env.VITE_SENTRY_RELEASE': JSON.stringify(webRelease)} : {}),
     ...(webEnvironment ? {'import.meta.env.VITE_SENTRY_ENVIRONMENT': JSON.stringify(webEnvironment)} : {}),
   },

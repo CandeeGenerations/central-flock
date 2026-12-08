@@ -1,0 +1,53 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Database
+*.db
+*.db-wal
+*.db-shm
+*.db.pre-*-bak
+*.db.pre-*-bak-wal
+*.db.pre-*-bak-shm
+
+# DB snapshots (taken by scripts/deploy.sh before each migrate)
+/backups/
+
+.claude/settings.local.json
+.env
+
+*.pid
+/data
+
+# Local deploy env — secrets, never commit
+.env.deploy
+
+# TypeScript incremental build info
+*.tsbuildinfo
+
+# Deploy output from the post-commit hook
+.deploy.log
+
+# TanStack Start / Nitro build output
+.output

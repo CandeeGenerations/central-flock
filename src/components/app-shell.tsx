@@ -1,0 +1,468 @@
+import {CollapsibleNavGroup, NavPopoverProvider} from '@/components/collapsible-nav-group'
+import {CommandPaletteProvider} from '@/components/command-palette-provider'
+import {Sheet, SheetContent, SheetTitle, SheetTrigger} from '@/components/ui/sheet'
+import {Toaster} from '@/components/ui/sonner'
+import {Spinner} from '@/components/ui/spinner'
+import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
+import {useCommandPalette} from '@/hooks/use-command-palette'
+import {useKeyboardShortcuts} from '@/hooks/use-keyboard-shortcuts'
+import {usePrayerRequest} from '@/hooks/use-prayer-request'
+import {useRouteVisitLogger} from '@/hooks/use-route-visit-logger'
+import {useSidebarCollapsed} from '@/hooks/use-sidebar-collapsed'
+import {logout} from '@/lib/api'
+import {appVersionInfo} from '@/lib/app-version'
+import {findActiveGroup, isChildActive, navGroups} from '@/lib/nav-config'
+import {type AppPath, useNavigateHref} from '@/lib/navigate-href'
+import {authQueries} from '@/lib/queries/auth'
+import {queryKeys} from '@/lib/query-keys'
+import {useTheme} from '@/lib/theme-context'
+import {cn} from '@/lib/utils'
+import {LoginPage} from '@/pages/login-page'
+import {useQuery, useQueryClient} from '@tanstack/react-query'
+import {Link, useLocation, useNavigate} from '@tanstack/react-router'
+import {
+  HandHeart,
+  Home,
+  LogOut,
+  Moon,
+  MoreHorizontal,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+  Search,
+  Settings,
+  Sun,
+} from 'lucide-react'
+import {type ReactNode, useState} from 'react'
+
+// The app's shell: the login gate, the sidebar, the mobile header, tab bar and FAB, and the
+// Cmd+K palette. The _app layout route (src/routes/_app.tsx) renders it around every page.
+
+const isMac = typeof navigator !== 'undefined' && navigator.platform.toUpperCase().includes('MAC')
+const mod = isMac ? '⌘' : 'Ctrl+'
+
+export function AuthGate({children}: {children: ReactNode}) {
+  const {data, isLoading} = useQuery(authQueries.status())
+
+  if (isLoading) {
+    return (
+      <div className="flex h-[calc(100dvh-var(--env-bar-h))] items-center justify-center">
+        <Spinner size="lg" />
+      </div>
+    )
+  }
+
+  if (data?.authRequired && !data?.authenticated) {
+    return <LoginPage />
+  }
+
+  return <AppLayout>{children}</AppLayout>
+}
+
+function SidebarNav({onNavClick, collapsed}: {onNavClick?: () => void; collapsed?: boolean}) {
+  return (
+    <NavPopoverProvider>
+      <nav
+        className={cn(
+          'flex-1 space-y-1 overflow-y-auto overflow-x-hidden',
+          collapsed ? 'p-2 flex flex-col items-center' : 'p-3 md:p-2',
+        )}
+      >
+        {navGroups.map((group) => (
+          <CollapsibleNavGroup key={group.id} group={group} onNavClick={onNavClick} collapsed={collapsed} />
+        ))}
+      </nav>
+    </NavPopoverProvider>
+  )
+}
+
+function SidebarFooter({onNavClick, collapsed}: {onNavClick?: () => void; collapsed?: boolean}) {
+  const {data: authStatus} = useQuery(authQueries.status())
+  const qc = useQueryClient()
+  const {isDark, toggleDark} = useTheme()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const settingsActive = location.pathname === '/settings'
+
+  const goToSettings = () => {
+    navigate({to: '/settings'})
+    onNavClick?.()
+  }
+
+  if (collapsed) {
+    const iconBtnBase = 'flex items-center justify-center h-10 w-10 mx-auto rounded-md transition-colors cursor-pointer'
+    return (
+      <div className="p-2 border-t border-sidebar-border space-y-1 shrink-0 flex flex-col items-center">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              onClick={goToSettings}
+              className={cn(
+                iconBtnBase,
+                settingsActive
+                  ? 'bg-sidebar-accent text-sidebar-accent-foreground border border-border shadow-sm dark:border-transparent dark:shadow-none'
+                  : 'hover:bg-sidebar-accent/50 border border-transparent hover:border-border hover:shadow-sm dark:hover:border-transparent dark:hover:shadow-none',
+              )}
+            >
+              <Settings className="h-5 w-5" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="right">Settings</TooltipContent>
+        </Tooltip>
+        <PrayerRequestButton
+          tooltip
+          className={cn(
+            iconBtnBase,
+            'hover:bg-sidebar-accent/50 border border-transparent hover:border-border hover:shadow-sm dark:hover:border-transparent dark:hover:shadow-none',
+          )}
+          iconClassName="h-5 w-5"
+        />
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              onClick={toggleDark}
+              className={cn(
+                iconBtnBase,
+                'hover:bg-sidebar-accent/50 border border-transparent hover:border-border hover:shadow-sm dark:hover:border-transparent dark:hover:shadow-none',
+              )}
+            >
+              {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="right">{isDark ? 'Light Mode' : 'Dark Mode'}</TooltipContent>
+        </Tooltip>
+        {authStatus?.authRequired && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                onClick={async () => {
+                  await logout()
+                  qc.invalidateQueries({queryKey: queryKeys.authStatus})
+                  onNavClick?.()
+                }}
+                className={cn(
+                  iconBtnBase,
+                  'hover:bg-sidebar-accent/50 border border-transparent hover:border-border hover:shadow-sm dark:hover:border-transparent dark:hover:shadow-none',
+                )}
+              >
+                <LogOut className="h-5 w-5" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="right">Logout</TooltipContent>
+          </Tooltip>
+        )}
+        <AppVersion collapsed />
+      </div>
+    )
+  }
+
+  return (
+    <div className="p-3 border-t border-sidebar-border space-y-1 shrink-0">
+      <button
+        type="button"
+        onClick={goToSettings}
+        className={cn(
+          'flex items-center gap-3 md:gap-2 px-3 py-3 md:py-2 rounded-md text-base md:text-sm w-full transition-colors cursor-pointer',
+          settingsActive
+            ? 'bg-sidebar-accent text-sidebar-accent-foreground border border-border shadow-sm dark:border-transparent dark:shadow-none'
+            : 'hover:bg-sidebar-accent/50 border border-transparent hover:border-border hover:shadow-sm dark:hover:border-transparent dark:hover:shadow-none',
+        )}
+      >
+        <Settings className="h-5 w-5 md:h-4 md:w-4" />
+        <span className="flex-1 text-left">Settings</span>
+        <kbd className="text-[10px] font-mono text-sidebar-foreground/50 hidden md:inline">{mod},</kbd>
+      </button>
+      <PrayerRequestButton
+        className="flex items-center gap-3 md:gap-2 px-3 py-3 md:py-2 rounded-md text-base md:text-sm hover:bg-sidebar-accent/50 border border-transparent hover:border-border hover:shadow-sm dark:hover:border-transparent dark:hover:shadow-none w-full transition-colors cursor-pointer"
+        iconClassName="h-5 w-5 md:h-4 md:w-4"
+        label="Prayer Request"
+      />
+      <button
+        onClick={toggleDark}
+        className="flex items-center gap-3 md:gap-2 px-3 py-3 md:py-2 rounded-md text-base md:text-sm hover:bg-sidebar-accent/50 border border-transparent hover:border-border hover:shadow-sm dark:hover:border-transparent dark:hover:shadow-none w-full transition-colors cursor-pointer"
+      >
+        {isDark ? <Sun className="h-5 w-5 md:h-4 md:w-4" /> : <Moon className="h-5 w-5 md:h-4 md:w-4" />}
+        <span className="flex-1 text-left">{isDark ? 'Light Mode' : 'Dark Mode'}</span>
+        <kbd className="text-[10px] font-mono text-sidebar-foreground/50 hidden md:inline">{mod}D</kbd>
+      </button>
+      {authStatus?.authRequired && (
+        <button
+          onClick={async () => {
+            await logout()
+            qc.invalidateQueries({queryKey: queryKeys.authStatus})
+            onNavClick?.()
+          }}
+          className="flex items-center gap-3 md:gap-2 px-3 py-3 md:py-2 rounded-md text-base md:text-sm hover:bg-sidebar-accent/50 border border-transparent hover:border-border hover:shadow-sm dark:hover:border-transparent dark:hover:shadow-none w-full transition-colors cursor-pointer"
+        >
+          <LogOut className="h-5 w-5 md:h-4 md:w-4" />
+          <span className="flex-1 text-left">Logout</span>
+        </button>
+      )}
+      <AppVersion />
+    </div>
+  )
+}
+
+// The version at the foot of the sidebar: the release in production, the release plus the commit in
+// a copy (src/lib/app-version.ts). Collapsed, it shows only the version; the tooltip names the commit.
+function AppVersion({collapsed}: {collapsed?: boolean}) {
+  const info = appVersionInfo()
+  const text = collapsed ? info.label.split(' ')[0] : info.label
+  const className = cn(
+    'block truncate font-mono text-[10px] text-sidebar-foreground/50 transition-colors',
+    collapsed ? 'pt-1 text-center w-full' : 'px-3 pt-1',
+    info.href && 'hover:text-sidebar-foreground hover:underline',
+  )
+  const content = info.href ? (
+    <a href={info.href} target="_blank" rel="noreferrer" className={className} aria-label={info.title}>
+      {text}
+    </a>
+  ) : (
+    <span className={className}>{text}</span>
+  )
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{content}</TooltipTrigger>
+      <TooltipContent side={collapsed ? 'right' : 'top'}>{info.title}</TooltipContent>
+    </Tooltip>
+  )
+}
+
+const fabActions: Record<string, {label: string; to: string}> = {
+  '/dashboard': {label: 'Compose', to: '/messages/compose'},
+  '/people': {label: 'Add Person', to: '/people?add=1'},
+  '/groups': {label: 'Create Group', to: '/groups?add=1'},
+  '/messages': {label: 'Compose', to: '/messages/compose'},
+  '/templates': {label: 'New Template', to: '/templates/new'},
+}
+
+// The Prayer Request shortcut, on every page: an urgent need should take one press. Hidden
+// until Settings points at a live group and template. See plans/prayer-request.md.
+function PrayerRequestButton({
+  className,
+  iconClassName,
+  tooltip,
+  label,
+}: {
+  className?: string
+  iconClassName?: string
+  tooltip?: boolean
+  /** Rendered beside the icon in the expanded sidebar, where every row is icon + text. */
+  label?: string
+}) {
+  const {ready, href} = usePrayerRequest()
+  const navigateHref = useNavigateHref()
+  if (!ready) return null
+  const button = (
+    <button type="button" onClick={() => navigateHref(href)} aria-label="Prayer Request" className={className}>
+      <HandHeart className={iconClassName} />
+      {label && <span className="flex-1 text-left">{label}</span>}
+    </button>
+  )
+  // The tooltip is wrapped here rather than at the call site: TooltipTrigger asChild cannot
+  // take the null this renders when the shortcut is not configured.
+  if (!tooltip) return button
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{button}</TooltipTrigger>
+      <TooltipContent side="right">Prayer Request</TooltipContent>
+    </Tooltip>
+  )
+}
+
+function MobileSearchButton() {
+  const {setOpen} = useCommandPalette()
+  return (
+    <button
+      type="button"
+      onClick={() => setOpen(true)}
+      aria-label="Open search"
+      className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+    >
+      <Search className="h-5 w-5" />
+    </button>
+  )
+}
+
+function MobileFab() {
+  const pathname = useLocation({select: (l) => l.pathname})
+  const navigateHref = useNavigateHref()
+  const action = fabActions[pathname]
+  if (!action) return null
+
+  return (
+    <button
+      onClick={() => navigateHref(action.to)}
+      aria-label={action.label}
+      className="fixed right-5 bottom-28 z-50 md:hidden flex items-center justify-center h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg active:scale-95 transition-transform"
+    >
+      <Plus className="h-7 w-7" />
+    </button>
+  )
+}
+
+// See docs/adr/0008-mobile-nav-tabs-and-more-sheet.md.
+const MOBILE_PRIMARY_TAB_LIMIT = 4
+
+function BottomTabBar() {
+  const location = useLocation()
+  const activeGroup = findActiveGroup(location.pathname)
+  const isHome = location.pathname === '/'
+  const [moreOpen, setMoreOpen] = useState(false)
+
+  const tabs: {to: AppPath; label: string; icon: typeof Home}[] = activeGroup
+    ? activeGroup.children.slice(0, MOBILE_PRIMARY_TAB_LIMIT).map((c) => ({to: c.to, label: c.label, icon: c.icon}))
+    : navGroups.slice(0, MOBILE_PRIMARY_TAB_LIMIT).map((g) => ({to: g.children[0].to, label: g.label, icon: g.icon}))
+
+  const siblings = tabs.map((t) => ({to: t.to}))
+  const anyTabActive = tabs.some((t) => isChildActive(t.to, location.pathname, siblings))
+  const moreActive = !isHome && !anyTabActive
+
+  return (
+    <nav className="fixed bottom-0 left-0 right-0 z-40 md:hidden bg-sidebar text-sidebar-foreground border-t">
+      <div className="flex items-center justify-around px-3 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <Link to="/" className={tabClass(isHome)}>
+          <Home className="h-5 w-5" />
+          <span>Home</span>
+        </Link>
+        {tabs.map(({to, label, icon: Icon}) => {
+          const active = isChildActive(to, location.pathname, siblings)
+          return (
+            <Link key={to} to={to} className={tabClass(active)}>
+              <Icon className="h-5 w-5" />
+              <span>{label}</span>
+            </Link>
+          )
+        })}
+        <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
+          <SheetTrigger className={tabClass(moreActive)}>
+            <MoreHorizontal className="h-5 w-5" />
+            <span>More</span>
+          </SheetTrigger>
+          <SheetContent side="bottom" className="max-h-[85vh] p-4 pb-[calc(env(safe-area-inset-bottom)+2rem)]">
+            <SheetTitle className="px-1 pb-2">Navigation</SheetTitle>
+            <div className="overflow-y-auto">
+              <NavPopoverProvider>
+                <div className="space-y-1">
+                  {navGroups.map((group) => (
+                    <CollapsibleNavGroup key={group.id} group={group} onNavClick={() => setMoreOpen(false)} />
+                  ))}
+                </div>
+              </NavPopoverProvider>
+            </div>
+          </SheetContent>
+        </Sheet>
+      </div>
+    </nav>
+  )
+}
+
+function tabClass(active: boolean) {
+  return cn(
+    'flex flex-col items-center gap-1 px-2 py-2 rounded-lg text-[11px] font-medium transition-colors min-w-[3.5rem]',
+    active ? 'text-sidebar-accent-foreground bg-sidebar-accent' : 'text-sidebar-foreground/60',
+  )
+}
+
+function AppLayout({children}: {children: ReactNode}) {
+  const {toggleDark} = useTheme()
+  useKeyboardShortcuts(toggleDark)
+  const [collapsed, setCollapsed] = useSidebarCollapsed()
+
+  return (
+    <CommandPaletteProvider>
+      <AppLayoutInner collapsed={collapsed} setCollapsed={setCollapsed}>
+        {children}
+      </AppLayoutInner>
+    </CommandPaletteProvider>
+  )
+}
+
+function AppLayoutInner({
+  collapsed,
+  setCollapsed,
+  children,
+}: {
+  collapsed: boolean
+  setCollapsed: React.Dispatch<React.SetStateAction<boolean>>
+  children: ReactNode
+}) {
+  useRouteVisitLogger()
+  return (
+    <TooltipProvider delayDuration={150}>
+      <div className="flex h-[calc(100dvh-var(--env-bar-h))] overflow-hidden">
+        {/* Desktop Sidebar */}
+        <aside
+          className={cn(
+            'border-r border-sidebar-border bg-sidebar text-sidebar-foreground hidden md:flex flex-col shrink-0 overflow-hidden transition-[width] duration-200',
+            collapsed ? 'w-14' : 'w-56',
+          )}
+        >
+          <div
+            className={cn(
+              'flex items-center border-b border-sidebar-border',
+              collapsed ? 'justify-center p-2' : 'gap-2 p-4',
+            )}
+          >
+            {!collapsed && (
+              <Link to="/" className="flex-1 min-w-0">
+                <img src="/logos/default-monochrome.svg" alt="Central Flock" className="h-6 dark:hidden" />
+                <img src="/logos/default-monochrome-white.svg" alt="Central Flock" className="h-6 hidden dark:block" />
+              </Link>
+            )}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={() => setCollapsed((v) => !v)}
+                  aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                  className="flex items-center justify-center h-8 w-8 rounded-md text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent/50 transition-colors cursor-pointer shrink-0"
+                >
+                  {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="right">{collapsed ? 'Expand sidebar' : 'Collapse sidebar'}</TooltipContent>
+            </Tooltip>
+          </div>
+          <SidebarNav collapsed={collapsed} />
+          <SidebarFooter collapsed={collapsed} />
+        </aside>
+
+        <div className="flex-1 flex flex-col overflow-hidden">
+          {/* Mobile top bar */}
+          {/* A 3-column grid, not absolutely positioned side buttons: the top padding carries
+              the status-bar inset, and `top-1/2` would centre the icons against that padding
+              instead of against the logo. Fixed side columns keep the logo centred whether or
+              not the Prayer Request button is showing. */}
+          <header className="md:hidden grid grid-cols-[2rem_1fr_2rem] items-center gap-2 border-b px-4 pb-3 pt-[calc(max(0.75rem,var(--safe-top))+1.25rem)] bg-background shrink-0">
+            <div className="flex items-center justify-start">
+              <PrayerRequestButton
+                className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                iconClassName="h-5 w-5"
+              />
+            </div>
+            <Link to="/" className="flex items-center justify-center">
+              <img src="/logos/default-monochrome.svg" alt="Central Flock" className="h-5 dark:hidden" />
+              <img src="/logos/default-monochrome-white.svg" alt="Central Flock" className="h-5 hidden dark:block" />
+            </Link>
+            <div className="flex items-center justify-end">
+              <MobileSearchButton />
+            </div>
+          </header>
+
+          {/* Main content: the matched route. When adding/removing routes, keep the Cmd+K command
+              palette in sync: sidebar routes derive from src/lib/nav-config.ts; non-sidebar routes
+              need an explicit entry in src/lib/search/actions.ts. See CLAUDE.md → Key Patterns. */}
+          <main className="flex-1 overflow-auto overscroll-none pb-48 md:pb-8">{children}</main>
+        </div>
+
+        {/* Mobile FAB + bottom tab bar */}
+        <MobileFab />
+        <BottomTabBar />
+
+        <Toaster />
+      </div>
+    </TooltipProvider>
+  )
+}

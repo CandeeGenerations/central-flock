@@ -1,0 +1,182 @@
+# Central Flock Runbook
+
+Operational procedures for the live Central Flock instance. Production has run on Railway at
+`https://flock.cgen.cc` since 2026-11-25. Its database is `/data/central-flock.db` on the
+production service's volume (`central-flock-volume`), and it is the only live data. Treat any
+procedure here that touches the production environment or its volume as a real production change.
+
+The `./central-flock.db` in the repo folder on the Mac is the old Mac copy, frozen at the switch.
+Nothing live reads or writes it. The safe places to try things are a PR environment (fake seed
+data), `staging` (a copy of production, loaded by hand) or a local run with
+`CENTRAL_FLOCK_SANDBOX=1`. See [docs/conventions/deploy-and-staging.md](./docs/conventions/deploy-and-staging.md).
+
+How the switch was done, and the rollback to the Mac, are in
+[plans/railway-cutover.md](./plans/railway-cutover.md). Mac-only work (Messages, Contacts,
+Calendar) goes through cgen-api on the Mac mini
+([ADR 0043](./docs/adr/0043-railway-hosting-with-mac-work-behind-cgen-api.md)).
+
+## PR preview environments (Railway)
+
+Railway can give each pull request its own environment (Project Settings → Environments → PR
+Environments). Railway copies production's **unsealed** variables into it, so the app doesn't
+rely on them: any Railway environment whose `RAILWAY_ENVIRONMENT_NAME` isn't `production` is
+forced into sandbox mode at start-up (`server/lib/preview-env.ts`). That means:
+
+- its own database and uploads under `/data/preview/`, seeded with fake people (555 numbers);
+  production's files are never opened, even if the volume was copied;
+- no texts, Claude calls, MCP, webhooks or background jobs; no snapshots; Sentry tags errors with
+  the environment's name;
+- no login, because the sealed `AUTH_PASSWORD_HASH`/`JWT_SECRET` aren't copied. It holds only fake
+  data, but don't paste anything real into it.
+
+A PR branch cut from `main` before this guard merged (PR 32) doesn't have it: merge or rebase
+it onto `main` before it gets a preview. Railway deletes the environment when the PR is merged or
+closed.
+
+## Load real data into staging
+
+`staging` is a sandbox like a PR environment: it runs from `/data/preview` on its own volume and
+never sends anything. At boot, a sandbox imports `<volume>/preview/incoming/central-flock.db` and
+`uploads.tar.gz` if they are there (`server/db/incoming-import.ts`), then moves them out of
+`incoming`. To load it with real data, upload the newest iCloud backup and redeploy. Run this from
+the repo root on the Mac:
+
+```bash
+D="$HOME/Library/Mobile Documents/com~apple~CloudDocs/Backups/central-flock/<newest date>"
+railway volume -e staging files --volume central-flock-volume upload "$D/central-flock.db" /preview/incoming/central-flock.db --overwrite
+railway volume -e staging files --volume central-flock-volume upload "$D/uploads.tar.gz" /preview/incoming/uploads.tar.gz --overwrite
+railway redeploy --environment staging --service central-flock --yes
+```
+
+- **`-e staging` must come right after `railway volume`.** Put after the subcommand, it fails
+  with `unexpected argument '--environment'`:
+  `railway volume list --environment staging` fails, `railway volume -e staging list` works.
+  Without `-e`, the CLI targets the linked environment, which may be production, and staging's
+  volume has the same name as production's (`central-flock-volume`).
+- **The path is `/preview/incoming`, not `/incoming`,** because staging runs from `/data/preview`.
+  Paths are relative to the volume, which is mounted at `/data`.
+- **Check it worked:** `railway logs --environment staging --service central-flock` shows
+  `Sandbox: imported the production copy from /data/preview/incoming`. After that,
+  `railway volume -e staging files --volume central-flock-volume list /preview/incoming` lists
+  nothing.
+- **The same steps load a PR environment.** Use its environment name (e.g. `central-flock-pr-36`)
+  in place of `staging`. A PR environment has no login, though, so think twice before putting real
+  data in one.
+
+Restoring **production** from a backup is a different procedure: see
+[plans/railway-cutover.md](./plans/railway-cutover.md) → "Restoring from a snapshot".
+
+## Deploying
+
+**A merge to `main` deploys production, and a merge to `staging` deploys staging.** Changes reach
+`main` through a release (see Releasing below). Railway builds the commit with `pnpm build`, then
+starts it with `pnpm start`, which runs `pnpm db:migrate`, `pnpm db:seed` (a no-op on production's
+data) and the server. Pending migrations therefore run on the first start of the new deploy. There
+is no pre-deploy command, because Railway doesn't mount the volume for one.
+
+- Check a change on its PR environment before merging it into `staging`, and on `staging` (real
+  data) before releasing it.
+- After a release merges, watch the deploy in Railway or with
+  `railway logs --environment production --service central-flock`. A healthy start shows the
+  migrations applied and the schedulers starting, and **not** `Sandbox: background jobs disabled`.
+- Don't deploy from the Mac. `scripts/deploy.sh` and the launchd service
+  (`cc.cgen.central-flock`) belong to the retired Mac setup. The plist is parked in
+  `~/Library/LaunchAgents/retired/` for the rollback in
+  [plans/railway-cutover.md](./plans/railway-cutover.md) → "Rollback".
+
+### Migrations that drop or rebuild tables
+
+Take a snapshot by hand **before merging** a migration that drops, renames or rebuilds a table, so
+there is a copy from just before it ran:
+
+```bash
+railway ssh --environment production --service central-flock -- pnpm snapshot:now
+```
+
+It writes `/data/backups/<date>/` (the same place as the nightly snapshot, which it replaces for
+that day). Purely additive migrations (new columns, new tables) need nothing extra: the nightly
+snapshot covers them.
+
+Drizzle's migrator ignores `PRAGMA foreign_keys = OFF`, so dropping a parent table can cascade into
+its children. Snapshot the child tables (or the whole DB, as above) and check their row counts after
+the deploy.
+
+## Releasing
+
+Every change goes through `staging` first. Releasing is one merge; the rest is automatic:
+
+1. **Feature PRs target `staging`** (the default branch). Squash-merging them is fine. Each gets a PR
+   environment (seed data); after the merge, Railway deploys `staging`, which runs it on the copy of
+   real data.
+2. **Release PR** (`.github/workflows/release-pr.yaml`) opens the release PR, `staging` → `main`, on
+   the first merge into `staging` after a release, and updates it on every merge after that. Its
+   title and description preview the next version and `CHANGELOG.md` entry, worked out from the
+   conventional commit titles since the last tag (`commit-and-tag-version`, configured in
+   `.versionrc.json`): `feat` → minor, `fix` → patch, a breaking change (`feat!:`) → major.
+3. **Merge the release PR with "Create a merge commit"** when `staging` has been checked. `main`'s
+   ruleset allows nothing else. That deploys production. **Release**
+   (`.github/workflows/release.yaml`) then:
+   - commits the version and changelog entry to `main` (a second, small deploy);
+   - tags that commit `vX.Y.Z` and publishes a GitHub Release with the entry;
+   - fast-forwards `staging` to `main`.
+
+Both workflows run as the **cgen-release-bot** GitHub App (an app of the CandeeGenerations
+organization, secrets `RELEASE_APP_ID` and `RELEASE_APP_PRIVATE_KEY`). Both rulesets let it bypass
+the PR rule, so it can push the version commit, and its PRs get their checks like a person's would.
+Only `feat`, `fix`, `perf` and `revert` commits appear in the changelog, so PR titles are the
+changelog: write them for a reader.
+
+**Hotfix:** a PR straight into `main` (merge commit) is a release too: Release bumps the patch
+version, tags it and brings `staging` up to date. If `staging` has commits `main` lacks, it can't be
+fast-forwarded, so Release opens a sync PR, `main` → `staging`: merge it with a merge commit, never
+a squash.
+
+## Rolling back a bad deploy
+
+1. **Code only (no schema change):** revert the commit on `main` and merge the revert (for a
+   release, `git revert -m 1 <merge commit>`). Then merge `main` into `staging`, so staging has the
+   revert too (Release opens that sync PR when it can't fast-forward `staging`). Railway
+   deploys it like any other merge. Railway's dashboard can also roll the service back to an earlier
+   deployment, which is quicker but leaves `main` out of step until the revert lands.
+2. **The deploy ran a migration:** the old code may not work on the new schema, so restore the
+   database as well. Follow [plans/railway-cutover.md](./plans/railway-cutover.md) → "Restoring
+   from a snapshot", picking the snapshot from before the deploy (the one `snapshot:now` took, or
+   the previous night's), and revert the commit on `main` in the same window.
+3. **Check it worked:** `/api/people/export` returns 401 when signed out (the service is up and
+   auth-gated), the web UI loads message history with the most recent rows, and the boot log shows
+   the schedulers starting.
+
+Investigate what went wrong on a copy (load it into `staging`, see above), not on production.
+
+## Upgrading Claude models
+
+Models are configured only in `server/lib/ai-models.ts` (`AI_MODELS`). To upgrade:
+
+1. Point the key (`sonnet` / `opus` / `haiku`) at the new model ID.
+2. Add the old ID to `LEGACY_MODEL_TO_KEY` so any exact ID stored in the DB follows the upgrade.
+3. Read the new model's migration guide for breaking changes and check our call sites for each: `temperature`/`top_p`/`top_k`, assistant prefill, forced `tool_choice`, disabled thinking, the default effort, and whether `max_tokens` leaves room for adaptive thinking. Revisit the `claude-haiku-4-` special cases in `effortConfig` / `webSearchTool` if a model line changes capabilities.
+4. Run the full live suite once by hand, including the expensive features. Production's key is
+   sealed in Railway and can't be read back, so export an Anthropic API key in your shell first:
+   ```bash
+   export ANTHROPIC_API_KEY=<your key>
+   AI_TEST_ALL=1 pnpm test:ai
+   ```
+   `AI_TEST_MODEL=opus` (etc.) runs the settings-driven features on a model other than the configured `defaultAiModel`.
+5. Commit. The pre-commit hook re-runs `pnpm test && pnpm test:ai` (default features) whenever `ai-models.ts` or the `@anthropic-ai/sdk` version is staged, and blocks the commit on failure, so a broken model change never reaches `main` (and so never deploys). It needs `ANTHROPIC_API_KEY` in the environment: its fallback reads the retired Mac plist, which is no longer at that path. `SKIP_AI_TESTS=1` bypasses.
+
+The live suite runs against a temp copy of the repo's `./central-flock.db` (via `CENTRAL_FLOCK_DB_PATH`), the Mac copy frozen at the switch, never production. The OCR test needs `server/test/fixtures/devotion-sheet.jpg` and is skipped without it.
+
+## Backups
+
+- **On Railway:** a nightly snapshot at 03:00 New York time to `/data/backups/<date>/`
+  (`central-flock.db` + `uploads.tar.gz`), newest 7 kept. `railway ssh -- ls /data/backups` lists
+  them, and `railway ssh -- pnpm snapshot:now` takes one on demand.
+- **On the Mac:** `scripts/backup-dbs-pull.sh` (launchd `cc.cgen.central-flock-backup`, 03:00)
+  downloads that night's snapshot into
+  `~/Library/Mobile Documents/com~apple~CloudDocs/Backups/central-flock/<date>/`, newest 5 kept.
+  Its log is `~/Library/Logs/central-flock-backup.log`, and it alerts n8n when the snapshot is
+  stale, missing or broken.
+
+To restore production from either, see [plans/railway-cutover.md](./plans/railway-cutover.md) →
+"Restoring from a snapshot". The `backups/` folder in the repo on the Mac holds only Mac-era copies
+(the pre-migrate snapshots from `deploy.sh` and `central-flock.db.pre-railway-cutover`).

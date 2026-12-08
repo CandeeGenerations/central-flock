@@ -1,0 +1,110 @@
+name: Release
+
+# Every merge into main is a release (RUNBOOK.md → Releasing): the release PR from staging, or a
+# hotfix. Runs as the cgen-release-bot GitHub App, which main's and staging's rulesets let bypass the
+# PR rule. On each push to main it does one of two things:
+#   - main's version is already tagged (a merge just landed): commit the next version and its
+#     CHANGELOG.md entry (commit-and-tag-version, .versionrc.json) and push that to main. The push
+#     starts this workflow again;
+#   - main's version isn't tagged yet (that version commit): tag it vX.Y.Z, publish a GitHub
+#     Release with its changelog entry, and fast-forward staging to main. If staging has moved on,
+#     open a sync PR (main → staging) instead, to merge with a merge commit.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/create-github-app-token@v2
+        id: app
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          token: ${{ steps.app.outputs.token }}
+      - name: Find what this push is
+        id: state
+        run: |
+          version=$(node -p "require('./package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+            echo "v$version is tagged: commit the next version."
+            echo "bump=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "v$version isn't tagged yet: tag it."
+          fi
+
+      # A merge landed: commit the next version.
+      - uses: pnpm/action-setup@v6
+        if: steps.state.outputs.bump == 'true'
+      - name: Set up Node
+        if: steps.state.outputs.bump == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+          cache: pnpm
+      - name: Install deps
+        if: steps.state.outputs.bump == 'true'
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Commit the version and changelog to main
+        if: steps.state.outputs.bump == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          SLUG: ${{ steps.app.outputs.app-slug }}
+          HUSKY: '0'
+        run: |
+          id=$(gh api "users/$SLUG%5Bbot%5D" --jq .id)
+          git config user.name "$SLUG[bot]"
+          git config user.email "$id+$SLUG[bot]@users.noreply.github.com"
+          pnpm run release
+          git push origin HEAD:main
+
+      # The version commit: tag it, publish it and bring staging up to date.
+      - name: Tag and publish the release
+        if: steps.state.outputs.bump != 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          VERSION: ${{ steps.state.outputs.version }}
+        run: |
+          commit=$(git log -1 --format=%H -S"\"version\": \"$VERSION\"" -- package.json)
+          awk -v v="$VERSION" '
+            /^#+ \[?[0-9]+\.[0-9]+\.[0-9]+/ {
+              if (found) exit
+              match($0, /[0-9]+\.[0-9]+\.[0-9]+/)
+              if (substr($0, RSTART, RLENGTH) == v) { found = 1; next }
+            }
+            found
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name="v$VERSION" -f target_commitish="$commit" \
+            -f name="v$VERSION" -F body=@"$RUNNER_TEMP/notes.md" --jq .html_url
+      - name: Bring staging up to date
+        if: steps.state.outputs.bump != 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          if git push origin HEAD:staging; then
+            echo "staging fast-forwarded to main."
+            exit 0
+          fi
+          echo "staging has commits main lacks, so it can't be fast-forwarded: opening a sync PR."
+          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&base=staging&head=${GITHUB_REPOSITORY_OWNER}:main" --jq length)
+          if [ "$open" != "0" ]; then
+            echo "A sync PR is already open."
+            exit 0
+          fi
+          printf '%s\n' 'Brings the release (or hotfix) on `main` into `staging`.' '' \
+            '**Merge with "Create a merge commit", never a squash**, so `staging` has `main`'"'"'s commits and the next release starts from this version.' \
+            > "$RUNNER_TEMP/body.md"
+          gh api "repos/$GITHUB_REPOSITORY/pulls" -f base=staging -f head=main -f title="chore: sync main into staging" \
+            -F body=@"$RUNNER_TEMP/body.md" --jq .html_url

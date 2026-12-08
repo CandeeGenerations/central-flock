@@ -334,10 +334,16 @@ const fail = (reason: ResolveFailure, message: string): Resolved => ({ok: false,
 
 export function resolveReference(ref: string): Resolved {
   const b = bible()
+  // Hand-typed forms the stored references use: a leading "*", a trailing full stop, "&" or "and"
+  // between verses (a comma), "/" between references (a semicolon).
   const cleaned = ref
     .trim()
+    .replace(/^\*\s*/, '')
     .replace(/\s*\(?\b(?:a?kjv)\)?\s*$/i, '')
+    .replace(/[.\s]+$/, '')
     .replace(/[–—]/g, '-')
+    .replace(/\s*\/\s*/g, '; ')
+    .replace(/(\d[ab]?)\s*(?:&|\band\b)\s*(?=\d)/gi, '$1, ')
   if (!cleaned) return fail('unparseable', 'No reference')
 
   const segments: Segment[] = []
@@ -357,7 +363,8 @@ export function resolveReference(ref: string): Resolved {
     if (book === null || !/^\d/.test(nums)) return fail('unparseable', `Can't read "${ref}"`)
     lastBook = book
 
-    let curChapter: number | null = null
+    // A one-chapter book's bare numbers are verses: "Jude 3" is Jude 1:3.
+    let curChapter: number | null = b.books[book].chapters.length === 1 && !nums.includes(':') ? 1 : null
     for (const rawPart of nums.split(',')) {
       const part = rawPart.trim()
       const cv = part.match(/^(\d+):(\d+)([ab])?(?:\s*-\s*(?:(\d+):)?(\d+)([ab])?)?$/)

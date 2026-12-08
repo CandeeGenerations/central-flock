@@ -1,7 +1,7 @@
 # Central Flock MCP server
 
-Status: **Design settled 2026-11-24, revisited 2026-12-08 (decisions 15–20). Release 1, PR 1 (sign-in,
-Bots, `/mcp`, nursery tool) built; PR 2 (reference parser) and PR 3 (devotion tools) to come.**
+Status: **Design settled 2026-11-24, revisited 2026-12-08 (decisions 15–20). Release 1: PR 1 (sign-in, Bots,
+`/mcp`, nursery tool) merged; PR 2 (reference resolver and overlap check) built; PR 3 (devotion tools) to come.**
 
 ## Goal
 
@@ -67,9 +67,11 @@ is not documented. Sources: [xAI connectors](https://docs.x.ai/grok/connectors),
    number, type, speaker, title and used/recorded state. Optional filters: speaker, type, date
    range. About 1,053 distinct references, small enough for one call. A second tool checks a list
    of candidate references against that history, so Grok can confirm before proposing.
-   - Note for the overlap check: `parseReference`/`referenceKeys` (`server/lib/bible-reference.ts`)
-     expand dash ranges into verses but drop comma lists — `John 10:11, 30` yields only 10:11.
-     92 devotion references use commas or semicolons, so the check needs a fuller parser.
+   - Note for the overlap check: the old `parseReference`/`referenceKeys` (`server/lib/bible-reference.ts`)
+     drop comma lists (`John 10:11, 30` yields only 10:11). The check uses `resolveReference`
+     (`server/lib/bible-text.ts`, the Bible Text resolver Scripture Check already uses) through
+     `server/lib/scripture-overlap.ts`; PR 2 taught it the hand-typed forms (`*`, `&`/`and`, `/`, a
+     trailing full stop, "Jude 3"). `scripts/reference-audit.ts` lists any stored reference it can't read.
 5. **An overlap is any shared verse.** References are expanded to individual verses (ranges and
    comma lists, e.g. `Luke 2:25-26, 30-34`) after normalising book names; two references overlap if
    they share one verse. A reference with no verse (`Psalm 23`) covers the whole chapter.

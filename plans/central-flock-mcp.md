@@ -119,10 +119,6 @@ is not documented. Sources: [xAI connectors](https://docs.x.ai/grok/connectors),
     OAuth grants and tokens are environment-local: the sandbox-only import that copies production
     into staging **clears every MCP grant and token**, so a production token never works against
     staging, and Grok is only ever connected to production.
-    - **Confirmed 2026-12-08:** Grok connects to production only, never to a PR environment, so
-      there is one connection to keep track of. Before a release, the OAuth flow and every tool are
-      tested on the PR environment with our own MCP client (a script using the SDK's client), not
-      with Grok.
 
 14. **The in-app Claude generator stays, alongside Grok.** Both add to the same **Passage Pool**,
     tagged by `source`. The generator's repeat avoidance switches from "Tyler's last 80 devotions +

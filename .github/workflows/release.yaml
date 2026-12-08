@@ -1,85 +1,110 @@
 name: Release
 
-# Cuts a release from staging (RUNBOOK.md → Releasing). Run it from the Actions tab:
-#   1. bumps package.json and writes the CHANGELOG.md entry from the conventional commits since the
-#      last tag (commit-and-tag-version, configured in .versionrc.json), and pushes that commit to
-#      staging;
-#   2. opens the release PR, staging → main. Merge it with "Create a merge commit", never a squash:
-#      a squash leaves main with a commit staging lacks (staging-synced.yaml fails on it).
-# release-tag.yaml tags the release once the PR has merged and deployed.
-# The PR is opened with the workflow's token, so GitHub runs no checks on it. Its commits were
-# checked on their own PRs into staging and on the pushes to staging.
+# Every merge into main is a release (RUNBOOK.md → Releasing): the release PR from staging, or a
+# hotfix. Runs as the cgen-release-bot GitHub App, which main's and staging's rulesets let bypass the
+# PR rule. On each push to main it does one of two things:
+#   - main's version is already tagged (a merge just landed): commit the next version and its
+#     CHANGELOG.md entry (commit-and-tag-version, .versionrc.json) and push that to main. The push
+#     starts this workflow again;
+#   - main's version isn't tagged yet (that version commit): tag it vX.Y.Z, publish a GitHub
+#     Release with its changelog entry, and fast-forward staging to main. If staging has moved on,
+#     open a sync PR (main → staging) instead, to merge with a merge commit.
 on:
-  workflow_dispatch:
-    inputs:
-      bump:
-        description: 'Version bump: auto picks it from the commits (feat → minor, fix → patch)'
-        type: choice
-        options: [auto, patch, minor, major]
-        default: auto
+  push:
+    branches: [main]
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
-  group: release
+  group: release-main
   cancel-in-progress: false
 
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/create-github-app-token@v2
+        id: app
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
       - uses: actions/checkout@v7
         with:
-          ref: staging
           fetch-depth: 0
-      - name: Check there is something to release
-        env:
-          GH_TOKEN: ${{ github.token }}
+          token: ${{ steps.app.outputs.token }}
+      - name: Find what this push is
+        id: state
         run: |
-          git fetch --no-tags origin main
-          if [ -z "$(git log --no-merges --oneline origin/main..HEAD)" ]; then
-            echo "::error::staging has nothing main lacks. Merge PRs into staging first."
-            exit 1
+          version=$(node -p "require('./package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+            echo "v$version is tagged: commit the next version."
+            echo "bump=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "v$version isn't tagged yet: tag it."
           fi
-          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&base=main&head=${GITHUB_REPOSITORY_OWNER}:staging" --jq length)
-          if [ "$open" != "0" ]; then
-            echo "::error::A release PR (staging → main) is already open. Merge or close it first."
-            exit 1
-          fi
+
+      # A merge landed: commit the next version.
       - uses: pnpm/action-setup@v6
+        if: steps.state.outputs.bump == 'true'
       - name: Set up Node
+        if: steps.state.outputs.bump == 'true'
         uses: actions/setup-node@v7
         with:
           node-version-file: '.nvmrc'
           cache: pnpm
       - name: Install deps
+        if: steps.state.outputs.bump == 'true'
         run: pnpm install --frozen-lockfile --ignore-scripts
-      - name: Bump the version and write the changelog
-        id: bump
+      - name: Commit the version and changelog to main
+        if: steps.state.outputs.bump == 'true'
         env:
-          BUMP: ${{ inputs.bump }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          SLUG: ${{ steps.app.outputs.app-slug }}
           HUSKY: '0'
         run: |
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git config user.name "github-actions[bot]"
-          if [ "$BUMP" = auto ]; then pnpm run release; else pnpm run release --release-as "$BUMP"; fi
-          version=$(node -p "require('./package.json').version")
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          # The new entry: from its heading to the line before the previous release's.
-          awk 'NR > 1 && /^#+ \[?[0-9]+\.[0-9]+\.[0-9]+/ {n++} n == 1' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
-          git push origin HEAD:staging
-      - name: Open the release PR
+          id=$(gh api "users/$SLUG%5Bbot%5D" --jq .id)
+          git config user.name "$SLUG[bot]"
+          git config user.email "$id+$SLUG[bot]@users.noreply.github.com"
+          pnpm run release
+          git push origin HEAD:main
+
+      # The version commit: tag it, publish it and bring staging up to date.
+      - name: Tag and publish the release
+        if: steps.state.outputs.bump != 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.bump.outputs.version }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          VERSION: ${{ steps.state.outputs.version }}
         run: |
-          {
-            echo "Release **v$VERSION**: staging → main. Merging deploys production."
-            echo
-            echo '**Merge with "Create a merge commit", never a squash.**'
-            echo
-            cat "$RUNNER_TEMP/notes.md"
-          } > "$RUNNER_TEMP/body.md"
-          gh pr create --base main --head staging --title "chore(release): v$VERSION" --body-file "$RUNNER_TEMP/body.md"
+          commit=$(git log -1 --format=%H -S"\"version\": \"$VERSION\"" -- package.json)
+          awk -v v="$VERSION" '
+            /^#+ \[?[0-9]+\.[0-9]+\.[0-9]+/ {
+              if (found) exit
+              match($0, /[0-9]+\.[0-9]+\.[0-9]+/)
+              if (substr($0, RSTART, RLENGTH) == v) { found = 1; next }
+            }
+            found
+          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          gh api "repos/$GITHUB_REPOSITORY/releases" -f tag_name="v$VERSION" -f target_commitish="$commit" \
+            -f name="v$VERSION" -F body=@"$RUNNER_TEMP/notes.md" --jq .html_url
+      - name: Bring staging up to date
+        if: steps.state.outputs.bump != 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          if git push origin HEAD:staging; then
+            echo "staging fast-forwarded to main."
+            exit 0
+          fi
+          echo "staging has commits main lacks, so it can't be fast-forwarded: opening a sync PR."
+          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&base=staging&head=${GITHUB_REPOSITORY_OWNER}:main" --jq length)
+          if [ "$open" != "0" ]; then
+            echo "A sync PR is already open."
+            exit 0
+          fi
+          printf '%s\n' 'Brings the release (or hotfix) on `main` into `staging`.' '' \
+            '**Merge with "Create a merge commit", never a squash**, so `staging` has `main`'"'"'s commits and the next release starts from this version.' \
+            > "$RUNNER_TEMP/body.md"
+          gh api "repos/$GITHUB_REPOSITORY/pulls" -f base=staging -f head=main -f title="chore: sync main into staging" \
+            -F body=@"$RUNNER_TEMP/body.md" --jq .html_url

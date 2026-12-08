@@ -1,0 +1,85 @@
+name: Release PR
+
+# On every push to staging, opens the release PR (staging → main), or updates the one that is open,
+# with a preview of the next version and its CHANGELOG.md entry. Merging it deploys production, and
+# release.yaml then commits the version and changelog to main. See RUNBOOK.md → Releasing.
+# Runs as the cgen-release-bot GitHub App (secrets RELEASE_APP_ID and RELEASE_APP_PRIVATE_KEY), so
+# the PR gets its checks like a person's would.
+on:
+  push:
+    branches: [staging]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-pr
+  cancel-in-progress: true
+
+jobs:
+  release-pr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Check there is something to release
+        id: check
+        run: |
+          git fetch --no-tags origin main
+          if [ -z "$(git log --no-merges --oneline origin/main..HEAD)" ]; then
+            echo "staging has nothing main lacks."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/create-github-app-token@v2
+        if: steps.check.outputs.skip != 'true'
+        id: app
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+      - uses: pnpm/action-setup@v6
+        if: steps.check.outputs.skip != 'true'
+      - name: Set up Node
+        if: steps.check.outputs.skip != 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+          cache: pnpm
+      - name: Install deps
+        if: steps.check.outputs.skip != 'true'
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Preview the version and changelog
+        if: steps.check.outputs.skip != 'true'
+        id: preview
+        env:
+          HUSKY: '0'
+        run: |
+          # Writes package.json and CHANGELOG.md in this checkout only: nothing is committed or pushed.
+          pnpm exec commit-and-tag-version --skip.commit --skip.tag
+          version=$(node -p "require('./package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          awk 'NR > 1 && /^#+ \[?[0-9]+\.[0-9]+\.[0-9]+/ {n++} n == 1' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+      - name: Open or update the release PR
+        if: steps.check.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          VERSION: ${{ steps.preview.outputs.version }}
+        run: |
+          {
+            echo "Release **v$VERSION**: \`staging\` → \`main\`. Merging deploys production."
+            echo
+            echo '**Merge with "Create a merge commit".** Then cgen-release-bot commits the version and'
+            echo 'changelog to `main`, tags the release and brings `staging` up to date.'
+            echo
+            echo 'Preview of the changelog entry (it updates with every merge into `staging`):'
+            echo
+            cat "$RUNNER_TEMP/notes.md"
+          } > "$RUNNER_TEMP/body.md"
+          number=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&base=main&head=${GITHUB_REPOSITORY_OWNER}:staging" --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$number" -f title="chore(release): v$VERSION" \
+              -F body=@"$RUNNER_TEMP/body.md" --jq .html_url
+          else
+            gh api "repos/$GITHUB_REPOSITORY/pulls" -f base=main -f head=staging -f title="chore(release): v$VERSION" \
+              -F body=@"$RUNNER_TEMP/body.md" --jq .html_url
+          fi

@@ -111,7 +111,7 @@ is not documented. Sources: [xAI connectors](https://docs.x.ai/grok/connectors),
 
 12. **Built after the TanStack Start rewrite merges**, Start-first: tools and OAuth routes as Start
     server routes, no Express version. Slots in after Phase 4 of
-    [tanstack-migration.md](./tanstack-migration.md), alongside Phase 5, once the `main` freeze ends;
+    [tanstack-migration.md](./tanstack-migration.md), alongside Phase 5, now that the `main` freeze has ended;
     the `source`/`warnings` migration lands then too.
 13. **In test copies and staging** (decided without asking — follows the cloud plan's sandbox rules):
     the MCP server runs, so it can be tested, and its writes go to that environment's own database.

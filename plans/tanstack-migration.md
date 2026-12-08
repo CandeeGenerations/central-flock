@@ -251,20 +251,35 @@ Decisions 11, 12, 15, 16, 20–23 and ADR 0044. `main` takes fixes only from the
    branch's tree is unchanged and `main` is recorded as merged. **Merge sync PRs with a merge commit,
    never a squash**, or `main`'s commits show as unmerged again. A weekly Actions check on `main`
    (`main-synced.yaml`) fails while `main` has commits the branch lacks. Carry-over list: empty (every
-   fix on `main` so far is on the branch).
+   fix on `main` so far is on the branch). The check was deleted after the merge.
 
 7. CI check that `server/db/schema.ts` and migrations match `main`.
 
    **Done 2026-12-08.** `.github/workflows/schema-matches-main.yaml` fails any PR into the branch,
    and any push to it, whose `server/db/schema.ts` or `server/db/migrations/` differs from `main`'s.
-   They match today. Delete the workflow after the merge.
+   They matched at the merge, and the workflow was deleted after it.
 
 8. Parity checklist on the PR environment (seed data), then on `staging` (live-data copy).
+
+   **Done 2026-12-08.** On #99's PR environment every page without an ID loaded cleanly, and the
+   detail pages with seed rows, a template create/edit/delete, Cmd+K and both CSV downloads worked.
+   Eleven sections have no seed rows, so their detail pages were checked on `staging`, loaded with
+   the 2026-12-08 backup.
+
 9. Merge day: manual backup, merge, verify; rollback = revert.
+
+   **Done 2026-12-08.** A manual snapshot was taken first (iCloud
+   `Backups/central-flock/2026-12-08-pre-tanstack`). #99 merged as a merge commit (`92ead7a`) and
+   deployed. On `flock.cgen.cc`, the following all answered as before: the auth status, the login
+   page, the CSV route's 401, the `/api` JSON 404, the webhook secret and API-key 401s, the upload
+   404s (traversal included) and the OAuth callback's 400. Rollback, if needed: `git revert -m 1 92ead7a`.
 
 **Done when:** merged, verified, carry-over list empty. The freeze on `main` ends. Add the lint
 rules that ban `react-router-dom` and Express imports, and write the routes, data-loading and
 server-functions conventions files.
+
+**Done 2026-12-08.** Merged and verified, the carry-over list empty, the lint rules and conventions
+files in place. The freeze on `main` is over.
 
 ### Alongside Phase 5 — Central Flock MCP server
 

@@ -204,8 +204,8 @@ function SidebarFooter({onNavClick, collapsed}: {onNavClick?: () => void; collap
   )
 }
 
-// The version at the foot of the sidebar, linking to its GitHub Release; a copy adds the commit
-// (src/lib/app-version.ts). Collapsed, it shows only the version; the tooltip names the commit.
+// The version at the foot of the sidebar, linking to its GitHub Release, or in a PR environment to
+// its commit (src/lib/app-version.ts). Collapsed, it shows only the version; the tooltip names the commit.
 function AppVersion({collapsed}: {collapsed?: boolean}) {
   const info = appVersionInfo()
   return (

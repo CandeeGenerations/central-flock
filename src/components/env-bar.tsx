@@ -5,7 +5,7 @@
 //   development green  the local Vite dev server (`pnpm dev`)
 // Production builds set nothing, and the bar doesn't render.
 
-type EnvBarKind = 'staging' | 'preview' | 'development'
+export type EnvBarKind = 'staging' | 'preview' | 'development'
 
 const BUILD_KIND = import.meta.env.VITE_ENV_BAR as EnvBarKind | undefined
 const KIND: EnvBarKind | undefined = BUILD_KIND ?? (import.meta.env.DEV ? 'development' : undefined)

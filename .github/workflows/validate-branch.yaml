@@ -2,11 +2,14 @@ name: Validate Branch
 
 # Runs on pull requests into any branch and on pushes to main and staging, so nothing reaches either
 # unchecked. Pushes to other branches aren't checked on their own: their PR checks the same commit,
-# and checking it twice doubled the Actions minutes.
+# and checking it twice doubled the Actions minutes. The Release workflow starts it by hand
+# (workflow_dispatch) on the commit it pushes to staging: its own push and the release PR it opens
+# start no workflows, and main's ruleset requires these checks on the release PR.
 on:
   push:
     branches: [main, staging]
   pull_request: {}
+  workflow_dispatch: {}
   merge_group: {}
 
 # A newer push to the same branch or PR cancels the run it replaces.

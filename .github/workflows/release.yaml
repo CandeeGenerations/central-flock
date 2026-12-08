@@ -7,8 +7,9 @@ name: Release
 #   2. opens the release PR, staging → main. Merge it with "Create a merge commit", never a squash:
 #      a squash leaves main with a commit staging lacks (staging-synced.yaml fails on it).
 # release-tag.yaml tags the release once the PR has merged and deployed.
-# The PR is opened with the workflow's token, so GitHub runs no checks on it. Its commits were
-# checked on their own PRs into staging and on the pushes to staging.
+# The workflow's token pushes the commit and opens the PR, and GitHub starts no workflows for
+# either. So it starts Validate Branch by hand on staging, which puts the Lint and Prettier checks
+# that main's ruleset requires on the release commit.
 on:
   workflow_dispatch:
     inputs:
@@ -19,6 +20,7 @@ on:
         default: auto
 
 permissions:
+  actions: write
   contents: write
   pull-requests: write
 
@@ -83,3 +85,7 @@ jobs:
             cat "$RUNNER_TEMP/notes.md"
           } > "$RUNNER_TEMP/body.md"
           gh pr create --base main --head staging --title "chore(release): v$VERSION" --body-file "$RUNNER_TEMP/body.md"
+      - name: Check the release commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run validate-branch.yaml --ref staging

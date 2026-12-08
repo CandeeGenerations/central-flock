@@ -118,8 +118,8 @@ Every change goes through `staging` first, then a release carries it to `main`:
    **Release Tag** then tags the release commit `vX.Y.Z` and publishes a GitHub Release with the
    changelog entry.
 
-GitHub runs no checks on the release PR, because the workflow's token opened it; its commits were
-checked on their own PRs and on the pushes to `staging`. Only `feat`, `fix`, `perf` and `revert`
+The workflow's token opens the release PR, so GitHub starts no checks for it; the workflow starts
+Validate Branch on `staging` by hand instead, which puts Lint and Prettier on the release commit. Only `feat`, `fix`, `perf` and `revert`
 commits appear in the changelog, so PR titles are the changelog: write them for a reader.
 
 **Hotfix:** a PR straight into `main`, merged with a merge commit, deploys production at once. Then

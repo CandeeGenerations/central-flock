@@ -114,6 +114,10 @@ Every change goes through `staging` first. Releasing is one merge; the rest is a
    title and description preview the next version and `CHANGELOG.md` entry, worked out from the
    conventional commit titles since the last tag (`commit-and-tag-version`, configured in
    `.versionrc.json`): `feat` → minor, `fix` → patch, a breaking change (`feat!:`) → major.
+   **Staging Deploy Status** (`.github/workflows/staging-deploy-status.yaml`) follows Railway's
+   staging deploy of the PR's head commit: it sets the `Staging deploy` check, which `main`'s
+   ruleset requires, and keeps one comment on the release PR saying whether staging is deploying,
+   up or failed.
 3. **Merge the release PR with "Create a merge commit"** when `staging` has been checked. `main`'s
    ruleset allows nothing else. That deploys production. **Release**
    (`.github/workflows/release.yaml`) then:
@@ -131,6 +135,8 @@ changelog: write them for a reader.
 version, tags it and brings `staging` up to date. If `staging` has commits `main` lacks, it can't be
 fast-forwarded, so Release opens a sync PR, `main` → `staging`: merge it with a merge commit, never
 a squash.
+A hotfix PR never gets the `Staging deploy` check (only `staging` deploys set it), so merge it
+with the ruleset bypass.
 
 ## Rolling back a bad deploy
 

@@ -10,7 +10,7 @@ import {SearchInput} from '@/components/ui/search-input'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
-import {type CampaignSummary, createCampaign, fetchCampaigns} from '@/lib/fill-america-api'
+import {type CampaignSummary, createCampaign} from '@/lib/fill-america-api'
 import {
   SEASONS,
   SEASON_LABELS,
@@ -20,11 +20,11 @@ import {
   defaultTitle,
   weekLabel,
 } from '@/lib/fill-america-core'
-import {queryKeys} from '@/lib/query-keys'
+import {fillAmericaQueries, invalidateFillAmericaTotals} from '@/lib/queries/fill-america'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
 import {ArrowRight, Megaphone, Plus} from 'lucide-react'
 import {useMemo, useState} from 'react'
-import {Link, useNavigate, useSearchParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
 import {FillAmericaDashboard} from './campaign-dashboard'
@@ -91,13 +91,14 @@ function heatScale(values: number[]) {
   }
 }
 
+const routeApi = getRouteApi('/_app/fill-america/')
+
 export function FillAmericaCampaignListPage() {
-  const navigate = useNavigate()
+  const navigate = useNavigate({from: '/fill-america/'})
   const [manualOpen, setManualOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [size, setSize] = useState<PageSize>(10)
-  const [params, setParams] = useSearchParams()
 
   // Narrowing the search can leave the table on a page that no longer exists.
   const [lastSearch, setLastSearch] = useState(search)
@@ -109,17 +110,18 @@ export function FillAmericaCampaignListPage() {
   // The command palette's "New Campaign" lands here with ?new=1. Derived rather
   // than pushed into state by an effect, so arriving with the param opens the
   // dialog on the first render.
-  const wantsNew = params.get('new') === '1'
+  const wantsNew = routeApi.useSearch().new === 1
   const open = manualOpen || wantsNew
-  const setOpen = (next: boolean) => {
+  // Returns the navigation that strips ?new, so a caller about to navigate again can wait for it:
+  // TanStack Router merges a replace and a push made in the same tick, and the replace is lost
+  // (Back would land on ?new=1 and reopen the dialog).
+  const setOpen = (next: boolean): Promise<void> => {
     setManualOpen(next)
-    if (!next && wantsNew) setParams({}, {replace: true})
+    if (!next && wantsNew) return navigate({search: (prev) => ({...prev, new: undefined}), replace: true})
+    return Promise.resolve()
   }
 
-  const {data: campaigns, isLoading} = useQuery({
-    queryKey: queryKeys.fillAmericaCampaigns,
-    queryFn: fetchCampaigns,
-  })
+  const {data: campaigns, isLoading} = useQuery(fillAmericaQueries.campaigns())
 
   if (isLoading) return <PageSpinner />
 
@@ -178,10 +180,10 @@ export function FillAmericaCampaignListPage() {
                   <TableRow
                     key={c.id}
                     className="cursor-pointer"
-                    onClick={() => navigate(`/fill-america/${c.id}`)}
+                    onClick={() => navigate({to: '/fill-america/$id', params: {id: String(c.id)}})}
                     tabIndex={0}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter') navigate(`/fill-america/${c.id}`)
+                      if (e.key === 'Enter') navigate({to: '/fill-america/$id', params: {id: String(c.id)}})
                     }}
                   >
                     <TableCell className="font-medium">{c.title}</TableCell>
@@ -241,7 +243,7 @@ export function FillAmericaCampaignListPage() {
       <NewCampaignDialog
         open={open}
         onClose={() => setOpen(false)}
-        onCreated={(id) => navigate(`/fill-america/${id}`)}
+        onCreated={(id) => navigate({to: '/fill-america/$id', params: {id: String(id)}})}
       />
     </div>
   )
@@ -292,7 +294,7 @@ function LiveCampaignCard({campaign}: {campaign: CampaignSummary | null}) {
           }
         />
         <Button asChild className="ml-auto">
-          <Link to={`/fill-america/${campaign.id}`}>
+          <Link to="/fill-america/$id" params={{id: String(campaign.id)}}>
             Enter numbers
             <ArrowRight className="ml-2 h-4 w-4" />
           </Link>
@@ -317,7 +319,7 @@ function NewCampaignDialog({
   onCreated,
 }: {
   open: boolean
-  onClose: () => void
+  onClose: () => Promise<void>
   onCreated: (id: number) => void
 }) {
   const qc = useQueryClient()
@@ -350,9 +352,11 @@ function NewCampaignDialog({
         title: titleTouched && title.trim() ? title.trim() : undefined,
         doorHangerGoal: goal.trim() === '' ? null : Number(goal),
       }),
-    onSuccess: (row) => {
-      qc.invalidateQueries({queryKey: queryKeys.fillAmericaCampaigns})
-      onClose()
+    onSuccess: async (row) => {
+      // A new campaign is a new point on the dashboard's campaign axis, so its charts go too.
+      invalidateFillAmericaTotals(qc)
+      // Strip ?new first, so the push below adds a history entry after a clean /fill-america.
+      await onClose()
       onCreated(row.id)
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : 'Failed to create campaign'),

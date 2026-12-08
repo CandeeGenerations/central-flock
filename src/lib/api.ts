@@ -1,5 +1,136 @@
 import type {RepeatRule} from '@/lib/repeat-rules'
 import {saveExportedFile} from '@/lib/save-exported-file'
+import {isGatewayStatus} from '@/lib/server-fn'
+import {
+  applyCalendarPrintDayOverrideFn,
+  createCalendarPrintEventFn,
+  deleteCalendarPrintDayOverrideFn,
+  deleteCalendarPrintEventFn,
+  getCalendarPrintDefaultScheduleFn,
+  getCalendarPrintHistoryFn,
+  getCalendarPrintPageFn,
+  getYearCopyPreviewFn,
+  redoCalendarPrintFn,
+  restoreCalendarPrintFn,
+  runYearCopyFn,
+  undoCalendarPrintFn,
+  updateCalendarPrintDefaultScheduleFn,
+  updateCalendarPrintEventFn,
+  updateCalendarPrintPageFn,
+  upsertCalendarPrintDayOverrideFn,
+} from '@/lib/server-fns/calendar-print.functions'
+import {getAvailableCalendarsFn, getCalendarEventsFn, syncCalendarFn} from '@/lib/server-fns/calendar.functions'
+import {
+  checkConnectionFn,
+  disconnectConnectionFn,
+  getConnectionsFn,
+  startConnectionFn,
+} from '@/lib/server-fns/connections.functions'
+import {
+  createMacContactFn,
+  createMacContactsFn,
+  dismissContactsFn,
+  getDismissedContactsFn,
+  getMacContactsFn,
+  importMacContactsFn,
+  undismissContactFn,
+} from '@/lib/server-fns/contacts.functions'
+import {
+  createDraftFn,
+  deleteDraftsFn,
+  duplicateDraftFn,
+  getDraftFn,
+  getDraftsFn,
+  updateDraftFn,
+} from '@/lib/server-fns/drafts.functions'
+import {
+  approveEventsStoryRunFn,
+  discardEventsStoryRunFn,
+  draftEventsStoryRunFn,
+  getEventsStoryDayFn,
+  getEventsStoryRunFn,
+  getEventsStoryRunsFn,
+  getEventsStoryWeeksFn,
+  getOpenEventsStoryRunFn,
+  prepareEventsStoryFn,
+  redraftEventsStoryRunFn,
+  reopenEventsStoryRunFn,
+  retryEventsStoryRunFn,
+  saveEventsStoryRunFn,
+  startEventsStoryRunFn,
+} from '@/lib/server-fns/events-story.functions'
+import {
+  createGlobalVariableFn,
+  deleteGlobalVariablesFn,
+  getGlobalVariableFn,
+  getGlobalVariablesFn,
+  updateGlobalVariableFn,
+} from '@/lib/server-fns/global-variables.functions'
+import {
+  addGroupMembersFn,
+  createGroupFn,
+  deleteGroupFn,
+  duplicateGroupFn,
+  getGroup,
+  getGroups,
+  getNonMembers,
+  removeGroupMembersFn,
+  updateGroupFn,
+} from '@/lib/server-fns/groups.functions'
+import {getHome} from '@/lib/server-fns/home.functions'
+import {executeImportFn, previewImportFn} from '@/lib/server-fns/import.functions'
+import {
+  cancelMessageFn,
+  deleteMessagesFn,
+  duplicateMessageFn,
+  getMessageFn,
+  getMessageStatusFn,
+  getMessagesFn,
+  resendFailedMessageFn,
+  resumeMessageFn,
+  sendMessageFn,
+  sendMessageNowFn,
+  updateMessageFn,
+} from '@/lib/server-fns/messages.functions'
+import {
+  createPersonFn,
+  deletePersonFn,
+  getDuplicatePeople,
+  getPeople,
+  getPerson,
+  togglePersonStatusFn,
+  updatePersonFn,
+} from '@/lib/server-fns/people.functions'
+import {
+  addPrayerSheetEntryFn,
+  addPrayerSheetSundayFn,
+  createPrayerSheetEditionFn,
+  deletePrayerSheetEditionFn,
+  deletePrayerSheetEntryFn,
+  deletePrayerSheetSundayFn,
+  getPrayerSheetEditionFn,
+  getPrayerSheetEditionYearsFn,
+  getPrayerSheetEditionsFn,
+  getPrayerSheetMinistryItemsFn,
+  getPrayerSheetSettingsFn,
+  importPrayerSheetPhotoFn,
+  reorderPrayerSheetEntriesFn,
+  reorderPrayerSheetSundaysFn,
+  replacePrayerSheetMinistryItemsFn,
+  updatePrayerSheetEditionFn,
+  updatePrayerSheetEntryFn,
+  updatePrayerSheetSettingsFn,
+} from '@/lib/server-fns/prayer-sheet.functions'
+import {getSettingsFn, testWebhookFn, updateSettingFn} from '@/lib/server-fns/settings.functions'
+import {getStatsFn, getStatsOverTimeFn} from '@/lib/server-fns/stats.functions'
+import {
+  createTemplateFn,
+  deleteTemplatesFn,
+  duplicateTemplateFn,
+  getTemplateFn,
+  getTemplatesFn,
+  updateTemplateFn,
+} from '@/lib/server-fns/templates.functions'
 
 const BASE_URL = '/api'
 
@@ -23,12 +154,6 @@ async function fetchOrUnreachable(input: RequestInfo, init?: RequestInit): Promi
   } catch {
     throw new Error('Server unreachable')
   }
-}
-
-// Statuses that mean the request never reached the app: gateway errors from Railway's edge
-// (502/503/504) and Cloudflare's origin errors (520–530).
-function isGatewayStatus(status: number): boolean {
-  return status === 502 || status === 503 || status === 504 || (status >= 520 && status <= 530)
 }
 
 // Message for a 5xx response. Gateway errors, and any 5xx without a JSON `{error}` body (an HTML
@@ -66,14 +191,14 @@ export async function request<T>(url: string, options?: RequestInit): Promise<T>
   return (await readJson(res)) as T
 }
 
-function buildQueryString(params?: Record<string, string | number | undefined>): string {
-  if (!params) return ''
-  const searchParams = new URLSearchParams()
-  for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== '') searchParams.set(key, String(value))
+// The query values a server function gets: what buildQueryString would put in the URL (strings, no
+// empty or undefined values), so it reads them as the Express route read req.query.
+function queryParams(params?: Record<string, string | number | undefined>): Record<string, string> {
+  const query: Record<string, string> = {}
+  for (const [key, value] of Object.entries(params ?? {})) {
+    if (value !== undefined && value !== '') query[key] = String(value)
   }
-  const qs = searchParams.toString()
-  return qs ? `?${qs}` : ''
+  return query
 }
 
 // Auth
@@ -138,7 +263,7 @@ export interface DuplicateResults {
 }
 
 export function fetchDuplicates() {
-  return request<DuplicateResults>('/people/duplicates')
+  return getDuplicatePeople()
 }
 
 export function fetchPeople(params?: {
@@ -151,33 +276,27 @@ export function fetchPeople(params?: {
   sort?: string
   sortDir?: string
 }) {
-  return request<PeopleResponse>(`/people${buildQueryString(params)}`)
+  return getPeople({data: queryParams(params)})
 }
 
 export function fetchPerson(id: number) {
-  return request<Person>(`/people/${id}`)
+  return getPerson({data: {id}})
 }
 
 export function createPerson(data: Partial<Person> & {groupIds?: number[]}) {
-  return request<Person>('/people', {
-    method: 'POST',
-    body: JSON.stringify(data),
-  })
+  return createPersonFn({data})
 }
 
 export function updatePerson(id: number, data: Partial<Person>) {
-  return request<Person>(`/people/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  })
+  return updatePersonFn({data: {id, body: data}})
 }
 
 export function deletePerson(id: number) {
-  return request(`/people/${id}`, {method: 'DELETE'})
+  return deletePersonFn({data: {id}})
 }
 
 export function togglePersonStatus(id: number) {
-  return request<Person>(`/people/${id}/status`, {method: 'PATCH'})
+  return togglePersonStatusFn({data: {id}})
 }
 
 export async function exportPeopleCSV() {
@@ -201,37 +320,31 @@ export interface GroupWithMembers extends Group {
 }
 
 export function fetchGroups() {
-  return request<Group[]>('/groups')
+  return getGroups()
 }
 
 export function fetchGroup(id: number) {
-  return request<GroupWithMembers>(`/groups/${id}`)
+  return getGroup({data: {id}}) as Promise<GroupWithMembers>
 }
 
 export function createGroup(data: {name: string; description?: string}) {
-  return request<Group>('/groups', {method: 'POST', body: JSON.stringify(data)})
+  return createGroupFn({data})
 }
 
 export function updateGroup(id: number, data: {name?: string; description?: string}) {
-  return request<Group>(`/groups/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  })
+  return updateGroupFn({data: {id, body: data}})
 }
 
 export function deleteGroup(id: number) {
-  return request(`/groups/${id}`, {method: 'DELETE'})
+  return deleteGroupFn({data: {id}})
 }
 
 export function duplicateGroup(id: number) {
-  return request<Group>(`/groups/${id}/duplicate`, {method: 'POST'})
+  return duplicateGroupFn({data: {id}})
 }
 
 export function addGroupMembers(groupId: number, personIds: number[]) {
-  return request(`/groups/${groupId}/members`, {
-    method: 'POST',
-    body: JSON.stringify({personIds}),
-  })
+  return addGroupMembersFn({data: {id: groupId, personIds}})
 }
 
 export async function exportGroupCSV(groupId: number) {
@@ -242,10 +355,7 @@ export async function exportGroupCSV(groupId: number) {
 }
 
 export function removeGroupMembers(groupId: number, personIds: number[]) {
-  return request(`/groups/${groupId}/members`, {
-    method: 'DELETE',
-    body: JSON.stringify({personIds}),
-  })
+  return removeGroupMembersFn({data: {id: groupId, personIds}})
 }
 
 export interface NonMembersResponse {
@@ -256,7 +366,7 @@ export interface NonMembersResponse {
 }
 
 export function fetchNonMembers(groupId: number, params?: {search?: string; page?: number; limit?: number}) {
-  return request<NonMembersResponse>(`/groups/${groupId}/non-members${buildQueryString(params)}`)
+  return getNonMembers({data: {id: groupId, query: queryParams(params)}})
 }
 
 // Messages
@@ -278,7 +388,7 @@ export interface Message {
   rsvpListId: number | null
   createdAt: string
   completedAt: string | null
-  source: 'manual' | 'birthday_scheduler'
+  source: 'manual' | 'birthday_scheduler' | 'fair_booth_reminder'
   extraNames?: string[]
   recipientNames?: string[]
 }
@@ -310,57 +420,53 @@ export function sendMessage(data: {
   scheduledAt?: string
   templateState?: string
   rsvpListId?: number | null
-}) {
-  return request<{messageId: number; jobId?: string; scheduled?: boolean}>('/messages/send', {
-    method: 'POST',
-    body: JSON.stringify(data),
-  })
+}): Promise<{messageId: number; jobId?: string; scheduled?: boolean}> {
+  return sendMessageFn({data})
 }
 
-export function deleteMessages(ids: number[]) {
-  return request<{success: boolean; deleted: number}>('/messages/delete', {
-    method: 'POST',
-    body: JSON.stringify({ids}),
-  })
+export function deleteMessages(ids: number[]): Promise<{success: boolean; deleted: number}> {
+  return deleteMessagesFn({data: {ids}})
 }
 
-export function fetchMessages(params?: {search?: string}) {
-  return request<Message[]>(`/messages${buildQueryString(params)}`)
+export function fetchMessages(params?: {search?: string}): Promise<Message[]> {
+  return getMessagesFn({data: {search: params?.search || undefined}})
 }
 
-export function fetchMessage(id: number) {
-  return request<MessageWithRecipients>(`/messages/${id}`)
+export function fetchMessage(id: number): Promise<MessageWithRecipients> {
+  return getMessageFn({data: {id}})
 }
 
-export function fetchMessageStatus(id: number) {
-  return request<{
-    status: string
-    sentCount: number
-    failedCount: number
-    skippedCount: number
-    totalRecipients: number
-    isProcessing: boolean
-  }>(`/messages/${id}/status`)
+export interface MessageStatus {
+  status: string
+  sentCount: number
+  failedCount: number
+  skippedCount: number
+  totalRecipients: number
+  isProcessing: boolean
 }
 
-export function cancelMessage(id: number) {
-  return request<{success: boolean; draftId?: number}>(`/messages/${id}/cancel`, {method: 'POST'})
+export function fetchMessageStatus(id: number): Promise<MessageStatus> {
+  return getMessageStatusFn({data: {id}})
 }
 
-export function sendNowMessage(id: number) {
-  return request<{success: boolean; jobId: string}>(`/messages/${id}/send-now`, {method: 'POST'})
+export function cancelMessage(id: number): Promise<{success: boolean; draftId?: number}> {
+  return cancelMessageFn({data: {id}})
 }
 
-export function resumeMessage(id: number) {
-  return request<{success: boolean; jobId: string}>(`/messages/${id}/resume`, {method: 'POST'})
+export function sendNowMessage(id: number): Promise<{success: boolean; jobId: string}> {
+  return sendMessageNowFn({data: {id}})
 }
 
-export function resendFailedMessage(id: number) {
-  return request<{success: boolean; jobId: string; resent: number}>(`/messages/${id}/resend-failed`, {method: 'POST'})
+export function resumeMessage(id: number): Promise<{success: boolean; jobId: string}> {
+  return resumeMessageFn({data: {id}})
 }
 
-export function duplicateMessage(id: number) {
-  return request<Draft>(`/messages/${id}/duplicate`, {method: 'POST'})
+export function resendFailedMessage(id: number): Promise<{success: boolean; jobId: string; resent: number}> {
+  return resendFailedMessageFn({data: {id}})
+}
+
+export function duplicateMessage(id: number): Promise<Draft> {
+  return duplicateMessageFn({data: {id}}) as Promise<Draft>
 }
 
 export function updateMessage(
@@ -377,11 +483,8 @@ export function updateMessage(
     templateState?: string
     rsvpListId?: number | null
   },
-) {
-  return request<{messageId: number; scheduled?: boolean}>(`/messages/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  })
+): Promise<{messageId: number; scheduled?: boolean}> {
+  return updateMessageFn({data: {id, body: data}})
 }
 
 // Drafts
@@ -406,37 +509,29 @@ export interface Draft {
   updatedAt: string
 }
 
-export function fetchDrafts(params?: {search?: string}) {
-  return request<Draft[]>(`/drafts${buildQueryString(params)}`)
+export function fetchDrafts(params?: {search?: string}): Promise<Draft[]> {
+  return getDraftsFn({data: {search: params?.search || undefined}})
 }
 
-export function fetchDraft(id: number) {
-  return request<Draft>(`/drafts/${id}`)
+export function fetchDraft(id: number): Promise<Draft> {
+  return getDraftFn({data: {id}})
 }
 
-export function createDraft(data: Partial<Omit<Draft, 'id' | 'createdAt' | 'updatedAt'>>) {
-  return request<Draft>('/drafts', {
-    method: 'POST',
-    body: JSON.stringify(data),
-  })
+// The create and update answers are the draft row without groupIds/groupNames, as from /api/drafts.
+export function createDraft(data: Partial<Omit<Draft, 'id' | 'createdAt' | 'updatedAt'>>): Promise<Draft> {
+  return createDraftFn({data}) as Promise<Draft>
 }
 
-export function updateDraft(id: number, data: Partial<Omit<Draft, 'id' | 'createdAt' | 'updatedAt'>>) {
-  return request<Draft>(`/drafts/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  })
+export function updateDraft(id: number, data: Partial<Omit<Draft, 'id' | 'createdAt' | 'updatedAt'>>): Promise<Draft> {
+  return updateDraftFn({data: {id, body: data}}) as Promise<Draft>
 }
 
-export function duplicateDraft(id: number) {
-  return request<Draft>(`/drafts/${id}/duplicate`, {method: 'POST'})
+export function duplicateDraft(id: number): Promise<Draft> {
+  return duplicateDraftFn({data: {id}}) as Promise<Draft>
 }
 
-export function deleteDrafts(ids: number[]) {
-  return request<{success: boolean; deleted: number}>('/drafts/delete', {
-    method: 'POST',
-    body: JSON.stringify({ids}),
-  })
+export function deleteDrafts(ids: number[]): Promise<{success: boolean; deleted: number}> {
+  return deleteDraftsFn({data: {ids}})
 }
 
 // Templates
@@ -454,37 +549,35 @@ export interface Template {
   updatedAt: string
 }
 
-export function fetchTemplates(params?: {search?: string}) {
-  return request<Template[]>(`/templates${buildQueryString(params)}`)
+export function fetchTemplates(params?: {search?: string}): Promise<Template[]> {
+  return getTemplatesFn({data: {search: params?.search || undefined}})
 }
 
-export function fetchTemplate(id: number) {
-  return request<Template>(`/templates/${id}`)
+export function fetchTemplate(id: number): Promise<Template> {
+  return getTemplateFn({data: {id}})
 }
 
-export function createTemplate(data: {name: string; content?: string; customVariables?: string | null}) {
-  return request<Template>('/templates', {
-    method: 'POST',
-    body: JSON.stringify(data),
-  })
+export function createTemplate(data: {
+  name: string
+  content?: string
+  customVariables?: string | null
+}): Promise<Template> {
+  return createTemplateFn({data})
 }
 
-export function updateTemplate(id: number, data: {name?: string; content?: string; customVariables?: string | null}) {
-  return request<Template>(`/templates/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  })
+export function updateTemplate(
+  id: number,
+  data: {name?: string; content?: string; customVariables?: string | null},
+): Promise<Template> {
+  return updateTemplateFn({data: {id, body: data}})
 }
 
-export function duplicateTemplate(id: number) {
-  return request<Template>(`/templates/${id}/duplicate`, {method: 'POST'})
+export function duplicateTemplate(id: number): Promise<Template> {
+  return duplicateTemplateFn({data: {id}})
 }
 
-export function deleteTemplates(ids: number[]) {
-  return request<{success: boolean; deleted: number}>('/templates/delete', {
-    method: 'POST',
-    body: JSON.stringify({ids}),
-  })
+export function deleteTemplates(ids: number[]): Promise<{success: boolean; deleted: number}> {
+  return deleteTemplatesFn({data: {ids}})
 }
 
 // Global Variables
@@ -496,33 +589,24 @@ export interface GlobalVariable {
   updatedAt: string
 }
 
-export function fetchGlobalVariables(params?: {search?: string}) {
-  return request<GlobalVariable[]>(`/global-variables${buildQueryString(params)}`)
+export function fetchGlobalVariables(params?: {search?: string}): Promise<GlobalVariable[]> {
+  return getGlobalVariablesFn({data: {search: params?.search || undefined}})
 }
 
-export function fetchGlobalVariable(id: number) {
-  return request<GlobalVariable>(`/global-variables/${id}`)
+export function fetchGlobalVariable(id: number): Promise<GlobalVariable> {
+  return getGlobalVariableFn({data: {id}})
 }
 
-export function createGlobalVariable(data: {name: string; value: string}) {
-  return request<GlobalVariable>('/global-variables', {
-    method: 'POST',
-    body: JSON.stringify(data),
-  })
+export function createGlobalVariable(data: {name: string; value: string}): Promise<GlobalVariable> {
+  return createGlobalVariableFn({data})
 }
 
-export function updateGlobalVariable(id: number, data: {name?: string; value?: string}) {
-  return request<GlobalVariable>(`/global-variables/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  })
+export function updateGlobalVariable(id: number, data: {name?: string; value?: string}): Promise<GlobalVariable> {
+  return updateGlobalVariableFn({data: {id, body: data}})
 }
 
-export function deleteGlobalVariables(ids: number[]) {
-  return request<{success: boolean; deleted: number}>('/global-variables/delete', {
-    method: 'POST',
-    body: JSON.stringify({ids}),
-  })
+export function deleteGlobalVariables(ids: number[]): Promise<{success: boolean; deleted: number}> {
+  return deleteGlobalVariablesFn({data: {ids}})
 }
 
 // Import
@@ -543,23 +627,19 @@ export interface ImportPreview {
 }
 
 export function previewImport(csvData: string) {
-  return request<ImportPreview>('/import/preview', {
-    method: 'POST',
-    body: JSON.stringify({csvData}),
-  })
+  return (async () => (await (await previewImportFn({data: {csvData}})).json()) as ImportPreview)()
+}
+
+export interface ImportResult {
+  peopleCreated: number
+  peopleUpdated: number
+  peopleSkipped: number
+  groupsCreated: number
+  membershipsCreated: number
 }
 
 export function executeImport(people: ImportPreview['people'], skipDuplicates = true) {
-  return request<{
-    peopleCreated: number
-    peopleUpdated: number
-    peopleSkipped: number
-    groupsCreated: number
-    membershipsCreated: number
-  }>('/import/execute', {
-    method: 'POST',
-    body: JSON.stringify({people, skipDuplicates}),
-  })
+  return executeImportFn({data: {people, skipDuplicates}})
 }
 
 // Contacts - Import from macOS
@@ -584,25 +664,21 @@ export interface MacContactsResponse {
   total: number
 }
 
-export function fetchMacContacts() {
-  return request<MacContactsResponse>('/contacts')
+export function fetchMacContacts(): Promise<MacContactsResponse> {
+  return getMacContactsFn()
 }
 
 export function importMacContacts(
   contacts: {firstName: string; lastName: string; phoneNumber: string; phoneDisplay: string}[],
   skipDuplicates = true,
-) {
-  return request<{created: number; updated: number; skipped: number}>('/contacts/import', {
-    method: 'POST',
-    body: JSON.stringify({contacts, skipDuplicates}),
-  })
+): Promise<{created: number; updated: number; skipped: number}> {
+  return importMacContactsFn({data: {contacts, skipDuplicates}})
 }
 
-export function dismissContacts(contacts: {contactId: string; firstName?: string; lastName?: string}[]) {
-  return request<{dismissed: number}>('/contacts/dismiss', {
-    method: 'POST',
-    body: JSON.stringify({contacts}),
-  })
+export function dismissContacts(
+  contacts: {contactId: string; firstName?: string; lastName?: string}[],
+): Promise<{dismissed: number}> {
+  return dismissContactsFn({data: {contacts}})
 }
 
 export interface DismissedContact {
@@ -613,41 +689,37 @@ export interface DismissedContact {
   dismissedAt: string
 }
 
-export function fetchDismissedContacts() {
-  return request<{contacts: DismissedContact[]; total: number}>('/contacts/dismissed')
+export function fetchDismissedContacts(): Promise<{contacts: DismissedContact[]; total: number}> {
+  return getDismissedContactsFn()
 }
 
-export function undismissContact(contactId: string) {
-  return request<{success: boolean}>(`/contacts/dismiss/${contactId}`, {method: 'DELETE'})
+export function undismissContact(contactId: string): Promise<{success: boolean}> {
+  return undismissContactFn({data: {contactId}})
 }
 
 // Contacts - Create in macOS
-export function createMacContact(personId: number) {
-  return request('/contacts/create', {
-    method: 'POST',
-    body: JSON.stringify({personId}),
-  })
+export function createMacContact(personId: number): Promise<unknown> {
+  return createMacContactFn({data: {personId}})
 }
 
-export function createBulkMacContacts(personIds: number[]) {
-  return request('/contacts/create-bulk', {
-    method: 'POST',
-    body: JSON.stringify({personIds}),
-  })
+export function createBulkMacContacts(personIds: number[]): Promise<unknown> {
+  return createMacContactsFn({data: {personIds}})
 }
 
 // Settings
 export type Settings = Record<string, string>
 
-export function fetchSettings() {
-  return request<Settings>('/settings')
+export function fetchSettings(): Promise<Settings> {
+  return getSettingsFn()
 }
 
-export function updateSetting(key: string, value: string) {
-  return request<{key: string; value: string}>(`/settings/${key}`, {
-    method: 'PUT',
-    body: JSON.stringify({value}),
-  })
+export function updateSetting(key: string, value: string): Promise<{key: string; value: string}> {
+  return updateSettingFn({data: {key, value}})
+}
+
+/** Send a test message to the send-me-a-text webhook; fails with the reason when it doesn't arrive. */
+export function sendTestWebhook(): Promise<{success: boolean}> {
+  return testWebhookFn()
 }
 
 // Connections (saved sign-ins to Canva, Metricool, … — see server/lib/mcp-client)
@@ -672,23 +744,23 @@ export interface ConnectionCheckResult {
   connection: ConnectionSummary
 }
 
-export function fetchConnections() {
-  return request<ConnectionSummary[]>('/connections')
+export function fetchConnections(): Promise<ConnectionSummary[]> {
+  return getConnectionsFn()
 }
 
 // Uses the 127.0.0.1 redirect when the app is open on the Mac itself, otherwise the public tunnel.
-export function startConnection(provider: ConnectionProvider) {
+export function startConnection(provider: ConnectionProvider): Promise<{url: string}> {
   const host = window.location.hostname
   const target = host === '127.0.0.1' || host === 'localhost' ? 'local' : 'public'
-  return request<{url: string}>(`/connections/${provider}/start`, {method: 'POST', body: JSON.stringify({target})})
+  return startConnectionFn({data: {provider, target}})
 }
 
-export function checkConnection(provider: ConnectionProvider) {
-  return request<ConnectionCheckResult>(`/connections/${provider}/check`, {method: 'POST'})
+export function checkConnection(provider: ConnectionProvider): Promise<ConnectionCheckResult> {
+  return checkConnectionFn({data: {provider}})
 }
 
-export function disconnectConnection(provider: ConnectionProvider) {
-  return request<{ok: boolean}>(`/connections/${provider}`, {method: 'DELETE'})
+export function disconnectConnection(provider: ConnectionProvider): Promise<{ok: boolean}> {
+  return disconnectConnectionFn({data: {provider}})
 }
 
 // Events Story (weekly "Upcoming events" Instagram/Facebook Story — server/services/events-story)
@@ -772,7 +844,7 @@ export interface EventsStoryWeeks {
 }
 
 export function fetchEventsStoryWeeks() {
-  return request<EventsStoryWeeks>('/events-story/weeks')
+  return getEventsStoryWeeksFn() as Promise<EventsStoryWeeks>
 }
 
 // `date` resumes a saved post day; `week` (its Monday) lets the server pick the day in that week.
@@ -781,16 +853,15 @@ export function prepareEventsStory(opts: {date?: string; week?: string; fresh?: 
   if (opts.date) params.set('date', opts.date)
   if (opts.week) params.set('week', opts.week)
   if (opts.fresh) params.set('fresh', '1')
-  const qs = params.toString()
-  return request<EventsStoryPrepare>(`/events-story/prepare${qs ? `?${qs}` : ''}`)
+  return prepareEventsStoryFn({data: Object.fromEntries(params)}) as unknown as Promise<EventsStoryPrepare>
 }
 
 export function fetchEventsStoryDay(date: string) {
-  return request<EventsStoryDay>(`/events-story/day?date=${encodeURIComponent(date)}`)
+  return getEventsStoryDayFn({data: {date}}) as unknown as Promise<EventsStoryDay>
 }
 
 export function fetchOpenEventsStoryRun() {
-  return request<EventsStoryRun | null>('/events-story/runs/open')
+  return getOpenEventsStoryRunFn() as Promise<EventsStoryRun | null>
 }
 
 export interface EventsStoryRunPage {
@@ -801,11 +872,12 @@ export interface EventsStoryRunPage {
 }
 
 export function fetchEventsStoryRuns(page: number, pageSize: number) {
-  return request<EventsStoryRunPage>(`/events-story/runs?page=${page}&pageSize=${pageSize}`)
+  return getEventsStoryRunsFn({data: {page: String(page), pageSize: String(pageSize)}}) as Promise<EventsStoryRunPage>
 }
 
+// What the progress poll reads while a run drafts or schedules in the background.
 export function fetchEventsStoryRun(id: number) {
-  return request<EventsStoryRun>(`/events-story/runs/${id}`)
+  return getEventsStoryRunFn({data: {id}}) as Promise<EventsStoryRun>
 }
 
 export interface StoryRunInput {
@@ -816,58 +888,43 @@ export interface StoryRunInput {
 
 // Opens the 'editing' run the picker autosaves into.
 export function startEventsStoryRun(input: StoryRunInput) {
-  return request<EventsStoryRun>('/events-story/runs', {method: 'POST', body: JSON.stringify(input)})
+  return startEventsStoryRunFn({data: input}) as Promise<EventsStoryRun>
 }
 
 export function saveEventsStoryRun(id: number, input: StoryRunInput) {
-  return request<EventsStoryRun>(`/events-story/runs/${id}`, {method: 'PUT', body: JSON.stringify(input)})
+  return saveEventsStoryRunFn({data: {id, body: input}}) as Promise<EventsStoryRun>
 }
 
 export function draftEventsStoryRun(id: number, input: StoryRunInput) {
-  return request<EventsStoryRun>(`/events-story/runs/${id}/draft`, {method: 'POST', body: JSON.stringify(input)})
+  return draftEventsStoryRunFn({data: {id, body: input}}) as Promise<EventsStoryRun>
 }
 
 export function reopenEventsStoryRun(id: number) {
-  return request<EventsStoryRun>(`/events-story/runs/${id}/edit`, {method: 'POST'})
+  return reopenEventsStoryRunFn({data: {id}}) as Promise<EventsStoryRun>
 }
 
 export function retryEventsStoryRun(id: number) {
-  return request<EventsStoryRun>(`/events-story/runs/${id}/retry`, {method: 'POST'})
+  return retryEventsStoryRunFn({data: {id}}) as Promise<EventsStoryRun>
 }
 
 export type ApproveResult =
   {ok: true; run: EventsStoryRun} | {ok: false; late: true; suggestion: {postDate: string; postMinute: number} | null}
 
-// Approve. When the chosen time has passed the server answers 409 with a suggested new time,
-// which is resent here as `time` once Tyler confirms it.
-export async function approveEventsStoryRun(
+// Approve. When the chosen time has passed the server answers with a suggested new time (Express:
+// a 409), which is resent here as `time` once Tyler confirms it.
+export function approveEventsStoryRun(
   id: number,
   time?: {postDate: string; postMinute: number},
 ): Promise<ApproveResult> {
-  const res = await fetchOrUnreachable(`${BASE_URL}/events-story/runs/${id}/approve`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify(time ?? {}),
-  })
-  if (res.status === 409) {
-    const body = (await readJson(res)) as {suggestion: {postDate: string; postMinute: number} | null}
-    return {ok: false, late: true, suggestion: body.suggestion}
-  }
-  if (res.status >= 500) throw new Error(await serverErrorMessage(res))
-  if (!res.ok) {
-    const body = (await readJson(res).catch(() => ({}))) as {error?: string}
-    throw new Error(body.error || `Request failed: ${res.status}`)
-  }
-  return {ok: true, run: (await readJson(res)) as EventsStoryRun}
+  return approveEventsStoryRunFn({data: {id, body: time ?? {}}}) as Promise<ApproveResult>
 }
 
 export function discardEventsStoryRun(id: number) {
-  return request<EventsStoryRun>(`/events-story/runs/${id}/discard`, {method: 'POST'})
+  return discardEventsStoryRunFn({data: {id}}) as Promise<EventsStoryRun>
 }
 
 export function redraftEventsStoryRun(id: number) {
-  return request<EventsStoryRun>(`/events-story/runs/${id}/redraft`, {method: 'POST'})
+  return redraftEventsStoryRunFn({data: {id}}) as Promise<EventsStoryRun>
 }
 
 // Stats
@@ -914,12 +971,12 @@ export interface StatsOverTimeResponse {
   data: {label: string; sent: number; failed: number; skipped: number}[]
 }
 
-export function fetchStats() {
-  return request<StatsResponse>('/stats')
+export function fetchStats(): Promise<StatsResponse> {
+  return getStatsFn()
 }
 
-export function fetchStatsOverTime(params?: {from?: string; to?: string}) {
-  return request<StatsOverTimeResponse>(`/stats/over-time${buildQueryString(params)}`)
+export function fetchStatsOverTime(params?: {from?: string; to?: string}): Promise<StatsOverTimeResponse> {
+  return getStatsOverTimeFn({data: {from: params?.from || undefined, to: params?.to || undefined}})
 }
 
 // Home
@@ -996,19 +1053,9 @@ export interface HomeResponse {
   pinnedItems: HomePinnedItem[]
 }
 
-export function fetchHome() {
-  return request<HomeResponse>('/home')
-}
-
-export function pinHomeItem(type: string, itemId: number) {
-  return request<{id: number}>('/home/pin', {
-    method: 'POST',
-    body: JSON.stringify({type, itemId}),
-  })
-}
-
-export function unpinHomeItem(id: number) {
-  return request<{success: boolean}>(`/home/pin/${id}`, {method: 'DELETE'})
+// A server function (src/lib/server-fns/home.functions.ts).
+export function fetchHome(): Promise<HomeResponse> {
+  return getHome()
 }
 
 // Calendar
@@ -1045,16 +1092,16 @@ export interface CalendarSyncResponse {
   lastSyncedAt: string | null
 }
 
-export function fetchAvailableCalendars() {
-  return request<{calendars: CalendarInfo[]}>('/calendar/calendars')
+export function fetchAvailableCalendars(): Promise<{calendars: CalendarInfo[]}> {
+  return getAvailableCalendarsFn()
 }
 
-export function fetchCalendarEvents(days: number) {
-  return request<CalendarEventsResponse>(`/calendar/events${buildQueryString({days})}`)
+export function fetchCalendarEvents(days: number): Promise<CalendarEventsResponse> {
+  return getCalendarEventsFn({data: {days}})
 }
 
-export function triggerCalendarSync() {
-  return request<CalendarSyncResponse>('/calendar/sync', {method: 'POST'})
+export function triggerCalendarSync(): Promise<CalendarSyncResponse> {
+  return syncCalendarFn()
 }
 
 // Calendar Print
@@ -1134,7 +1181,7 @@ export interface CalendarPrintPageResponse {
 }
 
 export function fetchCalendarPrintPage(year: number, month: number) {
-  return request<CalendarPrintPageResponse>(`/calendar-print/${year}/${month}`)
+  return getCalendarPrintPageFn({data: {year, month}})
 }
 
 export function updateCalendarPrintPage(
@@ -1152,10 +1199,7 @@ export function updateCalendarPrintPage(
     scheduleItems?: NormalScheduleItemInput[] | null
   },
 ) {
-  return request<CalendarPrintPage>(`/calendar-print/${year}/${month}`, {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  })
+  return updateCalendarPrintPageFn({data: {year, month, body: data}})
 }
 
 export function createCalendarPrintEvent(
@@ -1169,10 +1213,7 @@ export function createCalendarPrintEvent(
     repeatRule?: RepeatRule
   },
 ) {
-  return request<CalendarPrintEvent>(`/calendar-print/${year}/${month}/events`, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  })
+  return createCalendarPrintEventFn({data: {year, month, body: data}})
 }
 
 export function updateCalendarPrintEvent(
@@ -1185,25 +1226,19 @@ export function updateCalendarPrintEvent(
     repeatRule?: RepeatRule
   },
 ) {
-  return request<CalendarPrintEvent>(`/calendar-print/events/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  })
+  return updateCalendarPrintEventFn({data: {id, body: data}})
 }
 
 export function deleteCalendarPrintEvent(id: number) {
-  return request<{success: boolean}>(`/calendar-print/events/${id}`, {method: 'DELETE'})
+  return deleteCalendarPrintEventFn({data: {id}})
 }
 
 export function fetchCalendarPrintDefaultSchedule() {
-  return request<{items: NormalScheduleItem[]}>('/calendar-print/default-schedule')
+  return getCalendarPrintDefaultScheduleFn()
 }
 
 export function updateCalendarPrintDefaultSchedule(items: NormalScheduleItemInput[]) {
-  return request<{items: NormalScheduleItem[]}>('/calendar-print/default-schedule', {
-    method: 'PUT',
-    body: JSON.stringify({items}),
-  })
+  return updateCalendarPrintDefaultScheduleFn({data: {items}})
 }
 
 export function upsertCalendarPrintDayOverride(
@@ -1211,14 +1246,11 @@ export function upsertCalendarPrintDayOverride(
   month: number,
   data: {date: string; inlineItemIds: number[]; showNoKaya?: boolean; showNormalScheduleLabel?: boolean},
 ) {
-  return request<CalendarPrintDayOverride>(`/calendar-print/${year}/${month}/day-overrides`, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  })
+  return upsertCalendarPrintDayOverrideFn({data: {year, month, body: data}})
 }
 
 export function deleteCalendarPrintDayOverride(id: number) {
-  return request<{success: boolean}>(`/calendar-print/day-overrides/${id}`, {method: 'DELETE'})
+  return deleteCalendarPrintDayOverrideFn({data: {id}})
 }
 
 // One Change for "Apply to all Sundays in May".
@@ -1233,10 +1265,7 @@ export function applyCalendarPrintDayOverride(
     showNormalScheduleLabel: boolean
   },
 ) {
-  return request<{success: boolean; count: number}>(`/calendar-print/${year}/${month}/day-overrides/apply`, {
-    method: 'POST',
-    body: JSON.stringify(data),
-  })
+  return applyCalendarPrintDayOverrideFn({data: {year, month, body: data}})
 }
 
 // Calendar Print History (docs/adr/0041)
@@ -1255,19 +1284,19 @@ export interface CalendarPrintHistory {
 }
 
 export function fetchCalendarPrintHistory() {
-  return request<CalendarPrintHistory>('/calendar-print/history')
+  return getCalendarPrintHistoryFn()
 }
 
 export function undoCalendarPrint() {
-  return request<{description: string}>('/calendar-print/history/undo', {method: 'POST'})
+  return undoCalendarPrintFn()
 }
 
 export function redoCalendarPrint() {
-  return request<{description: string}>('/calendar-print/history/redo', {method: 'POST'})
+  return redoCalendarPrintFn()
 }
 
 export function restoreCalendarPrint(id: number) {
-  return request<{description: string}>(`/calendar-print/history/${id}/restore`, {method: 'POST'})
+  return restoreCalendarPrintFn({data: {id}})
 }
 
 // Year Copy (CONTEXT.md → Year Copy)
@@ -1293,14 +1322,11 @@ export interface YearCopyResult {
 }
 
 export function fetchYearCopyPreview(from: number, to: number) {
-  return request<YearCopyPreview>(`/calendar-print/year-copy/preview?from=${from}&to=${to}`)
+  return getYearCopyPreviewFn({data: {from: String(from), to: String(to)}})
 }
 
 export function runYearCopy(from: number, to: number) {
-  return request<YearCopyResult>('/calendar-print/year-copy', {
-    method: 'POST',
-    body: JSON.stringify({from, to}),
-  })
+  return runYearCopyFn({data: {from, to}})
 }
 
 // ─── Prayer Sheet ──────────────────────────────────────────────────────────────
@@ -1375,103 +1401,73 @@ export function fetchPrayerSheetEditions(params?: {page?: number; year?: number;
   if (params?.page) q.set('page', String(params.page))
   if (params?.year) q.set('year', String(params.year))
   if (params?.search) q.set('search', params.search)
-  return request<PrayerSheetEditionList>(`/prayer-sheet/editions?${q}`)
+  return getPrayerSheetEditionsFn({data: Object.fromEntries(q)})
 }
 
 export function fetchPrayerSheetEditionYears() {
-  return request<string[]>('/prayer-sheet/editions/years')
+  return getPrayerSheetEditionYearsFn()
 }
 
 export function createPrayerSheetEdition(newSundayDate: string) {
-  return request<PrayerSheetEdition>('/prayer-sheet/editions', {
-    method: 'POST',
-    body: JSON.stringify({newSundayDate}),
-  })
+  return createPrayerSheetEditionFn({data: {newSundayDate}})
 }
 
 export function importPrayerSheetPhoto(imageData: string, mediaType: string) {
-  return request<PrayerSheetEdition>('/prayer-sheet/editions/import-photo', {
-    method: 'POST',
-    body: JSON.stringify({imageData, mediaType}),
-  })
+  return importPrayerSheetPhotoFn({data: {imageData, mediaType}})
 }
 
 export function fetchPrayerSheetEdition(id: number) {
-  return request<PrayerSheetEdition>(`/prayer-sheet/editions/${id}`)
+  return getPrayerSheetEditionFn({data: {id}})
 }
 
 export function updatePrayerSheetEdition(id: number, data: {themeColor?: string; columnSplit?: number | null}) {
-  return request<PrayerSheetEdition>(`/prayer-sheet/editions/${id}`, {
-    method: 'PATCH',
-    body: JSON.stringify(data),
-  })
+  return updatePrayerSheetEditionFn({data: {id, body: data}}) as Promise<PrayerSheetEdition>
 }
 
 export function deletePrayerSheetEdition(id: number) {
-  return request<{ok: boolean}>(`/prayer-sheet/editions/${id}`, {method: 'DELETE'})
+  return deletePrayerSheetEditionFn({data: {id}})
 }
 
 export function addPrayerSheetSunday(editionId: number, sundayDate: string) {
-  return request<PrayerSheetSunday>(`/prayer-sheet/editions/${editionId}/sundays`, {
-    method: 'POST',
-    body: JSON.stringify({sundayDate}),
-  })
+  return addPrayerSheetSundayFn({data: {id: editionId, body: {sundayDate}}})
 }
 
 export function reorderPrayerSheetSundays(editionId: number, orderedIds: number[]) {
-  return request<PrayerSheetEdition>(`/prayer-sheet/editions/${editionId}/sundays/reorder`, {
-    method: 'PATCH',
-    body: JSON.stringify({orderedIds}),
-  })
+  return reorderPrayerSheetSundaysFn({data: {id: editionId, body: {orderedIds}}}) as Promise<PrayerSheetEdition>
 }
 
 export function reorderPrayerSheetEntries(sundayId: number, orderedIds: number[]) {
-  return request<{ok: boolean}>(`/prayer-sheet/sundays/${sundayId}/entries/reorder`, {
-    method: 'PATCH',
-    body: JSON.stringify({orderedIds}),
-  })
+  return reorderPrayerSheetEntriesFn({data: {id: sundayId, body: {orderedIds}}})
 }
 
 export function deletePrayerSheetSunday(id: number) {
-  return request<{ok: boolean}>(`/prayer-sheet/sundays/${id}`, {method: 'DELETE'})
+  return deletePrayerSheetSundayFn({data: {id}})
 }
 
 export function addPrayerSheetEntry(sundayId: number, text: string) {
-  return request<PrayerSheetEntry>(`/prayer-sheet/sundays/${sundayId}/entries`, {
-    method: 'POST',
-    body: JSON.stringify({text}),
-  })
+  return addPrayerSheetEntryFn({data: {id: sundayId, body: {text}}})
 }
 
 export function updatePrayerSheetEntry(id: number, data: {text?: string; sortOrder?: number}) {
-  return request<PrayerSheetEntry>(`/prayer-sheet/entries/${id}`, {
-    method: 'PATCH',
-    body: JSON.stringify(data),
-  })
+  return updatePrayerSheetEntryFn({data: {id, body: data}}) as Promise<PrayerSheetEntry>
 }
 
 export function deletePrayerSheetEntry(id: number) {
-  return request<{ok: boolean}>(`/prayer-sheet/entries/${id}`, {method: 'DELETE'})
+  return deletePrayerSheetEntryFn({data: {id}})
 }
 
 export function fetchPrayerSheetSettings() {
-  return request<PrayerSheetSettings>('/prayer-sheet/settings')
+  return getPrayerSheetSettingsFn()
 }
 
 export function updatePrayerSheetSettings(data: Partial<Omit<PrayerSheetSettings, 'id' | 'updatedAt'>>) {
-  return request<PrayerSheetSettings>('/prayer-sheet/settings', {
-    method: 'PATCH',
-    body: JSON.stringify(data),
-  })
+  return updatePrayerSheetSettingsFn({data}) as Promise<PrayerSheetSettings>
 }
 
 export function fetchPrayerSheetMinistryItems() {
-  return request<PrayerSheetMinistryItem[]>('/prayer-sheet/ministry-items')
+  return getPrayerSheetMinistryItemsFn()
 }
 
 export function updatePrayerSheetMinistryItems(items: Array<{text: string; bold: boolean; sortOrder: number}>) {
-  return request<PrayerSheetMinistryItem[]>('/prayer-sheet/ministry-items', {
-    method: 'PUT',
-    body: JSON.stringify(items),
-  })
+  return replacePrayerSheetMinistryItemsFn({data: {items}})
 }

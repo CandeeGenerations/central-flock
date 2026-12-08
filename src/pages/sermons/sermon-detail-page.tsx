@@ -14,14 +14,18 @@ import {SearchableSelect} from '@/components/ui/searchable-select'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Tabs, TabsContent, TabsList, TabsTrigger} from '@/components/ui/tabs'
+import {useServiceTimes} from '@/hooks/use-service-times'
 import {useProgressOperation} from '@/hooks/use-sse'
-import {fetchServiceTimes} from '@/lib/attendance-api'
-import {getSermon, listSermonSeries, regenerateSermon, updateSermon} from '@/lib/sermons-api'
+import {sermonsQueries} from '@/lib/queries/sermons'
+import {queryKeys} from '@/lib/query-keys'
+import {regenerateSermon, updateSermon} from '@/lib/sermons-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {ArrowLeft, Pencil, RefreshCw} from 'lucide-react'
 import {useState} from 'react'
-import {useNavigate, useParams} from 'react-router-dom'
 import {toast} from 'sonner'
+
+const routeApi = getRouteApi('/_app/sermons/social/$id')
 
 function fmtDate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number)
@@ -35,7 +39,7 @@ function fmtDate(iso: string): string {
 }
 
 export function SermonDetailPage() {
-  const {id} = useParams<{id: string}>()
+  const {id} = routeApi.useParams()
   const sermonId = Number(id)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -49,23 +53,12 @@ export function SermonDetailPage() {
     series: string
   }>({serviceTimeId: null, sermonDate: '', speakerPersonId: null, title: '', series: ''})
 
-  const {data: sermon, isLoading} = useQuery({
-    queryKey: ['sermons', 'detail', sermonId],
-    queryFn: () => getSermon(sermonId),
-    enabled: Number.isFinite(sermonId),
-  })
+  const {data: sermon, isLoading} = useQuery({...sermonsQueries.detail(sermonId), enabled: Number.isFinite(sermonId)})
 
-  const {data: serviceTimes} = useQuery({
-    queryKey: ['service-times'],
-    queryFn: () => fetchServiceTimes(),
-    enabled: editOpen,
-  })
+  // The shared Service Times cache, so editing a Service Time in Attendance settings reaches this page.
+  const serviceTimes = useServiceTimes().active
 
-  const {data: seriesOptions} = useQuery({
-    queryKey: ['sermons', 'series'],
-    queryFn: () => listSermonSeries(),
-    enabled: editOpen,
-  })
+  const {data: seriesOptions} = useQuery({...sermonsQueries.series(), enabled: editOpen})
 
   const editMutation = useMutation({
     mutationFn: () =>
@@ -77,7 +70,7 @@ export function SermonDetailPage() {
         series: form.series,
       }),
     onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: ['sermons']})
+      queryClient.invalidateQueries({queryKey: queryKeys.sermons})
       toast.success('Sermon updated')
       setEditOpen(false)
     },
@@ -100,7 +93,7 @@ export function SermonDetailPage() {
   const regenerateMutation = useMutation({
     mutationFn: () => startGenerate(() => regenerateSermon(sermonId)),
     onSuccess: (res) => {
-      queryClient.invalidateQueries({queryKey: ['sermons']})
+      queryClient.invalidateQueries({queryKey: queryKeys.sermons})
       toast.success(res.skippedQuotes > 0 ? `Regenerated — ${res.skippedQuotes} quote(s) skipped` : 'Regenerated')
       setConfirmRegenerate(false)
     },
@@ -117,7 +110,7 @@ export function SermonDetailPage() {
     <div className="p-4 md:p-6 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="space-y-1">
-          <Button variant="ghost" size="sm" className="-ml-2" onClick={() => navigate('/sermons/social')}>
+          <Button variant="ghost" size="sm" className="-ml-2" onClick={() => navigate({to: '/sermons/social'})}>
             <ArrowLeft className="h-4 w-4 mr-1" /> Social Content
           </Button>
           <h2 className="text-2xl font-bold">{sermon.title || fmtDate(sermon.sermonDate)}</h2>
@@ -231,7 +224,7 @@ export function SermonDetailPage() {
                   <SelectValue placeholder="Select service…" />
                 </SelectTrigger>
                 <SelectContent>
-                  {(serviceTimes ?? []).map((st) => (
+                  {serviceTimes.map((st) => (
                     <SelectItem key={st.id} value={String(st.id)}>
                       {st.name}
                     </SelectItem>

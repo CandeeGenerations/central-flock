@@ -9,11 +9,11 @@ import {PageSpinner} from '@/components/ui/spinner'
 import {UnsavedChangesDialog} from '@/components/unsaved-changes-dialog'
 import {useUnsavedChanges} from '@/hooks/use-unsaved-changes'
 import {exportFixedPagePdf} from '@/lib/fixed-page-pdf'
-import {fetchSchedulesSettings, schedulesKeys} from '@/lib/schedules-api'
+import {schedulesQueries} from '@/lib/queries/schedules'
+import {sundaySchoolRollQueries} from '@/lib/queries/sunday-school'
 import {
   type RollSheet,
   deleteSundaySchoolRoll,
-  fetchSundaySchoolRoll,
   saveRollSheets,
   sundaySchoolRollKeys,
   updateSundaySchoolRoll,
@@ -30,9 +30,9 @@ import {
   sundaysInQuarter,
 } from '@/lib/sunday-school-roll-core'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {AlertTriangle, ArrowDown, ArrowUp, ArrowUpAZ, Plus, Save, Trash2} from 'lucide-react'
 import {useEffect, useRef, useState} from 'react'
-import {useNavigate, useParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
 type SheetDraft = {label: string; scholars: string}
@@ -59,8 +59,10 @@ function withRow(scholars: string, row: number, value: string): string {
   return lines.join('\n')
 }
 
+const routeApi = getRouteApi('/_app/schedules/sunday-school-rolls/$id')
+
 export function RollViewPage() {
-  const {id} = useParams<{id: string}>()
+  const {id} = routeApi.useParams()
   const rollId = Number(id)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -71,11 +73,10 @@ export function RollViewPage() {
   const pageRefs = useRef<(HTMLDivElement | null)[]>([])
 
   const {data: roll, isLoading} = useQuery({
-    queryKey: sundaySchoolRollKeys.detail(rollId),
-    queryFn: () => fetchSundaySchoolRoll(rollId),
+    ...sundaySchoolRollQueries.detail(rollId),
     enabled: Number.isFinite(rollId),
   })
-  const {data: settings} = useQuery({queryKey: schedulesKeys.settings, queryFn: fetchSchedulesSettings})
+  const {data: settings} = useQuery(schedulesQueries.settings())
 
   // Reseed the working copy whenever the server row changes. Same pattern as
   // the Music Schedule service editor.
@@ -101,7 +102,7 @@ export function RollViewPage() {
     mutationFn: () => deleteSundaySchoolRoll(rollId),
     onSuccess: () => {
       queryClient.invalidateQueries({queryKey: sundaySchoolRollKeys.all})
-      navigate('/schedules/sunday-school-rolls')
+      navigate({to: '/schedules/sunday-school-rolls'})
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : 'Failed to delete'),
   })
@@ -144,7 +145,7 @@ export function RollViewPage() {
       <UnsavedChangesDialog blocker={blocker} onSave={() => save.mutateAsync(drafts)} what="your edits to this roll" />
 
       <DocumentHeader
-        onBack={() => navigate('/schedules/sunday-school-rolls')}
+        onBack={() => navigate({to: '/schedules/sunday-school-rolls'})}
         title={label}
         status={roll.status}
         onFinalize={() => patch.mutate({status: 'final'})}

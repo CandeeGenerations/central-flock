@@ -1,5 +1,7 @@
 import {spawn} from 'child_process'
 
+import {processState} from '../lib/process-state.js'
+
 // pbcopy, pbpaste and osascript decode their stdin using the locale's text encoding. The
 // launchd service runs with no LANG, and __CF_USER_TEXT_ENCODING then falls back to MacRoman,
 // so a UTF-8 emoji (😘 = f0 9f 98 98) reaches Messages as "üòò". A terminal sets LANG, which is
@@ -23,13 +25,14 @@ function spawnStdin(command: string, args: string[], input: string): Promise<str
   })
 }
 
-// Mutex to prevent concurrent sends from corrupting clipboard / UI state
-let sendLock: Promise<void> = Promise.resolve()
+// Mutex to prevent concurrent sends from corrupting clipboard / UI state. One per process (see
+// process-state.ts), so a send started by a server function waits for one started by the scheduler.
+const sendLock = processState('applescript-send-lock', () => ({tail: Promise.resolve() as Promise<void>}))
 
 function acquireSendLock(): Promise<() => void> {
   let release: () => void
-  const prev = sendLock
-  sendLock = new Promise((resolve) => (release = resolve))
+  const prev = sendLock.tail
+  sendLock.tail = new Promise((resolve) => (release = resolve))
   return prev.then(() => release!)
 }
 

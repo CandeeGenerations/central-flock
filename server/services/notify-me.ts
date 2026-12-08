@@ -1,5 +1,5 @@
 import {assertOutboundAllowed, isSandbox} from '../lib/sandbox.js'
-import {getSetting} from '../routes/settings.js'
+import {getSetting} from '../services/settings.js'
 
 /** Resolves true only when the webhook accepted the message; never throws. */
 export async function sendNotifyMeText(message: string): Promise<boolean> {

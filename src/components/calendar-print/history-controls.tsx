@@ -3,13 +3,8 @@
 // Restore to here rolls back everything after an older one and is itself undoable.
 import {Button} from '@/components/ui/button'
 import {Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle} from '@/components/ui/sheet'
-import {
-  type CalendarPrintHistoryEntry,
-  fetchCalendarPrintHistory,
-  redoCalendarPrint,
-  restoreCalendarPrint,
-  undoCalendarPrint,
-} from '@/lib/api'
+import {type CalendarPrintHistoryEntry, redoCalendarPrint, restoreCalendarPrint, undoCalendarPrint} from '@/lib/api'
+import {calendarQueries} from '@/lib/queries/calendar'
 import {queryKeys} from '@/lib/query-keys'
 import {type QueryClient, useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {History, Redo2, Undo2} from 'lucide-react'
@@ -18,10 +13,10 @@ import {toast} from 'sonner'
 
 // Every Calendar Print query may be stale after a Change made through History.
 export function invalidateCalendarPrint(queryClient: QueryClient) {
-  queryClient.invalidateQueries({queryKey: ['calendarPrintPage']})
+  queryClient.invalidateQueries({queryKey: queryKeys.calendarPrintPage()})
   queryClient.invalidateQueries({queryKey: queryKeys.calendarPrintDefaultSchedule})
   queryClient.invalidateQueries({queryKey: queryKeys.calendarPrintHistory})
-  queryClient.invalidateQueries({queryKey: ['calendarPrintYearCopyPreview']})
+  queryClient.invalidateQueries({queryKey: queryKeys.calendarPrintYearCopyPreview()})
 }
 
 function formatWhen(createdAt: string): string {
@@ -43,10 +38,7 @@ export function HistoryControls() {
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
 
-  const historyQuery = useQuery({
-    queryKey: queryKeys.calendarPrintHistory,
-    queryFn: fetchCalendarPrintHistory,
-  })
+  const historyQuery = useQuery(calendarQueries.printHistory())
   const canUndo = historyQuery.data?.canUndo ?? false
   const canRedo = historyQuery.data?.canRedo ?? false
 

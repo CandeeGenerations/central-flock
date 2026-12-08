@@ -5,9 +5,9 @@ import {Textarea} from '@/components/ui/textarea'
 import {type ParseResult, createGwendolynDevotional, parseGwendolynDevotional} from '@/lib/gwendolyn-devotion-api'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQueryClient} from '@tanstack/react-query'
+import {useNavigate} from '@tanstack/react-router'
 import {ArrowLeft} from 'lucide-react'
 import {useState} from 'react'
-import {useNavigate} from 'react-router-dom'
 import {toast} from 'sonner'
 
 import {GwendolynDevotionalForm} from './gwendolyn-devotional-form'
@@ -37,7 +37,7 @@ export function GwendolynNewPage() {
     mutationFn: createGwendolynDevotional,
     onSuccess: (data) => {
       qc.invalidateQueries({queryKey: queryKeys.gwendolynDevotions()})
-      navigate(`/devotions/gwendolyn/${data.id}`)
+      navigate({to: '/devotions/gwendolyn/$id', params: {id: String(data.id)}})
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : 'Save failed'),
   })
@@ -45,7 +45,7 @@ export function GwendolynNewPage() {
   return (
     <div className="p-4 md:p-6 max-w-3xl space-y-6">
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate('/devotions/gwendolyn')}>
+        <Button variant="ghost" size="icon" onClick={() => navigate({to: '/devotions/gwendolyn'})}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <h1 className="text-2xl font-bold">New Devotional</h1>
@@ -67,7 +67,7 @@ export function GwendolynNewPage() {
               />
             </div>
             <div className="flex items-center justify-between">
-              <Button variant="outline" onClick={() => navigate('/devotions/gwendolyn')}>
+              <Button variant="outline" onClick={() => navigate({to: '/devotions/gwendolyn'})}>
                 Cancel
               </Button>
               <Button onClick={handleParse} disabled={parsing || !rawText.trim()}>
@@ -97,7 +97,7 @@ export function GwendolynNewPage() {
               onSubmit={(data) => saveMutation.mutate({...data, rawInput: parsed.rawInput})}
               submitLabel="Save"
               submitting={saveMutation.isPending}
-              onCancel={() => navigate('/devotions/gwendolyn')}
+              onCancel={() => navigate({to: '/devotions/gwendolyn'})}
               cancelLabel="Cancel"
             />
           </CardContent>

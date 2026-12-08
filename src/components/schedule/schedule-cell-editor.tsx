@@ -5,14 +5,17 @@ import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {useServiceTimes} from '@/hooks/use-service-times'
-import {fetchGroup, fetchPerson} from '@/lib/api'
 import {formatDate} from '@/lib/date'
-import {type SpecialMusicCell, fetchSchedulesSettings, schedulesKeys} from '@/lib/schedules-api'
+import {groupsQueries} from '@/lib/queries/groups'
+import {peopleQueries} from '@/lib/queries/people'
+import {schedulesQueries} from '@/lib/queries/schedules'
+import {queryKeys} from '@/lib/query-keys'
+import {type SpecialMusicCell, schedulesKeys} from '@/lib/schedules-api'
 import {SPECIAL_TYPE_LABELS, type Special, type SpecialType, specialsApi} from '@/lib/specials-api'
 import {useMutation, useQueries, useQuery, useQueryClient} from '@tanstack/react-query'
+import {useNavigate} from '@tanstack/react-router'
 import {ExternalLink, Trash2} from 'lucide-react'
 import {useState} from 'react'
-import {useNavigate} from 'react-router-dom'
 import {toast} from 'sonner'
 
 interface Props {
@@ -60,13 +63,10 @@ export function ScheduleCellEditor({date, serviceTimeId, cell, scheduleId, onClo
   const effectiveType: SpecialType = typeTouched ? type : derivedType
 
   // Build the restricted person-id set from the configured singer Groups.
-  const {data: settings} = useQuery({queryKey: schedulesKeys.settings, queryFn: fetchSchedulesSettings})
+  const {data: settings} = useQuery(schedulesQueries.settings())
   const singerGroupIds = settings?.specialMusic.singerGroupIds ?? []
   const groupQueries = useQueries({
-    queries: singerGroupIds.map((gid) => ({
-      queryKey: ['group', gid],
-      queryFn: () => fetchGroup(gid),
-    })),
+    queries: singerGroupIds.map((gid) => groupsQueries.detail(gid)),
   })
   const restrictToPersonIds: number[] | undefined = singerGroupIds.length
     ? [...new Set(groupQueries.flatMap((q) => (q.data?.members ?? []).map((m) => m.id)))]
@@ -75,10 +75,7 @@ export function ScheduleCellEditor({date, serviceTimeId, cell, scheduleId, onClo
   // Fetch the linked performers so we can render the per-performer
   // last-name-display row even for performers that were just added.
   const personQueries = useQueries({
-    queries: performerIds.map((pid) => ({
-      queryKey: ['person', pid],
-      queryFn: () => fetchPerson(pid),
-    })),
+    queries: performerIds.map((pid) => peopleQueries.detail(pid)),
   })
   const performerInfo = performerIds.map((pid, i) => {
     const data = personQueries[i]?.data
@@ -90,7 +87,12 @@ export function ScheduleCellEditor({date, serviceTimeId, cell, scheduleId, onClo
     }
   })
 
-  const invalidate = () => queryClient.invalidateQueries({queryKey: ['schedules', 'cells', scheduleId]})
+  // A cell is a Special, so a save refreshes the Specials screens (lists, detail, person cards,
+  // palette) as well as this schedule's cells.
+  const invalidate = () => {
+    queryClient.invalidateQueries({queryKey: schedulesKeys.cells(scheduleId)})
+    queryClient.invalidateQueries({queryKey: queryKeys.specials})
+  }
 
   const saveMutation = useMutation({
     mutationFn: async (): Promise<Special> => {
@@ -253,7 +255,7 @@ export function ScheduleCellEditor({date, serviceTimeId, cell, scheduleId, onClo
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => navigate(`/music/specials/${cell.id}`)}
+                onClick={() => navigate({to: '/music/specials/$id', params: {id: String(cell.id)}})}
                 title="Open in Specials"
               >
                 <ExternalLink className="mr-1 h-4 w-4" />

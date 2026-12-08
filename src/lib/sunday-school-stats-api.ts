@@ -1,21 +1,19 @@
-const BASE_URL = '/api/sunday-school-stats'
+import {
+  createDepartmentFn,
+  deleteDepartmentFn,
+  getDepartmentsFn,
+  getGridFn,
+  getSsSeriesFn,
+  getSsSummaryFn,
+  getYearsFn,
+  reorderDepartmentsFn,
+  saveCountFn,
+  updateDepartmentFn,
+} from '@/lib/server-fns/sunday-school-stats.functions'
 
-async function request<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE_URL}${url}`, {
-    credentials: 'include',
-    headers: {'Content-Type': 'application/json'},
-    ...options,
-  })
-  if (res.status === 401) {
-    window.location.href = '/login'
-    throw new Error('Unauthorized')
-  }
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}))
-    throw new Error(body.error || `Request failed: ${res.status}`)
-  }
-  return res.json()
-}
+// Sunday School stats' API. Each call is a server function
+// (src/lib/server-fns/sunday-school-stats.functions.ts). A query goes to the server function as the
+// same string pairs its query string carried.
 
 /** Girls, Boys, or their sum. Never "attendance" — that word means the usher's count. */
 export type SsMetric = 'girls' | 'boys' | 'total'
@@ -69,37 +67,38 @@ export interface SsSummaryResponse {
 
 // --- Departments ---
 export const fetchDepartments = (includeInactive = false) =>
-  request<SundaySchoolDepartment[]>(`/departments${includeInactive ? '?includeInactive=1' : ''}`)
+  getDepartmentsFn({data: includeInactive ? {includeInactive: '1'} : {}})
 
+// The create and update answers are the department row, without countCount, as
+// /api/sunday-school-stats always sent them; the client type has long claimed the list's shape.
 export const createDepartment = (name: string) =>
-  request<SundaySchoolDepartment>('/departments', {method: 'POST', body: JSON.stringify({name})})
+  createDepartmentFn({data: {name}}) as unknown as Promise<SundaySchoolDepartment>
 
 export const updateDepartment = (id: number, data: Partial<{name: string; active: boolean; sortOrder: number}>) =>
-  request<SundaySchoolDepartment>(`/departments/${id}`, {method: 'PATCH', body: JSON.stringify(data)})
+  updateDepartmentFn({data: {id, body: data}}) as unknown as Promise<SundaySchoolDepartment>
 
-export const deleteDepartment = (id: number) => request<{ok: true}>(`/departments/${id}`, {method: 'DELETE'})
+export const deleteDepartment = (id: number) => deleteDepartmentFn({data: {id}})
 
-export const reorderDepartments = (ids: number[]) =>
-  request<{ok: true}>('/departments/reorder', {method: 'POST', body: JSON.stringify({ids})})
+export const reorderDepartments = (ids: number[]) => reorderDepartmentsFn({data: {ids}})
 
 // --- Years ---
 /** Years with data, plus this year and next. Newest first. */
-export const fetchYears = () => request<number[]>('/years')
+export const fetchYears = () => getYearsFn()
 
 // --- Grid ---
 export const fetchGrid = (year: number, quarter: number) =>
-  request<GridResponse>(`/grid?year=${year}&quarter=${quarter}`)
+  getGridFn({data: {year: String(year), quarter: String(quarter)}})
 
 export const saveCount = (data: {weekOf: string; departmentId: number; girls: number | null; boys: number | null}) =>
-  request<DepartmentCount>('/counts', {method: 'PUT', body: JSON.stringify(data)})
+  saveCountFn({data})
 
 // --- Charts ---
 export const fetchSsSeries = (params: {metric: SsMetric; departmentId: string; from?: string; to?: string}) => {
   const q = new URLSearchParams({metric: params.metric, departmentId: params.departmentId})
   if (params.from) q.set('from', params.from)
   if (params.to) q.set('to', params.to)
-  return request<SsSeriesResponse>(`/series?${q.toString()}`)
+  return getSsSeriesFn({data: Object.fromEntries(q)})
 }
 
 export const fetchSsSummary = (departmentId: string) =>
-  request<SsSummaryResponse>(`/summary?departmentId=${encodeURIComponent(departmentId)}`)
+  getSsSummaryFn({data: {departmentId}}) as Promise<SsSummaryResponse>

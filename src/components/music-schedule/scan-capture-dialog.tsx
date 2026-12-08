@@ -6,9 +6,9 @@ import {createMusicScan, musicScanKeys, photoToDataUrl} from '@/lib/music-scan-a
 import type {ScanSummary} from '@/lib/music-scan-types'
 import {weekLabel} from '@/lib/music-schedule-core'
 import {useQueryClient} from '@tanstack/react-query'
+import {useNavigate} from '@tanstack/react-router'
 import {Plus, Upload, X} from 'lucide-react'
 import {useRef, useState} from 'react'
-import {useNavigate} from 'react-router-dom'
 import {toast} from 'sonner'
 
 const STAGES = [
@@ -172,7 +172,9 @@ export function ScanCaptureDialog({open, onOpenChange}: {open: boolean; onOpenCh
               <Button variant="outline" onClick={() => onOpenChange(false)}>
                 Finish later
               </Button>
-              <Button onClick={() => navigate(`/schedules/music/scans/${done.id}`)}>Open review</Button>
+              <Button onClick={() => navigate({to: '/schedules/music/scans/$id', params: {id: String(done.id)}})}>
+                Open review
+              </Button>
             </>
           ) : (
             <Button className="w-full sm:w-auto" disabled={!photos.length || state.isRunning} onClick={scan}>

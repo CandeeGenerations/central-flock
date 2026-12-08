@@ -11,18 +11,16 @@ import {Pagination} from '@/components/ui/pagination'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
-import {
-  createPrayerSheetEdition,
-  deletePrayerSheetEdition,
-  fetchPrayerSheetEditionYears,
-  fetchPrayerSheetEditions,
-} from '@/lib/api'
+import {createPrayerSheetEdition, deletePrayerSheetEdition} from '@/lib/api'
+import {prayerSheetQueries} from '@/lib/queries/prayer-sheet'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {Camera, Plus, Settings, Trash2} from 'lucide-react'
 import {useState} from 'react'
-import {useNavigate, useSearchParams} from 'react-router-dom'
 import {toast} from 'sonner'
+
+const routeApi = getRouteApi('/_app/prayer-sheet/')
 
 function nextSunday(): string {
   const d = new Date()
@@ -43,62 +41,44 @@ function formatDate(dateStr: string | null): string {
 }
 
 export function PrayerSheetListPage() {
-  const navigate = useNavigate()
+  const navigate = useNavigate({from: '/prayer-sheet/'})
   const queryClient = useQueryClient()
   const [year, setYear] = useState('all')
   const [page, setPage] = useState(1)
   const [createOpenManual, setCreateOpenManual] = useState(false)
-  const [params, setParams] = useSearchParams()
+  const search = routeApi.useSearch()
   // The command palette lands here with ?new=1; derived so the dialog opens on the first render.
-  const wantsNew = params.get('new') === '1'
+  const wantsNew = search.new === 1
   const createOpen = createOpenManual || wantsNew
-  const setCreateOpen = (next: boolean) => {
+  const setCreateOpen = async (next: boolean) => {
     setCreateOpenManual(next)
-    if (!next && wantsNew)
-      setParams(
-        (p) => {
-          p.delete('new')
-          return p
-        },
-        {replace: true},
-      )
+    if (!next && wantsNew) await navigate({search: (prev) => ({...prev, new: undefined}), replace: true})
   }
   const [deleteTarget, setDeleteTarget] = useState<{id: number; latestDate: string | null} | null>(null)
   const [importOpenManual, setImportOpenManual] = useState(false)
 
   // The command palette lands here with ?import=1; derived so the dialog opens on the first render.
-  const wantsImport = params.get('import') === '1'
+  const wantsImport = search.import === 1
   const importOpen = importOpenManual || wantsImport
   const setImportOpen = (next: boolean) => {
     setImportOpenManual(next)
-    if (!next && wantsImport)
-      setParams(
-        (p) => {
-          p.delete('import')
-          return p
-        },
-        {replace: true},
-      )
+    if (!next && wantsImport) navigate({search: (prev) => ({...prev, import: undefined}), replace: true})
   }
   const [newDate, setNewDate] = useState(nextSunday())
 
-  const {data: years} = useQuery({
-    queryKey: queryKeys.prayerSheetEditionYears,
-    queryFn: fetchPrayerSheetEditionYears,
-  })
+  const {data: years} = useQuery(prayerSheetQueries.editionYears())
 
-  const {data, isLoading} = useQuery({
-    queryKey: queryKeys.prayerSheetEditions(page, year === 'all' ? undefined : Number(year)),
-    queryFn: () => fetchPrayerSheetEditions({page, year: year === 'all' ? undefined : Number(year)}),
-  })
+  const {data, isLoading} = useQuery(
+    prayerSheetQueries.editions({page, year: year === 'all' ? undefined : Number(year)}),
+  )
 
   const create = useMutation({
     mutationFn: (sundayDate: string) => createPrayerSheetEdition(sundayDate),
     onSuccess: (edition) => {
       queryClient.invalidateQueries({queryKey: queryKeys.prayerSheetEditionYears})
-      queryClient.invalidateQueries({queryKey: ['prayerSheetEditions']})
-      setCreateOpen(false)
-      navigate(`/prayer-sheet/${edition.id}`)
+      queryClient.invalidateQueries({queryKey: queryKeys.prayerSheetEditionsAll})
+      // Await the replace that drops ?new=1 before pushing the new page, so Back doesn't reopen the dialog.
+      void setCreateOpen(false).then(() => navigate({to: '/prayer-sheet/$id', params: {id: String(edition.id)}}))
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : 'Failed to create edition'),
   })
@@ -106,7 +86,7 @@ export function PrayerSheetListPage() {
   const remove = useMutation({
     mutationFn: deletePrayerSheetEdition,
     onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: ['prayerSheetEditions']})
+      queryClient.invalidateQueries({queryKey: queryKeys.prayerSheetEditionsAll})
       queryClient.invalidateQueries({queryKey: queryKeys.prayerSheetEditionYears})
       setDeleteTarget(null)
       toast.success('Edition deleted')
@@ -166,7 +146,7 @@ export function PrayerSheetListPage() {
                 <TableRow
                   key={edition.id}
                   className="cursor-pointer hover:bg-muted/50"
-                  onClick={() => navigate(`/prayer-sheet/${edition.id}`)}
+                  onClick={() => navigate({to: '/prayer-sheet/$id', params: {id: String(edition.id)}})}
                 >
                   <TableCell className="font-medium">{formatDate(edition.latestDate)}</TableCell>
                   <TableCell>

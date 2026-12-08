@@ -54,7 +54,7 @@ function EditForm({
     },
     onSuccess: () => {
       queryClient.invalidateQueries({queryKey: queryKeys.rsvpList(listId)})
-      queryClient.invalidateQueries({queryKey: ['rsvpLists']})
+      queryClient.invalidateQueries({queryKey: queryKeys.rsvpLists()})
       toast.success('Entry updated')
       onOpenChange(false)
     },

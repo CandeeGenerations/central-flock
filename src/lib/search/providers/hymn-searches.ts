@@ -1,4 +1,5 @@
 import {type HymnSearchListItem, listHymnSearches} from '@/lib/hymns-api'
+import {queryKeys} from '@/lib/query-keys'
 import type {SearchProvider} from '@/lib/search/registry'
 import {History} from 'lucide-react'
 
@@ -7,7 +8,7 @@ export const hymnSearchesProvider: SearchProvider<HymnSearchListItem> = {
   label: 'Hymn Searches',
   icon: History,
   priority: 61,
-  queryKey: ['hymns', 'searches', 'search-index'] as const,
+  queryKey: [...queryKeys.hymnSearches, 'search-index'] as const,
   fetch: () => listHymnSearches({pageSize: 100}).then((r) => r.searches),
   toItems: (rows) =>
     rows.map((s) => ({

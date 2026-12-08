@@ -13,8 +13,25 @@ import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/compon
 import {ZoomableImage} from '@/components/zoomable-image'
 import {useProgressOperation} from '@/hooks/use-sse'
 import {formatDate} from '@/lib/date'
-import {type PoolPassage, fetchAvailablePassages, pullPassagesForScan} from '@/lib/devotion-api'
+import {
+  type ParsedScanDevotion,
+  type PoolPassage,
+  type PreviousTylerDevotion,
+  checkExistingDevotions,
+  createScanDraft,
+  deleteScanDraft,
+  enrichParsedDevotions,
+  fetchDevotions,
+  importParsedDevotions,
+  parseScanImage,
+  pullPassagesForScan,
+  updateScanDraft,
+  validateParsedScan,
+} from '@/lib/devotion-api'
+import {devotionsQueries} from '@/lib/queries/devotions'
+import {queryKeys} from '@/lib/query-keys'
 import {useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {format} from 'date-fns'
 import {
   AlertTriangle,
@@ -32,31 +49,9 @@ import {
   ZoomIn,
 } from 'lucide-react'
 import {useEffect, useRef, useState} from 'react'
-import {useNavigate, useSearchParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
-interface ParsedDevotion {
-  date: string
-  /** Day-of-week as written on the sheet — cross-checked against the date, never imported. */
-  dayOfWeek?: string | null
-  number: number
-  devotionType: 'original' | 'favorite' | 'guest' | 'revisit'
-  subcode: string | null
-  guestSpeaker: string | null
-  guestNumber: number | null
-  referencedDevotions: number[]
-  bibleReference: string | null
-  songName: string | null
-  generatedTitle?: string
-  generatedBibleReference?: string
-  generatedTalkingPoints?: string
-  generatedPassageId?: number
-  generatedRecorded?: boolean
-  /** Number of the past Tyler devotion this one re-uses instead of a pool passage. */
-  reusedFromNumber?: number
-  flagged?: boolean
-  notes?: string | null
-}
+type ParsedDevotion = ParsedScanDevotion
 
 interface EnrichResult {
   number: number
@@ -89,33 +84,11 @@ interface ScanIssue {
   shiftAll?: number
 }
 
-interface ScanDraft {
-  id: number
-  month: string
-  year: number
-  count: number
-  createdAt: string
-}
-
 const TYPE_STYLES: Record<string, string> = {
   original: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200',
   favorite: 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200',
   guest: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200',
   revisit: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
-}
-
-async function apiPost<T>(url: string, body: unknown): Promise<T> {
-  const res = await fetch(url, {
-    method: 'POST',
-    credentials: 'include',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify(body),
-  })
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}))
-    throw new Error(err.error || `Request failed: ${res.status}`)
-  }
-  return res.json()
 }
 
 function NotesModal({
@@ -174,11 +147,7 @@ function PassagePickerModal({
   onSelect: (passage: PoolPassage) => void
 }) {
   const [search, setSearch] = useState('')
-  const {data: passages = [], isLoading} = useQuery({
-    queryKey: ['available-passages-picker'],
-    queryFn: fetchAvailablePassages,
-    enabled: open,
-  })
+  const {data: passages = [], isLoading} = useQuery({...devotionsQueries.passagesPool('available'), enabled: open})
 
   const filtered = passages.filter((p) => {
     if (!search) return true
@@ -256,16 +225,6 @@ function PassagePickerModal({
   )
 }
 
-interface PreviousTylerDevotion {
-  id: number
-  number: number
-  date: string
-  subcode: string | null
-  bibleReference: string | null
-  title: string | null
-  talkingPoints: string | null
-}
-
 const AUTO_FILL_TYLER_KEY = 'devotion-scan:auto-fill-tyler'
 
 function readAutoFillTyler(): boolean {
@@ -290,14 +249,7 @@ function PreviousTylerPickerModal({
   onSelect: (devotion: PreviousTylerDevotion) => void
 }) {
   const [search, setSearch] = useState('')
-  const {data: devotions = [], isLoading} = useQuery({
-    queryKey: ['tyler-previous'],
-    queryFn: () =>
-      fetch('/api/devotions/tyler-previous', {credentials: 'include'}).then((r) => r.json()) as Promise<
-        PreviousTylerDevotion[]
-      >,
-    enabled: open,
-  })
+  const {data: devotions = [], isLoading} = useQuery({...devotionsQueries.tylerPrevious(), enabled: open})
 
   // With no search, default to the same month one year before the row's date.
   const lastYearMonth = rowDate ? `${Number(rowDate.slice(0, 4)) - 1}-${rowDate.slice(5, 7)}` : null
@@ -457,10 +409,12 @@ function RowStatusIcon({row, issues}: {row: RowState; issues: ScanIssue[]}) {
   )
 }
 
+const routeApi = getRouteApi('/_app/devotions/scan')
+
 export function DevotionScanPage() {
   const navigate = useNavigate()
-  const [searchParams] = useSearchParams()
-  const draftId = searchParams.get('draft')
+  const draftParam = routeApi.useSearch().draft
+  const draftId = draftParam !== undefined ? String(draftParam) : null
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
   const [imageData, setImageData] = useState<{base64: string; mediaType: string} | null>(null)
@@ -517,7 +471,7 @@ export function DevotionScanPage() {
       }
       setValidating(true)
       try {
-        const data = await apiPost<{issues: ScanIssue[]}>('/api/devotions/validate-parsed', {
+        const data = await validateParsedScan<ScanIssue>({
           devotions: rows.map((r) => r.devotion),
           month: resultMeta?.month ?? null,
           year: resultMeta?.year ?? null,
@@ -537,16 +491,12 @@ export function DevotionScanPage() {
   }, [rows, resultMeta])
 
   // Load saved drafts
-  const {data: drafts, refetch: refetchDrafts} = useQuery({
-    queryKey: ['scan-drafts'],
-    queryFn: () =>
-      fetch('/api/devotions/scan-drafts', {credentials: 'include'}).then((r) => r.json()) as Promise<ScanDraft[]>,
-  })
+  const {data: drafts, refetch: refetchDrafts} = useQuery(devotionsQueries.scanDrafts())
 
   const loadDraft = async (id: number) => {
     try {
-      const res = await fetch(`/api/devotions/scan-drafts/${id}`, {credentials: 'include'})
-      const draft = await res.json()
+      // Always read the saved draft fresh: it may have been re-saved since it was cached.
+      const draft = await queryClient.fetchQuery({...devotionsQueries.scanDraft(id), staleTime: 0})
       setResultMeta({month: draft.month, year: draft.year})
       setCurrentDraftId(id)
       if (draft.imagePath) {
@@ -558,16 +508,15 @@ export function DevotionScanPage() {
     }
   }
 
-  // Load draft if URL has ?draft=id (on mount)
-  useQuery({
-    queryKey: ['scan-draft-load', draftId],
-    queryFn: async () => {
-      await loadDraft(Number(draftId))
-      return true
-    },
-    enabled: !!draftId,
-    staleTime: 0,
-  })
+  // Load the draft once if the URL has ?draft=id. The ref stops a re-render (or React's dev
+  // double effect) from loading it again over edits made since.
+  const loadedUrlDraft = useRef<string | null>(null)
+  useEffect(() => {
+    if (!draftId || loadedUrlDraft.current === draftId) return
+    loadedUrlDraft.current = draftId
+    void loadDraft(Number(draftId))
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- load once per draft id, not per render
+  }, [draftId])
 
   const handleFileSelect = (file: File) => {
     if (file.type !== 'image/jpeg') {
@@ -604,14 +553,14 @@ export function DevotionScanPage() {
   async function loadParsedData(devotions: ParsedDevotion[], month: string, year: number) {
     // Check existing
     const numbers = devotions.map((d) => d.number)
-    const {existing} = await apiPost<{existing: number[]}>('/api/devotions/check-existing', {numbers})
+    const {existing} = await checkExistingDevotions(numbers)
     const existingSet = new Set(existing)
 
     // Enrich revisits
     setEnriching(true)
     let enrichments: EnrichResult[] = []
     try {
-      enrichments = await apiPost<EnrichResult[]>('/api/devotions/enrich-parsed', {devotions})
+      enrichments = await enrichParsedDevotions<EnrichResult>(devotions)
     } catch (err) {
       console.error('Enrich failed:', err)
     }
@@ -706,10 +655,10 @@ export function DevotionScanPage() {
     if (!imageData) return
     try {
       const data = await startParse(() =>
-        apiPost<{month: string; year: number; devotions: ParsedDevotion[]}>('/api/devotions/parse-image', {
-          image: imageData.base64,
-          mediaType: imageData.mediaType,
-        }),
+        parseScanImage<{month: string; year: number; devotions: ParsedDevotion[]}>(
+          imageData.base64,
+          imageData.mediaType,
+        ),
       )
       setResultMeta({month: data.month, year: data.year})
       await loadParsedData(data.devotions, data.month, data.year)
@@ -731,14 +680,9 @@ export function DevotionScanPage() {
         image: isNewImage ? imagePreview : undefined,
       }
       if (currentDraftId) {
-        await fetch(`/api/devotions/scan-drafts/${currentDraftId}`, {
-          method: 'PUT',
-          credentials: 'include',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify(body),
-        })
+        await updateScanDraft(currentDraftId, body)
       } else {
-        const result = await apiPost<{id: number}>('/api/devotions/scan-drafts', body)
+        const result = await createScanDraft(body)
         setCurrentDraftId(result.id)
       }
       toast.success('Draft saved')
@@ -751,7 +695,8 @@ export function DevotionScanPage() {
   }
 
   const handleDeleteDraft = async (id: number) => {
-    await fetch(`/api/devotions/scan-drafts/${id}`, {method: 'DELETE', credentials: 'include'})
+    // A failed delete was never reported here; the draft list refetch shows what's left.
+    await deleteScanDraft(id).catch(() => undefined)
     refetchDrafts()
     if (draftId === String(id) || currentDraftId === id) {
       setResultMeta(null)
@@ -759,7 +704,7 @@ export function DevotionScanPage() {
       setImagePreview(null)
       setImageData(null)
       setCurrentDraftId(null)
-      navigate('/devotions/scan', {replace: true})
+      navigate({to: '/devotions/scan', search: {}, replace: true})
     }
     toast.success('Draft deleted')
   }
@@ -782,15 +727,12 @@ export function DevotionScanPage() {
     }
     setImporting(true)
     try {
-      const data = await apiPost<{inserted: number; updated: number; errors: string[]}>(
-        '/api/devotions/import-parsed',
-        {devotions: selected},
-      )
+      const data = await importParsedDevotions(selected)
       toast.success(`Imported: ${data.inserted} new, ${data.updated} updated`)
       if (data.errors.length > 0) {
         toast.error(`${data.errors.length} errors: ${data.errors.slice(0, 3).join(', ')}`)
       }
-      navigate('/devotions')
+      navigate({to: '/devotions'})
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Failed to import')
     } finally {
@@ -802,9 +744,7 @@ export function DevotionScanPage() {
     setRows((prev) => prev.map((r, i) => (i === index ? {...r, devotion: {...r.devotion, ...patch}} : r)))
     if (patch.number != null) {
       try {
-        const {existing} = await apiPost<{existing: number[]}>('/api/devotions/check-existing', {
-          numbers: [patch.number],
-        })
+        const {existing} = await checkExistingDevotions([patch.number])
         setRows((prev) => prev.map((r, i) => (i === index ? {...r, existing: existing.includes(patch.number!)} : r)))
       } catch {
         /* ignore */
@@ -819,9 +759,7 @@ export function DevotionScanPage() {
 
   const refreshExisting = async (next: RowState[]) => {
     try {
-      const {existing} = await apiPost<{existing: number[]}>('/api/devotions/check-existing', {
-        numbers: next.map((r) => r.devotion.number),
-      })
+      const {existing} = await checkExistingDevotions(next.map((r) => r.devotion.number))
       const existingSet = new Set(existing)
       setRows((prev) => prev.map((r) => ({...r, existing: existingSet.has(r.devotion.number)})))
     } catch {
@@ -907,7 +845,7 @@ export function DevotionScanPage() {
           : r,
       ),
     )
-    queryClient.invalidateQueries({queryKey: ['available-passages-picker']})
+    queryClient.invalidateQueries({queryKey: queryKeys.passagesPool()})
     setPassagePickerRow(null)
     toast.success(`Assigned "${passage.title}"`)
   }
@@ -953,16 +891,14 @@ export function DevotionScanPage() {
     try {
       const row = rows[editChainRow]
       const tempDevo = {...row.devotion, referencedDevotions: [num]}
-      const enrichments = await apiPost<EnrichResult[]>('/api/devotions/enrich-parsed', {
-        devotions: [
-          {
-            number: tempDevo.number,
-            devotionType: tempDevo.devotionType,
-            referencedDevotions: [num],
-            bibleReference: tempDevo.bibleReference,
-          },
-        ],
-      })
+      const enrichments = await enrichParsedDevotions<EnrichResult>([
+        {
+          number: tempDevo.number,
+          devotionType: tempDevo.devotionType,
+          referencedDevotions: [num],
+          bibleReference: tempDevo.bibleReference,
+        },
+      ])
       const enrichment = enrichments[0]
       setRows((prev) =>
         prev.map((r, i) =>
@@ -989,8 +925,7 @@ export function DevotionScanPage() {
 
   const showDevoDetail = async (num: number) => {
     try {
-      const res = await fetch(`/api/devotions?search=${num}&limit=1`, {credentials: 'include'})
-      const data = await res.json()
+      const data = await fetchDevotions({search: String(num), limit: 1})
       if (data.data?.[0]) {
         setDevoDetail(data.data[0])
       } else {

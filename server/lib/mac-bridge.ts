@@ -5,6 +5,7 @@ import * as applescript from '../services/applescript.js'
 import type {MacContact} from '../services/applescript.js'
 import * as calendar from '../services/calendar.js'
 import type {CalendarEvent, CalendarInfo} from '../services/calendar.js'
+import {processState} from './process-state.js'
 import {isSandbox} from './sandbox.js'
 
 // Everything Central Flock does that only a Mac can do: send texts and images through Messages,
@@ -67,11 +68,12 @@ const NOT_CONNECTED_CODES = new Set([
 // waiting through the retries again, so a big send to a dead Mac fails in seconds, not hours.
 const DOWN_WINDOW_MS = 120_000
 let retryDelaysMs = [5_000, 30_000, 90_000]
-let downUntil = 0
+// When the Mac counts as down: one per process (see process-state.ts), shared by every copy of this module.
+const bridge = processState('mac-bridge', () => ({downUntil: 0}))
 
 export function setRetryDelaysForTest(delays: number[]): void {
   retryDelaysMs = delays
-  downUntil = 0
+  bridge.downUntil = 0
 }
 
 class BridgeUnreachableError extends Error {}
@@ -85,7 +87,7 @@ async function callCgenApi<T>(method: 'GET' | 'POST', path: string, body?: unkno
   const base = process.env.CGEN_API_URL
   const key = process.env.CGEN_API_KEY
   if (!base || !key) throw new Error('MAC_BRIDGE=cgen-api needs CGEN_API_URL and CGEN_API_KEY')
-  if (Date.now() < downUntil) {
+  if (Date.now() < bridge.downUntil) {
     throw new Error('Not sent: the Mac (cgen-api) was unreachable a moment ago; try again in a couple of minutes')
   }
   const idempotencyKey = randomUUID()
@@ -93,12 +95,12 @@ async function callCgenApi<T>(method: 'GET' | 'POST', path: string, body?: unkno
   for (let attempt = 0; ; attempt++) {
     try {
       const result = await callOnce<T>(`${base.replace(/\/$/, '')}/api/mac${path}`, method, key, idempotencyKey, body)
-      downUntil = 0
+      bridge.downUntil = 0
       return result
     } catch (error) {
       if (!(error instanceof BridgeUnreachableError)) throw error
       if (attempt >= retryDelaysMs.length) {
-        downUntil = Date.now() + DOWN_WINDOW_MS
+        bridge.downUntil = Date.now() + DOWN_WINDOW_MS
         throw new Error(`Could not reach the Mac (cgen-api): ${error.message}`, {cause: error})
       }
       await new Promise((resolve) => setTimeout(resolve, retryDelaysMs[attempt]))

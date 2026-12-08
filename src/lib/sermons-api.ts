@@ -1,30 +1,26 @@
-const BASE_URL = '/api'
+import {
+  createSermonFn,
+  deleteSermonFn,
+  getSermonFn,
+  getSermonQuoteContextFn,
+  getSermonSeriesFn,
+  getSermonsFn,
+  promoteSermonQuoteFn,
+  regenerateSermonFn,
+  replaceSermonTranscriptFn,
+  sendTestSermonAlertFn,
+  updateSermonFn,
+  updateSermonQuoteFn,
+  updateSermonReflectionFn,
+} from '@/lib/server-fns/sermons.functions'
 
-async function request<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE_URL}${url}`, {
-    credentials: 'include',
-    headers: {'Content-Type': 'application/json'},
-    ...options,
-  })
-  if (res.status === 401) {
-    window.location.href = '/login'
-    throw new Error('Unauthorized')
+// The query as strings, without empty values: what the query string carried to Express.
+function queryParams(params?: object): Record<string, string> {
+  const query: Record<string, string> = {}
+  for (const [key, value] of Object.entries(params ?? {})) {
+    if (value !== undefined && value !== '') query[key] = String(value)
   }
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}))
-    throw new Error((body as {error?: string}).error || `Request failed: ${res.status}`)
-  }
-  return res.json() as Promise<T>
-}
-
-function buildQueryString(params?: Record<string, string | number | undefined>): string {
-  if (!params) return ''
-  const searchParams = new URLSearchParams()
-  for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== '') searchParams.set(key, String(value))
-  }
-  const qs = searchParams.toString()
-  return qs ? `?${qs}` : ''
+  return query
 }
 
 export type RankTier = 'high' | 'medium' | 'low'
@@ -112,17 +108,15 @@ export interface QuoteContext {
 }
 
 export function listSermons(params?: {q?: string; series?: string; page?: number; pageSize?: number}) {
-  return request<{data: SermonListItem[]; total: number; page: number; pageSize: number}>(
-    `/sermons${buildQueryString(params)}`,
-  )
+  return getSermonsFn({data: queryParams(params)})
 }
 
 export function listSermonSeries() {
-  return request<string[]>('/sermons/series')
+  return getSermonSeriesFn()
 }
 
 export function getSermon(id: number) {
-  return request<SermonDetail>(`/sermons/${id}`)
+  return getSermonFn({data: {id}}) as Promise<SermonDetail>
 }
 
 export function createSermon(data: {
@@ -133,33 +127,35 @@ export function createSermon(data: {
   series?: string
   transcript: string
 }) {
-  return request<{id: number; skippedQuotes: number}>('/sermons', {method: 'POST', body: JSON.stringify(data)})
+  return createSermonFn({data})
 }
 
 export function updateSermon(
   id: number,
   data: {serviceTimeId?: number; sermonDate?: string; speakerPersonId?: number; title?: string; series?: string},
 ) {
-  return request<{success: boolean}>(`/sermons/${id}`, {method: 'PATCH', body: JSON.stringify(data)})
+  return updateSermonFn({data: {id, body: data}})
 }
 
 export function replaceTranscript(id: number, transcript: string) {
-  return request<{success: boolean; skippedQuotes: number}>(`/sermons/${id}/transcript`, {
-    method: 'POST',
-    body: JSON.stringify({transcript}),
-  })
+  return replaceSermonTranscriptFn({data: {id, body: {transcript}}})
 }
 
 export function regenerateSermon(id: number) {
-  return request<{success: boolean; skippedQuotes: number}>(`/sermons/${id}/regenerate`, {method: 'POST'})
+  return regenerateSermonFn({data: {id}})
+}
+
+/** Post a test sermon-ready alert through the Mattermost alert webhook; fails with what went wrong. */
+export function sendTestSermonAlert() {
+  return sendTestSermonAlertFn()
 }
 
 export function deleteSermon(id: number) {
-  return request<{success: boolean}>(`/sermons/${id}`, {method: 'DELETE'})
+  return deleteSermonFn({data: {id}})
 }
 
 export function getQuoteContext(sermonId: number, quoteId: number) {
-  return request<QuoteContext>(`/sermons/${sermonId}/quotes/${quoteId}/context`)
+  return getSermonQuoteContextFn({data: {id: sermonId, quoteId}})
 }
 
 export function updateSocialQuote(
@@ -167,14 +163,11 @@ export function updateSocialQuote(
   quoteId: number,
   data: {editedText?: string | null; used?: boolean; favorite?: boolean},
 ) {
-  return request<{success: boolean}>(`/sermons/${sermonId}/quotes/${quoteId}`, {
-    method: 'PATCH',
-    body: JSON.stringify(data),
-  })
+  return updateSermonQuoteFn({data: {id: sermonId, quoteId, body: data}})
 }
 
 export function promoteSocialQuote(sermonId: number, quoteId: number) {
-  return request<{quoteId: number}>(`/sermons/${sermonId}/quotes/${quoteId}/promote`, {method: 'POST'})
+  return promoteSermonQuoteFn({data: {id: sermonId, quoteId}})
 }
 
 export function updateReflection(
@@ -182,8 +175,5 @@ export function updateReflection(
   reflectionId: number,
   data: {editedBody?: string | null; used?: boolean; favorite?: boolean},
 ) {
-  return request<{success: boolean}>(`/sermons/${sermonId}/reflections/${reflectionId}`, {
-    method: 'PATCH',
-    body: JSON.stringify(data),
-  })
+  return updateSermonReflectionFn({data: {id: sermonId, reflectionId, body: data}})
 }

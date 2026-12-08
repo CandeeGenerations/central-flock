@@ -6,18 +6,20 @@ import {Label} from '@/components/ui/label'
 import {MultiSelect} from '@/components/ui/multi-select'
 import {SearchableSelect} from '@/components/ui/searchable-select'
 import {Tabs, TabsContent, TabsList, TabsTrigger} from '@/components/ui/tabs'
-import {fetchGroups} from '@/lib/api'
 import {formatDate, formatDateTime, localDateFromUTC, localTimeFromUTC} from '@/lib/date'
+import {groupsQueries} from '@/lib/queries/groups'
+import {rsvpQueries} from '@/lib/queries/rsvp'
 import {queryKeys} from '@/lib/query-keys'
-import {createRsvpList, fetchRsvpCalendarEvents} from '@/lib/rsvp-api'
+import {createRsvpList} from '@/lib/rsvp-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {useNavigate} from '@tanstack/react-router'
 import {useState} from 'react'
-import {useNavigate} from 'react-router-dom'
 import {toast} from 'sonner'
 
 interface Props {
   open: boolean
-  onOpenChange: (open: boolean) => void
+  /** May return a promise (a navigation it starts); the dialog waits for it before opening the new list. */
+  onOpenChange: (open: boolean) => void | Promise<unknown>
   prefillGroupId?: number
   prefillCalendarEventUid?: string
   prefillName?: string
@@ -51,10 +53,9 @@ function CreateForm({onOpenChange, prefillGroupId, prefillCalendarEventUid, pref
   const [eventTitleOverride, setEventTitleOverride] = useState('')
   const [groupIds, setGroupIds] = useState<string[]>(prefillGroupId ? [String(prefillGroupId)] : [])
 
-  const {data: groups} = useQuery({queryKey: queryKeys.groups, queryFn: fetchGroups})
+  const {data: groups} = useQuery(groupsQueries.list())
   const {data: calendarEvents} = useQuery({
-    queryKey: queryKeys.rsvpCalendarEvents,
-    queryFn: () => fetchRsvpCalendarEvents(180),
+    ...rsvpQueries.calendarEvents(),
     enabled: mode === 'calendar',
   })
 
@@ -92,11 +93,14 @@ function CreateForm({onOpenChange, prefillGroupId, prefillCalendarEventUid, pref
         standaloneEndTime: standaloneEndTime || null,
         seedGroupIds: groupIds.map((g) => Number(g)),
       }),
-    onSuccess: (list) => {
-      queryClient.invalidateQueries({queryKey: ['rsvpLists']})
+    onSuccess: async (list) => {
+      queryClient.invalidateQueries({queryKey: queryKeys.rsvpLists()})
       toast.success('RSVP list created')
-      onOpenChange(false)
-      navigate(`/rsvp/${list.id}`)
+      // Wait for the caller's close to finish its own navigation (the RSVP list page replaces
+      // ?new=1 away): TanStack Router merges a replace and a push made in the same tick, which
+      // would leave ?new=1 as the Back entry and reopen this dialog.
+      await onOpenChange(false)
+      navigate({to: '/rsvp/$id', params: {id: String(list.id)}})
     },
     onError: (err: Error) => toast.error(err.message),
   })

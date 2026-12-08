@@ -1,9 +1,9 @@
 import {usePrayerRequest} from '@/hooks/use-prayer-request'
+import {usageQueries} from '@/lib/queries/usage'
 import {buildAllActions} from '@/lib/search/actions'
 import {providers} from '@/lib/search/providers'
 import type {SearchItem, SearchProvider} from '@/lib/search/registry'
 import {useTheme} from '@/lib/theme-context'
-import {fetchSectionScores} from '@/lib/usage-api'
 import {useQueries, useQuery} from '@tanstack/react-query'
 import {useMemo, useState} from 'react'
 
@@ -60,8 +60,7 @@ export function useSearchIndex(enabled: boolean): SearchIndex {
 
   // Frecency scores per section reorder the Navigation group (empty-state).
   const sectionsQuery = useQuery({
-    queryKey: ['usage-sections', 'search-index'],
-    queryFn: fetchSectionScores,
+    ...usageQueries.sections(),
     staleTime: DEFAULT_STALE_TIME,
     enabled,
   })

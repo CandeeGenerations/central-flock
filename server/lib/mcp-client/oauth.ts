@@ -7,6 +7,7 @@ import type {
 } from '@modelcontextprotocol/sdk/shared/auth.js'
 import {randomBytes} from 'node:crypto'
 
+import {processState} from '../process-state.js'
 import {assertOutboundAllowed} from '../sandbox.js'
 import {type McpProvider, PROVIDERS, type ProviderId} from './providers.js'
 import {loadSecrets, markConnection, saveSecrets} from './store.js'
@@ -22,19 +23,20 @@ export function publicBaseUrl(): string {
   return (process.env.FLOCK_PUBLIC_URL || 'https://flock.cgen.cc').replace(/\/$/, '')
 }
 
-const LOCAL_SERVER_BASE = 'http://127.0.0.1:5172'
-const LOCAL_APP_BASE = 'http://127.0.0.1:5173'
+// `pnpm dev` serves the pages and the callback on one port. A provider with a registered redirect
+// list (Canva's Developer Portal) needs this callback URL on it for local sign-in.
+const LOCAL_BASE = 'http://127.0.0.1:5173'
 
 export type RedirectTarget = 'public' | 'local'
 
 export function callbackUrl(provider: ProviderId, target: RedirectTarget): string {
-  const base = target === 'public' ? publicBaseUrl() : LOCAL_SERVER_BASE
+  const base = target === 'public' ? publicBaseUrl() : LOCAL_BASE
   return `${base}/api/connections/${provider}/callback`
 }
 
 // Where the browser lands once the callback has stored the tokens.
 export function appReturnUrl(provider: ProviderId, target: RedirectTarget, error?: string): string {
-  const base = target === 'public' ? publicBaseUrl() : LOCAL_APP_BASE
+  const base = target === 'public' ? publicBaseUrl() : LOCAL_BASE
   const params = new URLSearchParams({connection: provider})
   if (error) params.set('connectionError', error)
   return `${base}/settings?${params}`
@@ -48,7 +50,9 @@ interface PendingAuthorization {
   createdAt: number
 }
 
-const pending = new Map<string, PendingAuthorization>()
+// One per process (see process-state.ts): /start runs as a server function under TanStack Start, and the
+// callback that takes the entry back may be served by another copy of this module.
+const pending = processState('mcp-oauth-pending', () => new Map<string, PendingAuthorization>())
 
 function prunePending(now = Date.now()): void {
   for (const [state, p] of pending) if (now - p.createdAt > PENDING_TTL_MS) pending.delete(state)

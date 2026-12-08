@@ -1,7 +1,7 @@
 import {Button} from '@/components/ui/button'
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
+import type {UnsavedChangesBlocker} from '@/hooks/use-unsaved-changes'
 import {useState} from 'react'
-import type {Blocker} from 'react-router-dom'
 
 /**
  * The dialog for a page held by useUnsavedChanges. Saving is the default and
@@ -13,7 +13,7 @@ export function UnsavedChangesDialog({
   onSave,
   what = 'changes',
 }: {
-  blocker: Blocker
+  blocker: UnsavedChangesBlocker
   /** Runs the page's save; the navigation goes through once it resolves. */
   onSave?: () => Promise<unknown>
   /** What is unsaved, in the page's own words — "your edits to this service". */

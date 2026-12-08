@@ -1,10 +1,11 @@
 import {Badge} from '@/components/ui/badge'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {PageSpinner} from '@/components/ui/spinner'
-import {type DevotionStats, fetchDevotionStats} from '@/lib/devotion-api'
+import {type DevotionStats} from '@/lib/devotion-api'
+import {devotionsQueries} from '@/lib/queries/devotions'
 import {useQuery} from '@tanstack/react-query'
+import {Link} from '@tanstack/react-router'
 import {AlertTriangle, ArrowRight, BookOpen, CheckCircle2, Hash, PieChartIcon} from 'lucide-react'
-import {Link} from 'react-router-dom'
 import {Cell, Pie, PieChart, ResponsiveContainer, Tooltip} from 'recharts'
 
 const TYPE_COLORS: Record<string, string> = {
@@ -35,35 +36,14 @@ const PIPELINE_STEPS = [
   {key: 'podcast', label: 'Podcast'},
 ] as const
 
-interface AuditSummary {
-  issueCount: number
-  totalDevotions: number
-}
-
-function fetchAuditSummary() {
-  return fetch('/api/devotions/audit', {credentials: 'include'}).then((r) => r.json()) as Promise<AuditSummary>
-}
-
-function fetchDuplicateScriptureCount() {
-  return fetch('/api/devotions/scriptures/duplicates', {credentials: 'include'})
-    .then((r) => r.json())
-    .then((data: {reference: string}[]) => data.length)
-}
-
 export function DevotionStatsPage() {
-  const {data: stats, isLoading: statsLoading} = useQuery({
-    queryKey: ['devotion-stats'],
-    queryFn: fetchDevotionStats,
-  })
+  const {data: stats, isLoading: statsLoading} = useQuery(devotionsQueries.stats())
 
-  const {data: audit} = useQuery({
-    queryKey: ['devotion-audit-summary'],
-    queryFn: fetchAuditSummary,
-  })
+  const {data: audit} = useQuery(devotionsQueries.audit())
 
   const {data: dupScriptureCount} = useQuery({
-    queryKey: ['scripture-duplicate-count'],
-    queryFn: fetchDuplicateScriptureCount,
+    ...devotionsQueries.scriptureDuplicates(),
+    select: (groups) => groups.length,
   })
 
   if (statsLoading || !stats) return <PageSpinner />
@@ -282,7 +262,11 @@ export function DevotionStatsPage() {
                     return (
                       <tr key={d.id} className="border-b last:border-0">
                         <td className="py-2 px-3">
-                          <Link to={`/devotions/${d.id}`} className="text-primary hover:underline font-medium">
+                          <Link
+                            to="/devotions/$id"
+                            params={{id: String(d.id)}}
+                            className="text-primary hover:underline font-medium"
+                          >
                             #{String(d.number).padStart(3, '0')}
                           </Link>
                         </td>

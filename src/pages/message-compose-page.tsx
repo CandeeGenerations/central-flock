@@ -18,29 +18,23 @@ import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {usePrayerRequest} from '@/hooks/use-prayer-request'
 import {useSetToggle} from '@/hooks/use-set-toggle'
 import {useUnsentAutosave} from '@/hooks/use-unsent-message'
-import {
-  createDraft,
-  deleteDrafts,
-  fetchDraft,
-  fetchGlobalVariables,
-  fetchGroup,
-  fetchGroups,
-  fetchMessage,
-  fetchPeople,
-  fetchTemplates,
-  sendMessage,
-  updateDraft,
-  updateMessage,
-} from '@/lib/api'
+import {createDraft, deleteDrafts, sendMessage, updateDraft, updateMessage} from '@/lib/api'
 import type {Draft, TemplateVariable} from '@/lib/api'
 import {BATCH_DEFAULTS} from '@/lib/constants'
 import {formatFullName, renderTemplate} from '@/lib/format'
+import {draftsQueries} from '@/lib/queries/drafts'
+import {globalVariablesQueries} from '@/lib/queries/global-variables'
+import {groupsQueries} from '@/lib/queries/groups'
+import {messagesQueries} from '@/lib/queries/messages'
+import {peopleQueries} from '@/lib/queries/people'
+import {rsvpQueries} from '@/lib/queries/rsvp'
+import {templatesQueries} from '@/lib/queries/templates'
 import {queryKeys} from '@/lib/query-keys'
-import {addRsvpEntries, checkMissingRsvpEntries, fetchRsvpListContext} from '@/lib/rsvp-api'
-import type {RsvpListContext} from '@/lib/rsvp-api'
+import {addRsvpEntries, checkMissingRsvpEntries} from '@/lib/rsvp-api'
 import {clearUnsent, readUnsent, unsentKey} from '@/lib/unsent-message'
 import {cn} from '@/lib/utils'
 import {useMutation, useQueries, useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi, useLocation, useNavigate, useRouter} from '@tanstack/react-router'
 import {format} from 'date-fns'
 import {
   CalendarIcon,
@@ -57,7 +51,6 @@ import {
   Zap,
 } from 'lucide-react'
 import {type ReactNode, useCallback, useEffect, useMemo, useRef, useState} from 'react'
-import {useLocation, useNavigate, useSearchParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
 const DATE_FORMATS = [
@@ -108,31 +101,61 @@ function parseIdList(raw: string | null): number[] {
   }
 }
 
-export function MessageComposePage() {
-  const [searchParams, setSearchParams] = useSearchParams()
-  const navigate = useNavigate()
-  const location = useLocation()
-  const queryClient = useQueryClient()
-  const dupState = location.state as {
+/**
+ * What a page hands the compose form in history state rather than the URL: Duplicate on a message,
+ * and Send Message / Send Invites on an RSVP list. Read once, when the form mounts.
+ */
+declare module '@tanstack/react-router' {
+  interface HistoryState {
     content?: string
     groupIds?: number[]
     excludeIds?: number[]
     selectedIndividualIds?: number[]
     rsvpListId?: number
-  } | null
+  }
+}
 
-  const draftIdParam = searchParams.get('draftId')
-  const editMessageId = searchParams.get('editMessageId')
-  const isPrayerRequest = searchParams.get('prayerRequest') === '1'
+const routeApi = getRouteApi('/_app/messages/compose')
+
+/**
+ * The compose route's component. The form is initialized from its context (a Draft, a scheduled
+ * message, a Prayer Request, or a plain new message), so switching context has to remount it:
+ * pressing the Prayer Request shortcut while already composing must re-run the prefill. Keyed on
+ * the context alone, so an unrelated search change does not throw the form away.
+ */
+export function MessageComposeRoute() {
+  const key = routeApi.useSearch({
+    select: (s) =>
+      s.editMessageId
+        ? `msg:${s.editMessageId}`
+        : s.draftId
+          ? `draft:${s.draftId}`
+          : s.prayerRequest === 1
+            ? 'prayer-request'
+            : 'new',
+  })
+  return <MessageComposePage key={key} />
+}
+
+function MessageComposePage() {
+  const search = routeApi.useSearch()
+  const navigate = useNavigate({from: '/messages/compose'})
+  const router = useRouter()
+  const dupState = useLocation({select: (l) => l.state})
+  const queryClient = useQueryClient()
+
+  const draftIdParam = search.draftId ?? null
+  const editMessageId = search.editMessageId != null ? String(search.editMessageId) : null
+  const isPrayerRequest = search.prayerRequest === 1
   const prayerRequest = usePrayerRequest()
-  const presetGroupIdParam = searchParams.get('groupId')
+  const presetGroupIdParam = search.groupId
   const initialGroupIds: number[] = (() => {
     if (dupState?.groupIds?.length) return dupState.groupIds
-    if (presetGroupIdParam && Number.isFinite(Number(presetGroupIdParam))) return [Number(presetGroupIdParam)]
+    if (presetGroupIdParam) return [presetGroupIdParam]
     return []
   })()
-  const presetRecipientId = searchParams.get('recipientId')
-  const presetPersonIds = (searchParams.get('personIds') || '')
+  const presetRecipientId = search.recipientId
+  const presetPersonIds = String(search.personIds ?? '')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean)
@@ -160,7 +183,7 @@ export function MessageComposePage() {
   const [batchDelayMs] = useState<number>(BATCH_DEFAULTS.batchDelayMs)
   const [scheduledAt, setScheduledAt] = useState('')
   const [sendTimeMode, setSendTimeMode] = useState<'now' | 'schedule'>('now')
-  const [currentDraftId, setCurrentDraftId] = useState<number | null>(draftIdParam ? Number(draftIdParam) : null)
+  const [currentDraftId, setCurrentDraftId] = useState<number | null>(draftIdParam)
   const [individualSearch, setIndividualSearch] = useState('')
   const debouncedIndividualSearch = useDebouncedValue(individualSearch, 250)
   const [individualHighlight, setIndividualHighlight] = useState(-1)
@@ -168,15 +191,11 @@ export function MessageComposePage() {
   const [selectedIndividualIds, setSelectedIndividualIds] = useState<Set<number>>(() => {
     if (dupState?.selectedIndividualIds?.length) return new Set(dupState.selectedIndividualIds)
     if (presetPersonIds.length > 0) return new Set(presetPersonIds)
-    return presetRecipientId ? new Set([Number(presetRecipientId)]) : new Set()
+    return presetRecipientId ? new Set([presetRecipientId]) : new Set()
   })
 
   const [rsvpListId, setRsvpListId] = useState<number | null>(dupState?.rsvpListId ?? null)
-  const {data: rsvpContext} = useQuery<RsvpListContext>({
-    queryKey: ['rsvpListContext', rsvpListId],
-    queryFn: () => fetchRsvpListContext(rsvpListId!),
-    enabled: !!rsvpListId,
-  })
+  const {data: rsvpContext} = useQuery({...rsvpQueries.context(rsvpListId ?? 0), enabled: !!rsvpListId})
 
   // Template state
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('')
@@ -213,14 +232,10 @@ export function MessageComposePage() {
   const toggleIndividual = useSetToggle(setSelectedIndividualIds)
 
   const {data: draftData} = useQuery({
-    queryKey: queryKeys.draft(currentDraftId!),
-    queryFn: () => fetchDraft(currentDraftId!),
+    ...draftsQueries.detail(currentDraftId ?? 0),
     enabled: !!currentDraftId,
   })
-  const {data: templatesList} = useQuery({
-    queryKey: queryKeys.templates(),
-    queryFn: () => fetchTemplates(),
-  })
+  const {data: templatesList} = useQuery(templatesQueries.list())
 
   // Populate form from loaded draft (render-time state adjustment — React-recommended pattern)
   const [loadedDraftId, setLoadedDraftId] = useState<number | null>(null)
@@ -285,8 +300,7 @@ export function MessageComposePage() {
 
   // Edit mode: fetch existing message and populate form
   const {data: editMessageData} = useQuery({
-    queryKey: queryKeys.message(editMessageId!),
-    queryFn: () => fetchMessage(Number(editMessageId)),
+    ...messagesQueries.detail(editMessageId ?? 0),
     enabled: !!editMessageId,
   })
 
@@ -352,13 +366,9 @@ export function MessageComposePage() {
 
   const isEditMode = !!editMessageId
 
-  const {data: groups} = useQuery({queryKey: queryKeys.groups, queryFn: fetchGroups})
+  const {data: groups} = useQuery(groupsQueries.list())
   const groupDetailQueries = useQueries({
-    queries: selectedGroupIds.map((id) => ({
-      queryKey: queryKeys.group(String(id)),
-      queryFn: () => fetchGroup(id),
-      enabled: recipientMode === 'group',
-    })),
+    queries: selectedGroupIds.map((id) => ({...groupsQueries.detail(id), enabled: recipientMode === 'group'})),
   })
   const selectedGroupDetails = useMemo(
     () => groupDetailQueries.map((q) => q.data).filter((g): g is NonNullable<typeof g> => !!g),
@@ -377,14 +387,8 @@ export function MessageComposePage() {
     }
     return out
   }, [selectedGroupDetails])
-  const {data: allPeople} = useQuery({
-    queryKey: [...queryKeys.people, 'all'],
-    queryFn: () => fetchPeople({limit: 1000}),
-  })
-  const {data: globalVariables} = useQuery({
-    queryKey: queryKeys.globalVariables(),
-    queryFn: () => fetchGlobalVariables(),
-  })
+  const {data: allPeople} = useQuery(peopleQueries.list({limit: 1000}))
+  const {data: globalVariables} = useQuery(globalVariablesQueries.list())
 
   const handleTemplateSelect = (templateId: string) => {
     setSelectedTemplateId(templateId)
@@ -794,10 +798,10 @@ export function MessageComposePage() {
       // Discarding inside a Prayer Request starts a fresh one — you pressed the shortcut,
       // so the context survives what you threw away. The prefill re-runs on the next render.
       setPrayerPrefilled(false)
-      setSearchParams({prayerRequest: '1'}, {replace: true})
+      navigate({search: {prayerRequest: 1}, replace: true})
       return
     }
-    setSearchParams({}, {replace: true})
+    navigate({search: {}, replace: true})
   }
 
   const sendMutation = useMutation({
@@ -827,10 +831,10 @@ export function MessageComposePage() {
         queryClient.invalidateQueries({queryKey: queryKeys.message(editMessageId!)})
         if (data.scheduled) {
           toast.success('Message updated')
-          navigate('/messages?tab=scheduled')
+          navigate({to: '/messages', search: {tab: 'scheduled'}})
         } else {
           toast.success('Message updated and sending')
-          navigate(`/messages/${data.messageId}`)
+          navigate({to: '/messages/$id', params: {id: String(data.messageId)}})
         }
         return
       }
@@ -846,11 +850,11 @@ export function MessageComposePage() {
       await queryClient.resetQueries({queryKey: queryKeys.messages()})
       if (data.scheduled) {
         toast.success('Message scheduled')
-        navigate('/messages?tab=scheduled')
+        navigate({to: '/messages', search: {tab: 'scheduled'}})
         return
       }
       toast.success('Message sending')
-      navigate(`/messages/${data.messageId}`)
+      navigate({to: '/messages/$id', params: {id: String(data.messageId)}})
     },
     onError: (err: Error) => toast.error(err.message),
   })
@@ -867,9 +871,9 @@ export function MessageComposePage() {
       retire()
       if (!currentDraftId) {
         setCurrentDraftId(draft.id)
-        setSearchParams({draftId: String(draft.id)}, {replace: true})
+        navigate({search: {draftId: draft.id}, replace: true})
       }
-      queryClient.invalidateQueries({queryKey: ['drafts']})
+      queryClient.invalidateQueries({queryKey: queryKeys.drafts()})
       queryClient.setQueryData(queryKeys.draft(draft.id), (old: Draft | undefined) =>
         old ? {...old, ...draft} : draft,
       )
@@ -907,7 +911,7 @@ export function MessageComposePage() {
     <div className="p-4 md:p-6">
       {/* Header */}
       <div className="flex items-center gap-3 mb-6">
-        <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+        <Button variant="ghost" size="icon" onClick={() => router.history.back()}>
           <X className="h-4 w-4" />
         </Button>
         <h2 className="text-xl font-semibold">
@@ -1713,6 +1717,10 @@ export function MessageComposePage() {
                 if (!rsvpListId) return
                 try {
                   await addRsvpEntries(rsvpListId, missingRsvpDialog.missingPersonIds)
+                  queryClient.invalidateQueries({queryKey: queryKeys.rsvpList(rsvpListId)})
+                  queryClient.invalidateQueries({queryKey: queryKeys.rsvpLists()})
+                  queryClient.invalidateQueries({queryKey: queryKeys.rsvpNonEntries(rsvpListId)})
+                  queryClient.invalidateQueries({queryKey: queryKeys.rsvpListContext(rsvpListId)})
                   toast.success(`Added ${missingRsvpDialog.missingPersonIds.length} to the list`)
                   setMissingRsvpDialog({open: false, missingPersonIds: []})
                   setSendConfirmOpen(true)
@@ -1746,7 +1754,7 @@ export function MessageComposePage() {
           deleteDrafts([currentDraftId]).then(() => {
             queryClient.invalidateQueries({queryKey: queryKeys.drafts()})
             toast.success('Draft deleted')
-            navigate('/messages?tab=drafts')
+            navigate({to: '/messages', search: {tab: 'drafts'}})
           })
         }}
       />

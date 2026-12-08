@@ -20,17 +20,16 @@ import {
   addPrayerSheetSunday,
   deletePrayerSheetEntry,
   deletePrayerSheetSunday,
-  fetchPrayerSheetEdition,
-  fetchPrayerSheetMinistryItems,
-  fetchPrayerSheetSettings,
   reorderPrayerSheetEntries,
   updatePrayerSheetEdition,
   updatePrayerSheetEntry,
 } from '@/lib/api'
 import {type RepeatFlag, alphabeticalIds, repeatedFromEarlierSundays} from '@/lib/prayer-sheet-entries'
+import {prayerSheetQueries} from '@/lib/queries/prayer-sheet'
 import {queryKeys} from '@/lib/query-keys'
 import {cn} from '@/lib/utils'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {Link, getRouteApi} from '@tanstack/react-router'
 import {
   AlertTriangle,
   ArrowDownAZ,
@@ -44,8 +43,9 @@ import {
   Trash2,
 } from 'lucide-react'
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
-import {Link, useParams} from 'react-router-dom'
 import {toast} from 'sonner'
+
+const routeApi = getRouteApi('/_app/prayer-sheet/$id')
 
 const MONTH_NAMES = [
   'January',
@@ -213,7 +213,7 @@ function FitSheet({children}: {children: React.ReactNode}) {
 const BAR = 'flex h-14 shrink-0 items-center gap-2 border-b bg-background px-4'
 
 export function PrayerSheetEditorPage() {
-  const {id} = useParams<{id: string}>()
+  const {id} = routeApi.useParams()
   const editionId = Number(id)
   const queryClient = useQueryClient()
 
@@ -223,18 +223,9 @@ export function PrayerSheetEditorPage() {
   const [addSundayOpen, setAddSundayOpen] = useState(false)
   const [newSundayDate, setNewSundayDate] = useState('')
 
-  const {data: edition, isLoading} = useQuery({
-    queryKey: queryKeys.prayerSheetEdition(editionId),
-    queryFn: () => fetchPrayerSheetEdition(editionId),
-  })
-  const {data: settings} = useQuery({
-    queryKey: queryKeys.prayerSheetSettings,
-    queryFn: fetchPrayerSheetSettings,
-  })
-  const {data: ministryItems = []} = useQuery({
-    queryKey: queryKeys.prayerSheetMinistryItems,
-    queryFn: fetchPrayerSheetMinistryItems,
-  })
+  const {data: edition, isLoading} = useQuery(prayerSheetQueries.edition(editionId))
+  const {data: settings} = useQuery(prayerSheetQueries.settings())
+  const {data: ministryItems = []} = useQuery(prayerSheetQueries.ministryItems())
 
   // Entry typing edits the cached edition directly (instant input and live preview) and
   // saves after a pause. Pending saves are flushed before any refetch so a reload can't
@@ -276,7 +267,7 @@ export function PrayerSheetEditorPage() {
   const invalidate = useCallback(async () => {
     await flushEntrySaves()
     // The editions table shows color, Sunday and entry counts, so it goes stale too.
-    queryClient.invalidateQueries({queryKey: ['prayerSheetEditions']})
+    queryClient.invalidateQueries({queryKey: queryKeys.prayerSheetEditionsAll})
     queryClient.invalidateQueries({queryKey: queryKeys.prayerSheetEditionYears})
     return queryClient.invalidateQueries({queryKey: queryKeys.prayerSheetEdition(editionId)})
   }, [queryClient, editionId, flushEntrySaves])

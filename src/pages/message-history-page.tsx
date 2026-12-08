@@ -18,19 +18,19 @@ import {
   deleteMessages,
   duplicateDraft,
   duplicateMessage,
-  fetchDrafts,
-  fetchMessages,
-  fetchPeople,
   resendFailedMessage,
 } from '@/lib/api'
 import type {Draft, Message, Person, TemplateVariable} from '@/lib/api'
 import {formatDateTime} from '@/lib/date'
 import {formatFullName} from '@/lib/format'
+import {draftsQueries} from '@/lib/queries/drafts'
+import {messagesQueries} from '@/lib/queries/messages'
+import {peopleQueries} from '@/lib/queries/people'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
 import {AlertCircle, Copy, FileText, Pencil, Plus, RotateCcw, Trash2} from 'lucide-react'
 import {useEffect, useMemo, useState} from 'react'
-import {Link, useNavigate, useSearchParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
 const statusColors: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
@@ -110,22 +110,14 @@ function MessageRecipientsCell({msg}: {msg: Message}) {
   )
 }
 
+const routeApi = getRouteApi('/_app/messages/')
+
 export function MessageHistoryPage() {
   const queryClient = useQueryClient()
-  const navigate = useNavigate()
-  const [searchParams, setSearchParams] = useSearchParams()
-  const tabParam = searchParams.get('tab')
-  const activeTab = (
-    tabParam === 'drafts'
-      ? 'drafts'
-      : tabParam === 'scheduled'
-        ? 'scheduled'
-        : tabParam === 'upcoming'
-          ? 'upcoming'
-          : 'sent'
-  ) as 'sent' | 'scheduled' | 'drafts' | 'upcoming'
+  const navigate = useNavigate({from: '/messages/'})
+  const activeTab = routeApi.useSearch().tab ?? 'sent'
   const setActiveTab = (tab: 'sent' | 'scheduled' | 'drafts' | 'upcoming') =>
-    setSearchParams(tab === 'sent' ? {} : {tab}, {replace: true})
+    navigate({search: tab === 'sent' ? {} : {tab}, replace: true})
   const [search, setSearch] = useState('')
   const debouncedSearch = useDebouncedValue(search, 250)
   const pageSize = 25
@@ -139,10 +131,7 @@ export function MessageHistoryPage() {
     data: messages,
     isLoading: messagesLoading,
     refetch: refetchMessages,
-  } = useQuery({
-    queryKey: queryKeys.messages(debouncedSearch || undefined),
-    queryFn: () => fetchMessages({search: debouncedSearch || undefined}),
-  })
+  } = useQuery(messagesQueries.list(debouncedSearch))
   // Refetch when switching tabs so status changes (e.g. scheduled → sent) are reflected
   useEffect(() => {
     refetchMessages()
@@ -176,17 +165,13 @@ export function MessageHistoryPage() {
   )
 
   // Drafts state
-  const {data: drafts, isLoading: draftsLoading} = useQuery({
-    queryKey: queryKeys.drafts(debouncedSearch || undefined),
-    queryFn: () => fetchDrafts({search: debouncedSearch || undefined}),
-  })
+  const {data: drafts, isLoading: draftsLoading} = useQuery(draftsQueries.list(debouncedSearch))
   const [selectedDraftIds, setSelectedDraftIds] = useState<Set<number>>(new Set())
   const [draftConfirmOpen, setDraftConfirmOpen] = useState(false)
 
   // Birthdays & Anniversaries
   const {data: upcomingPeople} = useQuery({
-    queryKey: [...queryKeys.people, 'upcoming'],
-    queryFn: () => fetchPeople({limit: 1000}),
+    ...peopleQueries.list({limit: 1000}),
     enabled: activeTab === 'upcoming',
   })
 
@@ -280,7 +265,7 @@ export function MessageHistoryPage() {
     onSuccess: (draft) => {
       queryClient.invalidateQueries({queryKey: queryKeys.drafts()})
       toast.success('Draft duplicated')
-      navigate(`/messages/compose?draftId=${draft.id}`)
+      navigate({to: '/messages/compose', search: {draftId: draft.id}})
     },
     onError: (error) => {
       toast.error(error instanceof Error ? error.message : 'Failed to duplicate draft')
@@ -292,7 +277,7 @@ export function MessageHistoryPage() {
     onSuccess: (draft) => {
       queryClient.invalidateQueries({queryKey: queryKeys.drafts()})
       toast.success('Duplicated as draft')
-      navigate(`/messages/compose?draftId=${draft.id}`)
+      navigate({to: '/messages/compose', search: {draftId: draft.id}})
     },
     onError: (error) => {
       toast.error(error instanceof Error ? error.message : 'Failed to duplicate message')
@@ -301,8 +286,9 @@ export function MessageHistoryPage() {
 
   const resendFailedMutation = useMutation({
     mutationFn: (id: number) => resendFailedMessage(id),
-    onSuccess: (data) => {
+    onSuccess: (data, id) => {
       queryClient.invalidateQueries({queryKey: queryKeys.messages()})
+      queryClient.invalidateQueries({queryKey: queryKeys.message(id)})
       toast.success(`Resending to ${data.resent} failed recipient${data.resent === 1 ? '' : 's'}`)
     },
     onError: (error) => {
@@ -348,7 +334,7 @@ export function MessageHistoryPage() {
       setSaveTemplateMsg(null)
       setTemplateName('')
       toast.success('Template created')
-      navigate(`/templates/${template.id}/edit`)
+      navigate({to: '/templates/$id/edit', params: {id: String(template.id)}})
     },
     onError: (err: Error) => toast.error(err.message),
   })
@@ -607,7 +593,7 @@ export function MessageHistoryPage() {
                         <TableRow
                           key={msg.id}
                           className="cursor-pointer hover:bg-muted/50"
-                          onClick={() => navigate(`/messages/${msg.id}`)}
+                          onClick={() => navigate({to: '/messages/$id', params: {id: String(msg.id)}})}
                         >
                           <TableCell onClick={(e) => e.stopPropagation()}>
                             <Checkbox checked={selectedIds.has(msg.id)} onCheckedChange={() => toggleSelect(msg.id)} />
@@ -760,7 +746,7 @@ export function MessageHistoryPage() {
                         <TableRow
                           key={msg.id}
                           className="cursor-pointer hover:bg-muted/50"
-                          onClick={() => navigate(`/messages/${msg.id}`)}
+                          onClick={() => navigate({to: '/messages/$id', params: {id: String(msg.id)}})}
                         >
                           <TableCell onClick={(e) => e.stopPropagation()}>
                             <Checkbox checked={selectedIds.has(msg.id)} onCheckedChange={() => toggleSelect(msg.id)} />
@@ -806,7 +792,9 @@ export function MessageHistoryPage() {
                                     <Button
                                       variant="ghost"
                                       size="icon"
-                                      onClick={() => navigate(`/messages/compose?editMessageId=${msg.id}`)}
+                                      onClick={() =>
+                                        navigate({to: '/messages/compose', search: {editMessageId: msg.id}})
+                                      }
                                     >
                                       <Pencil className="h-4 w-4" />
                                     </Button>
@@ -890,7 +878,7 @@ export function MessageHistoryPage() {
                           onClick={(e) => {
                             // Don't navigate when clicking checkbox
                             if ((e.target as HTMLElement).closest('button')) return
-                            navigate(`/messages/compose?draftId=${draft.id}`)
+                            navigate({to: '/messages/compose', search: {draftId: draft.id}})
                           }}
                         >
                           <TableCell>
@@ -995,7 +983,7 @@ export function MessageHistoryPage() {
                       <TableRow
                         key={`${event.person.id}-${event.type}-${i}`}
                         className="cursor-pointer hover:bg-muted/50"
-                        onClick={() => navigate(`/people/${event.person.id}`)}
+                        onClick={() => navigate({to: '/people/$id', params: {id: String(event.person.id)}})}
                       >
                         <TableCell className="font-medium">{formatFullName(event.person)}</TableCell>
                         <TableCell>

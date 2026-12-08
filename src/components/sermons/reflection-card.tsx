@@ -2,6 +2,7 @@ import {RankBadge, SensitiveBadge} from '@/components/sermons/rank-badges'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
 import {Textarea} from '@/components/ui/textarea'
+import {queryKeys} from '@/lib/query-keys'
 import {type Reflection, updateReflection} from '@/lib/sermons-api'
 import {cn} from '@/lib/utils'
 import {useMutation, useQueryClient} from '@tanstack/react-query'
@@ -20,7 +21,7 @@ export function ReflectionCard({sermonId, reflection}: {sermonId: number; reflec
     mutationFn: (data: {editedBody?: string | null; used?: boolean; favorite?: boolean}) =>
       updateReflection(sermonId, reflection.id, data),
     onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: ['sermons', 'detail', sermonId]})
+      queryClient.invalidateQueries({queryKey: queryKeys.sermon(sermonId)})
       setEditing(false)
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : 'Save failed'),

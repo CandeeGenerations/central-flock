@@ -5,19 +5,18 @@ import {Label} from '@/components/ui/label'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
+import {workersNotesQueries} from '@/lib/queries/workers-notes'
 import {
   type LessonRowPayload,
-  fetchBettyLukensStories,
-  fetchWorkersNotesEdition,
   saveWorkersNotesLessons,
   updateWorkersNotesEdition,
   workersNotesKeys,
 } from '@/lib/workers-notes-api'
 import {type LessonKind, MAX_LESSON_NUMBER, lessonRowDateLabel, resolveLessonNumbers} from '@/lib/workers-notes-core'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi} from '@tanstack/react-router'
 import {AlertTriangle, ArrowDown, ArrowUp, Plus, Trash2} from 'lucide-react'
 import {useMemo, useState} from 'react'
-import {useParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
 import {EditShell} from './edit-shell'
@@ -29,16 +28,17 @@ const KIND_LABELS: Record<LessonKind, string> = {
   note: 'Note line',
 }
 
+const routeApi = getRouteApi('/_app/schedules/sunday-school/$id/lessons')
+
 export function WorkersNotesLessonsPage() {
-  const editionId = Number(useParams<{id: string}>().id)
+  const editionId = Number(routeApi.useParams().id)
   const queryClient = useQueryClient()
 
   const {data: edition} = useQuery({
-    queryKey: workersNotesKeys.detail(editionId),
-    queryFn: () => fetchWorkersNotesEdition(editionId),
+    ...workersNotesQueries.detail(editionId),
     enabled: Number.isFinite(editionId),
   })
-  const {data: stories} = useQuery({queryKey: workersNotesKeys.stories, queryFn: fetchBettyLukensStories})
+  const {data: stories} = useQuery(workersNotesQueries.stories())
 
   const save = useMutation({
     mutationFn: ({rows, start}: {rows: LessonRowPayload[]; start: number}) =>

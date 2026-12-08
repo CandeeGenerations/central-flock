@@ -1,24 +1,25 @@
+import {
+  addMusicServiceFn,
+  copyMusicWeekFn,
+  copyServiceOrderFn,
+  createMusicWeekFn,
+  deleteMusicServiceFn,
+  deleteMusicWeekFn,
+  getCopySourcesFn,
+  getMusicWeekFn,
+  getMusicWeekYearsFn,
+  getMusicWeeksFn,
+  getNextEpisodeFn,
+  rewriteBoothLineFn,
+  saveBoothLinesFn,
+  saveMusicLinesFn,
+  saveServiceAsDefaultFn,
+  searchMusicHymnsFn,
+  updateMusicServiceFn,
+  updateMusicWeekFn,
+} from '@/lib/server-fns/music-schedules.functions'
+
 import type {BoothLine, HymnBook, MusicBoothSlot, OrderLine} from './music-schedule-core'
-
-const BASE_URL = '/api/schedules/music'
-
-async function request<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE_URL}${url}`, {
-    credentials: 'include',
-    headers: {'Content-Type': 'application/json'},
-    ...options,
-  })
-  if (res.status === 401) {
-    window.location.href = '/login'
-    throw new Error('Unauthorized')
-  }
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}))
-    throw new Error(body.error || `Request failed: ${res.status}`)
-  }
-  if (res.status === 204) return undefined as T
-  return res.json()
-}
 
 export interface HymnOption {
   id: number
@@ -82,6 +83,22 @@ export interface MusicService {
   boothLines: (BoothLine & {stale: boolean})[]
 }
 
+/** A service as stored: what adding or updating one answers (the week view's derived fields aren't in it). */
+export type MusicServiceRow = Omit<
+  MusicService,
+  | 'dayOfWeek'
+  | 'nameOverride'
+  | 'timeOverride'
+  | 'musicHeadingOverride'
+  | 'boothHeadingOverride'
+  | 'nameDefault'
+  | 'timeDefault'
+  | 'musicHeadingDefault'
+  | 'boothHeadingDefault'
+  | 'lines'
+  | 'boothLines'
+> & {musicScheduleId: number}
+
 export interface MusicFooterBlock {
   kind: 'quote' | 'note' | 'spacer'
   text: string
@@ -128,64 +145,19 @@ export interface LineInput {
   boothOneLine: boolean
 }
 
+// Every music schedule key starts with 'music-schedules'. Reads go through musicScheduleQueries
+// (src/lib/queries/music-schedule.ts).
 export const musicScheduleKeys = {
   all: ['music-schedules'] as const,
+  /** Prefix of every week list (each year and all years). */
+  lists: ['music-schedules', 'list'] as const,
   list: (year?: number) => ['music-schedules', 'list', year ?? 'all'] as const,
   years: ['music-schedules', 'years'] as const,
-  detail: (id: number) => ['music-schedules', 'detail', id] as const,
+  detail: (id: number | string) => ['music-schedules', 'detail', Number(id)] as const,
   hymns: (q: string) => ['music-schedules', 'hymns', q] as const,
+  copySources: (excludeServiceId: number | string) =>
+    ['music-schedules', 'copy-sources', Number(excludeServiceId)] as const,
 }
-
-export const fetchMusicWeeks = (year?: number) => request<MusicWeekSummary[]>(year ? `/?year=${year}` : '/')
-
-export const fetchMusicWeekYears = () => request<number[]>('/years')
-
-export const fetchMusicWeek = (id: number) => request<MusicWeek>(`/${id}`)
-
-export const createMusicWeek = (weekStart: string) =>
-  request<{id: number; weekStart: string}>('/', {method: 'POST', body: JSON.stringify({weekStart})})
-
-export const updateMusicWeek = (id: number, body: {status?: 'draft' | 'final'; note?: string}) =>
-  request<{id: number; status: string; note: string}>(`/${id}`, {method: 'PATCH', body: JSON.stringify(body)})
-
-/** Duplicate a week onto another Sunday, contents and all. */
-export const copyMusicWeek = (id: number, weekStart: string) =>
-  request<{id: number; weekStart: string}>(`/${id}/copy`, {method: 'POST', body: JSON.stringify({weekStart})})
-
-export const deleteMusicWeek = (id: number) => request<void>(`/${id}`, {method: 'DELETE'})
-
-export const addMusicService = (id: number, body: {name: string; date: string; time?: string}) =>
-  request<MusicService>(`/${id}/services`, {method: 'POST', body: JSON.stringify(body)})
-
-export const updateMusicService = (id: number, serviceId: number, body: Partial<MusicService>) =>
-  request<MusicService>(`/${id}/services/${serviceId}`, {method: 'PATCH', body: JSON.stringify(body)})
-
-export const deleteMusicService = (id: number, serviceId: number) =>
-  request<void>(`/${id}/services/${serviceId}`, {method: 'DELETE'})
-
-export const saveMusicLines = (id: number, serviceId: number, lines: LineInput[]) =>
-  request<{lines: OrderLine[]}>(`/${id}/services/${serviceId}/lines`, {
-    method: 'PUT',
-    body: JSON.stringify({lines}),
-  })
-
-export const saveBoothLines = (
-  id: number,
-  serviceId: number,
-  boothLines: {slot: MusicBoothSlot; text: string; highlight: boolean}[],
-) =>
-  request<{boothLines: (BoothLine & {stale: boolean})[]}>(`/${id}/services/${serviceId}/booth-lines`, {
-    method: 'PUT',
-    body: JSON.stringify({boothLines}),
-  })
-
-export const rewriteBoothLine = (id: number, serviceId: number, slot: MusicBoothSlot) =>
-  request<{boothLines: (BoothLine & {stale: boolean})[]}>(`/${id}/services/${serviceId}/booth-lines/${slot}/rewrite`, {
-    method: 'POST',
-  })
-
-export const saveServiceAsDefault = (id: number, serviceId: number) =>
-  request<{serviceTimeId: number; lines: number}>(`/${id}/services/${serviceId}/save-as-default`, {method: 'POST'})
 
 export interface CopySource {
   id: number
@@ -201,15 +173,53 @@ export interface CopySource {
   lineCount: number
 }
 
+// Each call is a server function (src/lib/server-fns/music-schedules.functions.ts).
+
+export const fetchMusicWeeks = (year?: number) => getMusicWeeksFn({data: year ? {year: String(year)} : undefined})
+
+export const fetchMusicWeekYears = () => getMusicWeekYearsFn()
+
+export const fetchMusicWeek = (id: number) => getMusicWeekFn({data: {id}})
+
+export const createMusicWeek = (weekStart: string) => createMusicWeekFn({data: {weekStart}})
+
+export const updateMusicWeek = (id: number, body: {status?: 'draft' | 'final'; note?: string}) =>
+  updateMusicWeekFn({data: {id, body}})
+
+/** Duplicate a week onto another Sunday, contents and all. */
+export const copyMusicWeek = (id: number, weekStart: string) => copyMusicWeekFn({data: {id, body: {weekStart}}})
+
+export const deleteMusicWeek = (id: number) => deleteMusicWeekFn({data: {id}})
+
+export const addMusicService = (id: number, body: {name: string; date: string; time?: string}) =>
+  addMusicServiceFn({data: {id, body}})
+
+export const updateMusicService = (id: number, serviceId: number, body: Partial<MusicService>) =>
+  updateMusicServiceFn({data: {id, serviceId, body}})
+
+export const deleteMusicService = (id: number, serviceId: number) => deleteMusicServiceFn({data: {id, serviceId}})
+
+export const saveMusicLines = (id: number, serviceId: number, lines: LineInput[]) =>
+  saveMusicLinesFn({data: {id, serviceId, body: {lines}}})
+
+export const saveBoothLines = (
+  id: number,
+  serviceId: number,
+  boothLines: {slot: MusicBoothSlot; text: string; highlight: boolean}[],
+) => saveBoothLinesFn({data: {id, serviceId, body: {boothLines}}})
+
+/** Take a fresh draft for one slot; with no draft the line goes, and the rest come back without `stale`. */
+export const rewriteBoothLine = (id: number, serviceId: number, slot: MusicBoothSlot) =>
+  rewriteBoothLineFn({data: {id, serviceId, slot}})
+
+export const saveServiceAsDefault = (id: number, serviceId: number) => saveServiceAsDefaultFn({data: {id, serviceId}})
+
 export const fetchCopySources = (excludeServiceId: number) =>
-  request<CopySource[]>(`/copy-sources?exclude=${excludeServiceId}`)
+  getCopySourcesFn({data: {exclude: String(excludeServiceId)}})
 
 export const copyServiceOrder = (id: number, serviceId: number, fromServiceId: number) =>
-  request<{ok: true}>(`/${id}/services/${serviceId}/copy-order`, {
-    method: 'POST',
-    body: JSON.stringify({fromServiceId}),
-  })
+  copyServiceOrderFn({data: {id, serviceId, body: {fromServiceId}}})
 
-export const searchMusicHymns = (q: string) => request<HymnOption[]>(`/hymns?q=${encodeURIComponent(q)}`)
+export const searchMusicHymns = (q: string) => searchMusicHymnsFn({data: {q}})
 
-export const fetchNextEpisode = (year: number) => request<{year: number; next: number}>(`/episodes/next?year=${year}`)
+export const fetchNextEpisode = (year: number) => getNextEpisodeFn({data: {year: String(year)}})

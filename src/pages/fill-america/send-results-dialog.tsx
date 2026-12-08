@@ -3,8 +3,9 @@ import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, Di
 import {Label} from '@/components/ui/label'
 import {PersonPicker} from '@/components/ui/person-picker'
 import {Textarea} from '@/components/ui/textarea'
-import {fetchPeople, fetchPerson, sendMessage} from '@/lib/api'
+import {sendMessage} from '@/lib/api'
 import type {CampaignDetail} from '@/lib/fill-america-api'
+import {peopleQueries} from '@/lib/queries/people'
 import {useMutation, useQuery} from '@tanstack/react-query'
 import {useState} from 'react'
 import {toast} from 'sonner'
@@ -33,16 +34,12 @@ export function SendResultsDialog({totals, onClose}: {totals: CampaignDetail['to
   const [pickedId, setPickedId] = useState<number | null | undefined>(undefined)
   const [edited, setEdited] = useState<string | null>(null)
 
-  const {data: defaultMatch} = useQuery({
-    queryKey: ['people-search', DEFAULT_RECIPIENT, 'fill-america-default'],
-    queryFn: () => fetchPeople({search: DEFAULT_RECIPIENT, limit: 1}),
-  })
+  const {data: defaultMatch} = useQuery(peopleQueries.list({search: DEFAULT_RECIPIENT, limit: 1}))
   // undefined = not yet chosen (use the default); null = deliberately cleared.
   const recipientId = pickedId === undefined ? (defaultMatch?.data[0]?.id ?? null) : pickedId
 
   const {data: recipient} = useQuery({
-    queryKey: ['person', recipientId],
-    queryFn: () => fetchPerson(recipientId as number),
+    ...peopleQueries.detail(recipientId ?? 0),
     enabled: recipientId != null,
   })
 

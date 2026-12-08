@@ -82,7 +82,7 @@ function MergeFlow({
       return commitMergeRsvpLists(targetId, sourceIds, list)
     },
     onSuccess: (res) => {
-      queryClient.invalidateQueries({queryKey: ['rsvpLists']})
+      queryClient.invalidateQueries({queryKey: queryKeys.rsvpLists()})
       queryClient.invalidateQueries({queryKey: queryKeys.rsvpList(res.targetId)})
       toast.success(
         `Merged ${res.sourcesDeleted} list${res.sourcesDeleted === 1 ? '' : 's'} into target (${res.entriesAfter} entries)`,

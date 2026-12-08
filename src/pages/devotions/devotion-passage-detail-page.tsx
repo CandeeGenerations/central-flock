@@ -8,11 +8,13 @@ import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Textarea} from '@/components/ui/textarea'
-import {type PoolPassage, deletePoolPassage, fetchPool, youtubeSearchUrl} from '@/lib/devotion-api'
+import {deletePoolPassage, updatePoolPassage, youtubeSearchUrl} from '@/lib/devotion-api'
+import {devotionsQueries} from '@/lib/queries/devotions'
+import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
 import {ArrowLeft, ExternalLink, Maximize2, Save, Trash2} from 'lucide-react'
 import {useState} from 'react'
-import {Link, useNavigate, useParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
 const TYPE_COLORS: Record<string, string> = {
@@ -29,19 +31,6 @@ const TYPE_LABELS: Record<string, string> = {
   revisit: 'Revisit',
 }
 
-interface ScriptureMatch {
-  reference: string
-  count: number
-  devotions: {
-    id: number
-    number: number
-    date: string
-    devotionType: string
-    guestSpeaker: string | null
-    bibleReference: string
-  }[]
-}
-
 interface PassageForm {
   title: string
   bibleReference: string
@@ -50,28 +39,10 @@ interface PassageForm {
   recorded: boolean
 }
 
-function fetchScriptureLookup(search: string) {
-  return fetch(`/api/devotions/scriptures/lookup?search=${encodeURIComponent(search)}`, {credentials: 'include'}).then(
-    (r) => r.json(),
-  ) as Promise<ScriptureMatch[]>
-}
-
-async function updatePoolPassage(id: number, data: PassageForm): Promise<PoolPassage> {
-  const res = await fetch(`/api/devotions/pool/${id}`, {
-    method: 'PUT',
-    credentials: 'include',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify(data),
-  })
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}))
-    throw new Error(err.error || `Request failed: ${res.status}`)
-  }
-  return res.json()
-}
+const routeApi = getRouteApi('/_app/devotions/passages/$id')
 
 export function DevotionPassageDetailPage() {
-  const {id} = useParams<{id: string}>()
+  const {id} = routeApi.useParams()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
@@ -87,10 +58,7 @@ export function DevotionPassageDetailPage() {
   const [loadedPassageId, setLoadedPassageId] = useState<number | null>(null)
 
   // Fetch all pool passages and find the one we need
-  const {data: passages, isLoading} = useQuery({
-    queryKey: ['passages-pool', 'all'],
-    queryFn: () => fetchPool(),
-  })
+  const {data: passages, isLoading} = useQuery(devotionsQueries.passagesPool('all'))
 
   const passage = passages?.find((p) => p.id === Number(id))
 
@@ -107,15 +75,14 @@ export function DevotionPassageDetailPage() {
 
   // Scripture lookup for this passage's reference
   const {data: scriptureMatches} = useQuery({
-    queryKey: ['scripture-lookup', passage?.bibleReference],
-    queryFn: () => fetchScriptureLookup(passage!.bibleReference),
+    ...devotionsQueries.scriptureLookup(passage?.bibleReference ?? ''),
     enabled: !!passage?.bibleReference && passage.bibleReference.length >= 2,
   })
 
   const saveMutation = useMutation({
     mutationFn: () => updatePoolPassage(Number(id), form),
     onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: ['passages-pool']})
+      queryClient.invalidateQueries({queryKey: queryKeys.passagesPool()})
       toast.success('Passage updated')
     },
     onError: (err: Error) => toast.error(err.message),
@@ -124,8 +91,8 @@ export function DevotionPassageDetailPage() {
   const deleteMutation = useMutation({
     mutationFn: () => deletePoolPassage(Number(id)),
     onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: ['passages-pool']})
-      navigate('/devotions/passages')
+      queryClient.invalidateQueries({queryKey: queryKeys.passagesPool()})
+      navigate({to: '/devotions/passages'})
       toast.success('Passage deleted')
     },
     onError: (err: Error) => toast.error(err.message),
@@ -142,7 +109,7 @@ export function DevotionPassageDetailPage() {
   return (
     <div className="p-4 md:p-6 space-y-6 max-w-2xl">
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate('/devotions/passages')}>
+        <Button variant="ghost" size="icon" onClick={() => navigate({to: '/devotions/passages'})}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <h2 className="text-2xl font-bold">Passage</h2>
@@ -219,7 +186,11 @@ export function DevotionPassageDetailPage() {
           {passage.devotionId && (
             <div className="text-sm text-muted-foreground">
               Assigned to devotion{' '}
-              <Link to={`/devotions/${passage.devotionId}`} className="text-primary hover:underline">
+              <Link
+                to="/devotions/$id"
+                params={{id: String(passage.devotionId)}}
+                className="text-primary hover:underline"
+              >
                 #{passage.devotionId}
               </Link>
             </div>
@@ -241,7 +212,11 @@ export function DevotionPassageDetailPage() {
             <div className="space-y-2">
               {matchingDevotions.map((d) => (
                 <div key={d.id} className="flex items-center gap-3 py-2 border-b last:border-0">
-                  <Link to={`/devotions/${d.id}`} className="text-primary hover:underline font-medium">
+                  <Link
+                    to="/devotions/$id"
+                    params={{id: String(d.id)}}
+                    className="text-primary hover:underline font-medium"
+                  >
                     #{String(d.number).padStart(3, '0')}
                   </Link>
                   <span className="text-sm text-muted-foreground">{formatDate(d.date)}</span>
@@ -277,7 +252,7 @@ export function DevotionPassageDetailPage() {
             Delete
           </Button>
         )}
-        <Button variant="outline" size="sm" onClick={() => navigate('/devotions/passages')}>
+        <Button variant="outline" size="sm" onClick={() => navigate({to: '/devotions/passages'})}>
           <ArrowLeft className="h-4 w-4 mr-1.5" />
           Back
         </Button>

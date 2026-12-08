@@ -5,12 +5,12 @@ import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
+import {sundaySchoolStatsQueries} from '@/lib/queries/sunday-school'
 import {queryKeys} from '@/lib/query-keys'
 import {
   type SundaySchoolDepartment,
   createDepartment,
   deleteDepartment,
-  fetchDepartments,
   reorderDepartments,
   updateDepartment,
 } from '@/lib/sunday-school-stats-api'
@@ -21,18 +21,18 @@ import {toast} from 'sonner'
 
 export function SundaySchoolDepartmentsSection() {
   const qc = useQueryClient()
-  const key = queryKeys.sundaySchoolDepartments(true)
-  const {data: departments, isLoading} = useQuery({queryKey: key, queryFn: () => fetchDepartments(true)})
+  const {data: departments, isLoading} = useQuery(sundaySchoolStatsQueries.departments(true))
 
   const [editing, setEditing] = useState<SundaySchoolDepartment | null>(null)
   const [creating, setCreating] = useState(false)
 
   // Renaming or retiring a department changes what every chart series is
-  // labelled, so the grid and series caches go too.
+  // labelled, so the grid and series caches go too; deleting one drops its counts from the summary.
   const invalidate = () => {
-    qc.invalidateQueries({queryKey: ['sundaySchoolDepartments']})
-    qc.invalidateQueries({queryKey: ['sundaySchoolGrid']})
-    qc.invalidateQueries({queryKey: ['sundaySchoolSeries']})
+    qc.invalidateQueries({queryKey: queryKeys.sundaySchoolDepartments()})
+    qc.invalidateQueries({queryKey: queryKeys.sundaySchoolGrid()})
+    qc.invalidateQueries({queryKey: queryKeys.sundaySchoolSeries()})
+    qc.invalidateQueries({queryKey: queryKeys.sundaySchoolSummary()})
   }
 
   const saveMutation = useMutation({

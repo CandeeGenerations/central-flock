@@ -1,7 +1,8 @@
 import {desc, eq, isNotNull, sql} from 'drizzle-orm'
 
 import {db, schema} from '../db/index.js'
-import type {Alert} from './notify-me.js'
+import {HttpError} from '../lib/http-error.js'
+import {type Alert, testAlertWebhook} from './notify-me.js'
 
 const PUBLIC_URL = process.env.CENTRAL_FLOCK_PUBLIC_URL ?? 'https://flock.cgen.cc'
 
@@ -77,4 +78,14 @@ export function testSermonReadyAlert(): Alert {
     title: `🧪 Test: ${alert.title}`,
     text: [alert.text, '_Test alert from Central Flock Settings._'].filter(Boolean).join('\n\n'),
   }
+}
+
+/**
+ * The Settings "Send Test Alert" button: post the test alert through the alert webhook once. A
+ * failure is a 422 with what went wrong, so the toast shows it.
+ */
+export async function sendTestSermonAlert(): Promise<{success: true}> {
+  const error = await testAlertWebhook(testSermonReadyAlert())
+  if (error) throw new HttpError(422, error)
+  return {success: true}
 }

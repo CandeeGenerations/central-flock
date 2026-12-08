@@ -14,9 +14,6 @@ import {
   type RosterEntry,
   changeRosterHousehold,
   createHousehold,
-  fetchCampaign,
-  fetchCampaigns,
-  fetchHouseholds,
   removeRosterEntry,
   saveDoorHangers,
   saveRosterEntry,
@@ -24,32 +21,30 @@ import {
   updateCampaign,
 } from '@/lib/fill-america-api'
 import {SEASON_LABELS, seasonalPredecessors, weekLabel} from '@/lib/fill-america-core'
+import {fillAmericaQueries, invalidateFillAmericaTotals} from '@/lib/queries/fill-america'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {Link, getRouteApi} from '@tanstack/react-router'
 import {ArrowLeft, Eraser, Megaphone, Plus, Send, Trash2} from 'lucide-react'
 import {useMemo, useState} from 'react'
-import {Link, useParams} from 'react-router-dom'
 import {Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis} from 'recharts'
 import {toast} from 'sonner'
 
 import {SendResultsDialog} from './send-results-dialog'
 
+const routeApi = getRouteApi('/_app/fill-america/$id')
+
 export function FillAmericaCampaignViewPage() {
-  const {id = ''} = useParams()
+  const {id} = routeApi.useParams()
   const qc = useQueryClient()
   const [sendOpen, setSendOpen] = useState(false)
 
-  const {data, isLoading} = useQuery({
-    queryKey: queryKeys.fillAmericaCampaign(id),
-    queryFn: () => fetchCampaign(id),
-  })
+  const {data, isLoading} = useQuery(fillAmericaQueries.campaign(id))
 
   // Every write changes something derived — participants, tracts, totals — so
-  // the whole campaign is refetched rather than patched in place.
-  const invalidate = () => {
-    qc.invalidateQueries({queryKey: queryKeys.fillAmericaCampaign(id)})
-    qc.invalidateQueries({queryKey: queryKeys.fillAmericaCampaigns})
-  }
+  // the whole campaign is refetched rather than patched in place, along with the
+  // list and the dashboard's charts and leaderboards built from the same numbers.
+  const invalidate = () => invalidateFillAmericaTotals(qc)
   const onError = (e: unknown) => toast.error(e instanceof Error ? e.message : 'Save failed')
 
   const hangers = useMutation({
@@ -270,10 +265,7 @@ function RosterCard({
 
   // Every active household, minus the ones already on this campaign, plus the
   // row's own — repointing is a swap, so the current value has to stay listed.
-  const {data: households} = useQuery({
-    queryKey: queryKeys.fillAmericaHouseholds(false),
-    queryFn: () => fetchHouseholds(false),
-  })
+  const {data: households} = useQuery(fillAmericaQueries.households(false))
   const onRoster = new Set(roster.map((r) => r.householdId))
   const householdOptions = (ownId: number, ownName: string, ownActive: boolean) => [
     {value: String(ownId), label: ownActive ? ownName : `${ownName} (retired)`},
@@ -480,18 +472,14 @@ function AddHouseholdDialog({
   const [picked, setPicked] = useState('')
   const [newName, setNewName] = useState('')
 
-  const {data: households} = useQuery({
-    queryKey: queryKeys.fillAmericaHouseholds(false),
-    queryFn: () => fetchHouseholds(false),
-    enabled: open,
-  })
+  const {data: households} = useQuery({...fillAmericaQueries.households(false), enabled: open})
 
   const available = (households ?? []).filter((h) => !alreadyOn.has(h.id))
 
   const create = useMutation({
     mutationFn: (name: string) => createHousehold(name),
     onSuccess: (row) => {
-      qc.invalidateQueries({queryKey: ['fillAmericaHouseholds']})
+      qc.invalidateQueries({queryKey: queryKeys.fillAmericaHouseholds()})
       setNewName('')
       onPick(row.id)
     },
@@ -601,7 +589,7 @@ function TopEffortsCard({roster, weeks}: {roster: RosterEntry[]; weeks: Campaign
  * on, rather than a second endpoint.
  */
 function SeasonalComparison({campaignId, totals}: {campaignId: number; totals: CampaignDetail['totals']}) {
-  const {data: campaigns} = useQuery({queryKey: queryKeys.fillAmericaCampaigns, queryFn: fetchCampaigns})
+  const {data: campaigns} = useQuery(fillAmericaQueries.campaigns())
 
   const previous = useMemo(() => {
     // The list arrives newest-first; the predecessor rule wants ascending.

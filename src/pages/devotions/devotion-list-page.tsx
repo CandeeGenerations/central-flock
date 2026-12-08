@@ -21,7 +21,6 @@ import {usePersistedState} from '@/hooks/use-persisted-state'
 import {formatDate} from '@/lib/date'
 import {
   type Devotion,
-  fetchDevotions,
   generateFacebookDescription,
   generatePodcastDescription,
   generatePodcastTitle,
@@ -31,7 +30,10 @@ import {
   toggleDevotionField,
   youtubeSearchUrl,
 } from '@/lib/devotion-api'
+import {devotionsQueries} from '@/lib/queries/devotions'
+import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {Link, useNavigate} from '@tanstack/react-router'
 import {
   AlertTriangle,
   ArrowDown,
@@ -46,7 +48,6 @@ import {
   X,
 } from 'lucide-react'
 import {useState} from 'react'
-import {Link, useNavigate} from 'react-router-dom'
 import {toast} from 'sonner'
 
 const TYPE_STYLES: Record<string, {className: string; label: string}> = {
@@ -209,57 +210,34 @@ export function DevotionListPage() {
   const isVisible = (key: ColumnKey) => ALWAYS_VISIBLE.includes(key) || !hiddenColumns.includes(key)
   const visibleColSpan = ALWAYS_VISIBLE.length + COLUMNS.filter((c) => isVisible(c.key)).length + 2 // +flag +menu
 
-  const {data: draftCountData} = useQuery({
-    queryKey: ['scan-draft-count'],
-    queryFn: () =>
-      fetch('/api/devotions/scan-drafts', {credentials: 'include'}).then((r) => r.json()) as Promise<{id: number}[]>,
-  })
-  const draftCount = draftCountData?.length || 0
+  const {data: draftCount = 0} = useQuery({...devotionsQueries.scanDrafts(), select: (drafts) => drafts.length})
 
-  const {data: availableMonths} = useQuery({
-    queryKey: ['devotion-months'],
-    queryFn: () => fetch('/api/devotions/months', {credentials: 'include'}).then((r) => r.json()) as Promise<string[]>,
-  })
+  const {data: availableMonths} = useQuery(devotionsQueries.months())
   const monthOptions = (availableMonths || []).map((ym: string) => ({value: ym, label: formatMonthLabel(ym)}))
   const [sort, setSort] = usePersistedState<'date' | 'number'>('devotions.sort', 'date')
   const [sortDir, setSortDir] = usePersistedState<'asc' | 'desc'>('devotions.sortDir', 'desc')
 
-  const {data, isLoading} = useQuery({
-    queryKey: [
-      'devotions',
-      debouncedSearch,
-      typeFilters.join(','),
-      statusFilter,
-      pipelineFilters.join(','),
-      flaggedFilter,
-      monthFilters.join(','),
+  const {data, isLoading} = useQuery(
+    devotionsQueries.list({
+      search: debouncedSearch,
+      types: typeFilters,
+      status: statusFilter,
+      pipeline: pipelineFilters,
+      flagged: flaggedFilter,
+      months: monthFilters,
       page,
       sort,
       sortDir,
-    ],
-    queryFn: () =>
-      fetchDevotions({
-        search: debouncedSearch || undefined,
-        devotionType: typeFilters.length > 0 ? typeFilters.join(',') : undefined,
-        status: statusFilter === 'all' ? undefined : statusFilter,
-        pipelineMissing: pipelineFilters.length > 0 ? pipelineFilters.join(',') : undefined,
-        flagged: flaggedFilter === 'flagged' ? 'true' : undefined,
-        chainIssues: flaggedFilter === 'audit' ? 'true' : undefined,
-        months: monthFilters.length > 0 ? monthFilters.join(',') : undefined,
-        page,
-        limit: 50,
-        sort,
-        sortDir,
-      }),
-  })
+    }),
+  )
 
   const toggleMutation = useMutation({
     mutationFn: ({id, field}: {id: number; field: string}) => toggleDevotionField(id, field),
     onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: ['devotions']})
+      queryClient.invalidateQueries({queryKey: queryKeys.devotions})
       // Also drop the per-devotion detail cache, or opening that devotion next
       // shows the pre-toggle value it cached on a previous visit.
-      queryClient.invalidateQueries({queryKey: ['devotion']})
+      queryClient.invalidateQueries({queryKey: queryKeys.devotion()})
       // Fixed id so ticking several boxes down the table replaces one toast.
       toast.success('Devotion updated', {id: 'devotion-autosave'})
     },
@@ -461,7 +439,7 @@ export function DevotionListPage() {
                     <TableRow
                       key={devotion.id}
                       className="cursor-pointer hover:bg-muted"
-                      onClick={() => navigate(`/devotions/${devotion.id}`)}
+                      onClick={() => navigate({to: '/devotions/$id', params: {id: String(devotion.id)}})}
                     >
                       <TableCell className="text-center">
                         <FlagCell

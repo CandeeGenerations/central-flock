@@ -6,18 +6,12 @@ import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger
 import {Input} from '@/components/ui/input'
 import {PageSpinner} from '@/components/ui/spinner'
 import {type FairDay, deriveFairDays} from '@/lib/fair-booth-render'
-import {
-  type FooterBlock,
-  fetchFairBoothSchedule,
-  fetchSchedulesSettings,
-  schedulesKeys,
-  updateFairBoothSchedule,
-  upsertFairBoothRosterAttrs,
-} from '@/lib/schedules-api'
+import {schedulesQueries} from '@/lib/queries/schedules'
+import {type FooterBlock, schedulesKeys, updateFairBoothSchedule, upsertFairBoothRosterAttrs} from '@/lib/schedules-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
 import {ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Download, Pencil, Plus, Send, X} from 'lucide-react'
 import {type ReactNode, forwardRef, useEffect, useRef, useState} from 'react'
-import {Link, useNavigate, useParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
 import {exportFairBoothJpg, exportFairBoothPdf, exportShiftsCardJpg, renderShiftsCardJpeg} from './fair-booth-exports'
@@ -41,8 +35,10 @@ function formatDayRange(days: FairDay[]): string {
   return `${fmt(days[0].date)} – ${fmt(days[days.length - 1].date)}`
 }
 
+const routeApi = getRouteApi('/_app/schedules/fair-booth/$id/')
+
 export function FairBoothSchedulePage() {
-  const {id} = useParams<{id: string}>()
+  const {id} = routeApi.useParams()
   const navigate = useNavigate()
   const scheduleId = Number(id)
   const queryClient = useQueryClient()
@@ -91,11 +87,8 @@ export function FairBoothSchedulePage() {
     return () => window.removeEventListener('keydown', onKey)
   }, [focusedPersonId])
 
-  const {data: detail, isLoading} = useQuery({
-    queryKey: schedulesKeys.fairBooth(scheduleId),
-    queryFn: () => fetchFairBoothSchedule(scheduleId),
-  })
-  const {data: settings} = useQuery({queryKey: schedulesKeys.settings, queryFn: fetchSchedulesSettings})
+  const {data: detail, isLoading} = useQuery(schedulesQueries.fairBooth(scheduleId))
+  const {data: settings} = useQuery(schedulesQueries.settings())
 
   if (isLoading || !detail || !settings) return <PageSpinner />
   const {schedule, people, rosterPersonIds, rosterAttrs, signups} = detail
@@ -143,7 +136,7 @@ export function FairBoothSchedulePage() {
   return (
     <div className="p-4 md:p-6 space-y-4">
       <div className="flex items-center gap-3 flex-wrap">
-        <Button variant="ghost" size="icon" onClick={() => navigate('/schedules/fair-booth')}>
+        <Button variant="ghost" size="icon" onClick={() => navigate({to: '/schedules/fair-booth'})}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         {editingLabel ? (

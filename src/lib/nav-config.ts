@@ -1,3 +1,4 @@
+import type {AppPath} from '@/lib/navigate-href'
 import {
   AlertTriangle,
   Baby,
@@ -35,7 +36,7 @@ import {
 } from 'lucide-react'
 import type {LucideIcon} from 'lucide-react'
 
-export type NavChild = {to: string; label: string; icon: LucideIcon; end?: boolean; matchPaths?: string[]}
+export type NavChild = {to: AppPath; label: string; icon: LucideIcon; matchPaths?: string[]}
 export type NavGroup = {id: string; label: string; icon: LucideIcon; children: NavChild[]}
 
 /**
@@ -92,7 +93,7 @@ export const navGroups: NavGroup[] = [
     icon: BookOpen,
     children: [
       {to: '/devotions/stats', label: 'Dashboard', icon: LayoutDashboard},
-      {to: '/devotions', label: 'Devotions', icon: List, end: true},
+      {to: '/devotions', label: 'Devotions', icon: List},
       {to: '/devotions/scriptures', label: 'Scriptures', icon: Book},
       {to: '/devotions/passages', label: 'Passages', icon: Sparkles},
       {to: '/devotions/audit', label: 'Auditing', icon: AlertTriangle},
@@ -107,8 +108,8 @@ export const navGroups: NavGroup[] = [
       {to: '/schedules/music', label: 'Music Schedule', icon: ListMusic},
       {to: '/prayer-sheet', label: 'Prayer Sheet', icon: HandHeart},
       {to: '/calendar/print', label: 'Calendar Print', icon: Printer},
-      {to: '/nursery', label: 'Nursery', icon: Baby, end: true},
-      {to: '/special-music', label: 'Special Music', icon: Music, end: true},
+      {to: '/nursery', label: 'Nursery', icon: Baby},
+      {to: '/special-music', label: 'Special Music', icon: Music},
       {to: '/schedules/sunday-school', label: 'Workers’ Notes', icon: GraduationCap},
       {to: '/schedules/sunday-school-rolls', label: 'Sunday School Roll', icon: ClipboardList},
       {to: '/schedules/fair-booth', label: 'Fair Booth', icon: Tent},
@@ -128,7 +129,7 @@ export const navGroups: NavGroup[] = [
     label: 'Ministry Stats',
     icon: BarChart3,
     children: [
-      {to: '/attendance', label: 'Main Services', icon: Church, end: true},
+      {to: '/attendance', label: 'Main Services', icon: Church},
       {to: '/sunday-school/stats', label: 'Sunday School', icon: GraduationCap},
       {to: '/fill-america', label: 'Fill America', icon: Megaphone},
       {
@@ -144,7 +145,7 @@ export const navGroups: NavGroup[] = [
     label: 'Calendar',
     icon: Calendar,
     children: [
-      {to: '/calendar', label: 'Upcoming', icon: CalendarDays, end: true},
+      {to: '/calendar', label: 'Upcoming', icon: CalendarDays},
       {to: '/calendar/events-story', label: 'Events Story', icon: Images},
     ],
   },
@@ -153,7 +154,7 @@ export const navGroups: NavGroup[] = [
     label: 'Sermons',
     icon: ScrollText,
     children: [
-      {to: '/sermons/quotes', label: 'Quotes', icon: Quote, end: true},
+      {to: '/sermons/quotes', label: 'Quotes', icon: Quote},
       {to: '/sermons/searches', label: 'Quote Searches', icon: Sparkles, matchPaths: ['/sermons/research']},
       {to: '/sermons/social', label: 'Social Content', icon: Share2},
     ],

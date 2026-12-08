@@ -1,21 +1,18 @@
-const BASE_URL = '/api/specials'
-
-async function request<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE_URL}${url}`, {
-    credentials: 'include',
-    headers: {'Content-Type': 'application/json'},
-    ...options,
-  })
-  if (res.status === 401) {
-    window.location.href = '/login'
-    throw new Error('Unauthorized')
-  }
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}))
-    throw new Error(body.error || `Request failed: ${res.status}`)
-  }
-  return res.json()
-}
+import {getHymnFn, getHymnsFn} from '@/lib/server-fns/hymns.functions'
+import {
+  createSpecialFn,
+  deleteSpecialFn,
+  extractSpecialFromYoutubeFn,
+  getSpecialFn,
+  getSpecialRepeatWarningsFn,
+  getSpecialsByHymnFn,
+  getSpecialsByPersonFn,
+  getSpecialsFn,
+  markSpecialReviewedFn,
+  removeSpecialSheetMusicFn,
+  updateSpecialFn,
+  uploadSpecialSheetMusicFn,
+} from '@/lib/server-fns/specials.functions'
 
 export type SpecialType = 'solo' | 'duet' | 'trio' | 'group' | 'instrumental' | 'other'
 export type SpecialStatus = 'will_perform' | 'needs_review' | 'performed'
@@ -147,46 +144,39 @@ export const specialsApi = {
     if (filter.serviceTimeIds?.length) params.set('serviceTimeId', filter.serviceTimeIds.join(','))
     if (filter.type?.length) params.set('type', filter.type.join(','))
     if (filter.q) params.set('q', filter.q)
-    const qs = params.toString()
-    return request<Special[]>(qs ? `/?${qs}` : '/')
+    return getSpecialsFn({data: Object.fromEntries(params)}) as Promise<Special[]>
   },
 
   get(id: number): Promise<SpecialDetail> {
-    return request<SpecialDetail>(`/${id}`)
+    return getSpecialFn({data: {id}}) as Promise<SpecialDetail>
   },
 
   create(body: CreateSpecialBody): Promise<Special> {
-    return request<Special>('/', {method: 'POST', body: JSON.stringify(body)})
+    return createSpecialFn({data: body}) as Promise<Special>
   },
 
   update(id: number, body: UpdateSpecialBody): Promise<Special> {
-    return request<Special>(`/${id}`, {method: 'PATCH', body: JSON.stringify(body)})
+    return updateSpecialFn({data: {id, body}}) as Promise<Special>
   },
 
   markReviewed(id: number): Promise<Special> {
-    return request<Special>(`/${id}/mark-reviewed`, {method: 'POST'})
+    return markSpecialReviewedFn({data: {id}}) as Promise<Special>
   },
 
   remove(id: number): Promise<{success: true}> {
-    return request<{success: true}>(`/${id}`, {method: 'DELETE'})
+    return deleteSpecialFn({data: {id}})
   },
 
   uploadSheetMusic(id: number, fileName: string, fileData: string): Promise<{sheetMusicPath: string}> {
-    return request<{sheetMusicPath: string}>(`/${id}/sheet-music`, {
-      method: 'POST',
-      body: JSON.stringify({fileName, fileData}),
-    })
+    return uploadSpecialSheetMusicFn({data: {id, body: {fileName, fileData}}})
   },
 
   removeSheetMusic(id: number): Promise<{success: true}> {
-    return request<{success: true}>(`/${id}/sheet-music`, {method: 'DELETE'})
+    return removeSpecialSheetMusicFn({data: {id}})
   },
 
   fromYoutube(url: string): Promise<YoutubeExtraction> {
-    return request<YoutubeExtraction>('/from-youtube', {
-      method: 'POST',
-      body: JSON.stringify({url}),
-    })
+    return extractSpecialFromYoutubeFn({data: {url}}) as Promise<YoutubeExtraction>
   },
 
   repeatWarnings(input: {
@@ -200,16 +190,15 @@ export const specialsApi = {
     if (input.hymnId != null) params.set('hymnId', String(input.hymnId))
     if (input.performerIds?.length) params.set('performerIds', input.performerIds.join(','))
     if (input.excludeSpecialId != null) params.set('excludeSpecialId', String(input.excludeSpecialId))
-    const qs = params.toString()
-    return request<RepeatWarnings>(qs ? `/repeat-warnings/check?${qs}` : '/repeat-warnings/check')
+    return getSpecialRepeatWarningsFn({data: Object.fromEntries(params)}) as Promise<RepeatWarnings>
   },
 
   byPerson(personId: number): Promise<Special[]> {
-    return request<Special[]>(`/by-person/${personId}`)
+    return getSpecialsByPersonFn({data: {id: personId}}) as Promise<Special[]>
   },
 
   byHymn(hymnId: number): Promise<Special[]> {
-    return request<Special[]>(`/by-hymn/${hymnId}`)
+    return getSpecialsByHymnFn({data: {id: hymnId}}) as Promise<Special[]>
   },
 }
 
@@ -226,4 +215,47 @@ export function parseGuestPerformers(json: string | null | undefined): string[] 
 
 export function performerDisplayName(p: SpecialPerformer): string {
   return [p.firstName, p.lastName].filter(Boolean).join(' ') || `#${p.personId}`
+}
+
+// Hymns for the Specials song picker.
+export interface HymnRow {
+  id: number
+  book: 'burgundy' | 'silver'
+  number: number
+  title: string
+  firstLine: string | null
+  refrainLine: string | null
+  author: string | null
+  composer: string | null
+  tune: string | null
+  meter: string | null
+  topics: string[]
+  scriptureRefs: string[]
+  notes: string | null
+}
+
+interface HymnsResponse {
+  hymns: HymnRow[]
+  total: number
+}
+
+/** Every hymn, 200 a page, for the song picker. */
+export async function fetchAllHymns(): Promise<HymnRow[]> {
+  const page = (n: number) => getHymnsFn({data: {pageSize: '200', page: String(n)}}) as Promise<HymnsResponse>
+  const first = await page(1)
+  const totalPages = Math.ceil(first.total / 200)
+  if (totalPages <= 1) return first.hymns
+  const remaining = await Promise.all(Array.from({length: totalPages - 1}, (_, i) => page(i + 2).then((d) => d.hymns)))
+  return [first.hymns, ...remaining].flat()
+}
+
+// A hymn that doesn't exist (or a bad id) reads as "no hymn" (null). Anything else, such as the
+// server being unreachable, is an error, so the picker can say so instead of showing no hymn.
+const NO_HYMN = new Set(['Hymn not found', 'Invalid id'])
+
+export async function fetchHymn(id: number): Promise<HymnRow | null> {
+  return (getHymnFn({data: {id}}) as Promise<HymnRow>).catch((error: unknown) => {
+    if (error instanceof Error && NO_HYMN.has(error.message)) return null
+    throw error
+  })
 }

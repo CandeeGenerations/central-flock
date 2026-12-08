@@ -10,11 +10,11 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/c
 import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {useDebouncedValue} from '@/hooks/use-debounced-value'
+import {sundaySchoolRollQueries} from '@/lib/queries/sunday-school'
 import {
   type SundaySchoolRollSummary,
   createSundaySchoolRoll,
   deleteSundaySchoolRoll,
-  fetchSundaySchoolRolls,
   sundaySchoolRollKeys,
 } from '@/lib/sunday-school-roll-api'
 import {
@@ -25,15 +25,17 @@ import {
   quarterTitleLabel,
 } from '@/lib/sunday-school-roll-core'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {Plus, Trash2} from 'lucide-react'
 import {useState} from 'react'
-import {useNavigate, useSearchParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
 const PAGE_SIZE = 25
 
+const routeApi = getRouteApi('/_app/schedules/sunday-school-rolls/')
+
 export function RollListPage() {
-  const navigate = useNavigate()
+  const navigate = useNavigate({from: '/schedules/sunday-school-rolls/'})
   const queryClient = useQueryClient()
   const [manualOpen, setManualOpen] = useState(false)
   const currentYear = new Date().getFullYear()
@@ -43,29 +45,27 @@ export function RollListPage() {
   const debouncedSearch = useDebouncedValue(search, 250)
   const [page, setPage] = useState(1)
   const [deleteTarget, setDeleteTarget] = useState<SundaySchoolRollSummary | null>(null)
-  const [params, setParams] = useSearchParams()
 
   // The command palette's "New Sunday School Roll" lands here with ?new=1.
   // Derived rather than pushed into state by an effect, so arriving with the
   // param opens the dialog on the first render.
-  const wantsNew = params.get('new') === '1'
+  const wantsNew = routeApi.useSearch().new === 1
   const open = manualOpen || wantsNew
   const setOpen = (next: boolean) => {
     setManualOpen(next)
-    if (!next && wantsNew) setParams({}, {replace: true})
+    // Returned so a caller that navigates next can wait for it: TanStack Router's history merges a
+    // replace and a push made in the same tick, which would leave ?new=1 behind as the Back entry.
+    if (!next && wantsNew) return navigate({search: (prev) => ({...prev, new: undefined}), replace: true})
   }
 
-  const {data: rolls, isLoading} = useQuery({
-    queryKey: sundaySchoolRollKeys.list,
-    queryFn: fetchSundaySchoolRolls,
-  })
+  const {data: rolls, isLoading} = useQuery(sundaySchoolRollQueries.list())
 
   const create = useMutation({
     mutationFn: createSundaySchoolRoll,
-    onSuccess: (row) => {
+    onSuccess: async (row) => {
       queryClient.invalidateQueries({queryKey: sundaySchoolRollKeys.all})
-      setOpen(false)
-      navigate(`/schedules/sunday-school-rolls/${row.id}`)
+      await setOpen(false)
+      navigate({to: '/schedules/sunday-school-rolls/$id', params: {id: String(row.id)}})
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : 'Failed to create roll'),
   })
@@ -140,7 +140,7 @@ export function RollListPage() {
                 <TableRow
                   key={r.id}
                   className="hover:bg-muted/50 cursor-pointer"
-                  onClick={() => navigate(`/schedules/sunday-school-rolls/${r.id}`)}
+                  onClick={() => navigate({to: '/schedules/sunday-school-rolls/$id', params: {id: String(r.id)}})}
                 >
                   <TableCell className="font-medium">{quarterTitleLabel(r.year, r.quarter as Quarter)}</TableCell>
                   <TableCell className="text-muted-foreground hidden sm:table-cell">

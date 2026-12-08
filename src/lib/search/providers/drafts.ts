@@ -1,5 +1,5 @@
 import {type Draft, fetchDrafts} from '@/lib/api'
-import {queryKeys} from '@/lib/query-keys'
+import {draftsQueries} from '@/lib/queries/drafts'
 import type {SearchProvider} from '@/lib/search/registry'
 import {FileEdit} from 'lucide-react'
 
@@ -8,7 +8,8 @@ export const draftsProvider: SearchProvider<Draft> = {
   label: 'Drafts',
   icon: FileEdit,
   priority: 70,
-  queryKey: queryKeys.drafts(),
+  // Same entry as draftsQueries.list(), so the palette shares the screens' cache and their invalidations.
+  queryKey: draftsQueries.list().queryKey,
   fetch: () => fetchDrafts(),
   toItems: (rows) =>
     rows.map((d) => {

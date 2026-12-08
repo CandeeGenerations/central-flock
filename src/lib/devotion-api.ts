@@ -1,49 +1,58 @@
-const BASE_URL = '/api'
+import {
+  analyzeBibleVersesFn,
+  assignPoolPassageFn,
+  checkExistingNumbersFn,
+  clearUnusedPoolPassagesFn,
+  createDevotionFn,
+  createScanDraftFn,
+  deleteDevotionFn,
+  deletePoolPassageFn,
+  deleteScanDraftFn,
+  enrichParsedDevotionsFn,
+  fixChainRootFn,
+  generatePassageFn,
+  generatePoolPassagesFn,
+  getChainAuditFn,
+  getDevotionAuditFn,
+  getDevotionById,
+  getDevotionMonthsFn,
+  getDevotionStatsFn,
+  getDevotionsByNumbersFn,
+  getDevotionsPage,
+  getDuplicateScripturesFn,
+  getNextDevotionNumberFn,
+  getPoolFn,
+  getScanDraftFn,
+  getScanDraftsFn,
+  getScriptureLookupFn,
+  getScriptureStatsFn,
+  getSpeakerStatsFn,
+  getSwapCheckFn,
+  getTylerPreviousFn,
+  importDevotionsXlsxFn,
+  importParsedDevotionsFn,
+  importPublishingGuideFn,
+  insertIntoChainFn,
+  parseScanImageFn,
+  pullPassagesForScanFn,
+  swapDevotionsFn,
+  toggleDevotionFieldFn,
+  updateChainIgnoresFn,
+  updateDevotionFn,
+  updatePoolPassageFn,
+  updateScanDraftFn,
+  validateParsedScanFn,
+} from '@/lib/server-fns/devotions.functions'
 
-async function request<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE_URL}${url}`, {
-    credentials: 'include',
-    headers: {'Content-Type': 'application/json'},
-    ...options,
-  })
-  if (res.status === 401 && !url.startsWith('/auth/')) {
-    window.location.href = '/login'
-    throw new Error('Unauthorized')
-  }
-  if (!res.ok) {
-    const text = await res.text().catch(() => '')
-    let parsed: {error?: string} | undefined
-    try {
-      parsed = text ? JSON.parse(text) : undefined
-    } catch {
-      parsed = undefined
-    }
-    const contentType = res.headers.get('content-type') ?? ''
-    const err = new Error(parsed?.error || `Request failed: ${res.status} ${res.statusText}`) as Error & {
-      status?: number
-      statusText?: string
-      contentType?: string
-      body?: unknown
-      bodyText?: string
-    }
-    err.status = res.status
-    err.statusText = res.statusText
-    err.contentType = contentType
-    err.body = parsed
-    err.bodyText = text
-    throw err
-  }
-  return res.json()
-}
+// Devotions' API. Each call is a server function (src/lib/server-fns/devotions.functions.ts).
 
-function buildQueryString(params?: Record<string, string | number | undefined>): string {
-  if (!params) return ''
-  const searchParams = new URLSearchParams()
-  for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== '') searchParams.set(key, String(value))
+// The values a query string would carry: set ones only, as text, as buildQueryString sends them.
+function queryParams(params?: Record<string, string | number | undefined>): Record<string, string> {
+  const query: Record<string, string> = {}
+  for (const [key, value] of Object.entries(params ?? {})) {
+    if (value !== undefined && value !== '') query[key] = String(value)
   }
-  const qs = searchParams.toString()
-  return qs ? `?${qs}` : ''
+  return query
 }
 
 // Types
@@ -86,7 +95,8 @@ export interface DevotionsResponse {
 export interface DevotionStats {
   total: number
   byType: {type: string; count: number}[]
-  bySpeaker: {speaker: string; count: number}[]
+  /** `speaker` is null for a guest devotion with no speaker recorded. */
+  bySpeaker: {speaker: string | null; count: number}[]
   completionRates: {
     produced: number
     rendered: number
@@ -142,18 +152,15 @@ export function fetchDevotions(params?: {
   sort?: string
   sortDir?: string
 }) {
-  return request<DevotionsResponse>(`/devotions${buildQueryString(params)}`)
+  return getDevotionsPage({data: queryParams(params)})
 }
 
 export function fetchDevotion(id: number) {
-  return request<Devotion>(`/devotions/${id}`)
+  return getDevotionById({data: {id}})
 }
 
 export function createDevotion(data: Partial<Devotion>) {
-  return request<Devotion>('/devotions', {
-    method: 'POST',
-    body: JSON.stringify(data),
-  })
+  return createDevotionFn({data: {...data}})
 }
 
 export interface BibleVerseAnalysis {
@@ -163,35 +170,34 @@ export interface BibleVerseAnalysis {
 }
 
 export function analyzeBibleVerses(url: string) {
-  return request<BibleVerseAnalysis>('/devotions/bible-verses', {
-    method: 'POST',
-    body: JSON.stringify({url}),
-  })
+  return analyzeBibleVersesFn({data: {url}})
 }
 
 export function fixChainRoot(id: number) {
-  return request<{oldChain: number[]; newChain: number[]; resolved: boolean}>(`/devotions/${id}/chain-fix-root`, {
-    method: 'POST',
-  })
+  return fixChainRootFn({data: {id}})
+}
+
+/** Insert devotion numbers into a revisit's chain; earlier revisits in it get them too where they fit. */
+export function insertIntoChain(id: number, numbers: number[]) {
+  return insertIntoChainFn({data: {id, numbers}})
+}
+
+/** Add and/or remove numbers from a revisit's chain ignores. */
+export function updateChainIgnores(id: number, body: {add?: number[]; remove?: number[]}) {
+  return updateChainIgnoresFn({data: {id, ...body}})
 }
 
 export function updateDevotion(id: number, data: Partial<Devotion>) {
-  return request<Devotion>(`/devotions/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  })
+  return updateDevotionFn({data: {id, data: {...data}}})
 }
 
 export function deleteDevotion(id: number) {
-  return request<{success: boolean}>(`/devotions/${id}`, {method: 'DELETE'})
+  return deleteDevotionFn({data: {id}})
 }
 
 // Swap content (box model) between two devotions; number+date stay, passages follow content.
 export function swapDevotions(id: number, targetId: number) {
-  return request<{a: Devotion; b: Devotion}>(`/devotions/${id}/swap`, {
-    method: 'POST',
-    body: JSON.stringify({targetId}),
-  })
+  return swapDevotionsFn({data: {id, targetId}})
 }
 
 export interface SwapCheck {
@@ -200,34 +206,31 @@ export interface SwapCheck {
 }
 
 export function checkDevotionSwap(id: number, targetId: number) {
-  return request<SwapCheck>(`/devotions/${id}/swap-check?targetId=${targetId}`)
+  return getSwapCheckFn({data: {id, targetId}})
 }
 
 export function toggleDevotionField(id: number, field: string) {
-  return request<Devotion>(`/devotions/${id}/toggle/${field}`, {method: 'PATCH'})
+  return toggleDevotionFieldFn({data: {id, field}})
 }
 
 export function fetchDevotionStats() {
-  return request<DevotionStats>('/devotions/stats')
+  return getDevotionStatsFn()
 }
 
 export function fetchScriptureStats(params?: {search?: string; limit?: number}) {
-  return request<ScriptureStats[]>(`/devotions/stats/scriptures${buildQueryString(params)}`)
+  return getScriptureStatsFn({data: queryParams(params)})
 }
 
 export function fetchSpeakerStats() {
-  return request<SpeakerStats>('/devotions/stats/speakers')
+  return getSpeakerStatsFn()
 }
 
 export function fetchNextDevotionNumber() {
-  return request<{next: number}>('/devotions/next-number')
+  return getNextDevotionNumberFn()
 }
 
 export function importDevotionsXlsx(data: string, filename: string) {
-  return request<ImportResult>('/devotions/import', {
-    method: 'POST',
-    body: JSON.stringify({data, filename}),
-  })
+  return importDevotionsXlsxFn({data: {data, filename}})
 }
 
 export function importPublishingGuide(
@@ -239,10 +242,7 @@ export function importPublishingGuide(
     podcastDescription?: string
   }>,
 ) {
-  return request<GuideImportResult>('/devotions/import-guide', {
-    method: 'POST',
-    body: JSON.stringify({entries}),
-  })
+  return importPublishingGuideFn({data: {entries}})
 }
 
 function titleCase(str: string): string {
@@ -368,50 +368,256 @@ export interface PoolPassage extends GeneratedPassage {
 }
 
 export function generatePassage() {
-  return request<GeneratedPassage>('/devotions/generate-passage', {method: 'POST'})
+  return generatePassageFn()
 }
 
 export function generatePoolPassages(count: number, topic?: string) {
-  return request<{generated: number; passages: GeneratedPassage[]}>('/devotions/pool/generate', {
-    method: 'POST',
-    body: JSON.stringify({count, topic: topic?.trim() || undefined}),
-  })
+  return generatePoolPassagesFn({data: {count, topic: topic?.trim() || undefined}})
 }
 
 export function fetchPool(params?: {used?: string; limit?: number}) {
-  return request<PoolPassage[]>(`/devotions/pool${buildQueryString(params)}`)
+  return getPoolFn({data: queryParams(params)})
 }
 
 export function deletePoolPassage(id: number) {
-  return request<{success: boolean}>(`/devotions/pool/${id}`, {method: 'DELETE'})
+  return deletePoolPassageFn({data: {id}})
 }
 
 export function clearUnusedPoolPassages() {
-  return request<{deleted: number}>('/devotions/pool/unused', {method: 'DELETE'})
+  return clearUnusedPoolPassagesFn()
+}
+
+/** A pool passage as saved, without the list's usage count and assigned devotion. */
+export type PoolPassageRow = Omit<PoolPassage, 'scriptureUsageCount' | 'assignedDevotion'>
+
+/** The fields of a pool passage its detail page edits; only the ones given change. */
+export interface PoolPassageUpdate {
+  title?: string
+  bibleReference?: string
+  talkingPoints?: string
+  subcode?: string
+  recorded?: boolean
+}
+
+export function updatePoolPassage(id: number, data: PoolPassageUpdate) {
+  return updatePoolPassageFn({data: {id, data: {...data}}})
 }
 
 export function setPoolPassageRecorded(id: number, recorded: boolean) {
-  return request<PoolPassage>(`/devotions/pool/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify({recorded}),
-  })
+  return updatePoolPassage(id, {recorded})
 }
 
 export function pullPassagesForScan(count: number) {
-  return request<{
-    passages: Array<GeneratedPassage & {id: number; subcode: string | null; recorded: boolean}>
-    generated: number
-    fromPool: number
-  }>('/devotions/pool/pull-for-scan', {method: 'POST', body: JSON.stringify({count})})
-}
-
-export function fetchAvailablePassages() {
-  return request<PoolPassage[]>('/devotions/pool?used=false')
+  return pullPassagesForScanFn({data: {count}})
 }
 
 export function assignPoolPassage(passageId: number, devotionId: number) {
-  return request<{passage: PoolPassage; devotion: Devotion}>('/devotions/pool/assign', {
-    method: 'POST',
-    body: JSON.stringify({passageId, devotionId}),
-  })
+  return assignPoolPassageFn({data: {passageId, devotionId}})
+}
+
+// Reads that used to live in the pages, now queried through devotionsQueries
+// (src/lib/queries/devotions.ts).
+
+export function fetchDevotionMonths() {
+  return getDevotionMonthsFn()
+}
+
+/** One scripture reference and every devotion that used it. */
+export interface ScriptureMatch {
+  reference: string
+  count: number
+  devotions: {
+    id: number
+    number: number
+    date: string
+    devotionType: string
+    guestSpeaker: string | null
+    bibleReference: string
+    originalNumber?: number | null
+  }[]
+}
+
+export function fetchScriptureLookup(search: string, includeRevisits = false) {
+  const params = new URLSearchParams({search})
+  if (includeRevisits) params.set('includeRevisits', 'true')
+  return getScriptureLookupFn({data: Object.fromEntries(params)})
+}
+
+export function fetchDuplicateScriptures() {
+  return getDuplicateScripturesFn()
+}
+
+export function fetchDevotionsByNumbers(numbers: number[]): Promise<Devotion[]> {
+  if (numbers.length === 0) return Promise.resolve([])
+  return getDevotionsByNumbersFn({data: {numbers: numbers.join(',')}})
+}
+
+export interface ChainAudit {
+  currentChain: number[]
+  proposedChain: number[]
+  missing: {
+    number: number
+    id: number
+    date: string
+    type: string
+    bibleReference: string | null
+    songName: string | null
+  }[]
+  ignored: number[]
+}
+
+export function fetchChainAudit(id: number) {
+  return getChainAuditFn({data: {id}})
+}
+
+export interface DevotionAudit {
+  missingNumbers: number[]
+  missingDates: {after: string; before: string; days: number}[]
+  duplicateDates: {date: string; devotions: {id: number; number: number}[]}[]
+  noReference: {id: number; number: number; date: string; devotionType: string; guestSpeaker: string | null}[]
+  guestsNoNumber: {id: number; number: number; date: string; guestSpeaker: string | null}[]
+  guestsNoSpeaker: {id: number; number: number; date: string}[]
+  speakerGaps: {speaker: string; missing: number[]; duplicates: number[]; range: string}[]
+  brokenChains: {
+    id: number
+    number: number
+    date: string
+    bibleReference: string | null
+    referencedDevotions: number[]
+    missing: {number: number; date: string; type: string}[]
+  }[]
+  mismatchedRevisits: {
+    id: number
+    number: number
+    date: string
+    bibleReference: string
+    originalNumber: number
+    originalDate: string
+    originalBibleReference: string | null
+  }[]
+  chainLineageIssues: {
+    id: number
+    number: number
+    date: string
+    rootNumber: number | null
+    issueType: 'root-not-found' | 'root-is-revisit' | 'inconsistent-root' | 'missing-siblings'
+    detail: string
+    related: {number: number; date: string}[]
+  }[]
+  totalDevotions: number
+  numberRange: {min: number; max: number}
+  issueCount: number
+}
+
+export function fetchDevotionAudit() {
+  return getDevotionAuditFn()
+}
+
+/** A devotion read off a scanned sheet, before import. */
+export interface ParsedScanDevotion {
+  date: string
+  /** Day-of-week as written on the sheet — cross-checked against the date, never imported. */
+  dayOfWeek?: string | null
+  number: number
+  devotionType: 'original' | 'favorite' | 'guest' | 'revisit'
+  subcode: string | null
+  guestSpeaker: string | null
+  guestNumber: number | null
+  referencedDevotions: number[]
+  bibleReference: string | null
+  songName: string | null
+  generatedTitle?: string
+  generatedBibleReference?: string
+  generatedTalkingPoints?: string
+  generatedPassageId?: number
+  generatedRecorded?: boolean
+  /** Number of the past Tyler devotion this one re-uses instead of a pool passage. */
+  reusedFromNumber?: number
+  flagged?: boolean
+  notes?: string | null
+}
+
+export interface ScanDraft {
+  id: number
+  month: string
+  year: number
+  count: number
+  createdAt: string
+}
+
+export interface ScanDraftDetail {
+  id: number
+  month: string
+  year: number
+  imagePath: string | null
+  data: {devotions: ParsedScanDevotion[]}
+}
+
+export function fetchScanDrafts() {
+  return getScanDraftsFn()
+}
+
+export function fetchScanDraft(id: number) {
+  return getScanDraftFn({data: {id}})
+}
+
+export interface PreviousTylerDevotion {
+  id: number
+  number: number
+  date: string
+  subcode: string | null
+  bibleReference: string | null
+  title: string | null
+  talkingPoints: string | null
+}
+
+export function fetchTylerPrevious() {
+  return getTylerPreviousFn()
+}
+
+// Scanning a sheet (the scan page, which owns the row shapes: devotion-scan-page.tsx).
+
+/** A scan draft as the scan page saves it; `image` is a data URL, sent only when it's new. */
+export interface ScanDraftInput {
+  month: string
+  year: number
+  devotions: unknown[]
+  image?: string | null
+}
+
+export function createScanDraft(draft: ScanDraftInput) {
+  return createScanDraftFn({data: {...draft}})
+}
+
+export function updateScanDraft(id: number, draft: ScanDraftInput) {
+  return updateScanDraftFn({data: {id, data: {...draft}}})
+}
+
+export function deleteScanDraft(id: number) {
+  return deleteScanDraftFn({data: {id}})
+}
+
+/** Read a sheet image with Claude Vision. `T` is the page's parsed-sheet type. */
+export function parseScanImage<T>(image: string, mediaType: string): Promise<T> {
+  return parseScanImageFn({data: {image, mediaType}}) as Promise<T>
+}
+
+/** Re-check a scan's dates and numbering. `T` is the page's issue type. */
+export function validateParsedScan<T>(body: {devotions: unknown[]; month: string | null; year: number | null}) {
+  return validateParsedScanFn({data: {...body}}) as Promise<{issues: T[]}>
+}
+
+/** Which of these devotion numbers already exist. */
+export function checkExistingDevotions(numbers: number[]) {
+  return checkExistingNumbersFn({data: {numbers}})
+}
+
+/** Follow scanned revisits back to their originals. `T` is the page's enrichment type. */
+export function enrichParsedDevotions<T>(devotions: unknown[]) {
+  return enrichParsedDevotionsFn({data: {devotions}}) as Promise<T[]>
+}
+
+/** Import the reviewed rows of a scan. */
+export function importParsedDevotions(devotions: unknown[]) {
+  return importParsedDevotionsFn({data: {devotions}})
 }

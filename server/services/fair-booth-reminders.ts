@@ -17,9 +17,10 @@ import {db, schema} from '../db/index.js'
 import type {FairBoothReminderRunStatus} from '../db/schema-fair-booth.js'
 import {computePersonShifts, formatShiftReminderTimeSlot, parseLocalDate} from '../lib/fair-booth-shifts.js'
 import {renderTemplate} from '../lib/format.js'
-import {getSetting} from '../routes/settings.js'
+import {processState} from '../lib/process-state.js'
 import {createJob} from './message-queue.js'
 import {sendNotifyMeText} from './notify-me.js'
+import {getSetting} from './settings.js'
 
 type ProcessSendJobFn = (job: ReturnType<typeof createJob>) => Promise<void>
 
@@ -49,7 +50,7 @@ export interface ResolvedRun {
 
 // ── time helpers ───────────────────────────────────────────────────────
 // messages.scheduled_at is stored as UTC 'YYYY-MM-DD HH:MM:SS' (see
-// server/routes/messages.ts). Runs use the same convention so both read the
+// server/services/messages.ts). Runs use the same convention so both read the
 // same way in the DB and both compare against datetime('now').
 
 export function toUtcStamp(d: Date): string {
@@ -152,11 +153,32 @@ export interface FireResult {
   error?: string
 }
 
+// Moves the Run to 'sending' only if nothing else has sent or is sending it: one UPDATE with the
+// condition in its WHERE, so of two callers racing for the same Run (the poller and "send now", or
+// two "send now" clicks) exactly one wins. Returns the Run as claimed, or null when it was taken.
+function claimRun(runId: number): Run | null {
+  const claimed = db
+    .update(schema.fairBoothReminderRuns)
+    .set({status: 'sending', updatedAt: sql`(datetime('now'))`})
+    .where(
+      sql`${schema.fairBoothReminderRuns.id} = ${runId} AND ${schema.fairBoothReminderRuns.status} NOT IN ('sending', 'completed')`,
+    )
+    .returning()
+    .get()
+  return claimed ?? null
+}
+
 // Resolves the Run and, if there is anyone to text, creates an ORDINARY
 // fully-rendered messages row and hands it to the normal send queue. The
 // standing-instruction weirdness stops here: nothing downstream can tell this
 // message apart from one composed by hand.
-export async function fireReminderRun(run: Run, processSendJob: ProcessSendJobFn): Promise<FireResult> {
+//
+// Claims the Run first (claimRun), so a Run is never sent twice even when the poller's list of due
+// Runs is stale or "send now" is clicked during a poll. Returns null, sending nothing, when the Run
+// was already sending or completed.
+export async function fireReminderRun(runToFire: Run, processSendJob: ProcessSendJobFn): Promise<FireResult | null> {
+  const run = claimRun(runToFire.id)
+  if (!run) return null
   const {recipients, error} = resolveReminderRun(run)
 
   if (error) {
@@ -179,8 +201,6 @@ export async function fireReminderRun(run: Run, processSendJob: ProcessSendJobFn
     await notify(`Fair reminder for ${run.targetDay} not sent: ${reason}`)
     return {status: 'skipped', sent: 0, skipped: skipped.length, error: reason}
   }
-
-  setRunStatus(run.id, 'sending')
 
   const template = db.select().from(schema.templates).where(eq(schema.templates.id, run.templateId)).get()
 
@@ -230,7 +250,12 @@ async function notify(message: string) {
 
 // ── the poller ─────────────────────────────────────────────────────────
 
-let intervalId: ReturnType<typeof setInterval> | null = null
+// The poller's timer, once per process (server/lib/process-state.ts): under TanStack Start a second
+// copy of this module (the SSR bundle's, which server functions load) must see the same timer, so a
+// stop from either copy clears it and a second start can't run beside the first.
+const poller = processState('fair-booth-reminder-poller', () => ({
+  intervalId: null as ReturnType<typeof setInterval> | null,
+}))
 
 async function checkDueRuns(processSendJob: ProcessSendJobFn) {
   const due = db
@@ -241,7 +266,16 @@ async function checkDueRuns(processSendJob: ProcessSendJobFn) {
     )
     .all()
 
-  for (const run of due) {
+  for (const listed of due) {
+    // Re-read the Run: the list is from the start of this pass, and the awaits below (notify-me
+    // texts) leave time for "send now", cancel or reschedule to change it in between.
+    const run = db
+      .select()
+      .from(schema.fairBoothReminderRuns)
+      .where(eq(schema.fairBoothReminderRuns.id, listed.id))
+      .get()
+    if (!run || run.status !== 'scheduled') continue
+
     // Late is still useful for a "see you tomorrow" reminder — unlike an
     // ordinary message, which services/scheduler.ts kills after 5 minutes.
     // The line is drawn at an hour that's decent to text people, not at a
@@ -282,14 +316,15 @@ export function startFairBoothReminderScheduler(processSendJob: ProcessSendJobFn
   }
 
   void tick()
-  intervalId = setInterval(() => void tick(), pollIntervalMs)
+  if (poller.intervalId) clearInterval(poller.intervalId)
+  poller.intervalId = setInterval(() => void tick(), pollIntervalMs)
   console.log(`Fair booth reminder scheduler started (polling every ${pollIntervalMs / 1000}s)`)
 }
 
 export function stopFairBoothReminderScheduler() {
-  if (intervalId) {
-    clearInterval(intervalId)
-    intervalId = null
+  if (poller.intervalId) {
+    clearInterval(poller.intervalId)
+    poller.intervalId = null
     console.log('Fair booth reminder scheduler stopped')
   }
 }

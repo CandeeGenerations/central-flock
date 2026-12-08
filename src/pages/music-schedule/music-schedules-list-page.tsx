@@ -14,23 +14,20 @@ import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {Tooltip, TooltipContent, TooltipTrigger} from '@/components/ui/tooltip'
 import {useDebouncedValue} from '@/hooks/use-debounced-value'
-import {discardMusicScan, fetchMusicScans, musicScanKeys} from '@/lib/music-scan-api'
-import {
-  type MusicWeekSummary,
-  createMusicWeek,
-  deleteMusicWeek,
-  fetchMusicWeekYears,
-  fetchMusicWeeks,
-  musicScheduleKeys,
-} from '@/lib/music-schedule-api'
+import {discardMusicScan, musicScanKeys} from '@/lib/music-scan-api'
+import {type MusicWeekSummary, createMusicWeek, deleteMusicWeek, musicScheduleKeys} from '@/lib/music-schedule-api'
 import {addDays, toIso, weekLabel, weekStartFor} from '@/lib/music-schedule-core'
+import {musicScanQueries} from '@/lib/queries/music-scans'
+import {musicScheduleQueries} from '@/lib/queries/music-schedule'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {AlertTriangle, Camera, Plus, ScanLine, Trash2} from 'lucide-react'
 import {useState} from 'react'
-import {useNavigate, useSearchParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
 const PAGE_SIZE = 25
+
+const routeApi = getRouteApi('/_app/schedules/music/')
 
 /** Today's date as YYYY-MM-DD, local. */
 function today(): string {
@@ -46,7 +43,7 @@ function nextFreeSunday(taken: Set<string>): string {
 }
 
 export function MusicSchedulesListPage() {
-  const navigate = useNavigate()
+  const navigate = useNavigate({from: '/schedules/music/'})
   const queryClient = useQueryClient()
   const [openManual, setOpenManual] = useState(false)
   const [year, setYear] = useState(String(new Date().getFullYear()))
@@ -55,47 +52,37 @@ export function MusicSchedulesListPage() {
   const debouncedSearch = useDebouncedValue(search, 250)
   const [page, setPage] = useState(1)
   const [deleteTarget, setDeleteTarget] = useState<MusicWeekSummary | null>(null)
-  const [searchParams, setSearchParams] = useSearchParams()
+  const urlSearch = routeApi.useSearch()
   // ?scan=1 (the command palette's "from photos" action) opens the capture dialog.
-  const [scanOpen, setScanOpenState] = useState(searchParams.get('scan') === '1')
+  const [scanOpen, setScanOpenState] = useState(urlSearch.scan === 1)
   // ?new=1 (the command palette's "New Music Schedule Week") opens New Week on arrival.
-  const wantsNew = searchParams.get('new') === '1'
+  const wantsNew = urlSearch.new === 1
   const open = openManual || wantsNew
-  const setOpen = (next: boolean) => {
+  const setOpen = async (next: boolean) => {
     setOpenManual(next)
-    if (!next && wantsNew)
-      setSearchParams(
-        (p) => {
-          p.delete('new')
-          return p
-        },
-        {replace: true},
-      )
+    if (!next && wantsNew) await navigate({search: (prev) => ({...prev, new: undefined}), replace: true})
   }
   const setScanOpen = (open: boolean) => {
     setScanOpenState(open)
-    if (!open && searchParams.has('scan')) setSearchParams({}, {replace: true})
+    if (!open && urlSearch.scan !== undefined) navigate({search: {}, replace: true})
   }
-  const {data: scans} = useQuery({queryKey: musicScanKeys.list, queryFn: fetchMusicScans})
+  const {data: scans} = useQuery(musicScanQueries.list())
   const discard = useMutation({
     mutationFn: (id: number) => discardMusicScan(id),
     onSuccess: () => queryClient.invalidateQueries({queryKey: musicScanKeys.all}),
     onError: (e) => toast.error(e instanceof Error ? e.message : 'Failed to discard'),
   })
 
-  const {data: years} = useQuery({queryKey: musicScheduleKeys.years, queryFn: fetchMusicWeekYears})
-  const {data: weeks, isLoading} = useQuery({
-    queryKey: musicScheduleKeys.list(year === 'all' ? undefined : Number(year)),
-    queryFn: () => fetchMusicWeeks(year === 'all' ? undefined : Number(year)),
-  })
-  const {data: allWeeks} = useQuery({queryKey: musicScheduleKeys.list(), queryFn: () => fetchMusicWeeks()})
+  const {data: years} = useQuery(musicScheduleQueries.years())
+  const {data: weeks, isLoading} = useQuery(musicScheduleQueries.list(year === 'all' ? undefined : Number(year)))
+  const {data: allWeeks} = useQuery(musicScheduleQueries.list())
 
   const create = useMutation({
     mutationFn: (weekStart: string) => createMusicWeek(weekStart),
     onSuccess: (created) => {
       queryClient.invalidateQueries({queryKey: musicScheduleKeys.all})
-      setOpen(false)
-      navigate(`/schedules/music/${created.id}`)
+      // Await the replace that drops ?new=1 before pushing the new page, so Back doesn't reopen the dialog.
+      void setOpen(false).then(() => navigate({to: '/schedules/music/$id', params: {id: String(created.id)}}))
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : 'Failed to create'),
   })
@@ -161,7 +148,10 @@ export function MusicSchedulesListPage() {
                       : 'Not read'}
                   </div>
                 </div>
-                <Button size="sm" onClick={() => navigate(`/schedules/music/scans/${sc.id}`)}>
+                <Button
+                  size="sm"
+                  onClick={() => navigate({to: '/schedules/music/scans/$id', params: {id: String(sc.id)}})}
+                >
                   Review
                 </Button>
                 <Button
@@ -234,7 +224,7 @@ export function MusicSchedulesListPage() {
                 <TableRow
                   key={w.id}
                   className="hover:bg-muted/50 cursor-pointer"
-                  onClick={() => navigate(`/schedules/music/${w.id}`)}
+                  onClick={() => navigate({to: '/schedules/music/$id', params: {id: String(w.id)}})}
                 >
                   <TableCell className="font-medium">
                     <span className="flex items-center gap-1.5">

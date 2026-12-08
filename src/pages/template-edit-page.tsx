@@ -7,23 +7,27 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/c
 import {InlineSpinner} from '@/components/ui/spinner'
 import {Textarea} from '@/components/ui/textarea'
 import {PRAYER_REQUEST_TEMPLATE_WARNING, usePrayerRequest} from '@/hooks/use-prayer-request'
-import {createTemplate, deleteTemplates, fetchGlobalVariables, fetchTemplate, updateTemplate} from '@/lib/api'
+import {createTemplate, deleteTemplates, updateTemplate} from '@/lib/api'
 import type {TemplateVariable} from '@/lib/api'
+import {globalVariablesQueries} from '@/lib/queries/global-variables'
+import {templatesQueries} from '@/lib/queries/templates'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {useNavigate, useParams, useRouter} from '@tanstack/react-router'
 import {format} from 'date-fns'
 import {Calendar, ChevronDown, ChevronRight, Globe, Save, Send, Trash2, Type, X} from 'lucide-react'
 import {type ReactNode, useCallback, useRef, useState} from 'react'
-import {useNavigate, useParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
 const RESERVED_NAMES = new Set(['firstName', 'lastName', 'fullName'])
 const VAR_NAME_REGEX = /^[a-zA-Z][a-zA-Z0-9]*$/
 
+// Both /templates/new (no id) and /templates/$id/edit.
 export function TemplateEditPage() {
-  const {id} = useParams()
+  const {id} = useParams({strict: false})
   const prayerRequest = usePrayerRequest()
   const navigate = useNavigate()
+  const router = useRouter()
   const queryClient = useQueryClient()
   const isEdit = !!id
 
@@ -35,18 +39,7 @@ export function TemplateEditPage() {
 
   // Load existing template
   const [loadedId, setLoadedId] = useState<number | null>(null)
-  const {isLoading} = useQuery({
-    queryKey: queryKeys.template(Number(id)),
-    queryFn: () => fetchTemplate(Number(id)),
-    enabled: isEdit,
-  })
-
-  // Using the query data callback to populate form
-  const {data: templateData} = useQuery({
-    queryKey: queryKeys.template(Number(id)),
-    queryFn: () => fetchTemplate(Number(id)),
-    enabled: isEdit,
-  })
+  const {data: templateData, isLoading} = useQuery({...templatesQueries.detail(id ?? 0), enabled: isEdit})
 
   if (templateData && loadedId !== templateData.id) {
     setLoadedId(templateData.id)
@@ -76,11 +69,13 @@ export function TemplateEditPage() {
     onSuccess: (template) => {
       queryClient.invalidateQueries({queryKey: queryKeys.templates()})
       if (isEdit) {
-        queryClient.invalidateQueries({queryKey: queryKeys.template(Number(id))})
+        queryClient.invalidateQueries({queryKey: queryKeys.template(id!)})
       }
       toast.success(isEdit ? 'Template updated' : 'Template created')
       if (!isEdit) {
-        navigate(`/templates/${template.id}/edit`, {replace: true})
+        // The edit route mounts its own page: hand it the saved template so it opens without a fetch.
+        queryClient.setQueryData(queryKeys.template(template.id), template)
+        navigate({to: '/templates/$id/edit', params: {id: String(template.id)}, replace: true})
       }
     },
     onError: (err: Error) => toast.error(err.message),
@@ -93,7 +88,7 @@ export function TemplateEditPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({queryKey: queryKeys.templates()})
       toast.success('Template deleted')
-      navigate('/templates')
+      navigate({to: '/templates'})
     },
     onError: (err: Error) => toast.error(err.message),
   })
@@ -121,10 +116,7 @@ export function TemplateEditPage() {
     setCustomVariables(customVariables.filter((v) => v.name !== varName))
   }
 
-  const {data: globalVariables} = useQuery({
-    queryKey: queryKeys.globalVariables(),
-    queryFn: () => fetchGlobalVariables(),
-  })
+  const {data: globalVariables} = useQuery(globalVariablesQueries.list())
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
@@ -182,7 +174,7 @@ export function TemplateEditPage() {
     <div className="p-4 md:p-6">
       {/* Header */}
       <div className="flex items-center gap-3 mb-6">
-        <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+        <Button variant="ghost" size="icon" onClick={() => router.history.back()}>
           <X className="h-4 w-4" />
         </Button>
         <h2 className="text-xl font-semibold">{isEdit ? 'Edit Template' : 'Create Template'}</h2>

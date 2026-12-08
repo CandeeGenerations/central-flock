@@ -10,6 +10,8 @@ import fs from 'fs'
 import path from 'path'
 import {fileURLToPath} from 'url'
 
+import {processState} from './process-state.js'
+
 export interface VerseKey {
   book: string
   chapter: number
@@ -70,12 +72,22 @@ interface BibleIndex {
   positions: Map<string, number[]>
 }
 
-const DATA_PATH = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'bible', 'akjv.json')
+// Beside this module when it runs from source (tsx scripts, tests). The TanStack Start build bundles
+// it into .output/server/<chunk dir>/, where that path doesn't exist; that build runs from the repo
+// root (`pnpm start`), so fall back to the source copy there.
+const SOURCE_PATH = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'data', 'bible', 'akjv.json')
+const REPO_PATH = path.join(process.cwd(), 'server', 'data', 'bible', 'akjv.json')
+const DATA_PATH = fs.existsSync(SOURCE_PATH) || !fs.existsSync(REPO_PATH) ? SOURCE_PATH : REPO_PATH
 
-let index: BibleIndex | null = null
-
+// Built once per process, on first use. The TanStack Start build loads server modules twice (Nitro's
+// copy for the start-up plugin, the SSR copy for server functions), so the index is process state
+// (server/lib/process-state.ts) rather than a module variable, or each copy would read and index the
+// whole text.
 function bible(): BibleIndex {
-  if (index) return index
+  return processState('bible-text-index', buildIndex)
+}
+
+function buildIndex(): BibleIndex {
   const data = JSON.parse(fs.readFileSync(DATA_PATH, 'utf8')) as {books: {name: string; chapters: string[][]}[]}
 
   const books: Book[] = []
@@ -114,7 +126,7 @@ function bible(): BibleIndex {
   })
   verseFirstWord.push(words.length)
 
-  index = {
+  const index: BibleIndex = {
     books,
     byAlias: buildAliases(books),
     verseBook: Int16Array.from(verseBook),

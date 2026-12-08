@@ -22,21 +22,23 @@ import {
   type MusicService,
   copyMusicWeek,
   deleteMusicWeek,
-  fetchMusicWeek,
   musicScheduleKeys,
   updateMusicWeek,
 } from '@/lib/music-schedule-api'
 import {addDays, weekLabel, weekStartFor, weekWarnings} from '@/lib/music-schedule-core'
+import {musicScheduleQueries} from '@/lib/queries/music-schedule'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {AlertTriangle, Copy, ListMusic, Trash2} from 'lucide-react'
 import {type ReactElement, useEffect, useMemo, useRef, useState} from 'react'
-import {useNavigate, useParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
 import {ServiceOverlay} from './service-overlay'
 
+const routeApi = getRouteApi('/_app/schedules/music/$id/')
+
 export function MusicWeekViewPage() {
-  const weekId = Number(useParams<{id: string}>().id)
+  const weekId = Number(routeApi.useParams().id)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [exporting, setExporting] = useState(false)
@@ -69,8 +71,7 @@ export function MusicWeekViewPage() {
   const midweekRefs = useRef<HTMLDivElement[]>([])
 
   const {data: week, isLoading} = useQuery({
-    queryKey: musicScheduleKeys.detail(weekId),
-    queryFn: () => fetchMusicWeek(weekId),
+    ...musicScheduleQueries.detail(weekId),
     enabled: Number.isFinite(weekId),
   })
 
@@ -85,7 +86,7 @@ export function MusicWeekViewPage() {
     onSuccess: (created) => {
       queryClient.invalidateQueries({queryKey: musicScheduleKeys.all})
       setCopyOpen(false)
-      navigate(`/schedules/music/${created.id}`)
+      navigate({to: '/schedules/music/$id', params: {id: String(created.id)}})
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : 'Failed to copy'),
   })
@@ -94,7 +95,7 @@ export function MusicWeekViewPage() {
     mutationFn: () => deleteMusicWeek(weekId),
     onSuccess: () => {
       queryClient.invalidateQueries({queryKey: musicScheduleKeys.all})
-      navigate('/schedules/music')
+      navigate({to: '/schedules/music'})
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : 'Failed to delete'),
   })
@@ -107,7 +108,11 @@ export function MusicWeekViewPage() {
   const sunday = meeting.filter((s) => s.dayOfWeek === 0)
   const midweek = meeting.filter((s) => s.dayOfWeek !== 0)
   const labels = Object.fromEntries(week.services.map((s) => [s.id, s.name || 'Service']))
-  const go = (serviceId: number) => navigate(`/schedules/music/${weekId}/service/${serviceId}`)
+  const go = (serviceId: number) =>
+    navigate({
+      to: '/schedules/music/$id/service/$serviceId',
+      params: {id: String(weekId), serviceId: String(serviceId)},
+    })
 
   const blocksFor = (
     services: MusicService[],
@@ -155,7 +160,7 @@ export function MusicWeekViewPage() {
   return (
     <div className="space-y-4 p-4 md:p-6">
       <DocumentHeader
-        onBack={() => navigate('/schedules/music')}
+        onBack={() => navigate({to: '/schedules/music'})}
         title={week.label}
         status={week.status}
         onFinalize={() => patch.mutate({status: 'final'})}

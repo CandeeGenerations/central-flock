@@ -6,21 +6,13 @@ import {SearchableSelect} from '@/components/ui/searchable-select'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {linreg, trendDelta} from '@/lib/chart-math'
-import {
-  FA_METRIC_LABELS,
-  type FaMetric,
-  fetchEffortBoard,
-  fetchFaSeries,
-  fetchFaSummary,
-  fetchHouseholdBoard,
-  fetchHouseholds,
-} from '@/lib/fill-america-api'
+import {FA_METRIC_LABELS, type FaMetric} from '@/lib/fill-america-api'
 import {SEASONS, SEASON_LABELS, campaignShortLabel, seasonalPredecessors} from '@/lib/fill-america-core'
-import {queryKeys} from '@/lib/query-keys'
+import {fillAmericaQueries} from '@/lib/queries/fill-america'
 import {useQuery} from '@tanstack/react-query'
+import {useNavigate} from '@tanstack/react-router'
 import {TrendingDown, TrendingUp} from 'lucide-react'
 import {useMemo, useState} from 'react'
-import {useNavigate} from 'react-router-dom'
 import {Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis} from 'recharts'
 
 /** The picker's own "All time" preset, so the default matches a named option. */
@@ -44,19 +36,10 @@ export function FillAmericaDashboard() {
   // Active only. A retired family's four years of tracts stay on every board
   // and in every campaign's roster — this filter just stops offering them as
   // something to chart, which is the list that goes stale.
-  const {data: households} = useQuery({
-    queryKey: queryKeys.fillAmericaHouseholds(false),
-    queryFn: () => fetchHouseholds(false),
-  })
+  const {data: households} = useQuery(fillAmericaQueries.households(false))
 
-  const {data: series} = useQuery({
-    queryKey: queryKeys.fillAmericaSeries(metric, householdId, season, from, to),
-    queryFn: () => fetchFaSeries({metric, householdId, season, from, to}),
-  })
-  const {data: summary} = useQuery({
-    queryKey: queryKeys.fillAmericaSummary(householdId),
-    queryFn: () => fetchFaSummary(householdId),
-  })
+  const {data: series} = useQuery(fillAmericaQueries.series(metric, householdId, season, from, to))
+  const {data: summary} = useQuery(fillAmericaQueries.summary(householdId))
 
   // Neither Door Hangers nor Unique Participants belongs to a family, so
   // picking one household drops both rather than showing the whole church's
@@ -297,10 +280,7 @@ interface BoardFilter {
 
 /** All-time tracts per household — who has been out most across four years. */
 function MostFaithfulCard({season, from, to}: BoardFilter) {
-  const {data} = useQuery({
-    queryKey: queryKeys.fillAmericaLeaderboard('household', season, from, to),
-    queryFn: () => fetchHouseholdBoard({season, from, to, limit: 10}),
-  })
+  const {data} = useQuery(fillAmericaQueries.householdBoard(season, from, to))
   const rows = data?.rows ?? []
 
   return (
@@ -355,10 +335,7 @@ function MostFaithfulCard({season, from, to}: BoardFilter) {
 /** The biggest single campaigns any one household has ever put together. */
 function TopEffortsCard({season, from, to}: BoardFilter) {
   const navigate = useNavigate()
-  const {data} = useQuery({
-    queryKey: queryKeys.fillAmericaLeaderboard('effort', season, from, to),
-    queryFn: () => fetchEffortBoard({season, from, to, limit: 10}),
-  })
+  const {data} = useQuery(fillAmericaQueries.effortBoard(season, from, to))
   const rows = data?.rows ?? []
 
   return (
@@ -382,7 +359,7 @@ function TopEffortsCard({season, from, to}: BoardFilter) {
                 <TableRow
                   key={`${r.householdId}-${r.campaignId}`}
                   className="cursor-pointer"
-                  onClick={() => navigate(`/fill-america/${r.campaignId}`)}
+                  onClick={() => navigate({to: '/fill-america/$id', params: {id: String(r.campaignId)}})}
                 >
                   <TableCell className="text-muted-foreground tabular-nums">{i + 1}</TableCell>
                   <TableCell className="font-medium">{r.householdName}</TableCell>

@@ -11,7 +11,7 @@
     "react/immutability": "off",
     "react/purity": "off"
   },
-  "ignorePatterns": ["dist", "server/data", "server/db/migrations"],
+  "ignorePatterns": ["dist", "server/data", "server/db/migrations", "src/routeTree.gen.ts", ".output"],
   "overrides": [
     {
       "files": ["server/**/*.ts"],
@@ -22,6 +22,29 @@
             "name": "fetch",
             "message": "Outbound calls go through an approved client that checks sandbox mode. See docs/conventions/outbound-calls.md."
           }
+        ],
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "express",
+                "message": "Express is gone: data goes through server functions, URLs called from outside are Start server routes. See docs/conventions/server-functions.md."
+              },
+              {
+                "name": "express-rate-limit",
+                "message": "Express is gone: data goes through server functions, URLs called from outside are Start server routes. See docs/conventions/server-functions.md."
+              },
+              {
+                "name": "cors",
+                "message": "Express is gone: data goes through server functions, URLs called from outside are Start server routes. See docs/conventions/server-functions.md."
+              },
+              {
+                "name": "cookie-parser",
+                "message": "Express is gone: data goes through server functions, URLs called from outside are Start server routes. See docs/conventions/server-functions.md."
+              }
+            ]
+          }
         ]
       }
     },
@@ -29,7 +52,7 @@
       "files": [
         "server/lib/mac-bridge.ts",
         "server/services/notify-me.ts",
-        "server/routes/settings.ts",
+        "server/services/settings.ts",
         "server/services/youtube-extract.ts",
         "server/services/events-story/run.ts",
         "server/**/*.test.ts",
@@ -38,6 +61,50 @@
       "rules": {
         "no-restricted-globals": "off"
       }
+    },
+    {
+      "files": ["src/**/*.ts", "src/**/*.tsx"],
+      "rules": {
+        "central-flock/no-inline-query-key": "error",
+        "central-flock/no-query-fn-outside-factories": "error",
+        "central-flock-server/no-static-server-import": "error",
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "react-router-dom",
+                "message": "Routing is TanStack Router: Link, useNavigate and useLocation from @tanstack/react-router. See docs/conventions/routes.md."
+              },
+              {
+                "name": "react-router",
+                "message": "Routing is TanStack Router: Link, useNavigate and useLocation from @tanstack/react-router. See docs/conventions/routes.md."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/lib/repeat-rules.ts", "src/lib/fair-booth-render.ts"],
+      "rules": {
+        "central-flock-server/no-static-server-import": "off"
+      }
+    },
+    {
+      "files": [
+        "src/lib/queries/**",
+        "src/lib/query-keys.ts",
+        "src/lib/*-api.ts",
+        "src/**/*.test.ts",
+        "src/**/*.test.tsx",
+        "src/lib/search/use-search-index.ts"
+      ],
+      "rules": {
+        "central-flock/no-inline-query-key": "off",
+        "central-flock/no-query-fn-outside-factories": "off"
+      }
     }
-  ]
+  ],
+  "jsPlugins": ["./lint/query-rules.js", "./lint/server-fn-rules.js"]
 }

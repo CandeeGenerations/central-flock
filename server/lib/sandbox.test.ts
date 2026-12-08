@@ -10,7 +10,7 @@ import {SandboxBlockedError, assertOutboundAllowed, isSandbox} from './sandbox.j
 // throws on any access, and fetch is replaced with a spy, so reaching either fails the test.
 
 // settings.ts reads the DB when imported; notify-me only needs getSetting, which must not be reached.
-vi.mock('../routes/settings.js', () => ({
+vi.mock('../services/settings.js', () => ({
   getSetting: () => {
     throw new Error('getSetting reached in sandbox mode')
   },

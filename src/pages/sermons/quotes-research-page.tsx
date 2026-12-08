@@ -6,11 +6,12 @@ import {Checkbox} from '@/components/ui/checkbox'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {Tabs, TabsContent, TabsList, TabsTrigger} from '@/components/ui/tabs'
+import {queryKeys} from '@/lib/query-keys'
 import {type MusicResult, type ResearchResult, runMusicSearch, runResearch} from '@/lib/quotes-api'
-import {useMutation} from '@tanstack/react-query'
+import {useMutation, useQueryClient} from '@tanstack/react-query'
+import {Link} from '@tanstack/react-router'
 import {ArrowRight} from 'lucide-react'
 import {useState} from 'react'
-import {Link} from 'react-router-dom'
 import {toast} from 'sonner'
 
 const EXAMPLE_TOPICS = ['God is Light', 'power of Christ', 'suffering and hope']
@@ -40,7 +41,8 @@ function ResultCard({result}: {result: ResearchResult['results'][number]}) {
           <div className="flex items-center gap-2 shrink-0">
             <RelevanceBadge relevance={relevance} />
             <Link
-              to={`/sermons/quotes/${quote.id}`}
+              to="/sermons/quotes/$id"
+              params={{id: String(quote.id)}}
               className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-0.5"
             >
               view <ArrowRight className="h-3 w-3" />
@@ -93,9 +95,12 @@ export function QuotesResearchPage() {
     onError: (err) => toast.error(err instanceof Error ? err.message : 'Music search failed'),
   })
 
+  const queryClient = useQueryClient()
   const mutation = useMutation({
     mutationFn: (t: string) => runResearch(t, {includeQuotes, includeMusic}),
     onSuccess: (data) => {
+      // Each run is saved as a search, so the searches page and the palette refresh.
+      queryClient.invalidateQueries({queryKey: queryKeys.quoteSearches})
       setResult(data)
       setTab(includeQuotes ? 'quotes' : 'lyrics')
       if (includeMusic) musicMutation.mutate(data.searchId)
@@ -213,7 +218,7 @@ export function QuotesResearchPage() {
                     <p className="text-sm leading-relaxed">{result.synthesis}</p>
                     <p className="text-xs text-muted-foreground mt-2">
                       {result.results.length} quotes from {result.candidateCount} candidates ·{' '}
-                      <Link to={`/sermons/searches/${result.searchId}`} className="underline">
+                      <Link to="/sermons/searches/$id" params={{id: String(result.searchId)}} className="underline">
                         view saved search
                       </Link>
                     </p>

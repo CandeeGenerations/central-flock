@@ -9,16 +9,18 @@ import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/c
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {usePersistedState} from '@/hooks/use-persisted-state'
-import {listAuthors, listQuotes} from '@/lib/quotes-api'
+import {quotesQueries} from '@/lib/queries/quotes'
 import {useQuery} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {ArrowDown, ArrowUp, ArrowUpDown, Plus, X} from 'lucide-react'
 import {useState} from 'react'
-import {useNavigate, useSearchParams} from 'react-router-dom'
 
 import {QuoteFormDialog} from './quote-form-dialog'
 
+const routeApi = getRouteApi('/_app/sermons/quotes/')
+
 export function QuotesPage() {
-  const navigate = useNavigate()
+  const navigate = useNavigate({from: '/sermons/quotes/'})
 
   const [search, setSearch] = useState('')
   const debouncedSearch = useDebouncedValue(search, 250)
@@ -44,41 +46,28 @@ export function QuotesPage() {
   }
 
   const [addOpenManual, setAddOpenManual] = useState(false)
-  const [params, setParams] = useSearchParams()
   // The command palette lands here with ?new=1; derived so the dialog opens on the first render.
-  const wantsNew = params.get('new') === '1'
+  const wantsNew = routeApi.useSearch().new === 1
   const addOpen = addOpenManual || wantsNew
   const setAddOpen = (next: boolean) => {
     setAddOpenManual(next)
-    if (!next && wantsNew)
-      setParams(
-        (p) => {
-          p.delete('new')
-          return p
-        },
-        {replace: true},
-      )
+    if (!next && wantsNew) navigate({search: (prev) => ({...prev, new: undefined}), replace: true})
   }
 
   const hasFilters = !!debouncedSearch || !!authorFilter
 
-  const {data, isLoading} = useQuery({
-    queryKey: ['quotes', 'list', debouncedSearch, authorFilter, page, pageSize, sortField, sortDir],
-    queryFn: () =>
-      listQuotes({
-        q: debouncedSearch || undefined,
-        author: authorFilter || undefined,
-        page,
-        pageSize,
-        sort: sortField,
-        dir: sortDir,
-      }),
-  })
+  const {data, isLoading} = useQuery(
+    quotesQueries.list({
+      q: debouncedSearch || undefined,
+      author: authorFilter || undefined,
+      page,
+      pageSize,
+      sort: sortField,
+      dir: sortDir,
+    }),
+  )
 
-  const {data: authors} = useQuery({
-    queryKey: ['quotes', 'authors'],
-    queryFn: listAuthors,
-  })
+  const {data: authors} = useQuery(quotesQueries.authors())
 
   const clearFilters = () => {
     setSearch('')
@@ -174,7 +163,7 @@ export function QuotesPage() {
                     <TableRow
                       key={q.id}
                       className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => navigate(`/sermons/quotes/${q.id}`)}
+                      onClick={() => navigate({to: '/sermons/quotes/$id', params: {id: String(q.id)}})}
                     >
                       <TableCell className="max-w-xs text-sm">
                         <Tooltip>

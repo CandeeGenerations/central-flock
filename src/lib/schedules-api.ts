@@ -1,21 +1,49 @@
-const BASE_URL = '/api'
+import {
+  cancelFairBoothReminderFn,
+  createFairBoothScheduleFn,
+  createFairBoothSignupFn,
+  deleteFairBoothRosterAttrsFn,
+  deleteFairBoothScheduleFn,
+  deleteFairBoothSignupFn,
+  getFairBoothReminderPreview,
+  getFairBoothReminders,
+  getFairBoothScheduleFn,
+  getFairBoothSchedules,
+  moveFairBoothSignupFn,
+  queueFairBoothRemindersFn,
+  rescheduleFairBoothReminderFn,
+  rowFairBoothSignupFn,
+  sendFairBoothReminderNowFn,
+  updateFairBoothScheduleFn,
+  updateFairBoothSignupFn,
+  upsertFairBoothRosterAttrsFn,
+} from '@/lib/server-fns/fair-booth.functions'
+import {
+  clearSpecialMusicCellsFn,
+  createHouseholdFn,
+  createScheduleFn,
+  deleteHouseholdFn,
+  deleteScheduleFn,
+  duplicateScheduleFn,
+  getHouseholds,
+  getScheduleFn,
+  getSchedules,
+  getSchedulesSettings,
+  getSpecialMusicCellsFn,
+  sendScheduleImageFn,
+  updateHouseholdFn,
+  updateScheduleFn,
+  updateSchedulesSettingsFn,
+  uploadSchedulesLogoFn,
+} from '@/lib/server-fns/schedules.functions'
 
-async function request<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE_URL}${url}`, {
-    credentials: 'include',
-    headers: {'Content-Type': 'application/json'},
-    ...options,
-  })
-  if (res.status === 401 && !url.startsWith('/auth/')) {
-    window.location.href = '/login'
-    throw new Error('Unauthorized')
-  }
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}))
-    throw new Error(body.error || `Request failed: ${res.status}`)
-  }
-  return res.json()
-}
+// Each call is a server function (src/lib/server-fns/schedules.functions.ts). Names, signatures and
+// return types are as before, so the queryOptions factories in src/lib/queries/schedules.ts and
+// their callers don't change.
+//
+// Where the server's row type is wider than the client's (a schedule's scheduleType is any schedule
+// type in the schema; this file's Schedule lists the ones these screens show), the server function's
+// result is cast to the client type, which is what the JSON from /api was read as.
 
 export type ScheduleType = 'nursery' | 'special_music' | 'fair_booth'
 
@@ -83,7 +111,7 @@ export interface SchedulesSettings {
   }
 }
 
-export const fetchSchedulesSettings = () => request<SchedulesSettings>('/schedules/settings')
+export const fetchSchedulesSettings = () => getSchedulesSettings()
 
 export const updateSchedulesSettings = (
   body: Partial<{
@@ -94,15 +122,12 @@ export const updateSchedulesSettings = (
     sundaySchoolRoll: Partial<SchedulesSettings['sundaySchoolRoll']>
     workersNotes: Partial<SchedulesSettings['workersNotes']>
   }>,
-) => request<SchedulesSettings>('/schedules/settings', {method: 'PUT', body: JSON.stringify(body)})
+) => updateSchedulesSettingsFn({data: body})
 
 export type LogoSlot = 'print' | 'compact' | 'music_footer'
 
 export const uploadSchedulesLogo = (imageData: string, slot: LogoSlot = 'print') =>
-  request<{logoPath: string}>('/schedules/settings/logo', {
-    method: 'POST',
-    body: JSON.stringify({imageData, slot}),
-  })
+  uploadSchedulesLogoFn({data: {imageData, slot}})
 
 export interface SendScheduleImageInput {
   imageData: string
@@ -114,8 +139,7 @@ export interface SendResult {
   results: {id: number; name: string; success: boolean; error?: string}[]
 }
 
-export const sendScheduleImage = (input: SendScheduleImageInput) =>
-  request<SendResult>('/schedules/send-image', {method: 'POST', body: JSON.stringify(input)})
+export const sendScheduleImage = (input: SendScheduleImageInput) => sendScheduleImageFn({data: input})
 
 // ── Households ────────────────────────────────────────────────────────
 
@@ -125,16 +149,14 @@ export interface Household {
   members: {personId: number; firstName: string | null; lastName: string | null}[]
 }
 
-export const fetchHouseholds = () => request<Household[]>('/schedules/households')
+export const fetchHouseholds = () => getHouseholds()
 
-export const createHousehold = (memberIds: number[], name?: string) =>
-  request<Household>('/schedules/households', {method: 'POST', body: JSON.stringify({memberIds, name})})
+export const createHousehold = (memberIds: number[], name?: string) => createHouseholdFn({data: {memberIds, name}})
 
 export const updateHousehold = (id: number, body: {memberIds?: number[]; name?: string}) =>
-  request<Household>(`/schedules/households/${id}`, {method: 'PUT', body: JSON.stringify(body)})
+  updateHouseholdFn({data: {id, body}})
 
-export const deleteHousehold = (id: number) =>
-  request<{success: true}>(`/schedules/households/${id}`, {method: 'DELETE'})
+export const deleteHousehold = (id: number) => deleteHouseholdFn({data: {id}})
 
 // ── Envelope CRUD ──────────────────────────────────────────────────────
 
@@ -152,26 +174,23 @@ export interface Schedule {
   updatedAt: string
 }
 
-export const fetchSchedules = (type?: ScheduleType) => request<Schedule[]>(`/schedules${type ? `?type=${type}` : ''}`)
+export const fetchSchedules = (type?: ScheduleType) =>
+  getSchedules({data: type ? {type} : undefined}) as Promise<Schedule[]>
 
-export const fetchSchedule = (id: number) => request<Schedule>(`/schedules/${id}`)
+export const fetchSchedule = (id: number) => getScheduleFn({data: {id}}) as Promise<Schedule>
 
 export const createSpecialMusicSchedule = (input: {scopeStart: string; scopeEnd: string; scopeLabel?: string}) =>
-  request<Schedule>('/schedules', {
-    method: 'POST',
-    body: JSON.stringify({scheduleType: 'special_music', ...input}),
-  })
+  createScheduleFn({data: {scheduleType: 'special_music', ...input}}) as Promise<Schedule>
 
 export const updateSchedule = (id: number, body: {scopeLabel?: string; status?: 'draft' | 'final'}) =>
-  request<Schedule>(`/schedules/${id}`, {method: 'PATCH', body: JSON.stringify(body)})
+  updateScheduleFn({data: {id, body}}) as Promise<Schedule>
 
-export const deleteSchedule = (id: number) => request<{success: true}>(`/schedules/${id}`, {method: 'DELETE'})
+export const deleteSchedule = (id: number) => deleteScheduleFn({data: {id}})
+
+type DuplicatedSchedule = Schedule & {cellsCopied: number; cellsSkipped: number}
 
 export const duplicateSchedule = (id: number, body: {scopeStart: string; scopeEnd: string; scopeLabel?: string}) =>
-  request<Schedule & {cellsCopied: number; cellsSkipped: number}>(`/schedules/${id}/duplicate`, {
-    method: 'POST',
-    body: JSON.stringify(body),
-  })
+  duplicateScheduleFn({data: {id, body}}) as Promise<DuplicatedSchedule>
 
 // ── Special-Music Schedule cells (date-range view over special_music) ──
 
@@ -218,24 +237,30 @@ export interface DoubleBooking {
 }
 
 /** Empties a special-music schedule — the entries in its scope, not the envelope. */
-export const clearSpecialMusicCells = (scheduleId: number) =>
-  request<{deleted: number}>(`/schedules/${scheduleId}/cells`, {method: 'DELETE'})
+export const clearSpecialMusicCells = (scheduleId: number) => clearSpecialMusicCellsFn({data: {id: scheduleId}})
+
+type SpecialMusicCells = {schedule: Schedule; cells: SpecialMusicCell[]; doubleBookings: DoubleBooking[]}
 
 export const fetchSpecialMusicCells = (scheduleId: number) =>
-  request<{schedule: Schedule; cells: SpecialMusicCell[]; doubleBookings: DoubleBooking[]}>(
-    `/schedules/${scheduleId}/cells`,
-  )
+  getSpecialMusicCellsFn({data: {id: scheduleId}}) as Promise<SpecialMusicCells>
 
+// Every Schedules key starts with 'schedules'. Ids may be route param strings or numbers; the keys
+// store numbers, so both share one cache entry. Reads go through schedulesQueries
+// (src/lib/queries/schedules.ts).
 export const schedulesKeys = {
+  all: ['schedules'] as const,
   settings: ['schedules', 'settings'] as const,
   households: ['schedules', 'households'] as const,
   list: (type?: ScheduleType) => ['schedules', 'list', type ?? 'all'] as const,
-  schedule: (id: number) => ['schedules', 'detail', id] as const,
-  cells: (id: number) => ['schedules', 'cells', id] as const,
+  schedule: (id: number | string) => ['schedules', 'detail', Number(id)] as const,
+  cells: (id: number | string) => ['schedules', 'cells', Number(id)] as const,
+  // Every schedule's cells, e.g. after a Special changes, since Special Music cells show Specials.
+  allCells: ['schedules', 'cells'] as const,
   fairBoothList: ['schedules', 'fair-booth', 'list'] as const,
-  fairBooth: (id: number) => ['schedules', 'fair-booth', id] as const,
-  fairBoothReminders: (id: number) => ['schedules', 'fair-booth', id, 'reminders'] as const,
-  fairBoothReminderPreview: (runId: number) => ['schedules', 'fair-booth', 'reminder-preview', runId] as const,
+  fairBooth: (id: number | string) => ['schedules', 'fair-booth', Number(id)] as const,
+  fairBoothReminders: (id: number | string) => ['schedules', 'fair-booth', Number(id), 'reminders'] as const,
+  fairBoothReminderPreview: (runId: number | string) =>
+    ['schedules', 'fair-booth', 'reminder-preview', Number(runId)] as const,
 }
 
 // ── Fair Booth ─────────────────────────────────────────────────────────
@@ -277,18 +302,18 @@ export interface FairBoothScheduleDetail {
   signups: FairBoothSignup[]
 }
 
-export const fetchFairBoothSchedules = () => request<FairBoothScheduleListRow[]>('/schedules/fair-booth/')
+export const fetchFairBoothSchedules = () => getFairBoothSchedules() as Promise<FairBoothScheduleListRow[]>
 
-export const fetchFairBoothSchedule = (id: number) => request<FairBoothScheduleDetail>(`/schedules/fair-booth/${id}`)
+export const fetchFairBoothSchedule = (id: number) =>
+  getFairBoothScheduleFn({data: {id}}) as Promise<FairBoothScheduleDetail>
 
 export const createFairBoothSchedule = (input: {scopeStart: string; scopeLabel?: string}) =>
-  request<Schedule>('/schedules/fair-booth/', {method: 'POST', body: JSON.stringify(input)})
+  createFairBoothScheduleFn({data: input}) as Promise<Schedule>
 
 export const updateFairBoothSchedule = (id: number, body: {scopeStart?: string; scopeLabel?: string}) =>
-  request<Schedule>(`/schedules/fair-booth/${id}`, {method: 'PATCH', body: JSON.stringify(body)})
+  updateFairBoothScheduleFn({data: {id, body}}) as Promise<Schedule>
 
-export const deleteFairBoothSchedule = (id: number) =>
-  request<{success: true}>(`/schedules/fair-booth/${id}`, {method: 'DELETE'})
+export const deleteFairBoothSchedule = (id: number) => deleteFairBoothScheduleFn({data: {id}})
 
 export const upsertFairBoothRosterAttrs = (
   scheduleId: number,
@@ -299,14 +324,10 @@ export const upsertFairBoothRosterAttrs = (
     nameOverride?: string | null
     manualInclude?: boolean
   },
-) =>
-  request<FairBoothRosterAttr>(`/schedules/fair-booth/${scheduleId}/roster-attrs/${personId}`, {
-    method: 'PUT',
-    body: JSON.stringify(body),
-  })
+) => upsertFairBoothRosterAttrsFn({data: {id: scheduleId, personId, body}})
 
 export const deleteFairBoothRosterAttrs = (scheduleId: number, personId: number) =>
-  request<{success: true}>(`/schedules/fair-booth/${scheduleId}/roster-attrs/${personId}`, {method: 'DELETE'})
+  deleteFairBoothRosterAttrsFn({data: {id: scheduleId, personId}})
 
 export const createFairBoothSignup = (
   scheduleId: number,
@@ -319,11 +340,7 @@ export const createFairBoothSignup = (
     sortOrder?: number
     displayRowOverride?: number | null
   },
-) =>
-  request<FairBoothSignup>(`/schedules/fair-booth/${scheduleId}/signups`, {
-    method: 'POST',
-    body: JSON.stringify(body),
-  })
+) => createFairBoothSignupFn({data: {id: scheduleId, body}})
 
 export const updateFairBoothSignup = (
   scheduleId: number,
@@ -337,26 +354,16 @@ export const updateFairBoothSignup = (
     sortOrder: number
     displayRowOverride: number | null
   }>,
-) =>
-  request<FairBoothSignup>(`/schedules/fair-booth/${scheduleId}/signups/${signupId}`, {
-    method: 'PUT',
-    body: JSON.stringify(body),
-  })
+) => updateFairBoothSignupFn({data: {id: scheduleId, signupId, body}})
 
 export const deleteFairBoothSignup = (scheduleId: number, signupId: number) =>
-  request<{success: true}>(`/schedules/fair-booth/${scheduleId}/signups/${signupId}`, {method: 'DELETE'})
+  deleteFairBoothSignupFn({data: {id: scheduleId, signupId}})
 
 export const moveFairBoothSignup = (scheduleId: number, signupId: number, direction: 'up' | 'down') =>
-  request<{success: true}>(`/schedules/fair-booth/${scheduleId}/signups/${signupId}/move`, {
-    method: 'POST',
-    body: JSON.stringify({direction}),
-  })
+  moveFairBoothSignupFn({data: {id: scheduleId, signupId, direction}})
 
 export const rowFairBoothSignup = (scheduleId: number, signupId: number, direction: 'up' | 'down' | 'reset') =>
-  request<{displayRowOverride: number | null}>(`/schedules/fair-booth/${scheduleId}/signups/${signupId}/row`, {
-    method: 'POST',
-    body: JSON.stringify({direction}),
-  })
+  rowFairBoothSignupFn({data: {id: scheduleId, signupId, direction}})
 
 // ── Fair Booth Reminder Runs ───────────────────────────────────────────
 
@@ -387,32 +394,15 @@ export interface FairBoothReminderPreviewRecipient {
   skipReason?: 'no_phone' | 'inactive'
 }
 
-export const fetchFairBoothReminders = (scheduleId: number) =>
-  request<{sendTime: string; runs: FairBoothReminderRun[]}>(`/schedules/fair-booth/${scheduleId}/reminders`)
+export const fetchFairBoothReminders = (scheduleId: number) => getFairBoothReminders({data: {id: scheduleId}})
 
 export const queueFairBoothReminders = (scheduleId: number, templateId: number) =>
-  request<{created: number; total: number}>(`/schedules/fair-booth/${scheduleId}/reminders`, {
-    method: 'POST',
-    body: JSON.stringify({templateId}),
-  })
+  queueFairBoothRemindersFn({data: {id: scheduleId, body: {templateId}}})
 
-export const fetchFairBoothReminderPreview = (runId: number) =>
-  request<{
-    targetDay: string
-    scheduledAt: string
-    status: FairBoothReminderRunStatus
-    error?: string
-    recipients: FairBoothReminderPreviewRecipient[]
-  }>(`/schedules/fair-booth/reminders/${runId}/preview`)
+export const fetchFairBoothReminderPreview = (runId: number) => getFairBoothReminderPreview({data: {id: runId}})
 
-export const cancelFairBoothReminder = (runId: number) =>
-  request<{success: true}>(`/schedules/fair-booth/reminders/${runId}/cancel`, {method: 'POST'})
+export const cancelFairBoothReminder = (runId: number) => cancelFairBoothReminderFn({data: {id: runId}})
 
-export const rescheduleFairBoothReminder = (runId: number) =>
-  request<{success: true}>(`/schedules/fair-booth/reminders/${runId}/reschedule`, {method: 'POST'})
+export const rescheduleFairBoothReminder = (runId: number) => rescheduleFairBoothReminderFn({data: {id: runId}})
 
-export const sendFairBoothReminderNow = (runId: number) =>
-  request<{status: FairBoothReminderRunStatus; sent: number; skipped: number; error?: string}>(
-    `/schedules/fair-booth/reminders/${runId}/send-now`,
-    {method: 'POST'},
-  )
+export const sendFairBoothReminderNow = (runId: number) => sendFairBoothReminderNowFn({data: {id: runId}})

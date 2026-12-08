@@ -15,15 +15,16 @@ import {useProgressOperation} from '@/hooks/use-sse'
 import {
   type PoolPassage,
   clearUnusedPoolPassages,
-  fetchPool,
   generatePoolPassages,
   setPoolPassageRecorded,
 } from '@/lib/devotion-api'
+import {devotionsQueries} from '@/lib/queries/devotions'
+import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {useNavigate} from '@tanstack/react-router'
 import {ArrowDown, ArrowUp, Check, ChevronsUpDown, Loader2, Sparkles, Trash2, X} from 'lucide-react'
 import type React from 'react'
 import {useState} from 'react'
-import {useNavigate} from 'react-router-dom'
 import {toast} from 'sonner'
 
 type FilterMode = 'all' | 'available' | 'used'
@@ -46,12 +47,7 @@ export function DevotionPassagesPage() {
   const [generateOpen, setGenerateOpen] = useState(false)
   const [clearOpen, setClearOpen] = useState(false)
 
-  const usedParam = filter === 'available' ? 'false' : filter === 'used' ? 'true' : undefined
-
-  const {data: allPassages = [], isLoading} = useQuery({
-    queryKey: ['passages-pool', filter],
-    queryFn: () => fetchPool({used: usedParam}),
-  })
+  const {data: allPassages = [], isLoading} = useQuery(devotionsQueries.passagesPool(filter))
 
   const passages = allPassages.filter((p) => {
     if (recordedFilter === 'recorded') return p.recorded
@@ -73,7 +69,7 @@ export function DevotionPassagesPage() {
   const handleGenerate = async () => {
     try {
       const data = await startGenerate(() => generatePoolPassages(count, topic))
-      queryClient.invalidateQueries({queryKey: ['passages-pool']})
+      queryClient.invalidateQueries({queryKey: queryKeys.passagesPool()})
       toast.success(`Generated ${data.generated} passages`)
       setGenerateOpen(false)
     } catch (err: unknown) {
@@ -117,7 +113,7 @@ export function DevotionPassagesPage() {
   const clearUnusedMutation = useMutation({
     mutationFn: clearUnusedPoolPassages,
     onSuccess: ({deleted}) => {
-      queryClient.invalidateQueries({queryKey: ['passages-pool']})
+      queryClient.invalidateQueries({queryKey: queryKeys.passagesPool()})
       setClearOpen(false)
       setPage(1)
       toast.success(deleted === 1 ? 'Cleared 1 passage' : `Cleared ${deleted} passages`)
@@ -271,7 +267,11 @@ export function DevotionPassagesPage() {
               </TableHeader>
               <TableBody>
                 {paginatedPassages.map((p) => (
-                  <PassageRow key={p.id} passage={p} onClick={() => navigate(`/devotions/passages/${p.id}`)} />
+                  <PassageRow
+                    key={p.id}
+                    passage={p}
+                    onClick={() => navigate({to: '/devotions/passages/$id', params: {id: String(p.id)}})}
+                  />
                 ))}
               </TableBody>
             </Table>
@@ -293,7 +293,7 @@ function PassageRow({passage, onClick}: {passage: PoolPassage; onClick: () => vo
   const queryClient = useQueryClient()
   const toggleRecorded = useMutation({
     mutationFn: () => setPoolPassageRecorded(passage.id, !passage.recorded),
-    onSuccess: () => queryClient.invalidateQueries({queryKey: ['passages-pool']}),
+    onSuccess: () => queryClient.invalidateQueries({queryKey: queryKeys.passagesPool()}),
     onError: (err: Error) => toast.error(err.message),
   })
 
@@ -334,7 +334,7 @@ function PassageRow({passage, onClick}: {passage: PoolPassage; onClick: () => vo
             className="text-left text-primary hover:underline cursor-pointer truncate max-w-full"
             onClick={(e) => {
               e.stopPropagation()
-              navigate(`/devotions/${passage.assignedDevotion!.id}`)
+              navigate({to: '/devotions/$id', params: {id: String(passage.assignedDevotion!.id)}})
             }}
           >
             #{passage.assignedDevotion.number}

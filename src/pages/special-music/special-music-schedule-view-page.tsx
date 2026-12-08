@@ -14,20 +14,19 @@ import {PageSpinner} from '@/components/ui/spinner'
 import {describeExportError, useScheduleExport} from '@/hooks/use-schedule-export'
 import {useServiceTimes} from '@/hooks/use-service-times'
 import {formatDate} from '@/lib/date'
+import {schedulesQueries} from '@/lib/queries/schedules'
+import {queryKeys} from '@/lib/query-keys'
 import {
   type Household,
   type SpecialMusicCell,
   clearSpecialMusicCells,
-  fetchHouseholds,
-  fetchSchedulesSettings,
-  fetchSpecialMusicCells,
   schedulesKeys,
   updateSchedule,
 } from '@/lib/schedules-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {Eraser, MessageSquare} from 'lucide-react'
 import {useRef, useState} from 'react'
-import {useNavigate, useParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
 interface OpenCell {
@@ -109,8 +108,10 @@ function buildSpecialMusicRecipients(cells: SpecialMusicCell[], households: Hous
   return result.sort((a, b) => a.name.localeCompare(b.name))
 }
 
+const routeApi = getRouteApi('/_app/special-music/$id')
+
 export function SpecialMusicScheduleViewPage() {
-  const {id} = useParams<{id: string}>()
+  const {id} = routeApi.useParams()
   const scheduleId = Number(id)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -128,12 +129,11 @@ export function SpecialMusicScheduleViewPage() {
   const {exporting, generateImage, exportJpg, exportPackPdf, whileExporting} = useScheduleExport(pageRef)
 
   const {data, isLoading} = useQuery({
-    queryKey: schedulesKeys.cells(scheduleId),
-    queryFn: () => fetchSpecialMusicCells(scheduleId),
+    ...schedulesQueries.cells(scheduleId),
     enabled: !!scheduleId,
   })
-  const {data: settings} = useQuery({queryKey: schedulesKeys.settings, queryFn: fetchSchedulesSettings})
-  const {data: households} = useQuery({queryKey: schedulesKeys.households, queryFn: fetchHouseholds})
+  const {data: settings} = useQuery(schedulesQueries.settings())
+  const {data: households} = useQuery(schedulesQueries.households())
 
   const finalizeMutation = useMutation({
     mutationFn: () => updateSchedule(scheduleId, {status: 'final'}),
@@ -171,6 +171,8 @@ export function SpecialMusicScheduleViewPage() {
     onSuccess: ({deleted}) => {
       queryClient.invalidateQueries({queryKey: schedulesKeys.cells(scheduleId)})
       queryClient.invalidateQueries({queryKey: schedulesKeys.list('special_music')})
+      // The cleared cells were Specials.
+      queryClient.invalidateQueries({queryKey: queryKeys.specials})
       setClearOpen(false)
       toast.success(deleted === 0 ? 'Nothing to clear' : `Cleared ${deleted} entr${deleted === 1 ? 'y' : 'ies'}`)
     },
@@ -258,7 +260,7 @@ export function SpecialMusicScheduleViewPage() {
   return (
     <div className="space-y-6 p-4 md:p-6">
       <DocumentHeader
-        onBack={() => navigate('/special-music')}
+        onBack={() => navigate({to: '/special-music'})}
         title={schedule.scopeLabel}
         status={schedule.status}
         onFinalize={() => finalizeMutation.mutate()}

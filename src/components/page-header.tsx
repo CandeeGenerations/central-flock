@@ -1,14 +1,15 @@
 import {Button} from '@/components/ui/button'
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from '@/components/ui/dropdown-menu'
+import type {AppPath} from '@/lib/navigate-href'
+import {Link} from '@tanstack/react-router'
 import {MoreHorizontal} from 'lucide-react'
 import type {ComponentType, ReactNode} from 'react'
-import {Link} from 'react-router-dom'
 
 export interface HeaderAction {
   label: string
   icon: ComponentType<{className?: string}>
   onClick?: () => void
-  to?: string
+  to?: AppPath
   disabled?: boolean
 }
 

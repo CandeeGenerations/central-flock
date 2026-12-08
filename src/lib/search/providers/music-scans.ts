@@ -1,4 +1,4 @@
-import {fetchMusicScans} from '@/lib/music-scan-api'
+import {fetchMusicScans, musicScanKeys} from '@/lib/music-scan-api'
 import type {MusicScanListItem} from '@/lib/music-scan-types'
 import {weekLabel} from '@/lib/music-schedule-core'
 import type {SearchProvider} from '@/lib/search/registry'
@@ -9,7 +9,8 @@ export const musicScansProvider: SearchProvider<MusicScanListItem> = {
   label: 'Music Schedule Scans',
   icon: ScanLine,
   priority: 55,
-  queryKey: ['music-scans', 'search-index'] as const,
+  // Same entry as musicScanQueries.list().
+  queryKey: musicScanKeys.list,
   fetch: fetchMusicScans,
   toItems: (rows) =>
     rows.map((s) => {

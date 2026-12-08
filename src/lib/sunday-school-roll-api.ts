@@ -1,22 +1,15 @@
-const BASE_URL = '/api/schedules/sunday-school-rolls'
+import {
+  createSundaySchoolRollFn,
+  deleteSundaySchoolRollFn,
+  getSundaySchoolRollFn,
+  getSundaySchoolRolls,
+  saveRollSheetsFn,
+  updateSundaySchoolRollFn,
+} from '@/lib/server-fns/sunday-school-rolls.functions'
 
-async function request<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE_URL}${url}`, {
-    credentials: 'include',
-    headers: {'Content-Type': 'application/json'},
-    ...options,
-  })
-  if (res.status === 401) {
-    window.location.href = '/login'
-    throw new Error('Unauthorized')
-  }
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}))
-    throw new Error(body.error || `Request failed: ${res.status}`)
-  }
-  if (res.status === 204) return undefined as T
-  return res.json()
-}
+// Each call is a server function (src/lib/server-fns/sunday-school-rolls.functions.ts). Names,
+// signatures and return types are as before, so the queryOptions factories in
+// src/lib/queries/sunday-school.ts and their callers don't change.
 
 export interface RollSheet {
   id: number
@@ -48,20 +41,22 @@ export interface SundaySchoolRoll extends Omit<SundaySchoolRollSummary, 'sheetCo
 export const sundaySchoolRollKeys = {
   all: ['sunday-school-rolls'] as const,
   list: ['sunday-school-rolls', 'list'] as const,
-  detail: (id: number) => ['sunday-school-rolls', 'detail', id] as const,
+  // Numeric, as before; a route param string normalises to the same entry.
+  detail: (id: number | string) => ['sunday-school-rolls', 'detail', Number(id)] as const,
 }
 
-export const fetchSundaySchoolRolls = () => request<SundaySchoolRollSummary[]>('/')
+export const fetchSundaySchoolRolls = () => getSundaySchoolRolls()
 
-export const fetchSundaySchoolRoll = (id: number) => request<SundaySchoolRoll>(`/${id}`)
+export const fetchSundaySchoolRoll = (id: number) => getSundaySchoolRollFn({data: {id}})
 
+// Created without sheet or scholar counts, as the route always answered; callers read the id.
 export const createSundaySchoolRoll = (body: {year: number; quarter: number}) =>
-  request<SundaySchoolRollSummary>('/', {method: 'POST', body: JSON.stringify(body)})
+  createSundaySchoolRollFn({data: body}) as Promise<SundaySchoolRollSummary>
 
 export const updateSundaySchoolRoll = (id: number, body: {status?: 'draft' | 'final'}) =>
-  request<{ok: true}>(`/${id}`, {method: 'PATCH', body: JSON.stringify(body)})
+  updateSundaySchoolRollFn({data: {id, body}})
 
-export const deleteSundaySchoolRoll = (id: number) => request<void>(`/${id}`, {method: 'DELETE'})
+export const deleteSundaySchoolRoll = (id: number) => deleteSundaySchoolRollFn({data: {id}})
 
 export const saveRollSheets = (id: number, sheets: {label: string; scholars: string}[]) =>
-  request<RollSheet[]>(`/${id}/sheets`, {method: 'PUT', body: JSON.stringify({sheets})})
+  saveRollSheetsFn({data: {id, body: {sheets}}})

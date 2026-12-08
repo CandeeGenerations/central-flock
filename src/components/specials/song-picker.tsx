@@ -1,45 +1,10 @@
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover'
-import {specialsApi} from '@/lib/specials-api'
+import {specialsQueries} from '@/lib/queries/specials'
+import type {HymnRow} from '@/lib/specials-api'
 import {cn} from '@/lib/utils'
 import {useQuery} from '@tanstack/react-query'
 import {CheckIcon, ChevronDownIcon, Plus, X} from 'lucide-react'
 import {useRef, useState} from 'react'
-
-interface HymnRow {
-  id: number
-  book: 'burgundy' | 'silver'
-  number: number
-  title: string
-  firstLine: string | null
-  refrainLine: string | null
-}
-
-interface HymnsResponse {
-  hymns: HymnRow[]
-  total: number
-}
-
-async function fetchAllHymns(): Promise<HymnRow[]> {
-  const res = await fetch(`/api/hymns?pageSize=200&page=1`, {credentials: 'include'})
-  if (!res.ok) throw new Error('Failed to load hymns')
-  const first = (await res.json()) as HymnsResponse
-  const totalPages = Math.ceil(first.total / 200)
-  if (totalPages <= 1) return first.hymns
-  const remaining = await Promise.all(
-    Array.from({length: totalPages - 1}, (_, i) =>
-      fetch(`/api/hymns?pageSize=200&page=${i + 2}`, {credentials: 'include'})
-        .then((r) => r.json() as Promise<HymnsResponse>)
-        .then((d) => d.hymns),
-    ),
-  )
-  return [first.hymns, ...remaining].flat()
-}
-
-async function fetchHymn(id: number): Promise<HymnRow | null> {
-  const res = await fetch(`/api/hymns/${id}`, {credentials: 'include'})
-  if (!res.ok) return null
-  return (await res.json()) as HymnRow
-}
 
 const hymnLabel = (h: HymnRow) => `${h.book === 'burgundy' ? 'B' : 'S'}${h.number} — ${h.title}`
 
@@ -62,14 +27,12 @@ export function SongPicker({songTitle, hymnId, onChange, className}: SongPickerP
   const inputRef = useRef<HTMLInputElement>(null)
 
   const {data: allHymns} = useQuery({
-    queryKey: ['hymns', 'all'],
-    queryFn: fetchAllHymns,
+    ...specialsQueries.allHymns(),
     staleTime: 5 * 60 * 1000,
   })
 
   const {data: selectedHymn} = useQuery({
-    queryKey: ['hymn-by-id', hymnId],
-    queryFn: () => fetchHymn(hymnId as number),
+    ...specialsQueries.hymn(hymnId ?? 0),
     enabled: hymnId != null && !allHymns,
   })
 
@@ -77,8 +40,7 @@ export function SongPicker({songTitle, hymnId, onChange, className}: SongPickerP
   const resolvedHymn = hymnFromAll ?? selectedHymn ?? null
 
   const {data: specials} = useQuery({
-    queryKey: ['specials-list', 'song-picker'],
-    queryFn: () => specialsApi.list(),
+    ...specialsQueries.list(),
     staleTime: 60 * 1000,
   })
 

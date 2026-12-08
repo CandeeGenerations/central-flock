@@ -5,13 +5,8 @@ import {Label} from '@/components/ui/label'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {Textarea} from '@/components/ui/textarea'
-import {
-  type YearlyTheme,
-  deleteYearlyTheme,
-  fetchYearlyThemes,
-  saveYearlyTheme,
-  workersNotesKeys,
-} from '@/lib/workers-notes-api'
+import {workersNotesQueries} from '@/lib/queries/workers-notes'
+import {type YearlyTheme, deleteYearlyTheme, saveYearlyTheme, workersNotesKeys} from '@/lib/workers-notes-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {ArrowLeft, Plus, Trash2} from 'lucide-react'
 import {useState} from 'react'
@@ -34,7 +29,7 @@ const EMPTY: ThemeFields = {
 // printed with rather than the current one.
 export function SundaySchoolThemesPane() {
   const queryClient = useQueryClient()
-  const {data: themes, isLoading} = useQuery({queryKey: workersNotesKeys.themes, queryFn: fetchYearlyThemes})
+  const {data: themes, isLoading} = useQuery(workersNotesQueries.themes())
   // Selection is derived rather than stored, so it can't go stale when the
   // list refetches after a save.
   // null = list view. A year number opens that year's form; -1 returns to the

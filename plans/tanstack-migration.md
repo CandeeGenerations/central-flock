@@ -79,14 +79,186 @@ Decisions 11, 12, 15, 16, 20–23 and ADR 0044. `main` takes fixes only from the
 
 1. Scaffold Start in SPA mode beside the existing code; one server start-up hook for schedulers,
    queue and recoveries (sandbox-aware, double-start guarded).
+   **Done 2026-12-02** (`@tanstack/react-start` 1.170.0, `@tanstack/react-router` 1.170.46, `nitro`
+   3.0.261103-rc, all pinned). `vite.start.config.ts` builds Start in SPA mode with Nitro: one process
+   serves the pages and hands `/api`, `/webhooks` and `/uploads` to the same Express app
+   (`server/app.ts`, mounted by `server/start/express-bridge.ts`). The catch-all route
+   `src/routes/$.tsx` hosts the whole legacy app, so every page works under Start already; sections
+   leave it in step 4. The start-up hook is `runStartup()` in `server/startup.ts`, called by the
+   Express entry and by the Nitro plugin, skipped at build time. Scripts: `dev:start`,
+   `build:start`, `start:start`; `build`/`start` still run the legacy app until the switch.
+
+   **Sentry in the Start build: done 2026-12-02** (follow-up PR to step 1). Tested by pointing
+   `SENTRY_DSN_SERVER` at a local capture endpoint and causing a 500 on `/api`:
+   - **Server errors were already reported**, with the right environment and release. The Sentry
+     SDK keeps its client on `globalThis`, so Nitro's bundled copy of `@sentry/node` used the client
+     the `start:start` preload set up.
+   - **Express tracing was lost.** With Express bundled, the preload's instrumentation couldn't hook
+     it, so every request was a bare `GET` span. `traceDeps: ['@sentry/node*', 'express']` in the
+     `nitro()` config keeps both as real packages in `.output/server/node_modules`; requests now
+     carry the middleware and route spans (`corsMiddleware`, `requireAuth`, `GET /api/templates`), as
+     under the legacy server.
+   - **Web source maps** now upload from the Start build too: `sentryUploadPlugin()`, shared from
+     `vite.config.ts`, with `./.output/public/**` as the assets. Checked offline with a placeholder
+     token: every client script gets a Sentry debug ID and the build still succeeds.
+   - Still to check: on staging, once it runs `pnpm build` / `pnpm start` (#79 renamed the old
+     `build:start` / `start:start`), a real
+     `/api` error reaches `central-flock-server` tagged `staging` with the short-SHA release. Source
+     maps can't be checked there, because staging doesn't get the sealed `SENTRY_AUTH_TOKEN`; check
+     them on production after the merge (a web error shows `src/...tsx` frames).
+
 2. `query-keys.ts` → `queryOptions` factories per domain.
+   **Done 2026-12-02.** Pilot (People, Groups) in #48, then the other sections in parallel, one PR
+   per group: Sermons, Quotes and Hymns (#49), Devotions (#50), RSVP, Specials and Events Story
+   (#51), Messages, Templates, Contacts and Settings (#52), Attendance, Sunday School, Fill America
+   and Home (#53), Schedules, Music, Nursery, Workers' notes and Calendar (#54), and a final pass.
+   Every read goes through a factory in `src/lib/queries/`, a lint rule blocks inline query keys and
+   `queryFn`s (`lint/query-rules.js`), and the convention is
+   [docs/conventions/data-loading.md](../docs/conventions/data-loading.md). Along the way the PRs
+   fixed about 30 stale-screen bugs where the same data sat under two keys or a save didn't
+   refresh a view showing it (listed in each PR).
 3. Port endpoints to server functions / server routes, keeping `/webhooks/*` paths byte-identical.
+   **Design, settled 2026-12-02** (the only caller outside Central Flock is cgen-api, and only on
+   `/webhooks/*`; nothing outside the app calls `/api`):
+   - **`/webhooks/*` → Start server routes, byte-identical.** The 10 endpoints in
+     `server/routes/*-webhook.ts` (quotes, sermons incl. speaker keys, attendance, nursery day, RSVP)
+     keep their paths, methods, status codes, JSON bodies, `X-Internal-Secret` check (constant-time)
+     and the 120/minute rate limit, so cgen-api changes nothing. The handler logic moves into
+     transport-free functions (input → status + body) that the Express routers and the Start server
+     routes both call until Express goes, and a replay check sends the same requests to both and
+     compares the responses.
+   - **`/api/*` → server functions, one section per PR.** The client functions in `src/lib/*-api.ts`
+     keep their names and signatures and call the server function inside, so the `queryOptions`
+     factories from step 2 don't change. Logic moves out of the Express handlers into services both
+     can call while the section is in flight.
+   - **Stay server routes:** the Connections OAuth callbacks (Canva and Metricool redirect the
+     browser to them), file responses (the CSV exports) and `/uploads/*`.
+   - **Shared plumbing first** (one PR): a server-function middleware for the login check (the JWT
+     cookie), error handling that keeps today's behaviour (Sentry capture, `SandboxBlockedError` →
+     409 with its message, a 401 that sends the browser to `/login`), and the webhooks.
+   - **While both exist:** server functions live at their own `/_serverFn` path, so they never
+     clash with Express's `/api`. A section's Express router is removed when its server functions
+     land; Express itself goes in step 5.
+   - **`API_KEY`** (the `x-api-key` bypass in `requireAuth`) is not carried into the
+     server-function middleware. (Step 5 found one caller, the Premiere plugin; see there.)
+
+   **Shared plumbing: done 2026-12-02.** `/webhooks/*` are Start server routes
+   (`src/routes/webhooks/`) over transport-free handlers in `server/webhooks/` that the Express
+   routers also call; `scripts/webhooks-replay.ts` found no difference in 66 cases, rate limit
+   included. Every server function runs through the global middleware in `src/start.ts` (login,
+   errors, the client fetch); Home's summary (`getHome`) is the first one. Convention:
+   [docs/conventions/server-functions.md](../docs/conventions/server-functions.md). Two findings: Start
+   answers a failed server function with HTTP 200 unless the status is set (the middleware sets it),
+   and the SSR build needs `strictExecutionOrder` so a shared Rolldown helper can't open the database
+   at build time. Next: one PR per section moving its `/api` routes.
+
+   **Sections: done 2026-12-03.** People, Groups and import (#57); Messages, Templates, Settings and
+   Contacts (#58); Devotions (#59); Attendance, Sunday School stats and Fill America (#60);
+   Schedules, Fair booth, Nursery and rolls (#61); Music, Workers' notes, Prayer sheet and Calendar
+   print (#62); RSVP, Events Story, Specials, Sermons, Quotes and Hymns (#63). Each `*-api.ts`
+   function switches with `viaServerFn`, so the Start build calls server functions and the legacy
+   build still calls Express. That is why the Express routers stay mounted until step 5 instead of
+   going section by section: `main`'s build needs them until the switch. A follow-up (#64) fixed two
+   bugs found while porting: a Fair booth reminder Run could be sent twice when the poller and
+   "Send now" overlapped (now claimed with one conditional update), and deleting an attendance
+   recorder who was still some record's latest recorder failed with a database error (migration
+   0034 left out the `ON DELETE SET NULL` the schema declares; the service now clears it, and a
+   migration fixing the constraint waits until after the merge, per decision 22).
+   Still on Express only, for step 5: login, logout and the auth status check (`/api/auth`), the
+   Connections OAuth callbacks (stay server routes), and the few endpoints nothing calls.
+
 4. Port routes to TanStack Router file routes, section by section on sub-branches (one agent per
    section), with Zod-validated search params and loaders using `ensureQueryData`. Carry over
    ADR 0036's daily-core vs lazy-cluster split.
+
+   **Pilot: People and Groups, 2026-12-03.** Convention:
+   [docs/conventions/routes.md](../docs/conventions/routes.md).
+   - **The branch deploys the Start build.** `pnpm build`, `pnpm start` and `pnpm dev` now run
+     Start (the old `build:start`, `start:start` and `dev:start`), so PR environments and staging
+     test what will ship. The legacy client entry (`index.html`, `src/main.tsx`, `src/App.tsx`) is
+     gone. `vite.config.ts` stays only for the settings `vite.start.config.ts` imports, until step 5.
+   - **The shell is the `_app` layout route** (`src/routes/_app.tsx`, `src/components/app-shell.tsx`).
+     Pages not yet ported stay on React Router inside the catch-all (`src/routes/_app/$.tsx`,
+     `src/legacy-routes.tsx`). `ReactRouterBridge` gives React Router TanStack Router's location and
+     history, so links, Back and Forward work across both. The shell keeps React Router's hooks
+     until step 5.
+   - **The unsaved-changes guard** moved to TanStack Router's `useBlocker`. It holds navigations
+     from both routers; React Router's needs a data router, which the bridge isn't.
+   - **Loaders** use `preloadQuery` (`src/lib/route-loaders.ts`): cached data at once and a
+     background refresh, nothing when signed out (the layout checks the login first), and a failed
+     request left to the page's `useQuery`.
+   - **Code splitting:** the daily-core routes, the layout and the catch-all set
+     `codeSplitGroupings: []`. People, Groups, the shell, Home, Messages and Settings are in the
+     main chunk.
+   - **Links into pages not yet ported** use `LegacyLink` / `useLegacyNavigate`
+     (`src/lib/legacy-navigation.ts`), since TanStack Router's `Link` only takes paths in its tree.
+   - **Known gap:** local Canva/Metricool sign-in redirects to `127.0.0.1:5172`
+     (`server/lib/mcp-client/oauth.ts`), which `pnpm dev` no longer listens on. Production and
+     preview sign-ins use the public URL and are unaffected.
+
+   **Done 2026-12-07.** Every section ported in #80–#85 (attendance, devotions, sermons and
+   music, messages and settings, schedules, calendar and prayer sheet); the closing PR removed what
+   the port needed:
+   - **The catch-all is the not-found page.** `src/legacy-routes.tsx` and
+     `src/lib/legacy-navigation.ts` are gone; `src/routes/_app/$.tsx` shows `NotFoundPage` inside
+     the shell. Unknown URLs used to render an empty page area.
+   - **Every page link is typed** (`Link`/`navigate` with `params`); only the shell still used
+     React Router, through `ReactRouterBridge`, until step 5.
+   - **Gotcha found on the way:** a history replace and a push in the same tick lose the replace
+     (closing a `?new=1` dialog, then opening the new record). Fixed in #80, #82, #84 and #85 by
+     awaiting the first navigation; now in routes.md.
+   - **Staging builds failed from #79 on**, because its Railway service still ran the removed
+     `build:start` / `start:start` scripts. Its build and start commands need to be `pnpm build` /
+     `pnpm start` (set in the Railway dashboard).
+
 5. Delete Express, React Router and `manualChunks`.
+
+   **React Router done 2026-12-07.** The shell (sidebar, tab bar, FAB, Cmd+K, keyboard shortcuts,
+   page header, route-visit logger) moved to TanStack Router; `ReactRouterBridge`, `react-router-dom`
+   and `manualChunks` are gone, and lint bans `react-router-dom` / `react-router` in `src/`. Nav
+   entries are typed as route-tree paths (`AppPath`); runtime URLs (Cmd+K, Recents, the FAB) go
+   through `useNavigateHref()` (`src/lib/navigate-href.ts`). Still for the Express PR: `/api/auth`,
+   the Connections OAuth callbacks, the Express bridge, `concurrently`, the legacy `vite.config.ts`
+   build that `stubServerFunctions` / `viaServerFn` use, and the Express import ban (done below).
+
+   **Express done 2026-12-08.** Start serves everything; Express, its routers and the legacy build
+   are gone:
+   - **Last endpoints ported:** login, logout and the auth status are public server routes at their
+     old URLs (`src/routes/api/auth.*.ts`, same `token` cookie and 5-a-minute limit); the Connections
+     OAuth callback and `/uploads/*` are server routes; any other `/api` path answers a JSON 404.
+     The Home pin/unpin endpoints had no caller since the Home rework and were dropped.
+   - **`X-API-Key` stays for one caller:** the Premiere plugin on the Windows editing machine
+     (`S:\automation\premiere-plugin\index.js`, `devotionalCovers()`) sends a Tyler devotion's
+     outro timestamp to `POST /api/devotions/timestamps`. That route is a server route behind a
+     session cookie or `X-API-Key` (`src/routes/api/devotions.timestamps.ts`); it is the plugin's only
+     call to Central Flock. `POST /api/devotions/scan-drafts/cleanup` stays dropped (start-up runs it).
+   - **Removed:** `server/app.ts`, `server/index.ts`, `server/routes/`, the Nitro handlers and both
+     bridges, `viaServerFn` (every `*-api.ts` function calls its server function), the legacy
+     `vite.config.ts` (the Start config took its name; `stubServerFunctions` moved to
+     `vitest.config.ts` for tests), `scripts/webhooks-replay.ts`, and the `express`, `cors`,
+     `cookie-parser`, `express-rate-limit` and `concurrently` packages. Rate limits use
+     `server/lib/rate-limit.ts`. Lint bans Express imports in `server/`.
+   - **Local OAuth:** the local callback is now `http://127.0.0.1:5173/api/connections/<provider>/callback`
+     (one dev server). Canva's Developer Portal needs that redirect registered for local sign-in;
+     production's `flock.cgen.cc` redirect is unchanged.
+
 6. Weekly `main` → branch merge; carry-over list kept in the PR description.
+
+   **Started 2026-12-08.** The earlier syncs (#68, #87) and the parallel fixes (#89, #92) were
+   squash-merged, so git still saw 11 of `main`'s commits as unmerged and a real merge conflicted in
+   files the rewrite had deleted or ported. Every line they added was checked against the branch and
+   found there (ported where the code moved), so the sync PR merges `main` with strategy `ours`: the
+   branch's tree is unchanged and `main` is recorded as merged. **Merge sync PRs with a merge commit,
+   never a squash**, or `main`'s commits show as unmerged again. A weekly Actions check on `main`
+   (`main-synced.yaml`) fails while `main` has commits the branch lacks. Carry-over list: empty (every
+   fix on `main` so far is on the branch).
+
 7. CI check that `server/db/schema.ts` and migrations match `main`.
+
+   **Done 2026-12-08.** `.github/workflows/schema-matches-main.yaml` fails any PR into the branch,
+   and any push to it, whose `server/db/schema.ts` or `server/db/migrations/` differs from `main`'s.
+   They match today. Delete the workflow after the merge.
+
 8. Parity checklist on the PR environment (seed data), then on `staging` (live-data copy).
 9. Merge day: manual backup, merge, verify; rollback = revert.
 

@@ -9,11 +9,10 @@ import {
   type Recorder,
   createRecorder,
   deleteRecorder,
-  fetchAttendanceConfig,
-  fetchRecorders,
   regenerateRecorderToken,
   updateRecorder,
 } from '@/lib/attendance-api'
+import {attendanceQueries} from '@/lib/queries/attendance'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Copy, Link2, Pencil, Plus, RefreshCw, Trash2} from 'lucide-react'
@@ -22,8 +21,8 @@ import {toast} from 'sonner'
 
 export function RecordersSection() {
   const qc = useQueryClient()
-  const {data: recorders, isLoading} = useQuery({queryKey: queryKeys.attendanceRecorders, queryFn: fetchRecorders})
-  const {data: config} = useQuery({queryKey: queryKeys.attendanceConfig, queryFn: fetchAttendanceConfig})
+  const {data: recorders, isLoading} = useQuery(attendanceQueries.recorders())
+  const {data: config} = useQuery(attendanceQueries.config())
   const base = config?.publicUrlBase ?? ''
 
   const [creating, setCreating] = useState(false)

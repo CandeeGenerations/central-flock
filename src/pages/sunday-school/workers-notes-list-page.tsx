@@ -11,18 +11,18 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/c
 import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {useDebouncedValue} from '@/hooks/use-debounced-value'
+import {workersNotesQueries} from '@/lib/queries/workers-notes'
 import {
   type WorkersNotesEditionSummary,
   createWorkersNotesEdition,
   deleteWorkersNotesEdition,
-  fetchWorkersNotesEditions,
   workersNotesKeys,
 } from '@/lib/workers-notes-api'
 import {type WorkersNotesTerm, termLabel, termRangeLabel} from '@/lib/workers-notes-core'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {Plus, Trash2} from 'lucide-react'
 import {useState} from 'react'
-import {useNavigate, useSearchParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
 const PAGE_SIZE = 25
@@ -33,24 +33,18 @@ const TERM_OPTIONS: {value: WorkersNotesTerm; label: string}[] = [
   {value: 3, label: 'September – December'},
 ]
 
+const routeApi = getRouteApi('/_app/schedules/sunday-school/')
+
 export function WorkersNotesListPage() {
-  const navigate = useNavigate()
+  const navigate = useNavigate({from: '/schedules/sunday-school/'})
   const queryClient = useQueryClient()
   const [openManual, setOpenManual] = useState(false)
-  const [params, setParams] = useSearchParams()
   // The command palette lands here with ?new=1; derived so the dialog opens on the first render.
-  const wantsNew = params.get('new') === '1'
+  const wantsNew = routeApi.useSearch().new === 1
   const open = openManual || wantsNew
-  const setOpen = (next: boolean) => {
+  const setOpen = async (next: boolean) => {
     setOpenManual(next)
-    if (!next && wantsNew)
-      setParams(
-        (p) => {
-          p.delete('new')
-          return p
-        },
-        {replace: true},
-      )
+    if (!next && wantsNew) await navigate({search: (prev) => ({...prev, new: undefined}), replace: true})
   }
   const currentYear = new Date().getFullYear()
   const [year, setYear] = useState(String(currentYear))
@@ -61,17 +55,14 @@ export function WorkersNotesListPage() {
   const [page, setPage] = useState(1)
   const [deleteTarget, setDeleteTarget] = useState<WorkersNotesEditionSummary | null>(null)
 
-  const {data: editions, isLoading} = useQuery({
-    queryKey: workersNotesKeys.list,
-    queryFn: fetchWorkersNotesEditions,
-  })
+  const {data: editions, isLoading} = useQuery(workersNotesQueries.list())
 
   const create = useMutation({
     mutationFn: createWorkersNotesEdition,
     onSuccess: (row) => {
       queryClient.invalidateQueries({queryKey: workersNotesKeys.all})
-      setOpen(false)
-      navigate(`/schedules/sunday-school/${row.id}`)
+      // Await the replace that drops ?new=1 before pushing the new page, so Back doesn't reopen the dialog.
+      void setOpen(false).then(() => navigate({to: '/schedules/sunday-school/$id', params: {id: String(row.id)}}))
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : 'Failed to create edition'),
   })
@@ -144,7 +135,7 @@ export function WorkersNotesListPage() {
                 <TableRow
                   key={e.id}
                   className="hover:bg-muted/50 cursor-pointer"
-                  onClick={() => navigate(`/schedules/sunday-school/${e.id}`)}
+                  onClick={() => navigate({to: '/schedules/sunday-school/$id', params: {id: String(e.id)}})}
                 >
                   <TableCell className="font-medium">{termRangeLabel(e.year, e.term as WorkersNotesTerm)}</TableCell>
                   <TableCell className="text-muted-foreground hidden sm:table-cell">{e.scopeLabel}</TableCell>

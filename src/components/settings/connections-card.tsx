@@ -6,34 +6,32 @@ import {
   type ConnectionSummary,
   checkConnection,
   disconnectConnection,
-  fetchConnections,
   startConnection,
 } from '@/lib/api'
+import {settingsQueries} from '@/lib/queries/settings'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {useEffect} from 'react'
-import {useSearchParams} from 'react-router-dom'
 import {toast} from 'sonner'
+
+const routeApi = getRouteApi('/_app/settings')
 
 // Settings → Connections: saved sign-ins to outside services Central Flock acts through.
 export function ConnectionsCard() {
   const queryClient = useQueryClient()
-  const [searchParams, setSearchParams] = useSearchParams()
-  const {data: connections, isLoading} = useQuery({queryKey: queryKeys.connections, queryFn: fetchConnections})
+  const {connection: provider, connectionError: error} = routeApi.useSearch()
+  const navigate = useNavigate({from: '/settings'})
+  const {data: connections, isLoading} = useQuery(settingsQueries.connections())
 
   // Returning from a provider's sign-in page: /settings?connection=canva[&connectionError=…]
   useEffect(() => {
-    const provider = searchParams.get('connection')
     if (!provider) return
-    const error = searchParams.get('connectionError')
     if (error) toast.error(`Couldn't connect ${provider}: ${error}`)
     else toast.success(`Connected ${provider}`)
-    const next = new URLSearchParams(searchParams)
-    next.delete('connection')
-    next.delete('connectionError')
-    setSearchParams(next, {replace: true})
+    navigate({search: (prev) => ({...prev, connection: undefined, connectionError: undefined}), replace: true})
     queryClient.invalidateQueries({queryKey: queryKeys.connections})
-  }, [searchParams, setSearchParams, queryClient])
+  }, [provider, error, navigate, queryClient])
 
   const connect = useMutation({
     mutationFn: startConnection,

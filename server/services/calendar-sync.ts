@@ -2,7 +2,8 @@ import * as Sentry from '@sentry/node'
 
 import {db, schema, sqlite} from '../db/index.js'
 import {fetchAvailableCalendars, fetchUpcomingEvents} from '../lib/mac-bridge.js'
-import {getSetting, setSetting} from '../routes/settings.js'
+import {processState} from '../lib/process-state.js'
+import {getSetting, setSetting} from './settings.js'
 
 const SYNC_WINDOW_DAYS = 180
 
@@ -13,7 +14,9 @@ export interface SyncResult {
   error?: string
 }
 
-let inFlight: Promise<SyncResult> | null = null
+// One sync at a time per process (see process-state.ts): Settings and the Sync button run as server
+// functions under TanStack Start, the scheduler in another copy of this module.
+const sync = processState('calendar-sync', () => ({inFlight: null as Promise<SyncResult> | null}))
 let intervalId: ReturnType<typeof setInterval> | null = null
 
 function parseCalendarNames(): string[] {
@@ -86,11 +89,11 @@ async function doSync(): Promise<SyncResult> {
 
 export function syncCalendarEvents(): Promise<SyncResult> {
   // Dedupe concurrent calls — if a sync is already running, return its promise
-  if (inFlight) return inFlight
-  inFlight = doSync().finally(() => {
-    inFlight = null
+  if (sync.inFlight) return sync.inFlight
+  sync.inFlight = doSync().finally(() => {
+    sync.inFlight = null
   })
-  return inFlight
+  return sync.inFlight
 }
 
 export function startCalendarSyncScheduler(intervalMs = 60 * 60_000) {

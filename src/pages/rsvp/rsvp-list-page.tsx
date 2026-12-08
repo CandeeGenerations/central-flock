@@ -9,26 +9,24 @@ import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {formatDate} from '@/lib/date'
-import {queryKeys} from '@/lib/query-keys'
-import {fetchRsvpLists} from '@/lib/rsvp-api'
+import {rsvpQueries} from '@/lib/queries/rsvp'
 import {useQuery} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {GitMerge, Plus} from 'lucide-react'
 import {useMemo, useState} from 'react'
-import {useNavigate, useSearchParams} from 'react-router-dom'
+
+const routeApi = getRouteApi('/_app/rsvp/')
 
 export function RsvpListPage() {
-  const navigate = useNavigate()
-  const [searchParams, setSearchParams] = useSearchParams()
+  const navigate = useNavigate({from: '/rsvp/'})
+  const newFromParam = routeApi.useSearch().new === 1
   const [search, setSearch] = usePersistedState('rsvp.search', '')
   const [showPast, setShowPast] = usePersistedState('rsvp.showPast', false)
-  const [createOpen, setCreateOpen] = useState(searchParams.get('new') === '1')
+  const [createOpen, setCreateOpen] = useState(newFromParam)
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
   const [mergeOpen, setMergeOpen] = useState(false)
 
-  const {data, isLoading} = useQuery({
-    queryKey: queryKeys.rsvpLists(showPast),
-    queryFn: () => fetchRsvpLists(showPast),
-  })
+  const {data, isLoading} = useQuery(rsvpQueries.lists(showPast))
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -150,7 +148,7 @@ export function RsvpListPage() {
                   <TableRow
                     key={l.id}
                     className="cursor-pointer hover:bg-muted"
-                    onClick={() => navigate(`/rsvp/${l.id}`)}
+                    onClick={() => navigate({to: '/rsvp/$id', params: {id: String(l.id)}})}
                   >
                     <TableCell onClick={(e) => e.stopPropagation()}>
                       <Checkbox
@@ -194,11 +192,8 @@ export function RsvpListPage() {
         open={createOpen}
         onOpenChange={(o) => {
           setCreateOpen(o)
-          if (!o && searchParams.get('new')) {
-            const next = new URLSearchParams(searchParams)
-            next.delete('new')
-            setSearchParams(next, {replace: true})
-          }
+          // Returned so the dialog can wait for the replace before it opens the new list.
+          if (!o && newFromParam) return navigate({search: (prev) => ({...prev, new: undefined}), replace: true})
         }}
       />
 
@@ -209,7 +204,7 @@ export function RsvpListPage() {
         onMerged={(targetId) => {
           setMergeOpen(false)
           setSelectedIds(new Set())
-          navigate(`/rsvp/${targetId}`)
+          navigate({to: '/rsvp/$id', params: {id: String(targetId)}})
         }}
       />
     </div>

@@ -1,3 +1,5 @@
+import {getRecentsFn, getSectionScoresFn, recordVisitFn} from '@/lib/server-fns/usage.functions'
+
 export interface RecentEntity {
   path: string
   entityType: string
@@ -8,22 +10,15 @@ export interface RecentEntity {
 
 // Fire-and-forget: log a navigation. Never throws into the UI.
 export function recordVisit(path: string): void {
-  void fetch('/api/usage/visit', {
-    method: 'POST',
-    credentials: 'include',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({path}),
-  }).catch(() => {})
+  void recordVisitFn({data: {path}}).catch(() => {})
 }
 
+// Both reads fall back to "no usage yet" when the server answers with an error, so a failure only
+// loses the nav order or the Recent group, never the page.
 export async function fetchSectionScores(): Promise<Record<string, number>> {
-  const res = await fetch('/api/usage/sections', {credentials: 'include'})
-  if (!res.ok) return {}
-  return res.json()
+  return getSectionScoresFn().catch(() => ({}))
 }
 
 export async function fetchRecents(): Promise<RecentEntity[]> {
-  const res = await fetch('/api/usage/recents', {credentials: 'include'})
-  if (!res.ok) return []
-  return res.json()
+  return getRecentsFn().catch(() => [])
 }

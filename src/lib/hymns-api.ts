@@ -1,30 +1,12 @@
-const BASE_URL = '/api'
+import {deleteHymnSearchFn, getHymnSearchFn, getHymnSearchesFn, suggestHymnsFn} from '@/lib/server-fns/hymns.functions'
 
-async function request<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE_URL}${url}`, {
-    credentials: 'include',
-    headers: {'Content-Type': 'application/json'},
-    ...options,
-  })
-  if (res.status === 401) {
-    window.location.href = '/login'
-    throw new Error('Unauthorized')
+// The query as strings, without empty values: what the query string carried to Express.
+function queryParams(params?: object): Record<string, string> {
+  const query: Record<string, string> = {}
+  for (const [key, value] of Object.entries(params ?? {})) {
+    if (value !== undefined && value !== '') query[key] = String(value)
   }
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}))
-    throw new Error((body as {error?: string}).error || `Request failed: ${res.status}`)
-  }
-  return res.json() as Promise<T>
-}
-
-function buildQueryString(params?: Record<string, string | number | undefined>): string {
-  if (!params) return ''
-  const searchParams = new URLSearchParams()
-  for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== '') searchParams.set(key, String(value))
-  }
-  const qs = searchParams.toString()
-  return qs ? `?${qs}` : ''
+  return query
 }
 
 export type HymnBook = 'burgundy' | 'silver'
@@ -72,10 +54,7 @@ export interface HymnSuggestionResult {
 }
 
 export function runHymnSuggestion(input: HymnSuggestionInput): Promise<HymnSuggestionResult> {
-  return request<HymnSuggestionResult>('/hymns/suggest', {
-    method: 'POST',
-    body: JSON.stringify(input),
-  })
+  return suggestHymnsFn({data: input})
 }
 
 export interface HymnSearchListItem {
@@ -102,9 +81,7 @@ export function listHymnSearches(params?: {
   pageSize?: number
   q?: string
 }): Promise<HymnSearchListResponse> {
-  return request<HymnSearchListResponse>(
-    `/hymns/searches${buildQueryString(params as Record<string, string | number | undefined>)}`,
-  )
+  return getHymnSearchesFn({data: queryParams(params)})
 }
 
 export interface HymnSearchDetail {
@@ -122,9 +99,9 @@ export interface HymnSearchDetail {
 }
 
 export function getHymnSearch(id: number): Promise<HymnSearchDetail> {
-  return request<HymnSearchDetail>(`/hymns/searches/${id}`)
+  return getHymnSearchFn({data: {id}}) as Promise<HymnSearchDetail>
 }
 
 export function deleteHymnSearch(id: number): Promise<{ok: boolean}> {
-  return request<{ok: boolean}>(`/hymns/searches/${id}`, {method: 'DELETE'})
+  return deleteHymnSearchFn({data: {id}})
 }

@@ -4,12 +4,16 @@ import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
 import {PageSpinner} from '@/components/ui/spinner'
-import {type HymnalFilter, deleteHymnSearch, getHymnSearch} from '@/lib/hymns-api'
+import {type HymnalFilter, deleteHymnSearch} from '@/lib/hymns-api'
+import {hymnsQueries} from '@/lib/queries/hymns'
+import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {ArrowLeft, Trash2} from 'lucide-react'
 import {useState} from 'react'
-import {useNavigate, useParams} from 'react-router-dom'
 import {toast} from 'sonner'
+
+const routeApi = getRouteApi('/_app/music/hymns/searches/$id')
 
 function fmtDate(iso: string | null): string {
   if (!iso) return '—'
@@ -23,23 +27,19 @@ function filterLabel(filter: HymnalFilter): string {
 }
 
 export function HymnSearchDetailPage() {
-  const {id} = useParams<{id: string}>()
+  const {id} = routeApi.useParams()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [deleteOpen, setDeleteOpen] = useState(false)
 
-  const {data, isLoading} = useQuery({
-    queryKey: ['hymns', 'search', Number(id)],
-    queryFn: () => getHymnSearch(Number(id)),
-    enabled: !!id,
-  })
+  const {data, isLoading} = useQuery(hymnsQueries.search(id))
 
   const deleteMutation = useMutation({
     mutationFn: () => deleteHymnSearch(Number(id)),
     onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: ['hymns', 'searches']})
+      queryClient.invalidateQueries({queryKey: queryKeys.hymnSearches})
       toast.success('Search deleted')
-      navigate('/music/hymns/searches')
+      navigate({to: '/music/hymns/searches'})
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : 'Delete failed'),
   })
@@ -50,7 +50,7 @@ export function HymnSearchDetailPage() {
   return (
     <div className="p-4 md:p-6 space-y-4 max-w-3xl">
       <div className="flex items-center justify-between gap-2">
-        <Button variant="ghost" size="sm" onClick={() => navigate('/music/hymns/searches')}>
+        <Button variant="ghost" size="sm" onClick={() => navigate({to: '/music/hymns/searches'})}>
           <ArrowLeft className="h-4 w-4 mr-1" /> Back
         </Button>
         <Button variant="destructive" size="sm" onClick={() => setDeleteOpen(true)}>

@@ -1,4 +1,5 @@
 import {type PrayerSheetEditionSummary, fetchPrayerSheetEditions} from '@/lib/api'
+import {queryKeys} from '@/lib/query-keys'
 import {localToday, monthsAgo} from '@/lib/search/current-period'
 import type {SearchProvider} from '@/lib/search/registry'
 import {HandHeart} from 'lucide-react'
@@ -21,7 +22,8 @@ export const prayerSheetsProvider: SearchProvider<PrayerSheetEditionSummary> = {
   label: 'Prayer Sheets',
   icon: HandHeart,
   priority: 57,
-  queryKey: ['prayer-sheets', 'search-index'] as const,
+  // Under queryKeys.prayerSheetEditionsAll, so adding or removing an edition refreshes it.
+  queryKey: queryKeys.prayerSheetEditionsSearchIndex,
   ownsPath: /^(\/prayer-sheet\/\d+)(?:\/|$)/,
   fetch: fetchAllEditions,
   // One month's worth: editions whose latest Sunday is within the last month (or still to come).

@@ -4,24 +4,22 @@ import {PageSpinner} from '@/components/ui/spinner'
 import {WorkersNotesPage1} from '@/components/workers-notes/workers-notes-page-1'
 import {WorkersNotesPage2} from '@/components/workers-notes/workers-notes-page-2'
 import {exportFixedPagePdf} from '@/lib/fixed-page-pdf'
-import {fetchSchedulesSettings, schedulesKeys} from '@/lib/schedules-api'
-import {
-  deleteWorkersNotesEdition,
-  fetchWorkersNotesEdition,
-  updateWorkersNotesEdition,
-  workersNotesKeys,
-} from '@/lib/workers-notes-api'
+import {schedulesQueries} from '@/lib/queries/schedules'
+import {workersNotesQueries} from '@/lib/queries/workers-notes'
+import {deleteWorkersNotesEdition, updateWorkersNotesEdition, workersNotesKeys} from '@/lib/workers-notes-api'
 import {type WorkersNotesTerm, termRangeLabel, termSlug} from '@/lib/workers-notes-core'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {Trash2} from 'lucide-react'
 import {useRef, useState} from 'react'
-import {useNavigate, useParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
 import {RegionOverlay} from './region-overlay'
 
+const routeApi = getRouteApi('/_app/schedules/sunday-school/$id/')
+
 export function WorkersNotesViewPage() {
-  const {id} = useParams<{id: string}>()
+  const {id} = routeApi.useParams()
   const editionId = Number(id)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -30,11 +28,10 @@ export function WorkersNotesViewPage() {
   const page2Ref = useRef<HTMLDivElement>(null)
 
   const {data: edition, isLoading} = useQuery({
-    queryKey: workersNotesKeys.detail(editionId),
-    queryFn: () => fetchWorkersNotesEdition(editionId),
+    ...workersNotesQueries.detail(editionId),
     enabled: Number.isFinite(editionId),
   })
-  const {data: settings} = useQuery({queryKey: schedulesKeys.settings, queryFn: fetchSchedulesSettings})
+  const {data: settings} = useQuery(schedulesQueries.settings())
 
   const patch = useMutation({
     mutationFn: (body: {status?: 'draft' | 'final'}) => updateWorkersNotesEdition(editionId, body),
@@ -46,7 +43,7 @@ export function WorkersNotesViewPage() {
     mutationFn: () => deleteWorkersNotesEdition(editionId),
     onSuccess: () => {
       queryClient.invalidateQueries({queryKey: workersNotesKeys.all})
-      navigate('/schedules/sunday-school')
+      navigate({to: '/schedules/sunday-school'})
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : 'Failed to delete'),
   })
@@ -56,12 +53,13 @@ export function WorkersNotesViewPage() {
   const term = edition.term as WorkersNotesTerm
   const editMode = edition.status === 'draft'
   const label = termRangeLabel(edition.year, term)
-  const go = (sub: string) => navigate(`/schedules/sunday-school/${editionId}/${sub}`)
+  const go = (sub: 'theme' | 'blocks' | 'months' | 'lessons') =>
+    navigate({to: `/schedules/sunday-school/$id/${sub}`, params: {id: String(editionId)}})
 
   return (
     <div className="space-y-4 p-4 md:p-6">
       <DocumentHeader
-        onBack={() => navigate('/schedules/sunday-school')}
+        onBack={() => navigate({to: '/schedules/sunday-school'})}
         title={label}
         status={edition.status}
         onFinalize={() => patch.mutate({status: 'final'})}

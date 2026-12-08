@@ -6,11 +6,12 @@ import {Pagination} from '@/components/ui/pagination'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {useDebouncedValue} from '@/hooks/use-debounced-value'
-import {youtubeSearchUrl} from '@/lib/devotion-api'
+import {type ScriptureMatch, youtubeSearchUrl} from '@/lib/devotion-api'
+import {devotionsQueries} from '@/lib/queries/devotions'
 import {useQuery} from '@tanstack/react-query'
+import {Link} from '@tanstack/react-router'
 import {ExternalLink} from 'lucide-react'
 import {useState} from 'react'
-import {Link} from 'react-router-dom'
 
 const TYPE_COLORS: Record<string, string> = {
   original: '#ef4444',
@@ -26,44 +27,15 @@ const TYPE_LABELS: Record<string, string> = {
   revisit: 'Revisit',
 }
 
-interface DuplicateGroup {
-  reference: string
-  count: number
-  devotions: {
-    id: number
-    number: number
-    date: string
-    devotionType: string
-    guestSpeaker: string | null
-    bibleReference: string
-  }[]
-}
-
-function fetchDuplicateScriptures() {
-  return fetch('/api/devotions/scriptures/duplicates', {credentials: 'include'}).then((r) => r.json()) as Promise<
-    DuplicateGroup[]
-  >
-}
-
-function fetchScriptureLookup(search: string) {
-  return fetch(`/api/devotions/scriptures/lookup?search=${encodeURIComponent(search)}`, {credentials: 'include'}).then(
-    (r) => r.json(),
-  ) as Promise<DuplicateGroup[]>
-}
-
 export function DevotionScripturesPage() {
   const [search, setSearch] = useState('')
   const debouncedSearch = useDebouncedValue(search, 300)
-  const [selected, setSelected] = useState<DuplicateGroup | null>(null)
+  const [selected, setSelected] = useState<ScriptureMatch | null>(null)
 
-  const {data: duplicates, isLoading: dupsLoading} = useQuery({
-    queryKey: ['scripture-duplicates'],
-    queryFn: fetchDuplicateScriptures,
-  })
+  const {data: duplicates, isLoading: dupsLoading} = useQuery(devotionsQueries.scriptureDuplicates())
 
   const {data: searchResults, isLoading: searchLoading} = useQuery({
-    queryKey: ['scripture-lookup', debouncedSearch],
-    queryFn: () => fetchScriptureLookup(debouncedSearch),
+    ...devotionsQueries.scriptureLookup(debouncedSearch),
     enabled: debouncedSearch.length >= 2,
   })
 
@@ -163,7 +135,8 @@ export function DevotionScripturesPage() {
             {selected?.devotions.map((d) => (
               <div key={d.id} className="flex items-center gap-3 py-2 border-b last:border-0">
                 <Link
-                  to={`/devotions/${d.id}`}
+                  to="/devotions/$id"
+                  params={{id: String(d.id)}}
                   className="text-primary hover:underline font-medium"
                   onClick={() => setSelected(null)}
                 >

@@ -8,7 +8,8 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/c
 import {Textarea} from '@/components/ui/textarea'
 import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {useServiceTimes} from '@/hooks/use-service-times'
-import {type CreateSpecialBody, SPECIAL_TYPE_LABELS, type SpecialType, specialsApi} from '@/lib/specials-api'
+import {specialsQueries} from '@/lib/queries/specials'
+import {type CreateSpecialBody, SPECIAL_TYPE_LABELS, type SpecialType} from '@/lib/specials-api'
 import {useQuery} from '@tanstack/react-query'
 import {AlertTriangle, ChevronDown, ChevronRight} from 'lucide-react'
 import {useEffect, useMemo, useState} from 'react'
@@ -101,14 +102,12 @@ export function SpecialForm({state, onChange, excludeSpecialId}: SpecialFormProp
   }, [lastSuggestedType])
 
   const {data: warnings} = useQuery({
-    queryKey: ['special-repeat-warnings', debouncedSong, state.hymnId, debouncedPerformers, excludeSpecialId],
-    queryFn: () =>
-      specialsApi.repeatWarnings({
-        songTitle: state.songTitle.trim() || undefined,
-        hymnId: state.hymnId ?? undefined,
-        performerIds: state.performerIds,
-        excludeSpecialId,
-      }),
+    ...specialsQueries.repeatWarnings({
+      songTitle: debouncedSong.trim() || undefined,
+      hymnId: state.hymnId ?? undefined,
+      performerIds: debouncedPerformers ? debouncedPerformers.split(',').map(Number) : [],
+      excludeSpecialId,
+    }),
     enabled: state.songTitle.trim().length > 0 || state.performerIds.length > 0,
   })
 

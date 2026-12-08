@@ -20,9 +20,6 @@ import {
   assignPoolPassage,
   createDevotion,
   deleteDevotion,
-  fetchAvailablePassages,
-  fetchDevotion,
-  fetchNextDevotionNumber,
   generateFacebookDescription,
   generatePassage,
   generatePodcastDescription,
@@ -30,10 +27,15 @@ import {
   generateSongDescription,
   generateSongTitle,
   generateYoutubeDescription,
+  insertIntoChain,
+  updateChainIgnores,
   updateDevotion,
   youtubeSearchUrl,
 } from '@/lib/devotion-api'
+import {devotionsQueries} from '@/lib/queries/devotions'
+import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {Link, useNavigate, useParams} from '@tanstack/react-router'
 import {
   AlertTriangle,
   ArrowLeft,
@@ -49,7 +51,6 @@ import {
   Trash2,
 } from 'lucide-react'
 import {useState} from 'react'
-import {Link, useNavigate, useParams} from 'react-router-dom'
 import {toast} from 'sonner'
 
 type DevotionType = 'original' | 'favorite' | 'guest' | 'revisit'
@@ -66,81 +67,6 @@ const TYPE_LABELS: Record<string, string> = {
   favorite: 'Favorite',
   guest: 'Guest',
   revisit: 'Revisit',
-}
-
-interface ScriptureMatch {
-  reference: string
-  count: number
-  devotions: {
-    id: number
-    number: number
-    date: string
-    devotionType: string
-    guestSpeaker: string | null
-    bibleReference: string
-    originalNumber: number | null
-  }[]
-}
-
-function fetchScriptureLookup(search: string, includeRevisits: boolean) {
-  const params = new URLSearchParams({search})
-  if (includeRevisits) params.set('includeRevisits', 'true')
-  return fetch(`/api/devotions/scriptures/lookup?${params.toString()}`, {credentials: 'include'}).then((r) =>
-    r.json(),
-  ) as Promise<ScriptureMatch[]>
-}
-
-function fetchDevotionsByNumbers(numbers: number[]): Promise<Devotion[]> {
-  if (numbers.length === 0) return Promise.resolve([])
-  return fetch(`/api/devotions/by-numbers?numbers=${numbers.join(',')}`, {credentials: 'include'}).then((r) => r.json())
-}
-
-interface ChainAudit {
-  currentChain: number[]
-  proposedChain: number[]
-  missing: {
-    number: number
-    id: number
-    date: string
-    type: string
-    bibleReference: string | null
-    songName: string | null
-  }[]
-  ignored: number[]
-}
-
-function fetchChainAudit(id: number): Promise<ChainAudit> {
-  return fetch(`/api/devotions/${id}/chain-audit`, {credentials: 'include'}).then((r) => r.json())
-}
-
-function insertIntoChain(id: number, numbers: number[]): Promise<{updated: number; currentChain: number[]}> {
-  return fetch(`/api/devotions/${id}/chain-insert`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({numbers}),
-  }).then(async (r) => {
-    if (!r.ok) {
-      const body = await r.json().catch(() => ({}))
-      throw new Error(body.error || `Request failed: ${r.status}`)
-    }
-    return r.json()
-  })
-}
-
-function updateChainIgnores(id: number, body: {add?: number[]; remove?: number[]}): Promise<{ignored: number[]}> {
-  return fetch(`/api/devotions/${id}/chain-ignore`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify(body),
-  }).then(async (r) => {
-    if (!r.ok) {
-      const body = await r.json().catch(() => ({}))
-      throw new Error(body.error || `Request failed: ${r.status}`)
-    }
-    return r.json()
-  })
 }
 
 interface DevotionForm {
@@ -250,11 +176,7 @@ function PassagePickerModal({
   onSelect: (passage: PoolPassage) => void
 }) {
   const [search, setSearch] = useState('')
-  const {data: passages = [], isLoading} = useQuery({
-    queryKey: ['available-passages-picker'],
-    queryFn: fetchAvailablePassages,
-    enabled: open,
-  })
+  const {data: passages = [], isLoading} = useQuery({...devotionsQueries.passagesPool('available'), enabled: open})
 
   const filtered = passages.filter((p) => {
     if (!search) return true
@@ -328,7 +250,8 @@ function PassagePickerModal({
 }
 
 export function DevotionDetailPage() {
-  const {id} = useParams<{id: string}>()
+  // Rendered by both /devotions/new (no id) and /devotions/$id.
+  const {id} = useParams({strict: false})
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const isNew = !id
@@ -346,17 +269,9 @@ export function DevotionDetailPage() {
   const [presenterOpen, setPresenterOpen] = useState(false)
   const [passagePickerOpen, setPassagePickerOpen] = useState(false)
 
-  const {data: devotion, isLoading} = useQuery({
-    queryKey: ['devotion', id],
-    queryFn: () => fetchDevotion(Number(id)),
-    enabled: !isNew && !!id,
-  })
+  const {data: devotion, isLoading} = useQuery({...devotionsQueries.detail(id ?? 0), enabled: !isNew && !!id})
 
-  const {data: nextNumber} = useQuery({
-    queryKey: ['devotion-next-number'],
-    queryFn: fetchNextDevotionNumber,
-    enabled: isNew,
-  })
+  const {data: nextNumber} = useQuery({...devotionsQueries.nextNumber(), enabled: isNew})
 
   // Seed the form from the server row, and RE-seed when the server row changes
   // underneath us — e.g. a pipeline flag toggled from the list table. Keying
@@ -388,8 +303,7 @@ export function DevotionDetailPage() {
   const debouncedRef = useDebouncedValue(form.bibleReference, 500)
   const isRevisit = form.devotionType === 'revisit'
   const {data: scriptureMatches} = useQuery({
-    queryKey: ['scripture-lookup', debouncedRef, isRevisit],
-    queryFn: () => fetchScriptureLookup(debouncedRef, isRevisit),
+    ...devotionsQueries.scriptureLookup(debouncedRef, isRevisit),
     enabled: debouncedRef.length >= 2,
   })
   // Flatten and exclude current devotion from matches
@@ -412,23 +326,18 @@ export function DevotionDetailPage() {
   })()
 
   const {data: chainDevotions} = useQuery({
-    queryKey: ['devotion-chain', chainNumbers.join(',')],
-    queryFn: () => fetchDevotionsByNumbers(chainNumbers),
+    ...devotionsQueries.chain(chainNumbers),
     enabled: isRevisit && chainNumbers.length > 0,
   })
 
-  const {data: chainAudit} = useQuery({
-    queryKey: ['devotion-chain-audit', id],
-    queryFn: () => fetchChainAudit(Number(id)),
-    enabled: isRevisit && !!id,
-  })
+  const {data: chainAudit} = useQuery({...devotionsQueries.chainAudit(id ?? 0), enabled: isRevisit && !!id})
 
   const createMutation = useMutation({
     mutationFn: (data: Partial<Devotion>) => createDevotion(data),
     onSuccess: (created) => {
-      queryClient.invalidateQueries({queryKey: ['devotions']})
+      queryClient.invalidateQueries({queryKey: queryKeys.devotions})
       toast.success('Devotion created')
-      navigate(`/devotions/${created.id}`, {replace: true})
+      navigate({to: '/devotions/$id', params: {id: String(created.id)}, replace: true})
     },
     onError: (err: Error) => toast.error(err.message),
   })
@@ -436,11 +345,11 @@ export function DevotionDetailPage() {
   const updateMutation = useMutation({
     mutationFn: (data: Partial<Devotion>) => updateDevotion(Number(id), data),
     onSuccess: (saved) => {
-      queryClient.invalidateQueries({queryKey: ['devotion', id]})
-      queryClient.invalidateQueries({queryKey: ['devotions']})
-      queryClient.invalidateQueries({queryKey: ['devotion-chain-audit', id]})
-      queryClient.invalidateQueries({queryKey: ['devotion-chain']})
-      queryClient.invalidateQueries({queryKey: ['scripture-lookup']})
+      queryClient.invalidateQueries({queryKey: queryKeys.devotion(id ?? 0)})
+      queryClient.invalidateQueries({queryKey: queryKeys.devotions})
+      queryClient.invalidateQueries({queryKey: queryKeys.devotionChainAudit(id ?? 0)})
+      queryClient.invalidateQueries({queryKey: queryKeys.devotionChain()})
+      queryClient.invalidateQueries({queryKey: queryKeys.scriptureLookup()})
       // Saved edits are now the baseline — see the seed guard above.
       setSeeded({id: saved.id, stamp: saved.updatedAt, form: devotionToForm(saved)})
       toast.success('Devotion updated')
@@ -451,8 +360,8 @@ export function DevotionDetailPage() {
   const deleteMutation = useMutation({
     mutationFn: () => deleteDevotion(Number(id)),
     onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: ['devotions']})
-      navigate('/devotions')
+      queryClient.invalidateQueries({queryKey: queryKeys.devotions})
+      navigate({to: '/devotions'})
       toast.success('Devotion deleted')
     },
     onError: (err: Error) => toast.error(err.message),
@@ -468,8 +377,8 @@ export function DevotionDetailPage() {
         talkingPoints: result.devotion.talkingPoints ?? '',
         subcode: result.devotion.subcode ?? '',
       })
-      queryClient.invalidateQueries({queryKey: ['devotion', id]})
-      queryClient.invalidateQueries({queryKey: ['available-passages-picker']})
+      queryClient.invalidateQueries({queryKey: queryKeys.devotion(id ?? 0)})
+      queryClient.invalidateQueries({queryKey: queryKeys.passagesPool()})
       setPassagePickerOpen(false)
       toast.success('Passage assigned')
     } catch (err: unknown) {
@@ -493,10 +402,10 @@ export function DevotionDetailPage() {
     onSuccess: (data) => {
       const newChainStr = data.currentChain.join(', ')
       setForm((f) => ({...f, referencedDevotions: newChainStr}))
-      queryClient.invalidateQueries({queryKey: ['devotion', id]})
-      queryClient.invalidateQueries({queryKey: ['devotion-chain-audit', id]})
-      queryClient.invalidateQueries({queryKey: ['devotion-chain']})
-      queryClient.invalidateQueries({queryKey: ['devotions']})
+      queryClient.invalidateQueries({queryKey: queryKeys.devotion(id ?? 0)})
+      queryClient.invalidateQueries({queryKey: queryKeys.devotionChainAudit(id ?? 0)})
+      queryClient.invalidateQueries({queryKey: queryKeys.devotionChain()})
+      queryClient.invalidateQueries({queryKey: queryKeys.devotions})
       const ancestorCount = data.updated - 1
       toast.success(
         ancestorCount <= 0
@@ -510,8 +419,8 @@ export function DevotionDetailPage() {
   const ignoreMutation = useMutation({
     mutationFn: (body: {add?: number[]; remove?: number[]}) => updateChainIgnores(Number(id), body),
     onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: ['devotion-chain-audit', id]})
-      queryClient.invalidateQueries({queryKey: ['devotion-audit']})
+      queryClient.invalidateQueries({queryKey: queryKeys.devotionChainAudit(id ?? 0)})
+      queryClient.invalidateQueries({queryKey: queryKeys.devotionAudit})
     },
     onError: (err: Error) => toast.error(err.message),
   })
@@ -551,8 +460,8 @@ export function DevotionDetailPage() {
     mutationFn: (vars: {patch: Partial<Devotion>; revert: Partial<DevotionForm>}) =>
       updateDevotion(Number(id), vars.patch),
     onSuccess: (saved) => {
-      queryClient.invalidateQueries({queryKey: ['devotion', id]})
-      queryClient.invalidateQueries({queryKey: ['devotions']})
+      queryClient.invalidateQueries({queryKey: queryKeys.devotion(id ?? 0)})
+      queryClient.invalidateQueries({queryKey: queryKeys.devotions})
       // Advance the seed snapshot to what the server now holds, so the refetch
       // this invalidation triggers isn't mistaken for someone else's change.
       setSeeded({id: saved.id, stamp: saved.updatedAt, form: devotionToForm(saved)})
@@ -696,7 +605,7 @@ export function DevotionDetailPage() {
   return (
     <div className="p-4 md:p-6 space-y-6 w-full">
       <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate('/devotions')}>
+        <Button variant="ghost" size="icon" onClick={() => navigate({to: '/devotions'})}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <h2 className="text-2xl font-bold">
@@ -946,7 +855,7 @@ export function DevotionDetailPage() {
                   Delete
                 </Button>
               )}
-              <Button variant="outline" size="sm" onClick={() => navigate('/devotions')}>
+              <Button variant="outline" size="sm" onClick={() => navigate({to: '/devotions'})}>
                 <ArrowLeft className="h-4 w-4 mr-1.5" />
                 Back
               </Button>
@@ -1022,7 +931,8 @@ export function DevotionDetailPage() {
                                   </td>
                                   <td className="py-2 px-3">
                                     <Link
-                                      to={`/devotions/${m.id}`}
+                                      to="/devotions/$id"
+                                      params={{id: String(m.id)}}
                                       className="text-primary hover:underline font-medium"
                                     >
                                       #{String(m.number).padStart(3, '0')}
@@ -1137,7 +1047,8 @@ export function DevotionDetailPage() {
                                 <td className="py-2 px-3">
                                   {d ? (
                                     <Link
-                                      to={`/devotions/${d.id}`}
+                                      to="/devotions/$id"
+                                      params={{id: String(d.id)}}
                                       className="text-primary hover:underline font-medium"
                                     >
                                       #{String(num).padStart(3, '0')}
@@ -1217,7 +1128,11 @@ export function DevotionDetailPage() {
                             key={d.id}
                             className={`flex items-center gap-3 py-2 border-b last:border-0 ${inChain ? 'bg-green-50 dark:bg-green-950/30 -mx-3 px-3 rounded' : ''}`}
                           >
-                            <Link to={`/devotions/${d.id}`} className="text-primary hover:underline font-medium">
+                            <Link
+                              to="/devotions/$id"
+                              params={{id: String(d.id)}}
+                              className="text-primary hover:underline font-medium"
+                            >
                               #{String(d.number).padStart(3, '0')}
                             </Link>
                             <span className="text-sm text-muted-foreground">

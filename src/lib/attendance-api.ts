@@ -1,21 +1,24 @@
-const BASE_URL = '/api/attendance'
+import {
+  createRecorderFn,
+  createServiceTimeFn,
+  deleteRecorderFn,
+  deleteServiceTimeFn,
+  getAttendanceConfigFn,
+  getRecordHistoryFn,
+  getRecordersFn,
+  getRecordsFn,
+  getSeriesFn,
+  getServiceTimesFn,
+  getSummaryFn,
+  regenerateRecorderTokenFn,
+  reorderServiceTimesFn,
+  updateRecordFn,
+  updateRecorderFn,
+  updateServiceTimeFn,
+} from '@/lib/server-fns/attendance.functions'
 
-async function request<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE_URL}${url}`, {
-    credentials: 'include',
-    headers: {'Content-Type': 'application/json'},
-    ...options,
-  })
-  if (res.status === 401) {
-    window.location.href = '/login'
-    throw new Error('Unauthorized')
-  }
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}))
-    throw new Error(body.error || `Request failed: ${res.status}`)
-  }
-  return res.json()
-}
+// Attendance's API. Each call is a server function (src/lib/server-fns/attendance.functions.ts). A
+// query goes to the server function as the same string pairs its query string carried.
 
 export type Metric = 'attendance' | 'streaming' | 'total'
 
@@ -85,20 +88,21 @@ export const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'
 
 // --- Service Times ---
 export const fetchServiceTimes = (includeInactive = false) =>
-  request<ServiceTime[]>(`/service-times${includeInactive ? '?includeInactive=1' : ''}`)
+  getServiceTimesFn({data: includeInactive ? {includeInactive: '1'} : {}})
 
+// The create and update answers are the service_times row, without recordCount, as /api/attendance
+// always sent them; the client type has long claimed a whole ServiceTime.
 export const createServiceTime = (data: {name: string; dayOfWeek: number; time: string}) =>
-  request<ServiceTime>('/service-times', {method: 'POST', body: JSON.stringify(data)})
+  createServiceTimeFn({data}) as unknown as Promise<ServiceTime>
 
 export const updateServiceTime = (
   id: number,
   data: Partial<{name: string; dayOfWeek: number; time: string; active: boolean; sortOrder: number}>,
-) => request<ServiceTime>(`/service-times/${id}`, {method: 'PATCH', body: JSON.stringify(data)})
+) => updateServiceTimeFn({data: {id, body: data}}) as unknown as Promise<ServiceTime>
 
-export const deleteServiceTime = (id: number) => request<{ok: true}>(`/service-times/${id}`, {method: 'DELETE'})
+export const deleteServiceTime = (id: number) => deleteServiceTimeFn({data: {id}})
 
-export const reorderServiceTimes = (ids: number[]) =>
-  request<{ok: true}>('/service-times/reorder', {method: 'POST', body: JSON.stringify({ids})})
+export const reorderServiceTimes = (ids: number[]) => reorderServiceTimesFn({data: {ids}})
 
 // --- Records ---
 export const fetchRecords = (params: {serviceTimeId?: number | null; from?: string; to?: string; limit?: number}) => {
@@ -107,37 +111,38 @@ export const fetchRecords = (params: {serviceTimeId?: number | null; from?: stri
   if (params.from) q.set('from', params.from)
   if (params.to) q.set('to', params.to)
   if (params.limit) q.set('limit', String(params.limit))
-  return request<ServiceRecordRow[]>(`/records?${q.toString()}`)
+  return getRecordsFn({data: Object.fromEntries(q)})
 }
 
+// The answer is {id, attendance, streaming, enteredBy}, as /api/attendance always sent it.
 export const updateRecord = (id: number, data: {attendance?: number | null; streaming?: number | null}) =>
-  request<ServiceRecordRow>(`/records/${id}`, {method: 'PATCH', body: JSON.stringify(data)})
+  updateRecordFn({data: {id, body: data}}) as Promise<ServiceRecordRow>
 
 // --- Charts ---
 export const fetchSeries = (params: {metric: Metric; serviceTimeId: string; from?: string; to?: string}) => {
   const q = new URLSearchParams({metric: params.metric, serviceTimeId: params.serviceTimeId})
   if (params.from) q.set('from', params.from)
   if (params.to) q.set('to', params.to)
-  return request<SeriesResponse>(`/series?${q.toString()}`)
+  return getSeriesFn({data: Object.fromEntries(q)})
 }
 
-export const fetchSummary = (serviceTimeId: string) =>
-  request<SummaryResponse>(`/summary?serviceTimeId=${encodeURIComponent(serviceTimeId)}`)
+export const fetchSummary = (serviceTimeId: string) => getSummaryFn({data: {serviceTimeId}}) as Promise<SummaryResponse>
 
-export const fetchRecordHistory = (recordId: number) => request<RecordEdit[]>(`/records/${recordId}/history`)
+export const fetchRecordHistory = (recordId: number) => getRecordHistoryFn({data: {id: recordId}})
 
 // --- Recorders ---
-export const fetchAttendanceConfig = () => request<{publicUrlBase: string}>('/config')
+export const fetchAttendanceConfig = () => getAttendanceConfigFn()
 
-export const fetchRecorders = () => request<Recorder[]>('/recorders')
+export const fetchRecorders = () => getRecordersFn()
 
-export const createRecorder = (name: string) =>
-  request<Recorder>('/recorders', {method: 'POST', body: JSON.stringify({name})})
+// The create, update and regenerate answers are the recorders row, without editCount, as
+// /api/attendance always sent them.
+export const createRecorder = (name: string) => createRecorderFn({data: {name}}) as unknown as Promise<Recorder>
 
 export const updateRecorder = (id: number, data: Partial<{name: string; active: boolean}>) =>
-  request<Recorder>(`/recorders/${id}`, {method: 'PATCH', body: JSON.stringify(data)})
+  updateRecorderFn({data: {id, body: data}}) as unknown as Promise<Recorder>
 
 export const regenerateRecorderToken = (id: number) =>
-  request<Recorder>(`/recorders/${id}/regenerate`, {method: 'POST'})
+  regenerateRecorderTokenFn({data: {id}}) as unknown as Promise<Recorder>
 
-export const deleteRecorder = (id: number) => request<{ok: true}>(`/recorders/${id}`, {method: 'DELETE'})
+export const deleteRecorder = (id: number) => deleteRecorderFn({data: {id}})

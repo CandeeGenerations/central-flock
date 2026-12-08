@@ -21,6 +21,10 @@ const BARS: Record<EnvBarKind, {className: string; label: string; title: string}
   development: {className: 'bg-green-700', label: 'DEVELOPMENT · local dev server', title: 'Dev'},
 }
 
+/** For the TanStack Start document shell (routes/__root.tsx), which sets these itself. */
+export const ENV_BAR_KIND = KIND
+export const ENV_BAR_TITLE_PREFIX = KIND ? `[${BARS[KIND].title}] ` : ''
+
 /** Marks <html data-env-bar> (which reserves the bar's space in index.css) and the tab title. */
 export function installEnvBarMarker(): void {
   if (!KIND) return

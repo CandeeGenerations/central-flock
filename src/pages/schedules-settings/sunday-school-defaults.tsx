@@ -3,7 +3,7 @@ import {Checkbox} from '@/components/ui/checkbox'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {PageSpinner} from '@/components/ui/spinner'
-import {fetchSchedulesSettings, schedulesKeys} from '@/lib/schedules-api'
+import {schedulesQueries} from '@/lib/queries/schedules'
 import {useQuery, useQueryClient} from '@tanstack/react-query'
 
 import {NotesBlockEditor} from './notes-block-editor'
@@ -12,7 +12,7 @@ import {saveType} from './shared'
 // Defaults used only when there is no previous edition to copy forward from.
 export function SundaySchoolDefaultsPane() {
   const queryClient = useQueryClient()
-  const {data: settings} = useQuery({queryKey: schedulesKeys.settings, queryFn: fetchSchedulesSettings})
+  const {data: settings} = useQuery(schedulesQueries.settings())
   if (!settings) return <PageSpinner />
 
   return (

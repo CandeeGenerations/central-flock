@@ -7,6 +7,9 @@ import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {PageSpinner} from '@/components/ui/spinner'
 import {useServiceTimes} from '@/hooks/use-service-times'
 import {formatDate} from '@/lib/date'
+import {specialsQueries} from '@/lib/queries/specials'
+import {queryKeys} from '@/lib/query-keys'
+import {schedulesKeys} from '@/lib/schedules-api'
 import {
   SPECIAL_STATUS_LABELS,
   SPECIAL_TYPE_LABELS,
@@ -18,10 +21,12 @@ import {
   specialsApi,
 } from '@/lib/specials-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
 import {AlertTriangle, Check, FileText, Trash2, Upload} from 'lucide-react'
 import {useRef, useState} from 'react'
-import {Link, useNavigate, useParams} from 'react-router-dom'
 import {toast} from 'sonner'
+
+const routeApi = getRouteApi('/_app/music/specials/$id')
 
 const STATUS_STYLE: Record<SpecialStatus, string> = {
   needs_review: 'bg-yellow-100 text-yellow-900 dark:bg-yellow-900 dark:text-yellow-100',
@@ -71,8 +76,9 @@ function SpecialEditor({data}: SpecialEditorProps) {
     mutationFn: (state: SpecialFormState) => specialsApi.update(id, toCreateBody(state)),
     onSuccess: () => {
       toast.success('Saved')
-      qc.invalidateQueries({queryKey: ['special', id]})
-      qc.invalidateQueries({queryKey: ['specials-list']})
+      qc.invalidateQueries({queryKey: queryKeys.specials})
+      // Special Music cells on the schedules show this Special.
+      qc.invalidateQueries({queryKey: schedulesKeys.allCells})
     },
     onError: (err: Error) => toast.error(err.message),
   })
@@ -81,8 +87,7 @@ function SpecialEditor({data}: SpecialEditorProps) {
     mutationFn: () => specialsApi.markReviewed(id),
     onSuccess: () => {
       toast.success('Marked reviewed')
-      qc.invalidateQueries({queryKey: ['special', id]})
-      qc.invalidateQueries({queryKey: ['specials-list']})
+      qc.invalidateQueries({queryKey: queryKeys.specials})
     },
     onError: (err: Error) => toast.error(err.message),
   })
@@ -91,8 +96,11 @@ function SpecialEditor({data}: SpecialEditorProps) {
     mutationFn: () => specialsApi.remove(id),
     onSuccess: () => {
       toast.success('Deleted')
-      qc.invalidateQueries({queryKey: ['specials-list']})
-      navigate('/music/specials')
+      // Not the whole prefix: that would refetch this (now deleted) special before we navigate away.
+      qc.invalidateQueries({queryKey: queryKeys.specialsList()})
+      qc.invalidateQueries({queryKey: queryKeys.specialsByPerson()})
+      qc.invalidateQueries({queryKey: schedulesKeys.allCells})
+      navigate({to: '/music/specials'})
     },
     onError: (err: Error) => toast.error(err.message),
   })
@@ -102,7 +110,7 @@ function SpecialEditor({data}: SpecialEditorProps) {
       specialsApi.uploadSheetMusic(id, fileName, fileData),
     onSuccess: () => {
       toast.success('Sheet music uploaded')
-      qc.invalidateQueries({queryKey: ['special', id]})
+      qc.invalidateQueries({queryKey: queryKeys.special(id)})
     },
     onError: (err: Error) => toast.error(err.message),
   })
@@ -111,7 +119,7 @@ function SpecialEditor({data}: SpecialEditorProps) {
     mutationFn: () => specialsApi.removeSheetMusic(id),
     onSuccess: () => {
       toast.success('Sheet music removed')
-      qc.invalidateQueries({queryKey: ['special', id]})
+      qc.invalidateQueries({queryKey: queryKeys.special(id)})
     },
     onError: (err: Error) => toast.error(err.message),
   })
@@ -304,13 +312,10 @@ function SpecialEditor({data}: SpecialEditorProps) {
 }
 
 export function SpecialDetailPage() {
-  const {id: idStr} = useParams<{id: string}>()
+  const {id: idStr} = routeApi.useParams()
   const id = Number(idStr)
 
-  const {data, isLoading, error} = useQuery({
-    queryKey: ['special', id],
-    queryFn: () => specialsApi.get(id),
-  })
+  const {data, isLoading, error} = useQuery(specialsQueries.detail(id))
 
   if (isLoading) return <PageSpinner />
   if (error) return <div className="p-6 text-destructive">Failed to load: {error.message}</div>

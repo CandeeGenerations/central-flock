@@ -1,50 +1,36 @@
-import type {MusicScan, MusicScanListItem, ScanServicePatch, ScanSummary} from './music-scan-types'
+import {
+  applyMusicScanFn,
+  createMusicScanFn,
+  discardMusicScanFn,
+  getMusicScanFn,
+  getMusicScansFn,
+  updateMusicScanFn,
+} from '@/lib/server-fns/music-scans.functions'
 
-const BASE_URL = '/api/schedules/music/scans'
-
-async function request<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE_URL}${url}`, {
-    credentials: 'include',
-    headers: {'Content-Type': 'application/json'},
-    ...options,
-  })
-  if (res.status === 401) {
-    window.location.href = '/login'
-    throw new Error('Unauthorized')
-  }
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}))
-    const err = new Error(body.error || `Request failed: ${res.status}`) as Error & {weekId?: number}
-    err.weekId = body.weekId
-    throw err
-  }
-  if (res.status === 204) return undefined as T
-  return res.json()
-}
+import type {ScanServicePatch} from './music-scan-types'
 
 export const musicScanKeys = {
   all: ['music-scans'] as const,
   list: ['music-scans', 'list'] as const,
-  detail: (id: number) => ['music-scans', 'detail', id] as const,
+  detail: (id: number | string) => ['music-scans', 'detail', Number(id)] as const,
 }
 
-export const fetchMusicScans = () => request<MusicScanListItem[]>('/')
+// Each call is a server function (src/lib/server-fns/music-scans.functions.ts). An error carries only
+// its message, not the `weekId` that /api sent with a 409 (nothing reads it).
 
-export const fetchMusicScan = (id: number) => request<MusicScan>(`/${id}`)
+export const fetchMusicScans = () => getMusicScansFn()
+
+export const fetchMusicScan = (id: number) => getMusicScanFn({data: {id}})
 
 /** Photos as JPEG data URLs, already downscaled. Runs the AI read — takes ~20s. */
-export const createMusicScan = (photos: string[]) =>
-  request<{id: number; weekStart: string | null; summary: ScanSummary}>('/', {
-    method: 'POST',
-    body: JSON.stringify({photos}),
-  })
+export const createMusicScan = (photos: string[]) => createMusicScanFn({data: {photos}})
 
 export const updateMusicScan = (id: number, services: ScanServicePatch[]) =>
-  request<MusicScan>(`/${id}`, {method: 'PATCH', body: JSON.stringify({services})})
+  updateMusicScanFn({data: {id, body: {services}}})
 
-export const applyMusicScan = (id: number) => request<{weekId: number}>(`/${id}/apply`, {method: 'POST'})
+export const applyMusicScan = (id: number) => applyMusicScanFn({data: {id}})
 
-export const discardMusicScan = (id: number) => request<void>(`/${id}`, {method: 'DELETE'})
+export const discardMusicScan = (id: number) => discardMusicScanFn({data: {id}})
 
 /**
  * Downscale a photo to fit `maxEdge` on its long side and re-encode as JPEG. Phone

@@ -8,11 +8,13 @@ import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {usePersistedState} from '@/hooks/use-persisted-state'
-import {type QuoteSearch, deleteSearch, listSearches} from '@/lib/quotes-api'
+import {quotesQueries} from '@/lib/queries/quotes'
+import {queryKeys} from '@/lib/query-keys'
+import {type QuoteSearch, deleteSearch} from '@/lib/quotes-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {useNavigate} from '@tanstack/react-router'
 import {Plus, Trash2} from 'lucide-react'
 import {useState} from 'react'
-import {useNavigate} from 'react-router-dom'
 import {toast} from 'sonner'
 
 function fmtDate(iso: string | null): string {
@@ -28,15 +30,12 @@ export function QuoteSearchesPage() {
   const [page, setPage] = usePersistedState('qsearches.page', 1)
   const [pendingDelete, setPendingDelete] = useState<QuoteSearch | null>(null)
 
-  const {data, isLoading} = useQuery({
-    queryKey: ['quotes', 'searches', 'list', debouncedSearch, page],
-    queryFn: () => listSearches({q: debouncedSearch || undefined, page, pageSize: 20}),
-  })
+  const {data, isLoading} = useQuery(quotesQueries.searches({q: debouncedSearch || undefined, page, pageSize: 20}))
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => deleteSearch(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: ['quotes', 'searches']})
+      queryClient.invalidateQueries({queryKey: queryKeys.quoteSearches})
       toast.success('Search deleted')
       setPendingDelete(null)
     },
@@ -52,7 +51,7 @@ export function QuoteSearchesPage() {
           Quote Searches
           {data ? <span className="ml-2 text-base font-normal text-muted-foreground">({data.total})</span> : null}
         </h2>
-        <Button onClick={() => navigate('/sermons/research')}>
+        <Button onClick={() => navigate({to: '/sermons/research'})}>
           <Plus className="h-4 w-4 mr-1" /> New Quote Research
         </Button>
       </div>
@@ -90,7 +89,7 @@ export function QuoteSearchesPage() {
                   <TableRow
                     key={s.id}
                     className="cursor-pointer hover:bg-muted/50"
-                    onClick={() => navigate(`/sermons/searches/${s.id}`)}
+                    onClick={() => navigate({to: '/sermons/searches/$id', params: {id: String(s.id)}})}
                   >
                     <TableCell className="font-medium">{s.topic}</TableCell>
                     <TableCell>

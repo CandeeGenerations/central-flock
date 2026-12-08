@@ -11,12 +11,14 @@ import {useRouteVisitLogger} from '@/hooks/use-route-visit-logger'
 import {useSidebarCollapsed} from '@/hooks/use-sidebar-collapsed'
 import {logout} from '@/lib/api'
 import {findActiveGroup, isChildActive, navGroups} from '@/lib/nav-config'
+import {type AppPath, useNavigateHref} from '@/lib/navigate-href'
 import {authQueries} from '@/lib/queries/auth'
 import {queryKeys} from '@/lib/query-keys'
 import {useTheme} from '@/lib/theme-context'
 import {cn} from '@/lib/utils'
 import {LoginPage} from '@/pages/login-page'
 import {useQuery, useQueryClient} from '@tanstack/react-query'
+import {Link, useLocation, useNavigate} from '@tanstack/react-router'
 import {
   HandHeart,
   Home,
@@ -31,12 +33,9 @@ import {
   Sun,
 } from 'lucide-react'
 import {type ReactNode, useState} from 'react'
-import {Link, NavLink, useLocation, useNavigate} from 'react-router-dom'
 
 // The app's shell: the login gate, the sidebar, the mobile header, tab bar and FAB, and the
-// Cmd+K palette. The _app layout route (src/routes/_app.tsx) renders it around every page. Until
-// Phase 4 step 5 it still uses react-router-dom's hooks, which ReactRouterBridge answers from
-// TanStack Router's location (src/lib/react-router-bridge.tsx).
+// Cmd+K palette. The _app layout route (src/routes/_app.tsx) renders it around every page.
 
 const isMac = typeof navigator !== 'undefined' && navigator.platform.toUpperCase().includes('MAC')
 const mod = isMac ? '⌘' : 'Ctrl+'
@@ -85,7 +84,7 @@ function SidebarFooter({onNavClick, collapsed}: {onNavClick?: () => void; collap
   const settingsActive = location.pathname === '/settings'
 
   const goToSettings = () => {
-    navigate('/settings')
+    navigate({to: '/settings'})
     onNavClick?.()
   }
 
@@ -225,10 +224,10 @@ function PrayerRequestButton({
   label?: string
 }) {
   const {ready, href} = usePrayerRequest()
-  const navigate = useNavigate()
+  const navigateHref = useNavigateHref()
   if (!ready) return null
   const button = (
-    <button type="button" onClick={() => navigate(href)} aria-label="Prayer Request" className={className}>
+    <button type="button" onClick={() => navigateHref(href)} aria-label="Prayer Request" className={className}>
       <HandHeart className={iconClassName} />
       {label && <span className="flex-1 text-left">{label}</span>}
     </button>
@@ -259,14 +258,14 @@ function MobileSearchButton() {
 }
 
 function MobileFab() {
-  const location = useLocation()
-  const navigate = useNavigate()
-  const action = fabActions[location.pathname]
+  const pathname = useLocation({select: (l) => l.pathname})
+  const navigateHref = useNavigateHref()
+  const action = fabActions[pathname]
   if (!action) return null
 
   return (
     <button
-      onClick={() => navigate(action.to)}
+      onClick={() => navigateHref(action.to)}
       aria-label={action.label}
       className="fixed right-5 bottom-28 z-50 md:hidden flex items-center justify-center h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg active:scale-95 transition-transform"
     >
@@ -284,7 +283,7 @@ function BottomTabBar() {
   const isHome = location.pathname === '/'
   const [moreOpen, setMoreOpen] = useState(false)
 
-  const tabs: {to: string; label: string; icon: typeof Home}[] = activeGroup
+  const tabs: {to: AppPath; label: string; icon: typeof Home}[] = activeGroup
     ? activeGroup.children.slice(0, MOBILE_PRIMARY_TAB_LIMIT).map((c) => ({to: c.to, label: c.label, icon: c.icon}))
     : navGroups.slice(0, MOBILE_PRIMARY_TAB_LIMIT).map((g) => ({to: g.children[0].to, label: g.label, icon: g.icon}))
 
@@ -295,17 +294,17 @@ function BottomTabBar() {
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-40 md:hidden bg-sidebar text-sidebar-foreground border-t">
       <div className="flex items-center justify-around px-3 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-        <NavLink to="/" end className={({isActive}) => tabClass(isActive)}>
+        <Link to="/" className={tabClass(isHome)}>
           <Home className="h-5 w-5" />
           <span>Home</span>
-        </NavLink>
+        </Link>
         {tabs.map(({to, label, icon: Icon}) => {
           const active = isChildActive(to, location.pathname, siblings)
           return (
-            <NavLink key={to} to={to} className={() => tabClass(active)}>
+            <Link key={to} to={to} className={tabClass(active)}>
               <Icon className="h-5 w-5" />
               <span>{label}</span>
-            </NavLink>
+            </Link>
           )
         })}
         <Sheet open={moreOpen} onOpenChange={setMoreOpen}>

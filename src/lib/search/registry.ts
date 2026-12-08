@@ -6,8 +6,8 @@
  *   2. Add it to the `providers` array in `src/lib/search/providers/index.ts`.
  * That's it — the palette discovers it automatically.
  */
+import type {NavigateHref} from '@/lib/navigate-href'
 import type {LucideIcon} from 'lucide-react'
-import type {NavigateFunction} from 'react-router-dom'
 
 export interface SearchItem {
   id: string
@@ -24,7 +24,7 @@ export interface SearchItem {
 }
 
 export interface SearchActionContext {
-  navigate: NavigateFunction
+  navigate: NavigateHref
   close: () => void
 }
 

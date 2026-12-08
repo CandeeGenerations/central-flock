@@ -2,7 +2,6 @@ import {AuthGate} from '@/components/app-shell'
 import {EnvBar} from '@/components/env-bar'
 import {installPreloadRecovery} from '@/lib/preload-recovery'
 import {authQueries} from '@/lib/queries/auth'
-import {ReactRouterBridge} from '@/lib/react-router-bridge'
 import {Sentry} from '@/lib/sentry'
 import {ThemeProvider} from '@/lib/theme-context'
 import {Outlet, createFileRoute} from '@tanstack/react-router'
@@ -38,11 +37,9 @@ function AppLayoutRoute() {
       <EnvBar />
       <Sentry.ErrorBoundary fallback={<ErrorFallback />}>
         <ThemeProvider>
-          <ReactRouterBridge>
-            <AuthGate>
-              <Outlet />
-            </AuthGate>
-          </ReactRouterBridge>
+          <AuthGate>
+            <Outlet />
+          </AuthGate>
         </ThemeProvider>
       </Sentry.ErrorBoundary>
     </>

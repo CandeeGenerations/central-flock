@@ -44,7 +44,22 @@
       "rules": {
         "central-flock/no-inline-query-key": "error",
         "central-flock/no-query-fn-outside-factories": "error",
-        "central-flock-server/no-static-server-import": "error"
+        "central-flock-server/no-static-server-import": "error",
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "react-router-dom",
+                "message": "Routing is TanStack Router: Link, useNavigate and useLocation from @tanstack/react-router. See docs/conventions/routes.md."
+              },
+              {
+                "name": "react-router",
+                "message": "Routing is TanStack Router: Link, useNavigate and useLocation from @tanstack/react-router. See docs/conventions/routes.md."
+              }
+            ]
+          }
+        ]
       }
     },
     {

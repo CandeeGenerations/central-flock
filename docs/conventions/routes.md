@@ -13,10 +13,13 @@ Every page has a file route. `src/routes/_app/$.tsx` matches any other path and 
 `NotFoundPage` inside the shell; a `notFoundComponent` can't do that here, because `_app` is pathless
 and TanStack Router would fall back to the root's bare "Not Found".
 
-Until step 5 the shell (sidebar, tab bar, Cmd+K, keyboard shortcuts) still uses `react-router-dom`'s
-hooks. `ReactRouterBridge` (`src/lib/react-router-bridge.tsx`) gives them TanStack Router's location
-and sends their navigations through its history, so Back, Forward and the unsaved-changes guard
-(`useUnsavedChanges`, built on TanStack Router's `useBlocker`) behave as one router.
+The shell (sidebar, tab bar, Cmd+K, keyboard shortcuts) uses TanStack Router too. Nav entries in
+`src/lib/nav-config.ts` are typed as `AppPath` (`src/lib/navigate-href.ts`), a path in the route
+tree, so a renamed route fails the type check. A URL that only exists at runtime, such as a Cmd+K
+result, a Recents path from the server or the mobile FAB's `/people?add=1`, goes through
+`useNavigateHref()`, which hands the href to `router.navigate({href})`; its search params still pass
+the route's `validateSearch`. The unsaved-changes guard (`useUnsavedChanges`, built on `useBlocker`)
+holds every one of these navigations.
 
 ## Use
 
@@ -76,7 +79,8 @@ export function PeoplePage() {
 
 ## Don't
 
-- Import `react-router-dom` in a page. Only the shell uses it, until step 5.
+- Import `react-router-dom` or `react-router`. TanStack Router is the only router (lint-enforced).
+- Use `useNavigateHref` for a path known in code. It skips the type check; use `Link` or `navigate`.
 - Build a TanStack Router path by hand (``to={`/people/${id}`}``). Use `to` with `params`.
 - Throw from a loader for a failed fetch. The page shows the error, as it did before loaders.
 - Fetch in a loader without the section's `queryOptions` factory, or `await` data the page doesn't

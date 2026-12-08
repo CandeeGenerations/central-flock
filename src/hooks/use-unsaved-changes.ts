@@ -13,9 +13,6 @@ export type UnsavedChangesBlocker = {
  * covered: an in-app navigation — sidebar, command palette, a Back button, the
  * browser's own Back — comes back as a blocker the caller renders a dialog for,
  * and a reload or tab close gets the browser's native "leave site?" prompt.
- *
- * TanStack Router's blocker, so it holds React Router's navigations too while
- * both exist (src/lib/react-router-bridge.tsx).
  */
 export function useUnsavedChanges(dirty: boolean): UnsavedChangesBlocker {
   // Same-path navigations (a hash deep link into the page you are already on)

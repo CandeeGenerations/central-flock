@@ -1,4 +1,5 @@
 import {Dialog, DialogContent, DialogDescription, DialogTitle} from '@/components/ui/dialog'
+import {type NavigateHref, useNavigateHref} from '@/lib/navigate-href'
 import {buildSearchIndex} from '@/lib/search/fuzzy'
 import type {SearchItem} from '@/lib/search/registry'
 import {useSearchIndex} from '@/lib/search/use-search-index'
@@ -6,7 +7,6 @@ import {cn} from '@/lib/utils'
 import {Command} from 'cmdk'
 import {CornerDownLeft, Loader2, Search} from 'lucide-react'
 import {memo, useCallback, useEffect, useMemo, useRef, useState, useTransition} from 'react'
-import {type NavigateFunction, useNavigate} from 'react-router-dom'
 
 const MAX_EMPTY_RESULTS_PER_GROUP = 6
 const MAX_SEARCH_RESULTS = 25
@@ -131,7 +131,7 @@ function groupBy(items: SearchItem[]): Map<string, SearchItem[]> {
 }
 
 export function CommandPalette({open, onOpenChange}: {open: boolean; onOpenChange: (v: boolean) => void}) {
-  const navigate = useNavigate()
+  const navigate = useNavigateHref()
   const inputRef = useRef<HTMLInputElement>(null)
   const {items, itemsByGroup, isLoading} = useSearchIndex(open)
 
@@ -260,7 +260,7 @@ const PaletteItem = memo(function PaletteItem({
   close,
 }: {
   item: SearchItem
-  navigate: NavigateFunction
+  navigate: NavigateHref
   close: () => void
 }) {
   const Icon = item.icon

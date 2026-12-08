@@ -26,6 +26,13 @@ export function applyPreviewEnvironment(env: NodeJS.ProcessEnv = process.env): b
   delete env.SNAPSHOT_DIR
   env.INCOMING_DIR = path.join(root, 'incoming')
   env.SENTRY_ENVIRONMENT = name
+  // A PR environment holds only seed data and has no login. It copies its base environment's
+  // variables (staging's, with staging's login), so it drops them. Staging keeps its own login: it
+  // holds a copy of real data.
+  if (name !== 'staging') {
+    delete env.AUTH_PASSWORD_HASH
+    delete env.JWT_SECRET
+  }
   fs.mkdirSync(env.UPLOADS_DIR, {recursive: true})
   return true
 }

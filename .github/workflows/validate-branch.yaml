@@ -1,10 +1,11 @@
 name: Validate Branch
 
-# Runs on pull requests into any branch and on pushes to main, so nothing reaches it unchecked. Pushes to other branches aren't checked on
-# their own: their PR checks the same commit, and checking it twice doubled the Actions minutes.
+# Runs on pull requests into any branch and on pushes to main and staging, so nothing reaches either
+# unchecked. Pushes to other branches aren't checked on their own: their PR checks the same commit,
+# and checking it twice doubled the Actions minutes.
 on:
   push:
-    branches: [main]
+    branches: [main, staging]
   pull_request: {}
   merge_group: {}
 

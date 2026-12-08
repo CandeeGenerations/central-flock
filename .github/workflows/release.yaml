@@ -1,0 +1,85 @@
+name: Release
+
+# Cuts a release from staging (RUNBOOK.md → Releasing). Run it from the Actions tab:
+#   1. bumps package.json and writes the CHANGELOG.md entry from the conventional commits since the
+#      last tag (commit-and-tag-version, configured in .versionrc.json), and pushes that commit to
+#      staging;
+#   2. opens the release PR, staging → main. Merge it with "Create a merge commit", never a squash:
+#      a squash leaves main with a commit staging lacks (staging-synced.yaml fails on it).
+# release-tag.yaml tags the release once the PR has merged and deployed.
+# The PR is opened with the workflow's token, so GitHub runs no checks on it. Its commits were
+# checked on their own PRs into staging and on the pushes to staging.
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Version bump: auto picks it from the commits (feat → minor, fix → patch)'
+        type: choice
+        options: [auto, patch, minor, major]
+        default: auto
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: staging
+          fetch-depth: 0
+      - name: Check there is something to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch --no-tags origin main
+          if [ -z "$(git log --no-merges --oneline origin/main..HEAD)" ]; then
+            echo "::error::staging has nothing main lacks. Merge PRs into staging first."
+            exit 1
+          fi
+          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&base=main&head=${GITHUB_REPOSITORY_OWNER}:staging" --jq length)
+          if [ "$open" != "0" ]; then
+            echo "::error::A release PR (staging → main) is already open. Merge or close it first."
+            exit 1
+          fi
+      - uses: pnpm/action-setup@v6
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+          cache: pnpm
+      - name: Install deps
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Bump the version and write the changelog
+        id: bump
+        env:
+          BUMP: ${{ inputs.bump }}
+          HUSKY: '0'
+        run: |
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          if [ "$BUMP" = auto ]; then pnpm run release; else pnpm run release --release-as "$BUMP"; fi
+          version=$(node -p "require('./package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          # The new entry: from its heading to the line before the previous release's.
+          awk 'NR > 1 && /^#+ \[?[0-9]+\.[0-9]+\.[0-9]+/ {n++} n == 1' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          git push origin HEAD:staging
+      - name: Open the release PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: |
+          {
+            echo "Release **v$VERSION**: staging → main. Merging deploys production."
+            echo
+            echo '**Merge with "Create a merge commit", never a squash.**'
+            echo
+            cat "$RUNNER_TEMP/notes.md"
+          } > "$RUNNER_TEMP/body.md"
+          gh pr create --base main --head staging --title "chore(release): v$VERSION" --body-file "$RUNNER_TEMP/body.md"

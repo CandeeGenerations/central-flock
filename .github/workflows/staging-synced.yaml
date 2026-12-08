@@ -1,0 +1,33 @@
+name: Staging Synced
+
+# Every change reaches main through staging (RUNBOOK.md → Releasing). This fails, listing them, when
+# main has commits staging lacks: a hotfix merged straight into main, or a release PR that was
+# squashed. Merge main into staging (with a merge commit) to fix it. Merge commits are skipped, so a
+# release PR merged as a merge commit passes.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+jobs:
+  synced:
+    name: Main's commits are on staging
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Compare
+        run: |
+          if ! git fetch --no-tags origin staging; then
+            echo "There is no staging branch."
+            exit 0
+          fi
+          missing=$(git log --no-merges --oneline origin/main --not FETCH_HEAD)
+          if [ -z "$missing" ]; then
+            echo "staging has every commit on main."
+            exit 0
+          fi
+          echo "::error::main has $(echo "$missing" | wc -l) commit(s) staging lacks. Open a PR from main into staging and merge it with a merge commit."
+          echo "$missing"
+          exit 1

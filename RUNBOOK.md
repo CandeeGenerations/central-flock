@@ -68,13 +68,15 @@ Restoring **production** from a backup is a different procedure: see
 
 ## Deploying
 
-**A merge to `main` deploys.** Railway builds the commit with `pnpm build`, then starts it with
-`pnpm start`, which runs `pnpm db:migrate`, `pnpm db:seed` (a no-op on production's data) and the
-server. Pending migrations therefore run on the first start of the new deploy. There is no
-pre-deploy command, because Railway doesn't mount the volume for one.
+**A merge to `main` deploys production, and a merge to `staging` deploys staging.** Changes reach
+`main` through a release (see Releasing below). Railway builds the commit with `pnpm build`, then
+starts it with `pnpm start`, which runs `pnpm db:migrate`, `pnpm db:seed` (a no-op on production's
+data) and the server. Pending migrations therefore run on the first start of the new deploy. There
+is no pre-deploy command, because Railway doesn't mount the volume for one.
 
-- Check a change on its PR environment before merging.
-- After a merge, watch the deploy in Railway or with
+- Check a change on its PR environment before merging it into `staging`, and on `staging` (real
+  data) before releasing it.
+- After a release merges, watch the deploy in Railway or with
   `railway logs --environment production --service central-flock`. A healthy start shows the
   migrations applied and the schedulers starting, and **not** `Sandbox: background jobs disabled`.
 - Don't deploy from the Mac. `scripts/deploy.sh` and the launchd service
@@ -99,16 +101,44 @@ Drizzle's migrator ignores `PRAGMA foreign_keys = OFF`, so dropping a parent tab
 its children. Snapshot the child tables (or the whole DB, as above) and check their row counts after
 the deploy.
 
+## Releasing
+
+Every change goes through `staging` first, then a release carries it to `main`:
+
+1. **Feature PRs target `staging`.** Squash-merging them is fine. Each gets a PR environment (seed
+   data); after the merge, Railway deploys `staging`, which runs it on the copy of real data.
+2. **Cut a release** when `staging` is ready: Actions → **Release** → Run workflow, with `bump` left
+   on `auto` (`feat` → minor, `fix` → patch, a breaking change → major) or set by hand. It:
+   - bumps `package.json` and adds the `CHANGELOG.md` entry from the conventional commit titles
+     since the last tag (`commit-and-tag-version`, configured in `.versionrc.json`), and pushes that
+     commit to `staging`;
+   - opens the release PR, `staging` → `main`, titled `chore(release): vX.Y.Z`, with the entry as
+     its description.
+3. **Merge the release PR with "Create a merge commit", never a squash.** That deploys production.
+   **Release Tag** then tags the release commit `vX.Y.Z` and publishes a GitHub Release with the
+   changelog entry.
+
+GitHub runs no checks on the release PR, because the workflow's token opened it; its commits were
+checked on their own PRs and on the pushes to `staging`. Only `feat`, `fix`, `perf` and `revert`
+commits appear in the changelog, so PR titles are the changelog: write them for a reader.
+
+**Hotfix:** a PR straight into `main`, merged with a merge commit, deploys production at once. Then
+open a PR from `main` into `staging` and merge it with a merge commit. **Staging Synced** fails on
+every push to `main` while `main` has commits `staging` lacks (a hotfix, or a squashed release),
+until that sync lands.
+
 ## Rolling back a bad deploy
 
-1. **Code only (no schema change):** revert the commit on `main` and merge the revert. Railway
+1. **Code only (no schema change):** revert the commit on `main` and merge the revert (for a
+   release, `git revert -m 1 <merge commit>`). Then merge `main` into `staging`, so staging has the
+   revert too (Staging Synced fails until it does). Railway
    deploys it like any other merge. Railway's dashboard can also roll the service back to an earlier
    deployment, which is quicker but leaves `main` out of step until the revert lands.
 2. **The deploy ran a migration:** the old code may not work on the new schema, so restore the
    database as well. Follow [plans/railway-cutover.md](./plans/railway-cutover.md) → "Restoring
    from a snapshot", picking the snapshot from before the deploy (the one `snapshot:now` took, or
    the previous night's), and revert the commit on `main` in the same window.
-3. **Check it worked:** `/api/messages` returns 401 when signed out (the service is up and
+3. **Check it worked:** `/api/people/export` returns 401 when signed out (the service is up and
    auth-gated), the web UI loads message history with the most recent rows, and the boot log shows
    the schedulers starting.
 

@@ -130,14 +130,6 @@ is not documented. Sources: [xAI connectors](https://docs.x.ai/grok/connectors),
     MCP tools (revisits excluded), so both sources follow one rule. Revisit retiring it after a few
     months of using Grok.
 
-15. **Two releases, read-only first** (decided 2026-12-08). Grok connects only to production, so
-    its first use is on real data, and the first release can't change anything:
-    - **Release 1:** OAuth sign-in and consent screen, the Settings list of connected assistants,
-      the nursery tool, and the two devotion read tools (history, check references).
-    - **Release 2:** the add-Passages tool, the `source`/`warnings` migration, the similarity check,
-      and the source and warning badges on the pool and scan pages. Its "add Passages" area needs a
-      new consent, so Grok reconnects once.
-
 ## Open
 
 Nothing open. Ready to break into build steps when the Start rewrite has merged.

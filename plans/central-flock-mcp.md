@@ -1,6 +1,6 @@
 # Central Flock MCP server
 
-Status: **Design settled 2026-11-24, revisited 2026-12-08 (decisions 15–19). Nothing built yet.**
+Status: **Design settled 2026-11-24, revisited 2026-12-08 (decisions 15–20). Nothing built yet.**
 
 ## Goal
 
@@ -157,6 +157,14 @@ is not documented. Sources: [xAI connectors](https://docs.x.ai/grok/connectors),
     the earlier use's title and talking points: the devotion's number and date, or the pool Passage.
     Grok sees what was said on a verse before proposing new points, so in release 1 it can avoid
     repeats on its own; release 2's similar-points warning is the backstop.
+
+20. **Release 1 is three PRs into `staging`** (decided 2026-12-08), each tested on its preview with
+    our own MCP client script:
+    1. OAuth sign-in, the consent screen, the Bots table, the Shepherd's Assistant settings page,
+       `/mcp`, and the nursery tool (small, and proves the whole path);
+    2. the fuller reference parser (comma lists, whole chapters, book names, verses checked against
+       the AKJV text);
+    3. the devotion history and check tools.
 
 ## Open
 

@@ -1,6 +1,7 @@
 import type {RepeatRule} from '@/lib/repeat-rules'
 import {saveExportedFile} from '@/lib/save-exported-file'
 import {isGatewayStatus} from '@/lib/server-fn'
+import {decideConsentFn, getBotsFn, getConsentRequestFn, switchOffBotFn} from '@/lib/server-fns/bots.functions'
 import {
   applyCalendarPrintDayOverrideFn,
   createCalendarPrintEventFn,
@@ -761,6 +762,57 @@ export function checkConnection(provider: ConnectionProvider): Promise<Connectio
 
 export function disconnectConnection(provider: ConnectionProvider): Promise<{ok: boolean}> {
   return disconnectConnectionFn({data: {provider}})
+}
+
+// Bots: outside AIs signed in through MCP, shown as the Shepherd's Assistant (server/services/bots.ts)
+export interface BotAreaSummary {
+  id: string
+  label: string
+  description: string
+}
+
+export interface BotSummary {
+  id: string
+  name: string
+  areas: BotAreaSummary[]
+  approvedAt: string
+  lastUsedAt: string | null
+  switchedOffAt: string | null
+}
+
+/** The query string of /oauth/authorize, as the Bot sent it. */
+export type AuthorizeParams = Partial<
+  Record<
+    'response_type' | 'client_id' | 'redirect_uri' | 'code_challenge' | 'code_challenge_method' | 'scope' | 'state',
+    string
+  >
+>
+
+export type ConsentRequest =
+  | {
+      ok: true
+      botName: string
+      redirectUri: string
+      areas: (BotAreaSummary & {approved: boolean})[]
+      approvedBefore: boolean
+    }
+  | {ok: false; error: string}
+
+export function fetchConsentRequest(params: AuthorizeParams): Promise<ConsentRequest> {
+  return getConsentRequestFn({data: params})
+}
+
+/** Allow (with the ticked Areas) or Deny (null); answers where to send the browser next. */
+export function decideConsent(params: AuthorizeParams, approved: string[] | null): Promise<{redirectTo: string}> {
+  return decideConsentFn({data: {params, approved}})
+}
+
+export function fetchBots(): Promise<BotSummary[]> {
+  return getBotsFn()
+}
+
+export function switchOffBot(id: string): Promise<{ok: boolean}> {
+  return switchOffBotFn({data: {id}})
 }
 
 // Events Story (weekly "Upcoming events" Instagram/Facebook Story — server/services/events-story)

@@ -1,4 +1,11 @@
-import {fetchAvailableCalendars, fetchConnections, fetchSettings} from '@/lib/api'
+import {
+  type AuthorizeParams,
+  fetchAvailableCalendars,
+  fetchBots,
+  fetchConnections,
+  fetchConsentRequest,
+  fetchSettings,
+} from '@/lib/api'
 import {queryKeys} from '@/lib/query-keys'
 import {queryOptions} from '@tanstack/react-query'
 
@@ -25,5 +32,19 @@ export const settingsQueries = {
     queryOptions({
       queryKey: queryKeys.connections,
       queryFn: fetchConnections,
+    }),
+
+  /** Bots signed in through MCP (Settings → the Shepherd's Assistant). */
+  bots: () =>
+    queryOptions({
+      queryKey: queryKeys.bots,
+      queryFn: fetchBots,
+    }),
+
+  /** What the consent page shows for a Bot's sign-in request (/oauth/authorize). */
+  consentRequest: (params: AuthorizeParams) =>
+    queryOptions({
+      queryKey: queryKeys.consentRequest(params),
+      queryFn: () => fetchConsentRequest(params),
     }),
 }

@@ -11,6 +11,7 @@ Central Flock is a macOS desktop app for managing contacts and sending personali
 - `pnpm lint` — Run TypeScript type checking (both `tsconfig.app.json` and `tsconfig.server.json`) + oxlint
 - `pnpm test` — Offline unit tests (Vitest; DB module is stubbed)
 - `pnpm test:ai` — Live Claude smoke test, one call per AI feature against a temp DB copy (costs cents; `AI_TEST_ALL=1` adds the expensive features)
+- `pnpm mcp:check [url]` — Sign in to the MCP server as a Bot and call every tool (local dev server, or a PR environment's URL; never production)
 - `pnpm release` — Bump the version and write the `CHANGELOG.md` entry (the Release workflow runs it after each merge to `main`; see RUNBOOK.md → Releasing)
 - `pnpm db:generate` — Generate Drizzle migration files
 - `pnpm db:migrate` — Apply pending migration files (idempotent; ledger in `__drizzle_migrations`)
@@ -56,6 +57,7 @@ Schema is in `server/db/schema.ts` using Drizzle ORM. Tables: `people`, `groups`
 - API client with typed helpers in `src/lib/api.ts`
 - Server logic lives in `server/services/` (one module per section), called by the server functions and server routes
 - Claude models are configured only in `server/lib/ai-models.ts`; changing it (or the SDK version) triggers `pnpm test:ai` in pre-commit — see RUNBOOK.md → Upgrading Claude models. All Claude calls go through `createMessage` in `server/lib/anthropic-client.ts`; a new AI feature should too, and should get a case in `server/test/ai-smoke.ai.test.ts`.
+- MCP server (Bots, shown as "the Shepherd's Assistant"): `/mcp` (`server/mcp/server.ts`) with Central Flock as its own OAuth server (`server/services/bots.ts`, consent page `src/routes/oauth.authorize.tsx`). Every tool names one Area from `server/lib/bot-areas.ts` and is offered only to tokens approved for it; reading and changing are separate Areas; no tool sends texts or messages — see `plans/central-flock-mcp.md`.
 - Message sending is async with batch processing via `server/services/message-queue.ts`
 - Template variables: `{{firstName}}`, `{{lastName}}`, `{{fullName}}`
 - Phone numbers stored in E.164 format, validated as 10-digit US numbers

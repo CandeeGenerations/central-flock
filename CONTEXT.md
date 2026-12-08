@@ -867,6 +867,18 @@ Metricool. Checked at the start of every **Story Run**. A failed Connection stop
 anything is edited and offers Reconnect.
 _Avoid_: Integration, Account.
 
+**Bot**:
+An outside AI signed in to Central Flock through MCP, such as the Grok devotion bot. It can use
+only the **Areas** ticked when it signed in, stays signed in until it is switched off in Settings
+or goes 90 days unused, and never sends texts or messages. The screens call the feature "the
+Shepherd's Assistant". The reverse of a **Connection**, which is Central Flock signing in elsewhere.
+_Avoid_: Connection, Assistant (in code and docs), Agent, Client, Integration.
+
+**Area**:
+A group of a **Bot**'s tools that is approved as one, such as "Devotions — read" or "Nursery —
+read". Reading and changing the same data are separate Areas.
+_Avoid_: Scope, Permission.
+
 ## Relationships
 
 - A fair day has one or two **Slots**; a **Signup** is created against exactly one **Slot**

@@ -889,9 +889,11 @@ assistant, which acts through an approved connection.
 _Avoid_: User, Admin, Account.
 
 **Passkey**:
-One of the Owner's devices (an iPhone, a Mac) registered to sign in to the instance with Face ID or
-Touch ID instead of typing a password. Each is named for its device so a lost device's Passkey can
-be removed on its own; removing one leaves the others working.
+A sign-in key the Owner registered with the instance, kept by an authenticator such as iCloud
+Keychain or a password manager like Bitwarden, and unlocked with Face ID, Touch ID or the manager's
+PIN. An authenticator may sync it to several devices, so a Passkey is named for where it is kept,
+not for one device. The Owner may hold several; removing one cuts it off on every device that
+syncs it, signs the Owner out everywhere, and leaves the others working.
 _Avoid_: Credential, Security key, Token.
 
 **Sign-in Code**:

@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken'
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest'
 
-import {resetRateLimit} from '../lib/rate-limit.js'
+import {hitRateLimit, resetRateLimit} from '../lib/rate-limit.js'
 import {type MemoryDb, openMemoryDb, schemaDdl} from '../test/memory-db.js'
 
 // Sign-in (ADR 0046) on a real in-memory database: Sign-in Codes, the session generation, Passkey
@@ -38,7 +38,7 @@ beforeEach(() => {
   holder.sent = []
   vi.stubEnv('OWNER_EMAIL', 'owner@example.com')
   vi.stubEnv('JWT_SECRET', 'test-secret')
-  for (const key of ['sign-in-code-send', 'sign-in-code-verify', 'sign-in-passkey-verify']) resetRateLimit(key)
+  for (const key of ['sign-in-code-send', 'sign-in-code-wrong', 'sign-in-passkey-failed']) resetRateLimit(key)
 })
 
 afterEach(() => {
@@ -84,21 +84,37 @@ describe('Sign-in Codes', () => {
     expect(() => signIn.verifySignInCode(code, NOW + signIn.CODE_TTL_MS + 1)).toThrow(/expired/)
   })
 
-  it('uses the code up after five wrong guesses', async () => {
+  it('keeps the code after wrong guesses', async () => {
     const code = await sendAndReadCode()
     const wrong = code === '000000' ? '111111' : '000000'
-    for (let i = 1; i < signIn.CODE_MAX_ATTEMPTS; i++) {
-      expect(() => signIn.verifySignInCode(wrong, NOW)).toThrow(/isn't right/)
-    }
-    expect(() => signIn.verifySignInCode(wrong, NOW)).toThrow(/used it up/)
-    expect(() => signIn.verifySignInCode(code, NOW)).toThrow(/expired/)
+    for (let i = 0; i < 5; i++) expect(() => signIn.verifySignInCode(wrong, NOW)).toThrow(/isn't right/)
+    expect(() => signIn.verifySignInCode(code, NOW)).not.toThrow()
   })
 
-  it('replaces the earlier code when a new one is sent', async () => {
+  it('refuses every code after ten wrong guesses in 15 minutes, then lets the right one in', async () => {
+    const code = await sendAndReadCode()
+    const wrong = code === '000000' ? '111111' : '000000'
+    const {limit, windowMs} = signIn.CODE_GUESS_LIMIT
+    for (let i = 1; i < limit; i++) expect(() => signIn.verifySignInCode(wrong, NOW)).toThrow(/isn't right/)
+    expect(() => signIn.verifySignInCode(wrong, NOW)).toThrow(/Too many wrong codes/)
+    expect(() => signIn.verifySignInCode(code, NOW)).toThrow(/Too many wrong codes/)
+    // A later code, once the window has passed.
+    const later = await sendAndReadCode(NOW + windowMs + 1)
+    expect(() => signIn.verifySignInCode(later, NOW + windowMs + 2)).not.toThrow()
+  })
+
+  it('keeps earlier codes working when a new one is sent', async () => {
     const first = await sendAndReadCode()
-    const second = await sendAndReadCode()
-    if (first !== second) expect(() => signIn.verifySignInCode(first, NOW)).toThrow()
-    expect(() => signIn.verifySignInCode(second, NOW)).not.toThrow()
+    await sendAndReadCode()
+    await sendAndReadCode()
+    expect(() => signIn.verifySignInCode(first, NOW)).not.toThrow()
+    expect(db.select().from(schema.signInCodes).all()).toHaveLength(0)
+  })
+
+  it('drops expired codes when a new one is sent', async () => {
+    await sendAndReadCode()
+    await sendAndReadCode(NOW + signIn.CODE_TTL_MS + 1)
+    expect(db.select().from(schema.signInCodes).all()).toHaveLength(1)
   })
 
   it('sends at most three codes in 15 minutes', async () => {
@@ -178,6 +194,16 @@ describe('Passkeys', () => {
     const {challengeToken} = await signIn.passkeySignInOptions(rp)
     await expect(signIn.verifyPasskeySignIn(rp, {response: {id: 'unknown'} as never, challengeToken})).rejects.toThrow(
       /isn't registered/,
+    )
+  })
+
+  it('slows repeated failed passkey sign-ins, counting only failures', async () => {
+    const rp = {rpID: 'localhost', origin: 'http://localhost:5173'}
+    const {limit, windowMs, key} = signIn.PASSKEY_FAILURE_LIMIT
+    for (let i = 0; i < limit; i++) hitRateLimit(key, windowMs)
+    const {challengeToken} = await signIn.passkeySignInOptions(rp)
+    await expect(signIn.verifyPasskeySignIn(rp, {response: {id: 'unknown'} as never, challengeToken})).rejects.toThrow(
+      /Too many sign-in attempts/,
     )
   })
 

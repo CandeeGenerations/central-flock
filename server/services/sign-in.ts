@@ -8,7 +8,7 @@ import {
   verifyAuthenticationResponse,
   verifyRegistrationResponse,
 } from '@simplewebauthn/server'
-import {desc, eq, sql} from 'drizzle-orm'
+import {desc, eq, gt, lte, sql} from 'drizzle-orm'
 import jwt from 'jsonwebtoken'
 import crypto from 'node:crypto'
 
@@ -16,7 +16,7 @@ import {db, schema} from '../db/index.js'
 import {sendEmail} from '../lib/email.js'
 import {HttpError} from '../lib/http-error.js'
 import {processState} from '../lib/process-state.js'
-import {hitRateLimit} from '../lib/rate-limit.js'
+import {hitRateLimit, peekRateLimit} from '../lib/rate-limit.js'
 import {maskEmail, ownerEmail} from '../lib/sign-in-config.js'
 
 // How the Owner signs in (CONTEXT.md → Sign-in; ADR 0046; plans/passkey-sign-in.md): a Passkey, or a
@@ -28,10 +28,13 @@ const RP_NAME = 'Central Flock'
 const OWNER_USER_ID = new TextEncoder().encode('central-flock-owner')
 
 export const CODE_TTL_MS = 10 * 60_000
-export const CODE_MAX_ATTEMPTS = 5
 export const CODE_SEND_LIMIT = {windowMs: 15 * 60_000, limit: 3, key: 'sign-in-code-send'} as const
-const CODE_VERIFY_LIMIT = {windowMs: 60_000, limit: 10, key: 'sign-in-code-verify'} as const
-const PASSKEY_VERIFY_LIMIT = {windowMs: 60_000, limit: 20, key: 'sign-in-passkey-verify'} as const
+// Wrong code guesses, across every code and caller. Only wrong guesses count, so typing the right code
+// is never refused until someone has guessed wrong this many times.
+export const CODE_GUESS_LIMIT = {windowMs: 15 * 60_000, limit: 10, key: 'sign-in-code-wrong'} as const
+// Failed passkey sign-ins. A passkey that verifies is never refused: a signature can't be guessed, so
+// the count only slows a caller that keeps sending bad ones.
+export const PASSKEY_FAILURE_LIMIT = {windowMs: 60_000, limit: 20, key: 'sign-in-passkey-failed'} as const
 const CHALLENGE_TTL_S = 5 * 60
 
 function secret(): string {
@@ -257,7 +260,21 @@ export async function verifyPasskeySignIn(
   rp: RelyingParty,
   input: {response: AuthenticationResponseJSON; challengeToken: string},
 ): Promise<void> {
-  limit(PASSKEY_VERIFY_LIMIT, 'Too many sign-in attempts. Please try again in a minute.')
+  try {
+    await checkPasskeySignIn(rp, input)
+  } catch (error) {
+    const {windowMs, limit, key} = PASSKEY_FAILURE_LIMIT
+    if (hitRateLimit(key, windowMs).totalHits > limit) {
+      throw new HttpError(429, 'Too many sign-in attempts. Please try again in a minute.')
+    }
+    throw error
+  }
+}
+
+async function checkPasskeySignIn(
+  rp: RelyingParty,
+  input: {response: AuthenticationResponseJSON; challengeToken: string},
+): Promise<void> {
   const expectedChallenge = redeemChallenge(input.challengeToken, 'authenticate')
   const id = input.response?.id
   const row = typeof id === 'string' ? db.select().from(schema.passkeys).where(eq(schema.passkeys.id, id)).get() : null
@@ -320,14 +337,17 @@ function hashCode(code: string): string {
   return crypto.createHmac('sha256', secret()).update(code).digest('hex')
 }
 
-/** Emails a fresh Sign-in Code to the Owner, replacing any earlier one. Returns the masked address. */
+/**
+ * Emails a fresh Sign-in Code to the Owner. Earlier unexpired codes keep working, so a stranger asking
+ * for codes can't cancel the one the Owner is typing. Returns the masked address.
+ */
 export async function sendSignInCode(now = Date.now()): Promise<{sentTo: string}> {
   const to = ownerEmail()
   if (!to) throw new HttpError(409, 'Sign-in is not set up in this copy of Central Flock')
   limit(CODE_SEND_LIMIT, 'Too many codes sent. Please wait a few minutes and try again.')
 
   const code = crypto.randomInt(0, 1_000_000).toString().padStart(6, '0')
-  db.delete(schema.signInCodes).run()
+  db.delete(schema.signInCodes).where(lte(schema.signInCodes.expiresAt, now)).run()
   db.insert(schema.signInCodes)
     .values({codeHash: hashCode(code), expiresAt: now + CODE_TTL_MS})
     .run()
@@ -343,30 +363,32 @@ export async function sendSignInCode(now = Date.now()): Promise<{sentTo: string}
   return {sentTo: maskEmail(to)}
 }
 
-/** Checks a Sign-in Code. A right code is used up; five wrong guesses use it up too. */
+/**
+ * Checks a Sign-in Code against every unexpired one. A right code ends them all. Wrong guesses never
+ * use a code up; after ten wrong guesses in 15 minutes, from anyone, codes are refused until the
+ * window passes (a Passkey still works).
+ */
 export function verifySignInCode(input: unknown, now = Date.now()): void {
-  limit(CODE_VERIFY_LIMIT, 'Too many tries. Please wait a minute and try again.')
   const code = typeof input === 'string' ? input.replace(/\D/g, '') : ''
   if (code.length !== 6) throw new HttpError(400, 'Enter the 6-digit code from the email')
 
-  const row = db.select().from(schema.signInCodes).orderBy(desc(schema.signInCodes.id)).get()
-  if (!row || row.expiresAt <= now || row.attempts >= CODE_MAX_ATTEMPTS) {
-    if (row) db.delete(schema.signInCodes).where(eq(schema.signInCodes.id, row.id)).run()
-    throw new HttpError(400, 'That code has expired. Send a new one.')
-  }
+  const {windowMs, limit: guessLimit, key} = CODE_GUESS_LIMIT
+  const tooMany = 'Too many wrong codes. Please wait 15 minutes, or sign in with a passkey.'
+  if (peekRateLimit(key, now) >= guessLimit) throw new HttpError(429, tooMany)
+
+  const live = db.select().from(schema.signInCodes).where(gt(schema.signInCodes.expiresAt, now)).all()
+  if (live.length === 0) throw new HttpError(400, 'That code has expired. Send a new one.')
 
   const given = Buffer.from(hashCode(code), 'hex')
-  const stored = Buffer.from(row.codeHash, 'hex')
-  if (given.length === stored.length && crypto.timingSafeEqual(given, stored)) {
+  const match = live.some((row) => {
+    const stored = Buffer.from(row.codeHash, 'hex')
+    return given.length === stored.length && crypto.timingSafeEqual(given, stored)
+  })
+  if (match) {
     db.delete(schema.signInCodes).run()
     return
   }
 
-  const attempts = row.attempts + 1
-  if (attempts >= CODE_MAX_ATTEMPTS) {
-    db.delete(schema.signInCodes).where(eq(schema.signInCodes.id, row.id)).run()
-    throw new HttpError(401, 'That code is wrong, and too many tries have used it up. Send a new one.')
-  }
-  db.update(schema.signInCodes).set({attempts}).where(eq(schema.signInCodes.id, row.id)).run()
+  if (hitRateLimit(key, windowMs, now).totalHits >= guessLimit) throw new HttpError(429, tooMany)
   throw new HttpError(401, "That code isn't right. Check the email and try again.")
 }

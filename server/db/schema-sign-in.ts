@@ -24,15 +24,13 @@ export const passkeys = sqliteTable('passkeys', {
   lastUsedAt: text('last_used_at'),
 })
 
-// The Sign-in Code emailed to the Owner, stored only as an HMAC. At most one is live: sending a new
-// one deletes the rest.
+// A Sign-in Code emailed to the Owner, stored only as an HMAC. Every unexpired one works, so asking
+// for a new code never cancels the one already in the Owner's inbox; a right code ends them all.
 export const signInCodes = sqliteTable('sign_in_codes', {
   id: integer('id').primaryKey({autoIncrement: true}),
   codeHash: text('code_hash').notNull(),
   // ms since the epoch.
   expiresAt: integer('expires_at').notNull(),
-  // Wrong guesses so far.
-  attempts: integer('attempts').notNull().default(0),
   createdAt: text('created_at')
     .default(sql`(datetime('now'))`)
     .notNull(),

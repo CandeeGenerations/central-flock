@@ -85,7 +85,7 @@ Load the TanStack Intent skills for Start server routes before starting (`pnpm e
 
 - `passkeys`: `id` (credential ID, base64url, PK), `public_key` (blob), `counter`, `transports`
   (JSON), `aaguid`, `name`, `created_at`, `last_used_at`.
-- `sign_in_codes`: `id`, `code_hash`, `expires_at`, `attempts`, `created_at`.
+- `sign_in_codes`: `id`, `code_hash`, `expires_at`, `created_at`.
 - Seed (`server/db/seed.ts`): one fake Passkey row named "Seed Passkey" so the Sign-in section shows
   a list on PR environments (it can't sign in; PR environments have no login).
 
@@ -100,6 +100,10 @@ Load the TanStack Intent skills for Start server routes before starting (`pnpm e
   - `POST /api/auth/code/send` → emails a code (rate limited; always answers 200 with the masked
     address).
   - `POST /api/auth/code/verify {code}` → sets the cookie on a match.
+  - Lockout-proof limits (all one bucket, since the client IP is hidden): sending a code never cancels
+    an earlier one, and any unexpired code works; wrong guesses never use a code up, but ten in 15
+    minutes refuse codes until the window passes; only failed Passkey sign-ins count toward their
+    limit, so a Passkey that verifies always gets in.
   - `GET /api/auth/status` gains `ownerEmailMasked`.
 - Signed-in server functions (`src/lib/server-fns/sign-in.functions.ts`): registration options and
   verify (adds a Passkey, named from the AAGUID), list, rename, remove (bumps the session counter),
@@ -128,7 +132,7 @@ row to the table in `docs/conventions/outbound-calls.md`.
 **Staging import:** `server/db/incoming-import.ts` clears `passkeys` and `sign_in_codes` alongside
 `clearBots`.
 
-**Tests** (Vitest): code expiry, attempts and send limit; sandbox email refusal for other
+**Tests** (Vitest): code expiry, the wrong-guess and send limits, earlier codes still working; sandbox email refusal for other
 addresses; session-counter revocation; fail-closed start-up; the import clearing Passkeys.
 WebAuthn verification itself is the library's; test our wiring with its fixtures.
 

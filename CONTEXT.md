@@ -879,6 +879,21 @@ A group of a **Bot**'s tools that is approved as one, such as "Devotions — rea
 read". Reading and changing the same data are separate Areas.
 _Avoid_: Scope, Permission.
 
+### Sign-in
+
+**Owner**:
+The one person who signs in to a Central Flock instance. Each church runs its own instance (its
+own deployment, database and domain), so an instance has exactly one Owner and no other accounts.
+Distinct from a **Recorder**, who only enters attendance through the public app, and from an AI
+assistant, which acts through an approved connection.
+_Avoid_: User, Admin, Account.
+
+**Passkey**:
+One of the Owner's devices (an iPhone, a Mac) registered to sign in to the instance with Face ID or
+Touch ID instead of typing a password. Each is named for its device so a lost device's Passkey can
+be removed on its own; removing one leaves the others working.
+_Avoid_: Credential, Security key, Token.
+
 ## Relationships
 
 - A fair day has one or two **Slots**; a **Signup** is created against exactly one **Slot**

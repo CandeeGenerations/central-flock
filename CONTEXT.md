@@ -894,6 +894,13 @@ Touch ID instead of typing a password. Each is named for its device so a lost de
 be removed on its own; removing one leaves the others working.
 _Avoid_: Credential, Security key, Token.
 
+**Sign-in Code**:
+A short one-time code emailed to the Owner's address, good for a few minutes and a few tries. The
+only way in without a **Passkey**: it is how the Owner first signs in to a new instance and how
+they get back in after losing every device, and in both cases they are then offered to register a
+Passkey. There is no password.
+_Avoid_: OTP, Magic link, Password, Verification code.
+
 ## Relationships
 
 - A fair day has one or two **Slots**; a **Signup** is created against exactly one **Slot**

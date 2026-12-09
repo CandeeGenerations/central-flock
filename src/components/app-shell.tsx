@@ -82,7 +82,7 @@ function SidebarFooter({onNavClick, collapsed}: {onNavClick?: () => void; collap
   const {isDark, toggleDark} = useTheme()
   const navigate = useNavigate()
   const location = useLocation()
-  const settingsActive = location.pathname === '/settings'
+  const settingsActive = location.pathname === '/settings' || location.pathname.startsWith('/settings/')
 
   const goToSettings = () => {
     navigate({to: '/settings'})

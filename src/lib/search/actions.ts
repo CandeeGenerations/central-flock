@@ -60,6 +60,23 @@ export function buildNavigationActions(): SearchItem[] {
     nav('/import', 'Import CSV', Upload, ['upload']),
     nav('/import/contacts', 'Import Mac Contacts', Upload),
     nav('/settings', 'Settings', Settings),
+    nav('/settings/general', 'Settings General', Settings, ['appearance', 'theme', 'dark mode', 'ai model']),
+    nav('/settings/messaging', 'Settings Messaging', Settings, [
+      'prayer request',
+      'birthdays',
+      'anniversaries',
+      'webhook',
+      'mattermost',
+    ]),
+    nav('/settings/devotions', 'Settings Devotions', Settings, ['gwendolyn']),
+    nav('/settings/calendar', 'Settings Calendar', Settings, ['church calendars', 'apple calendar']),
+    nav('/settings/connections', 'Settings Connections', Settings, [
+      'canva',
+      'metricool',
+      "shepherd's assistant",
+      'bots',
+      'mcp',
+    ]),
     // Settings sections are routed panes off a left rail, so they are not
     // sidebar entries and need naming here explicitly.
     nav('/attendance/settings/times', 'Ministry Stats Settings Service Times', Settings, [

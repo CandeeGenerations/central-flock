@@ -1,3 +1,4 @@
+import {previewEnvironmentName} from './preview-env.js'
 import {isSandbox} from './sandbox.js'
 
 // What sign-in needs from the environment (ADR 0046). The Owner is whoever reads OWNER_EMAIL.
@@ -17,12 +18,15 @@ export function missingSignInConfig(env: NodeJS.ProcessEnv = process.env): strin
 }
 
 /**
- * Sign-in fails closed: outside a sandbox and local development, Central Flock refuses to start
- * without its sign-in settings, so a missing variable can never leave the app open. Railway keeps the
- * previous deploy running when this one won't start.
+ * Sign-in fails closed: wherever real data lives (production, and staging, which is a sandbox but
+ * holds a copy of it), Central Flock refuses to start without its sign-in settings, so a missing
+ * variable can never leave the app open. Railway keeps the previous deploy running when this one
+ * won't start. Only seed-data copies may run without a login: PR environments, a local sandbox, and
+ * local development.
  */
 export function assertSignInConfigured(env: NodeJS.ProcessEnv = process.env, sandbox = isSandbox()): void {
-  if (sandbox || env.NODE_ENV === 'development' || env.NODE_ENV === 'test') return
+  if (env.NODE_ENV === 'development' || env.NODE_ENV === 'test') return
+  if (sandbox && previewEnvironmentName(env) !== 'staging') return
   const missing = missingSignInConfig(env)
   if (missing.length === 0) return
   throw new Error(

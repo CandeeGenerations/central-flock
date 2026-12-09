@@ -20,6 +20,18 @@ describe('assertSignInConfigured (fail closed, ADR 0046)', () => {
     expect(() => assertSignInConfigured({}, false)).toThrow(/not configured/)
   })
 
+  it('refuses on staging too: a sandbox, but holding a copy of real data', () => {
+    const staging = {RAILWAY_ENVIRONMENT_NAME: 'staging', CENTRAL_FLOCK_SANDBOX: '1'}
+    expect(() => assertSignInConfigured({...staging, OWNER_EMAIL: 'owner@example.com'}, true)).toThrow(
+      /JWT_SECRET, RESEND_API_KEY/,
+    )
+    expect(() => assertSignInConfigured({...staging, ...full, NODE_ENV: undefined}, true)).not.toThrow()
+  })
+
+  it('lets a PR environment run without a login: it holds only seed data', () => {
+    expect(() => assertSignInConfigured({RAILWAY_ENVIRONMENT_NAME: 'central-flock-pr-116'}, true)).not.toThrow()
+  })
+
   it('lets a sandbox and local development run without a login', () => {
     expect(() => assertSignInConfigured({NODE_ENV: 'production'}, true)).not.toThrow()
     expect(() => assertSignInConfigured({NODE_ENV: 'development'}, false)).not.toThrow()

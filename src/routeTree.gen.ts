@@ -17,7 +17,7 @@ import { Route as DotwellKnownOauthProtectedResourceRouteImport } from './routes
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppSplatRouteImport } from './routes/_app/$'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
-import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AppSettingsRouteRouteImport } from './routes/_app/settings/route'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as OauthAuthorizeRouteImport } from './routes/oauth.authorize'
 import { Route as OauthRegisterRouteImport } from './routes/oauth.register'
@@ -66,6 +66,12 @@ import { Route as AppRsvpIdRouteImport } from './routes/_app/rsvp/$id'
 import { Route as AppSchedulesSettingsRouteRouteImport } from './routes/_app/schedules/settings/route'
 import { Route as AppSermonsResearchRouteImport } from './routes/_app/sermons/research'
 import { Route as AppSermonsVerseStripsRouteImport } from './routes/_app/sermons/verse-strips'
+import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
+import { Route as AppSettingsCalendarRouteImport } from './routes/_app/settings/calendar'
+import { Route as AppSettingsConnectionsRouteImport } from './routes/_app/settings/connections'
+import { Route as AppSettingsDevotionsRouteImport } from './routes/_app/settings/devotions'
+import { Route as AppSettingsGeneralRouteImport } from './routes/_app/settings/general'
+import { Route as AppSettingsMessagingRouteImport } from './routes/_app/settings/messaging'
 import { Route as AppSpecialMusicIndexRouteImport } from './routes/_app/special-music/index'
 import { Route as AppSpecialMusicIdRouteImport } from './routes/_app/special-music/$id'
 import { Route as AppSundaySchoolStatsRouteImport } from './routes/_app/sunday-school/stats'
@@ -181,7 +187,7 @@ const AppDashboardRoute = AppDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AppRoute,
 } as any)
-const AppSettingsRoute = AppSettingsRouteImport.update({
+const AppSettingsRouteRoute = AppSettingsRouteRouteImport.update({
   id: '/settings',
   path: '/settings',
   getParentRoute: () => AppRoute,
@@ -428,6 +434,36 @@ const AppSermonsVerseStripsRoute = AppSermonsVerseStripsRouteImport.update({
   id: '/sermons/verse-strips',
   path: '/sermons/verse-strips',
   getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppSettingsRouteRoute,
+} as any)
+const AppSettingsCalendarRoute = AppSettingsCalendarRouteImport.update({
+  id: '/calendar',
+  path: '/calendar',
+  getParentRoute: () => AppSettingsRouteRoute,
+} as any)
+const AppSettingsConnectionsRoute = AppSettingsConnectionsRouteImport.update({
+  id: '/connections',
+  path: '/connections',
+  getParentRoute: () => AppSettingsRouteRoute,
+} as any)
+const AppSettingsDevotionsRoute = AppSettingsDevotionsRouteImport.update({
+  id: '/devotions',
+  path: '/devotions',
+  getParentRoute: () => AppSettingsRouteRoute,
+} as any)
+const AppSettingsGeneralRoute = AppSettingsGeneralRouteImport.update({
+  id: '/general',
+  path: '/general',
+  getParentRoute: () => AppSettingsRouteRoute,
+} as any)
+const AppSettingsMessagingRoute = AppSettingsMessagingRouteImport.update({
+  id: '/messaging',
+  path: '/messaging',
+  getParentRoute: () => AppSettingsRouteRoute,
 } as any)
 const AppSpecialMusicIndexRoute = AppSpecialMusicIndexRouteImport.update({
   id: '/special-music/',
@@ -843,11 +879,11 @@ export interface FileRoutesByFullPath {
   '/webhooks': typeof WebhooksRouteRouteWithChildren
   '/': typeof AppIndexRoute
   '/mcp': typeof McpRoute
+  '/settings': typeof AppSettingsRouteRouteWithChildren
   '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   '/$': typeof AppSplatRoute
   '/dashboard': typeof AppDashboardRoute
-  '/settings': typeof AppSettingsRoute
   '/api/$': typeof ApiSplatRoute
   '/oauth/authorize': typeof OauthAuthorizeRoute
   '/oauth/register': typeof OauthRegisterRoute
@@ -885,6 +921,11 @@ export interface FileRoutesByFullPath {
   '/rsvp/$id': typeof AppRsvpIdRoute
   '/sermons/research': typeof AppSermonsResearchRoute
   '/sermons/verse-strips': typeof AppSermonsVerseStripsRoute
+  '/settings/calendar': typeof AppSettingsCalendarRoute
+  '/settings/connections': typeof AppSettingsConnectionsRoute
+  '/settings/devotions': typeof AppSettingsDevotionsRoute
+  '/settings/general': typeof AppSettingsGeneralRoute
+  '/settings/messaging': typeof AppSettingsMessagingRoute
   '/special-music/$id': typeof AppSpecialMusicIdRoute
   '/sunday-school/stats': typeof AppSundaySchoolStatsRoute
   '/templates/new': typeof AppTemplatesNewRoute
@@ -908,6 +949,7 @@ export interface FileRoutesByFullPath {
   '/people/': typeof AppPeopleIndexRoute
   '/prayer-sheet/': typeof AppPrayerSheetIndexRoute
   '/rsvp/': typeof AppRsvpIndexRoute
+  '/settings/': typeof AppSettingsIndexRoute
   '/special-music/': typeof AppSpecialMusicIndexRoute
   '/templates/': typeof AppTemplatesIndexRoute
   '/schedules/settings/nursery': typeof AppSchedulesSettingsNurseryRouteRouteWithChildren
@@ -977,7 +1019,6 @@ export interface FileRoutesByTo {
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   '/$': typeof AppSplatRoute
   '/dashboard': typeof AppDashboardRoute
-  '/settings': typeof AppSettingsRoute
   '/api/$': typeof ApiSplatRoute
   '/oauth/authorize': typeof OauthAuthorizeRoute
   '/oauth/register': typeof OauthRegisterRoute
@@ -1014,6 +1055,11 @@ export interface FileRoutesByTo {
   '/rsvp/$id': typeof AppRsvpIdRoute
   '/sermons/research': typeof AppSermonsResearchRoute
   '/sermons/verse-strips': typeof AppSermonsVerseStripsRoute
+  '/settings/calendar': typeof AppSettingsCalendarRoute
+  '/settings/connections': typeof AppSettingsConnectionsRoute
+  '/settings/devotions': typeof AppSettingsDevotionsRoute
+  '/settings/general': typeof AppSettingsGeneralRoute
+  '/settings/messaging': typeof AppSettingsMessagingRoute
   '/special-music/$id': typeof AppSpecialMusicIdRoute
   '/sunday-school/stats': typeof AppSundaySchoolStatsRoute
   '/templates/new': typeof AppTemplatesNewRoute
@@ -1037,6 +1083,7 @@ export interface FileRoutesByTo {
   '/people': typeof AppPeopleIndexRoute
   '/prayer-sheet': typeof AppPrayerSheetIndexRoute
   '/rsvp': typeof AppRsvpIndexRoute
+  '/settings': typeof AppSettingsIndexRoute
   '/special-music': typeof AppSpecialMusicIndexRoute
   '/templates': typeof AppTemplatesIndexRoute
   '/attendance/settings/departments': typeof AppAttendanceSettingsDepartmentsRoute
@@ -1102,11 +1149,11 @@ export interface FileRoutesById {
   '/webhooks': typeof WebhooksRouteRouteWithChildren
   '/_app': typeof AppRouteWithChildren
   '/mcp': typeof McpRoute
+  '/_app/settings': typeof AppSettingsRouteRouteWithChildren
   '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   '/_app/$': typeof AppSplatRoute
   '/_app/dashboard': typeof AppDashboardRoute
-  '/_app/settings': typeof AppSettingsRoute
   '/api/$': typeof ApiSplatRoute
   '/oauth/authorize': typeof OauthAuthorizeRoute
   '/oauth/register': typeof OauthRegisterRoute
@@ -1145,6 +1192,11 @@ export interface FileRoutesById {
   '/_app/rsvp/$id': typeof AppRsvpIdRoute
   '/_app/sermons/research': typeof AppSermonsResearchRoute
   '/_app/sermons/verse-strips': typeof AppSermonsVerseStripsRoute
+  '/_app/settings/calendar': typeof AppSettingsCalendarRoute
+  '/_app/settings/connections': typeof AppSettingsConnectionsRoute
+  '/_app/settings/devotions': typeof AppSettingsDevotionsRoute
+  '/_app/settings/general': typeof AppSettingsGeneralRoute
+  '/_app/settings/messaging': typeof AppSettingsMessagingRoute
   '/_app/special-music/$id': typeof AppSpecialMusicIdRoute
   '/_app/sunday-school/stats': typeof AppSundaySchoolStatsRoute
   '/_app/templates/new': typeof AppTemplatesNewRoute
@@ -1168,6 +1220,7 @@ export interface FileRoutesById {
   '/_app/people/': typeof AppPeopleIndexRoute
   '/_app/prayer-sheet/': typeof AppPrayerSheetIndexRoute
   '/_app/rsvp/': typeof AppRsvpIndexRoute
+  '/_app/settings/': typeof AppSettingsIndexRoute
   '/_app/special-music/': typeof AppSpecialMusicIndexRoute
   '/_app/templates/': typeof AppTemplatesIndexRoute
   '/_app/schedules/settings/nursery': typeof AppSchedulesSettingsNurseryRouteRouteWithChildren
@@ -1236,11 +1289,11 @@ export interface FileRouteTypes {
     | '/webhooks'
     | '/'
     | '/mcp'
+    | '/settings'
     | '/.well-known/oauth-authorization-server'
     | '/.well-known/oauth-protected-resource'
     | '/$'
     | '/dashboard'
-    | '/settings'
     | '/api/$'
     | '/oauth/authorize'
     | '/oauth/register'
@@ -1278,6 +1331,11 @@ export interface FileRouteTypes {
     | '/rsvp/$id'
     | '/sermons/research'
     | '/sermons/verse-strips'
+    | '/settings/calendar'
+    | '/settings/connections'
+    | '/settings/devotions'
+    | '/settings/general'
+    | '/settings/messaging'
     | '/special-music/$id'
     | '/sunday-school/stats'
     | '/templates/new'
@@ -1301,6 +1359,7 @@ export interface FileRouteTypes {
     | '/people/'
     | '/prayer-sheet/'
     | '/rsvp/'
+    | '/settings/'
     | '/special-music/'
     | '/templates/'
     | '/schedules/settings/nursery'
@@ -1370,7 +1429,6 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/$'
     | '/dashboard'
-    | '/settings'
     | '/api/$'
     | '/oauth/authorize'
     | '/oauth/register'
@@ -1407,6 +1465,11 @@ export interface FileRouteTypes {
     | '/rsvp/$id'
     | '/sermons/research'
     | '/sermons/verse-strips'
+    | '/settings/calendar'
+    | '/settings/connections'
+    | '/settings/devotions'
+    | '/settings/general'
+    | '/settings/messaging'
     | '/special-music/$id'
     | '/sunday-school/stats'
     | '/templates/new'
@@ -1430,6 +1493,7 @@ export interface FileRouteTypes {
     | '/people'
     | '/prayer-sheet'
     | '/rsvp'
+    | '/settings'
     | '/special-music'
     | '/templates'
     | '/attendance/settings/departments'
@@ -1494,11 +1558,11 @@ export interface FileRouteTypes {
     | '/webhooks'
     | '/_app'
     | '/mcp'
+    | '/_app/settings'
     | '/.well-known/oauth-authorization-server'
     | '/.well-known/oauth-protected-resource'
     | '/_app/$'
     | '/_app/dashboard'
-    | '/_app/settings'
     | '/api/$'
     | '/oauth/authorize'
     | '/oauth/register'
@@ -1537,6 +1601,11 @@ export interface FileRouteTypes {
     | '/_app/rsvp/$id'
     | '/_app/sermons/research'
     | '/_app/sermons/verse-strips'
+    | '/_app/settings/calendar'
+    | '/_app/settings/connections'
+    | '/_app/settings/devotions'
+    | '/_app/settings/general'
+    | '/_app/settings/messaging'
     | '/_app/special-music/$id'
     | '/_app/sunday-school/stats'
     | '/_app/templates/new'
@@ -1560,6 +1629,7 @@ export interface FileRouteTypes {
     | '/_app/people/'
     | '/_app/prayer-sheet/'
     | '/_app/rsvp/'
+    | '/_app/settings/'
     | '/_app/special-music/'
     | '/_app/templates/'
     | '/_app/schedules/settings/nursery'
@@ -1706,7 +1776,7 @@ declare module '@tanstack/react-router' {
       id: '/_app/settings'
       path: '/settings'
       fullPath: '/settings'
-      preLoaderRoute: typeof AppSettingsRouteImport
+      preLoaderRoute: typeof AppSettingsRouteRouteImport
       parentRoute: typeof AppRoute
     }
     '/api/$': {
@@ -2044,6 +2114,48 @@ declare module '@tanstack/react-router' {
       fullPath: '/sermons/verse-strips'
       preLoaderRoute: typeof AppSermonsVerseStripsRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/_app/settings/': {
+      id: '/_app/settings/'
+      path: '/'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof AppSettingsIndexRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
+    }
+    '/_app/settings/calendar': {
+      id: '/_app/settings/calendar'
+      path: '/calendar'
+      fullPath: '/settings/calendar'
+      preLoaderRoute: typeof AppSettingsCalendarRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
+    }
+    '/_app/settings/connections': {
+      id: '/_app/settings/connections'
+      path: '/connections'
+      fullPath: '/settings/connections'
+      preLoaderRoute: typeof AppSettingsConnectionsRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
+    }
+    '/_app/settings/devotions': {
+      id: '/_app/settings/devotions'
+      path: '/devotions'
+      fullPath: '/settings/devotions'
+      preLoaderRoute: typeof AppSettingsDevotionsRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
+    }
+    '/_app/settings/general': {
+      id: '/_app/settings/general'
+      path: '/general'
+      fullPath: '/settings/general'
+      preLoaderRoute: typeof AppSettingsGeneralRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
+    }
+    '/_app/settings/messaging': {
+      id: '/_app/settings/messaging'
+      path: '/messaging'
+      fullPath: '/settings/messaging'
+      preLoaderRoute: typeof AppSettingsMessagingRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
     }
     '/_app/special-music/': {
       id: '/_app/special-music/'
@@ -2626,6 +2738,27 @@ const WebhooksRouteRouteWithChildren = WebhooksRouteRoute._addFileChildren(
   WebhooksRouteRouteChildren,
 )
 
+interface AppSettingsRouteRouteChildren {
+  AppSettingsCalendarRoute: typeof AppSettingsCalendarRoute
+  AppSettingsConnectionsRoute: typeof AppSettingsConnectionsRoute
+  AppSettingsDevotionsRoute: typeof AppSettingsDevotionsRoute
+  AppSettingsGeneralRoute: typeof AppSettingsGeneralRoute
+  AppSettingsMessagingRoute: typeof AppSettingsMessagingRoute
+  AppSettingsIndexRoute: typeof AppSettingsIndexRoute
+}
+
+const AppSettingsRouteRouteChildren: AppSettingsRouteRouteChildren = {
+  AppSettingsCalendarRoute: AppSettingsCalendarRoute,
+  AppSettingsConnectionsRoute: AppSettingsConnectionsRoute,
+  AppSettingsDevotionsRoute: AppSettingsDevotionsRoute,
+  AppSettingsGeneralRoute: AppSettingsGeneralRoute,
+  AppSettingsMessagingRoute: AppSettingsMessagingRoute,
+  AppSettingsIndexRoute: AppSettingsIndexRoute,
+}
+
+const AppSettingsRouteRouteWithChildren =
+  AppSettingsRouteRoute._addFileChildren(AppSettingsRouteRouteChildren)
+
 interface AppAttendanceSettingsRouteRouteChildren {
   AppAttendanceSettingsDepartmentsRoute: typeof AppAttendanceSettingsDepartmentsRoute
   AppAttendanceSettingsHouseholdsRoute: typeof AppAttendanceSettingsHouseholdsRoute
@@ -2729,9 +2862,9 @@ const AppSchedulesSettingsRouteRouteWithChildren =
   )
 
 interface AppRouteChildren {
+  AppSettingsRouteRoute: typeof AppSettingsRouteRouteWithChildren
   AppSplatRoute: typeof AppSplatRoute
   AppDashboardRoute: typeof AppDashboardRoute
-  AppSettingsRoute: typeof AppSettingsRoute
   AppIndexRoute: typeof AppIndexRoute
   AppAttendanceSettingsRouteRoute: typeof AppAttendanceSettingsRouteRouteWithChildren
   AppSchedulesSettingsRouteRoute: typeof AppSchedulesSettingsRouteRouteWithChildren
@@ -2812,9 +2945,9 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppSettingsRouteRoute: AppSettingsRouteRouteWithChildren,
   AppSplatRoute: AppSplatRoute,
   AppDashboardRoute: AppDashboardRoute,
-  AppSettingsRoute: AppSettingsRoute,
   AppIndexRoute: AppIndexRoute,
   AppAttendanceSettingsRouteRoute: AppAttendanceSettingsRouteRouteWithChildren,
   AppSchedulesSettingsRouteRoute: AppSchedulesSettingsRouteRouteWithChildren,

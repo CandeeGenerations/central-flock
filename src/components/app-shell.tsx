@@ -82,7 +82,7 @@ function SidebarFooter({onNavClick, collapsed}: {onNavClick?: () => void; collap
   const {isDark, toggleDark} = useTheme()
   const navigate = useNavigate()
   const location = useLocation()
-  const settingsActive = location.pathname === '/settings'
+  const settingsActive = location.pathname === '/settings' || location.pathname.startsWith('/settings/')
 
   const goToSettings = () => {
     navigate({to: '/settings'})
@@ -177,6 +177,7 @@ function SidebarFooter({onNavClick, collapsed}: {onNavClick?: () => void; collap
         className="flex items-center gap-3 md:gap-2 px-3 py-3 md:py-2 rounded-md text-base md:text-sm hover:bg-sidebar-accent/50 border border-transparent hover:border-border hover:shadow-sm dark:hover:border-transparent dark:hover:shadow-none w-full transition-colors cursor-pointer"
         iconClassName="h-5 w-5 md:h-4 md:w-4"
         label="Prayer Request"
+        onNavigate={onNavClick}
       />
       <button
         onClick={toggleDark}
@@ -245,10 +246,13 @@ function PrayerRequestButton({
   iconClassName,
   tooltip,
   label,
+  onNavigate,
 }: {
   className?: string
   iconClassName?: string
   tooltip?: boolean
+  /** Called after it navigates, so a sheet it sits in (More) can close. */
+  onNavigate?: () => void
   /** Rendered beside the icon in the expanded sidebar, where every row is icon + text. */
   label?: string
 }) {
@@ -256,7 +260,15 @@ function PrayerRequestButton({
   const navigateHref = useNavigateHref()
   if (!ready) return null
   const button = (
-    <button type="button" onClick={() => navigateHref(href)} aria-label="Prayer Request" className={className}>
+    <button
+      type="button"
+      onClick={() => {
+        navigateHref(href)
+        onNavigate?.()
+      }}
+      aria-label="Prayer Request"
+      className={className}
+    >
       <HandHeart className={iconClassName} />
       {label && <span className="flex-1 text-left">{label}</span>}
     </button>
@@ -341,9 +353,12 @@ function BottomTabBar() {
             <MoreHorizontal className="h-5 w-5" />
             <span>More</span>
           </SheetTrigger>
-          <SheetContent side="bottom" className="max-h-[85vh] p-4 pb-[calc(env(safe-area-inset-bottom)+2rem)]">
+          <SheetContent
+            side="bottom"
+            className="flex max-h-[85vh] flex-col p-4 pb-[calc(env(safe-area-inset-bottom)+2rem)]"
+          >
             <SheetTitle className="px-1 pb-2">Navigation</SheetTitle>
-            <div className="overflow-y-auto">
+            <div className="min-h-0 flex-1 overflow-y-auto">
               <NavPopoverProvider>
                 <div className="space-y-1">
                   {navGroups.map((group) => (
@@ -351,6 +366,11 @@ function BottomTabBar() {
                   ))}
                 </div>
               </NavPopoverProvider>
+            </div>
+            {/* The desktop sidebar's footer (Settings, Prayer Request, theme, Logout), pinned below the
+                scrolling tree: More is the sidebar (ADR 0008), and the bar has no room for a Settings tab. */}
+            <div className="-mx-4 shrink-0">
+              <SidebarFooter onNavClick={() => setMoreOpen(false)} />
             </div>
           </SheetContent>
         </Sheet>

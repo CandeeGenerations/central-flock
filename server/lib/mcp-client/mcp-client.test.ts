@@ -72,10 +72,10 @@ describe('redirect URLs', () => {
     expect(callbackUrl('canva', 'local')).toBe('http://127.0.0.1:5173/api/connections/canva/callback')
   })
 
-  it('returns to Settings with the outcome', () => {
-    expect(appReturnUrl('canva', 'public')).toBe('https://flock.cgen.cc/settings?connection=canva')
+  it('returns to Settings → Connections with the outcome', () => {
+    expect(appReturnUrl('canva', 'public')).toBe('https://flock.cgen.cc/settings/connections?connection=canva')
     expect(appReturnUrl('metricool', 'local', 'access_denied')).toBe(
-      'http://127.0.0.1:5173/settings?connection=metricool&connectionError=access_denied',
+      'http://127.0.0.1:5173/settings/connections?connection=metricool&connectionError=access_denied',
     )
   })
 })

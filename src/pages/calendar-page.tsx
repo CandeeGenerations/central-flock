@@ -236,7 +236,7 @@ export function CalendarPage() {
             <CalendarIcon className="h-10 w-10 text-muted-foreground mx-auto" />
             <p className="text-sm font-medium">No calendars configured</p>
             <p className="text-sm text-muted-foreground">Select calendars to display in Settings.</p>
-            <Link to="/settings">
+            <Link to="/settings/calendar">
               <Button variant="outline" size="sm" className="mt-2">
                 <Settings className="h-4 w-4 mr-2" />
                 Open Settings
@@ -300,7 +300,7 @@ export function CalendarPage() {
         >
           <span className="text-yellow-800 dark:text-yellow-200">
             Calendar &ldquo;{name}&rdquo; is no longer available — update in{' '}
-            <Link to="/settings" className="underline">
+            <Link to="/settings/calendar" className="underline">
               Settings
             </Link>
             .

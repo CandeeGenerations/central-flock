@@ -39,7 +39,7 @@ export function appReturnUrl(provider: ProviderId, target: RedirectTarget, error
   const base = target === 'public' ? publicBaseUrl() : LOCAL_BASE
   const params = new URLSearchParams({connection: provider})
   if (error) params.set('connectionError', error)
-  return `${base}/settings?${params}`
+  return `${base}/settings/connections?${params}`
 }
 
 // A sign-in that has been started but not yet finished, keyed by its single-use `state`.

@@ -30,7 +30,7 @@ export function applyPreviewEnvironment(env: NodeJS.ProcessEnv = process.env): b
   // variables (staging's, with staging's login), so it drops them. Staging keeps its own login: it
   // holds a copy of real data.
   if (name !== 'staging') {
-    delete env.AUTH_PASSWORD_HASH
+    delete env.OWNER_EMAIL
     delete env.JWT_SECRET
   }
   fs.mkdirSync(env.UPLOADS_DIR, {recursive: true})

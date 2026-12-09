@@ -100,23 +100,21 @@ Scripts in `scripts/raycast/` provide quick start, stop, and toggle commands for
 
 ## Authentication
 
-Authentication is optional. When no auth environment variables are set, the app works without a login screen (ideal for local use). To enable password protection (recommended when exposing via a tunnel):
+There is one Owner per instance, who signs in with a **passkey** (Face ID, Touch ID or a password
+manager such as Bitwarden) or with a **Sign-in Code** emailed to them. There is no password
+([ADR 0046](docs/adr/0046-passkeys-and-sign-in-codes-replace-the-password.md)).
 
-1. Generate a password hash:
+```
+OWNER_EMAIL=you@example.com         # where Sign-in Codes go
+JWT_SECRET=a-random-secret-string-at-least-32-chars
+RESEND_API_KEY=re_...               # sends the codes
+RESEND_FROM="Central Flock <sign-in@cgen.cc>"   # optional; must be a verified Resend sender
+JWT_EXPIRY=7d                       # optional, defaults to 7d
+```
 
-   ```bash
-   pnpm auth:hash
-   ```
-
-2. Set the environment variables (see [Deployment](#deployment) for where to put them):
-
-   ```
-   AUTH_PASSWORD_HASH=$2b$10$...your-bcrypt-hash...
-   JWT_SECRET=a-random-secret-string-at-least-32-chars
-   JWT_EXPIRY=7d   # optional, defaults to 7d
-   ```
-
-3. Restart the server. The app will now show a login page.
+Outside a sandbox the server refuses to start without the first three. Locally (`pnpm dev`) the
+login is off until `OWNER_EMAIL` and `JWT_SECRET` are set; with no `RESEND_API_KEY` the code is
+printed to the server log. Add passkeys in Settings → Sign-in. See RUNBOOK.md → Sign-in.
 
 ## Deployment
 
@@ -138,8 +136,8 @@ Environment variables are set directly in the launchd plist (no `.env` file). To
 1. Edit `~/Library/LaunchAgents/cc.cgen.central-flock.plist`
 2. Add entries inside the `<key>EnvironmentVariables</key>` dict:
    ```xml
-   <key>AUTH_PASSWORD_HASH</key>
-   <string>your-bcrypt-hash</string>
+   <key>OWNER_EMAIL</key>
+   <string>you@example.com</string>
    ```
 3. Restart the service (see below)
 

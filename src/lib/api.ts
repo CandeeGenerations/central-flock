@@ -206,13 +206,8 @@ function queryParams(params?: Record<string, string | number | undefined>): Reco
 export interface AuthStatus {
   authRequired: boolean
   authenticated: boolean
-}
-
-export function login(password: string) {
-  return request<{success: boolean}>('/auth/login', {
-    method: 'POST',
-    body: JSON.stringify({password}),
-  })
+  /** Where Sign-in Codes go, masked (t•••@g•••.com). Only when sign-in is on. */
+  ownerEmailMasked?: string | null
 }
 
 export function logout() {

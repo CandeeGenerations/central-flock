@@ -239,6 +239,21 @@ export function seedDatabase(db: Db, today = new Date()): void {
       .onConflictDoNothing()
       .run()
 
+    // --- Sign-in --------------------------------------------------------------------------------
+    // A Passkey row so Settings → Sign-in shows its list. Its key is not real: it can't sign in, and
+    // a PR environment has no login anyway.
+    tx.insert(schema.passkeys)
+      .values({
+        id: 'seed-passkey',
+        publicKey: 'c2VlZC1wYXNza2V5LW5vdC1hLXJlYWwta2V5',
+        aaguid: 'fbfc3007-154e-4ecc-8c0b-6e020557d7bd',
+        name: 'iCloud Keychain',
+        createdAt: sqlDateTime(new Date(today.getTime() - 9 * 86400_000)),
+        lastUsedAt: sqlDateTime(new Date(today.getTime() - 86400_000)),
+      })
+      .onConflictDoNothing()
+      .run()
+
     // --- Devotions and the Passage Pool -------------------------------------------------------
     const refs = [
       'John 3:16',

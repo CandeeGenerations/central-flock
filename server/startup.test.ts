@@ -89,6 +89,15 @@ describe('runStartup', () => {
     expect(calls.length).toBe(first)
   })
 
+  it('refuses to start in production without sign-in settings, before any work (ADR 0046)', () => {
+    vi.stubEnv('CENTRAL_FLOCK_SANDBOX', '')
+    vi.stubEnv('RAILWAY_ENVIRONMENT_NAME', '')
+    vi.stubEnv('NODE_ENV', 'production')
+    vi.stubEnv('OWNER_EMAIL', '')
+    expect(() => runStartup()).toThrow(/Sign-in is not configured/)
+    expect(calls).toEqual([])
+  })
+
   it('starts the snapshot scheduler only when SNAPSHOT_DIR is set', () => {
     vi.stubEnv('CENTRAL_FLOCK_SANDBOX', '')
     vi.stubEnv('RAILWAY_ENVIRONMENT_NAME', '')

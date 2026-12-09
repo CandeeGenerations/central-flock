@@ -61,6 +61,7 @@ export function buildNavigationActions(): SearchItem[] {
     nav('/import/contacts', 'Import Mac Contacts', Upload),
     nav('/settings', 'Settings', Settings),
     nav('/settings/general', 'Settings General', Settings, ['appearance', 'theme', 'dark mode', 'ai model']),
+    nav('/settings/sign-in', 'Settings Sign-in', Settings, ['passkeys', 'face id', 'sign out everywhere', 'login']),
     nav('/settings/messaging', 'Settings Messaging', Settings, [
       'prayer request',
       'birthdays',

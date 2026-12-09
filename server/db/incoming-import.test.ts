@@ -104,6 +104,30 @@ describe('importIncomingCopy', () => {
     }
   })
 
+  it("drops production's Passkeys and Sign-in Codes: they can't sign in to a copy (ADR 0046)", () => {
+    const copy = path.join(incomingDir, 'central-flock.db')
+    makeDb(copy, 'copy')
+    const conn = new Database(copy)
+    conn.exec(`
+      CREATE TABLE passkeys (id TEXT PRIMARY KEY, name TEXT);
+      CREATE TABLE sign_in_codes (id INTEGER PRIMARY KEY, code_hash TEXT);
+      INSERT INTO passkeys VALUES ('cred', 'iCloud Keychain');
+      INSERT INTO sign_in_codes VALUES (1, 'h');
+    `)
+    conn.close()
+
+    expect(importIncomingCopy({dbPath, incomingDir, uploadsDir, sandbox: true, runMigrations: vi.fn()})).toBe(
+      'imported',
+    )
+    const result = new Database(dbPath, {readonly: true})
+    try {
+      expect(result.prepare('SELECT COUNT(*) AS n FROM passkeys').get()).toEqual({n: 0})
+      expect(result.prepare('SELECT COUNT(*) AS n FROM sign_in_codes').get()).toEqual({n: 0})
+    } finally {
+      result.close()
+    }
+  })
+
   it('leaves no -wal/-shm behind in incoming for a WAL-mode copy, even with stale ones there', () => {
     const copy = path.join(incomingDir, 'central-flock.db')
     const conn = new Database(copy)

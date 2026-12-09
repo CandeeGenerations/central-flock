@@ -1,6 +1,6 @@
 # Passkey sign-in
 
-Status: **Design settled 2026-12-09. Not started.**
+Status: **Design settled 2026-12-09. PR 1 (Settings redesign) open as #115; PR 2 (passkeys) built.**
 
 ## Goal
 

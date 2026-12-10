@@ -290,7 +290,8 @@ _Avoid_: Edit (too loose), Revision, Version.
 
 **History**:
 The ordered list of **Changes** — one for all of Calendar Print (every year, plus the shared Normal
-Schedule lines), like a single document's history. Undo reverses only the latest Change (redo re-applies the last
+Schedule lines), like a single document's history. **Special Music** keeps its own, one for every
+**Special**, in the same shape. Undo reverses only the latest Change (redo re-applies the last
 undo); **Restore to here** on any older Change rolls back every Change after it. Never "revert
 this one Change" out of the middle — that is what makes later Changes ambiguous. Fixing an older
 mistake is just a new Change.

@@ -240,6 +240,15 @@ calendar.
     shared component that loads more as you scroll (or pages) instead of rendering every Change, and
     Calendar Print moves onto it.
 
+31. **Special Music has one History for all Specials** (decided 2026-12-10), like Calendar Print's
+    one timeline, opened from both the schedule page and the Specials pages. Every Special write is
+    recorded, from the app or a Bot, so undo never rolls back an edit History didn't see. Unlike
+    Calendar Print, a Change stores before-and-after rows of only the Specials it touched (the
+    table goes back years); Restore to here reverses later Changes newest first. The nightly
+    will-perform → needs-review roll-over is never recorded, and status is re-derived from the date
+    (`deriveStatusFromDate`) after an undo or restore. Not per schedule: schedules can overlap the
+    same Specials.
+
 ## Open
 
 - Expansion questions in progress (see above).

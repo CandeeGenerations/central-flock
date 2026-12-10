@@ -6,10 +6,10 @@ import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {Textarea} from '@/components/ui/textarea'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {useServiceTimes} from '@/hooks/use-service-times'
 import {specialsQueries} from '@/lib/queries/specials'
 import {type CreateSpecialBody, SPECIAL_TYPE_LABELS, type SpecialType} from '@/lib/specials-api'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useQuery} from '@tanstack/react-query'
 import {AlertTriangle, ChevronDown, ChevronRight} from 'lucide-react'
 import {useEffect, useMemo, useState} from 'react'
@@ -85,8 +85,8 @@ export function SpecialForm({state, onChange, excludeSpecialId}: SpecialFormProp
     onChange({...state, [key]: value})
   }
 
-  const debouncedSong = useDebouncedValue(state.songTitle, 400)
-  const debouncedPerformers = useDebouncedValue(state.performerIds.join(','), 400)
+  const [debouncedSong] = useDebouncedValue(state.songTitle, {wait: 400})
+  const [debouncedPerformers] = useDebouncedValue(state.performerIds.join(','), {wait: 400})
 
   const lastSuggestedType = useMemo(
     () => deriveType(state.performerIds.length, state.guestPerformers.length),

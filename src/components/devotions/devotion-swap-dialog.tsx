@@ -2,11 +2,11 @@ import {Button} from '@/components/ui/button'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {SearchInput} from '@/components/ui/search-input'
 import {Spinner} from '@/components/ui/spinner'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {formatDate} from '@/lib/date'
 import {type Devotion, swapDevotions} from '@/lib/devotion-api'
 import {devotionsQueries} from '@/lib/queries/devotions'
 import {queryKeys} from '@/lib/query-keys'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {AlertTriangle, ArrowRightLeft} from 'lucide-react'
 import {useState} from 'react'
@@ -27,7 +27,7 @@ export function DevotionSwapDialog({
 }) {
   const qc = useQueryClient()
   const [search, setSearch] = useState('')
-  const debounced = useDebouncedValue(search, 250)
+  const [debounced] = useDebouncedValue(search, {wait: 250})
   const [target, setTarget] = useState<Devotion | null>(null)
 
   const reset = () => {

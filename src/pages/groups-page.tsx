@@ -9,13 +9,13 @@ import {SearchInput} from '@/components/ui/search-input'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {PRAYER_REQUEST_GROUP_WARNING, usePrayerRequest} from '@/hooks/use-prayer-request'
 import {createGroup, deleteGroup, duplicateGroup} from '@/lib/api'
 import {formatDate} from '@/lib/date'
 import {groupsQueries} from '@/lib/queries/groups'
 import {queryKeys} from '@/lib/query-keys'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
 import {ArrowDown, ArrowUp, ArrowUpDown, Copy, MessageSquare, Plus, Trash2} from 'lucide-react'
@@ -40,7 +40,7 @@ export function GroupsPage() {
   }
   const [newGroup, setNewGroup] = useState({name: '', description: ''})
   const [search, setSearch] = useState('')
-  const debouncedSearch = useDebouncedValue(search, 250)
+  const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const [page, setPage] = usePersistedState('groups.page', 1)
   const pageSize = 25
   const [sortKey, setSortKey] = usePersistedState<SortKey>('groups.sortKey', 'name')

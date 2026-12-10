@@ -6,11 +6,11 @@ import {Pagination} from '@/components/ui/pagination'
 import {SearchInput} from '@/components/ui/search-input'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {type HymnSearchListItem, deleteHymnSearch} from '@/lib/hymns-api'
 import {hymnsQueries} from '@/lib/queries/hymns'
 import {queryKeys} from '@/lib/query-keys'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {useNavigate} from '@tanstack/react-router'
 import {Plus, Trash2} from 'lucide-react'
@@ -32,7 +32,7 @@ export function HymnSearchesPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [search, setSearch] = usePersistedState('hymns.searches.q', '')
-  const debouncedSearch = useDebouncedValue(search, 250)
+  const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const [page, setPage] = usePersistedState('hymns.searches.page', 1)
   const [pendingDelete, setPendingDelete] = useState<HymnSearchListItem | null>(null)
 

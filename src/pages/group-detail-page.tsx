@@ -11,13 +11,13 @@ import {SearchInput} from '@/components/ui/search-input'
 import {InlineSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {PRAYER_REQUEST_GROUP_WARNING, usePrayerRequest} from '@/hooks/use-prayer-request'
 import {type Person, addGroupMembers, deleteGroup, exportGroupCSV, removeGroupMembers, updateGroup} from '@/lib/api'
 import {formatFullName} from '@/lib/format'
 import {groupsQueries} from '@/lib/queries/groups'
 import {queryKeys} from '@/lib/query-keys'
 import {cn} from '@/lib/utils'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useInfiniteQuery, useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
 import {
@@ -55,7 +55,7 @@ export function GroupDetailPage() {
   const [rsvpCreateOpen, setRsvpCreateOpen] = useState(false)
   const [membersPage, setMembersPage] = useState(1)
   const [membersSearch, setMembersSearch] = useState('')
-  const debouncedMembersSearch = useDebouncedValue(membersSearch, 250)
+  const [debouncedMembersSearch] = useDebouncedValue(membersSearch, {wait: 250})
   const membersPageSize = 25
 
   const {data: group, isLoading} = useQuery({
@@ -63,7 +63,7 @@ export function GroupDetailPage() {
     enabled: !!id,
   })
 
-  const debouncedMemberSearch = useDebouncedValue(memberSearch, 250)
+  const [debouncedMemberSearch] = useDebouncedValue(memberSearch, {wait: 250})
 
   const {
     data: nonMembersData,

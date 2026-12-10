@@ -12,7 +12,6 @@ import {Label} from '@/components/ui/label'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Textarea} from '@/components/ui/textarea'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {useProgressOperation} from '@/hooks/use-sse'
 import {
   type Devotion,
@@ -34,6 +33,7 @@ import {
 } from '@/lib/devotion-api'
 import {devotionsQueries} from '@/lib/queries/devotions'
 import {queryKeys} from '@/lib/query-keys'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, useNavigate, useParams} from '@tanstack/react-router'
 import {
@@ -300,7 +300,7 @@ export function DevotionDetailPage() {
     setForm((f) => ({...f, number: nextNumber.next}))
   }
 
-  const debouncedRef = useDebouncedValue(form.bibleReference, 500)
+  const [debouncedRef] = useDebouncedValue(form.bibleReference, {wait: 500})
   const isRevisit = form.devotionType === 'revisit'
   const {data: scriptureMatches} = useQuery({
     ...devotionsQueries.scriptureLookup(debouncedRef, isRevisit),

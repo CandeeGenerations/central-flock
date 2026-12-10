@@ -13,12 +13,12 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/c
 import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {Tooltip, TooltipContent, TooltipTrigger} from '@/components/ui/tooltip'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {discardMusicScan, musicScanKeys} from '@/lib/music-scan-api'
 import {type MusicWeekSummary, createMusicWeek, deleteMusicWeek, musicScheduleKeys} from '@/lib/music-schedule-api'
 import {addDays, toIso, weekLabel, weekStartFor} from '@/lib/music-schedule-core'
 import {musicScanQueries} from '@/lib/queries/music-scans'
 import {musicScheduleQueries} from '@/lib/queries/music-schedule'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {AlertTriangle, Camera, Plus, ScanLine, Trash2} from 'lucide-react'
@@ -49,7 +49,7 @@ export function MusicSchedulesListPage() {
   const [year, setYear] = useState(String(new Date().getFullYear()))
   const [newWeek, setNewWeek] = useState('')
   const [search, setSearch] = useState('')
-  const debouncedSearch = useDebouncedValue(search, 250)
+  const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const [page, setPage] = useState(1)
   const [deleteTarget, setDeleteTarget] = useState<MusicWeekSummary | null>(null)
   const urlSearch = routeApi.useSearch()

@@ -13,13 +13,13 @@ import {InlineSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {Textarea} from '@/components/ui/textarea'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {type Person, addGroupMembers, createMacContact, deletePerson, removeGroupMembers, updatePerson} from '@/lib/api'
 import {formatFullName} from '@/lib/format'
 import {groupsQueries} from '@/lib/queries/groups'
 import {peopleQueries} from '@/lib/queries/people'
 import {queryKeys} from '@/lib/query-keys'
 import {cn, maskPhoneDisplay, phoneToE164} from '@/lib/utils'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
 import {ArrowLeft, Contact, MessageSquare, Save, Trash2, UserMinus, UserPlus, X} from 'lucide-react'
@@ -38,7 +38,7 @@ export function PersonDetailPage() {
   const [addGroupOpen, setAddGroupOpen] = useState(false)
   const [selectedGroupIds, setSelectedGroupIds] = useState<Set<number>>(new Set())
   const [groupSearch, setGroupSearch] = useState('')
-  const debouncedGroupSearch = useDebouncedValue(groupSearch, 200)
+  const [debouncedGroupSearch] = useDebouncedValue(groupSearch, {wait: 200})
   const [groupHighlight, setGroupHighlight] = useState(-1)
   const groupSearchRef = useRef<HTMLInputElement>(null)
   const [removeAllConfirmOpen, setRemoveAllConfirmOpen] = useState(false)

@@ -162,8 +162,9 @@ Decisions 11, 12, 15, 16, 20–23 and ADR 0044. `main` takes fixes only from the
    bugs found while porting: a Fair booth reminder Run could be sent twice when the poller and
    "Send now" overlapped (now claimed with one conditional update), and deleting an attendance
    recorder who was still some record's latest recorder failed with a database error (migration
-   0034 left out the `ON DELETE SET NULL` the schema declares; the service now clears it, and a
-   migration fixing the constraint waits until after the merge, per decision 22).
+   0034 left out the `ON DELETE SET NULL` the schema declares; the service now clears it, and
+   migration 0066 fixed the constraint after the merge by rebuilding `service_records`, keeping the
+   attendance history in `service_record_edits` that the drop would otherwise cascade away).
    Still on Express only, for step 5: login, logout and the auth status check (`/api/auth`), the
    Connections OAuth callbacks (stay server routes), and the few endpoints nothing calls.
 

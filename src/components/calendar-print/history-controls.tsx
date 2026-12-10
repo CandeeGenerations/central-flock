@@ -1,3 +1,4 @@
+import {useHotkeyLabel} from '@/components/hotkey-label'
 // Undo / Redo / History for Calendar Print — one linear timeline for every year, like a
 // document's history (CONTEXT.md → History, docs/adr/0041). Undo reverses the latest Change;
 // Restore to here rolls back everything after an older one and is itself undoable.
@@ -6,9 +7,10 @@ import {Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle} from '@/
 import {type CalendarPrintHistoryEntry, redoCalendarPrint, restoreCalendarPrint, undoCalendarPrint} from '@/lib/api'
 import {calendarQueries} from '@/lib/queries/calendar'
 import {queryKeys} from '@/lib/query-keys'
+import {useHotkey} from '@tanstack/react-hotkeys'
 import {type QueryClient, useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {History, Redo2, Undo2} from 'lucide-react'
-import {useEffect, useState} from 'react'
+import {useState} from 'react'
 import {toast} from 'sonner'
 
 // Every Calendar Print query may be stale after a Change made through History.
@@ -27,11 +29,6 @@ function formatWhen(createdAt: string): string {
     hour: 'numeric',
     minute: '2-digit',
   })
-}
-
-function isTypingTarget(el: EventTarget | null): boolean {
-  if (!(el instanceof HTMLElement)) return false
-  return el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)
 }
 
 export function HistoryControls() {
@@ -71,22 +68,20 @@ export function HistoryControls() {
 
   const busy = undoMutation.isPending || redoMutation.isPending || restoreMutation.isPending
 
-  // ⌘Z / ⇧⌘Z (Ctrl on other platforms) when not typing in a field or working in a dialog.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z') return
-      if (isTypingTarget(e.target) || document.querySelector('[role="dialog"]')) return
-      e.preventDefault()
-      if (busy) return
-      if (e.shiftKey) {
-        if (canRedo) redoMutation.mutate()
-      } else if (canUndo) {
-        undoMutation.mutate()
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [busy, canUndo, canRedo, undoMutation, redoMutation])
+  // ⌘Z / ⇧⌘Z (Ctrl on other platforms) when not typing in a field or working in a dialog: text fields
+  // keep their own undo (ignoreInputs), and an open dialog hands the keys back to the browser.
+  const formatHotkey = useHotkeyLabel()
+  const noDialogOpen = () => !document.querySelector('[role="dialog"]')
+  useHotkey('Mod+Z', () => undoMutation.mutate(), {
+    ignoreInputs: true,
+    enabled: () => canUndo && !busy && noDialogOpen(),
+    meta: {name: 'Undo calendar change'},
+  })
+  useHotkey('Mod+Shift+Z', () => redoMutation.mutate(), {
+    ignoreInputs: true,
+    enabled: () => canRedo && !busy && noDialogOpen(),
+    meta: {name: 'Redo calendar change'},
+  })
 
   const entries = historyQuery.data?.entries ?? []
   const latestActiveId = entries.find((e) => !e.undone)?.id
@@ -97,7 +92,7 @@ export function HistoryControls() {
         <Button
           variant="outline"
           size="icon"
-          title="Undo (⌘Z)"
+          title={`Undo (${formatHotkey('Mod+Z')})`}
           aria-label="Undo"
           disabled={!canUndo || busy}
           onClick={() => undoMutation.mutate()}
@@ -107,7 +102,7 @@ export function HistoryControls() {
         <Button
           variant="outline"
           size="icon"
-          title="Redo (⇧⌘Z)"
+          title={`Redo (${formatHotkey('Mod+Shift+Z')})`}
           aria-label="Redo"
           disabled={!canRedo || busy}
           onClick={() => redoMutation.mutate()}

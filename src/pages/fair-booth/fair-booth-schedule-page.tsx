@@ -8,6 +8,7 @@ import {PageSpinner} from '@/components/ui/spinner'
 import {type FairDay, deriveFairDays} from '@/lib/fair-booth-render'
 import {schedulesQueries} from '@/lib/queries/schedules'
 import {type FooterBlock, schedulesKeys, updateFairBoothSchedule, upsertFairBoothRosterAttrs} from '@/lib/schedules-api'
+import {useHotkey} from '@tanstack/react-hotkeys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
 import {ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Download, Pencil, Plus, Send, X} from 'lucide-react'
@@ -78,14 +79,7 @@ export function FairBoothSchedulePage() {
   }, [])
 
   // Escape clears Person focus mode.
-  useEffect(() => {
-    if (focusedPersonId == null) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setFocusedPersonId(null)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [focusedPersonId])
+  useHotkey('Escape', () => setFocusedPersonId(null), {enabled: focusedPersonId != null})
 
   const {data: detail, isLoading} = useQuery(schedulesQueries.fairBooth(scheduleId))
   const {data: settings} = useQuery(schedulesQueries.settings())

@@ -1,5 +1,6 @@
 import {Button} from '@/components/ui/button'
 import {usePersistedState} from '@/hooks/use-persisted-state'
+import {useHotkeys} from '@tanstack/react-hotkeys'
 import {Minus, Plus, X} from 'lucide-react'
 import {useCallback, useEffect, useState} from 'react'
 
@@ -32,21 +33,25 @@ export function TalkingPointsPresenter({
     [setFontScale],
   )
 
+  useHotkeys(
+    [
+      {hotkey: 'Escape', callback: onClose},
+      {hotkey: '+', callback: () => adjustScale(0.1)},
+      {hotkey: '=', callback: () => adjustScale(0.1)},
+      {hotkey: '-', callback: () => adjustScale(-0.1)},
+      {hotkey: '_', callback: () => adjustScale(-0.1)},
+    ],
+    {enabled: open},
+  )
+
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-      else if (e.key === '+' || e.key === '=') adjustScale(0.1)
-      else if (e.key === '-' || e.key === '_') adjustScale(-0.1)
-    }
-    window.addEventListener('keydown', onKey)
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
-      window.removeEventListener('keydown', onKey)
       document.body.style.overflow = prevOverflow
     }
-  }, [open, onClose, adjustScale])
+  }, [open])
 
   if (!open) return null
 

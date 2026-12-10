@@ -1,3 +1,4 @@
+import {isPasskeyCancel} from '@/lib/passkey-cancel'
 import {Sentry} from '@/lib/sentry'
 import {MutationCache, QueryCache, QueryClient} from '@tanstack/react-query'
 
@@ -19,6 +20,8 @@ export function createQueryClient(): QueryClient {
     mutationCache: new MutationCache({
       onError: (error) => {
         if (error.message === 'Unauthorized') return
+        // A cancelled or timed-out passkey prompt (adding a passkey, or signing in with one).
+        if (isPasskeyCancel(error)) return
         Sentry.captureException(error)
       },
     }),

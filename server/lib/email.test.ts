@@ -21,6 +21,7 @@ describe('sendEmail', () => {
   beforeEach(() => {
     vi.stubEnv('OWNER_EMAIL', 'Owner@Example.com')
     vi.stubEnv('RESEND_API_KEY', '')
+    vi.stubEnv('EMAIL_REPLY_TO', '')
     vi.spyOn(console, 'log').mockImplementation(() => {})
   })
   afterEach(() => {

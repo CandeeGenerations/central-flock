@@ -106,6 +106,12 @@ Decisions 11, 12, 15, 16, 20–23 and ADR 0044. `main` takes fixes only from the
      `/api` error reaches `central-flock-server` tagged `staging` with the short-SHA release. Source
      maps can't be checked there, because staging doesn't get the sealed `SENTRY_AUTH_TOKEN`; check
      them on production after the merge (a web error shows `src/...tsx` frames).
+   - **Checked 2026-12-10:** staging's service has `SENTRY_DSN_SERVER` set, `preview-env.ts` turns its
+     inherited `SENTRY_ENVIRONMENT=production` into `staging`, and the release falls back to the
+     commit SHA. No server error has reached `central-flock-server` from staging yet. Staging's
+     reflect-metadata sign-in failure (#117) reached only the web project, because `/api/auth/*`
+     rethrew unexpected errors to Start, which reports nothing; they now go through `errorResponse`
+     like the other `/api` routes. The first real staging server error confirms the rest.
 
 2. `query-keys.ts` → `queryOptions` factories per domain.
    **Done 2026-12-02.** Pilot (People, Groups) in #48, then the other sections in parallel, one PR
@@ -162,8 +168,9 @@ Decisions 11, 12, 15, 16, 20–23 and ADR 0044. `main` takes fixes only from the
    bugs found while porting: a Fair booth reminder Run could be sent twice when the poller and
    "Send now" overlapped (now claimed with one conditional update), and deleting an attendance
    recorder who was still some record's latest recorder failed with a database error (migration
-   0034 left out the `ON DELETE SET NULL` the schema declares; the service now clears it, and a
-   migration fixing the constraint waits until after the merge, per decision 22).
+   0034 left out the `ON DELETE SET NULL` the schema declares; the service now clears it, and
+   migration 0066 fixed the constraint after the merge by rebuilding `service_records`, keeping the
+   attendance history in `service_record_edits` that the drop would otherwise cascade away).
    Still on Express only, for step 5: login, logout and the auth status check (`/api/auth`), the
    Connections OAuth callbacks (stay server routes), and the few endpoints nothing calls.
 

@@ -1,11 +1,24 @@
 import {Input} from '@/components/ui/input'
 import {type HymnOption} from '@/lib/music-schedule-api'
-import {hymnRef, parseSongEntry, toTitleCase} from '@/lib/music-schedule-core'
+import {type HymnBook, hymnRef, parseSongEntry, toTitleCase} from '@/lib/music-schedule-core'
 import {musicScheduleQueries} from '@/lib/queries/music-schedule'
 import {cn} from '@/lib/utils'
-import type {SongValue} from '@/pages/music-schedule/song-picker'
 import {useQuery} from '@tanstack/react-query'
 import {useRef, useState} from 'react'
+
+/**
+ * A song as a song field holds it. The Music Schedule editor, its scan review
+ * and the Workers' Notes months all type songs in with SongInput below.
+ */
+export interface SongValue {
+  hymnId: number | null
+  hymnBook: HymnBook | null
+  hymnNumber: number | null
+  hymnTitle: string | null
+  freeSongTitle: string | null
+  /** The printed wording, when it differs from the hymnal's. */
+  text: string
+}
 
 /** 'b219' for the current song — what the field shows once you start editing it. */
 function entryFor(value: SongValue): string {
@@ -33,6 +46,8 @@ export function SongInput({
   onSuffix,
   autoFocus,
   className,
+  inputClassName,
+  fullWidth,
   'data-song-input': dataSongInput,
 }: {
   value: SongValue
@@ -42,6 +57,10 @@ export function SongInput({
   onSuffix?: () => void
   autoFocus?: boolean
   className?: string
+  /** Extra classes for the text field, e.g. full height in a form. */
+  inputClassName?: string
+  /** Keep the field full width while typing (forms), with the number's title shown inside it. */
+  fullWidth?: boolean
   'data-song-input'?: string
 }) {
   // null = not editing: the field shows the song as it reads.
@@ -117,7 +136,9 @@ export function SongInput({
         aria-label="Song"
         className={cn(
           'h-8 cursor-text pointer-coarse:h-10',
-          draft === null ? 'flex-1 truncate font-medium' : 'w-28 shrink-0',
+          draft === null || fullWidth ? 'flex-1 truncate' : 'w-28 shrink-0',
+          draft === null && 'font-medium',
+          inputClassName,
         )}
         value={draft ?? displayFor(value)}
         onFocus={(e) => {
@@ -161,7 +182,13 @@ export function SongInput({
         }}
       />
       {hint ? (
-        <span className={cn('truncate text-sm', numberMatch ? 'text-foreground' : 'text-muted-foreground italic')}>
+        <span
+          className={cn(
+            'truncate text-sm',
+            fullWidth && 'pointer-events-none absolute top-1/2 right-4 max-w-[60%] -translate-y-1/2',
+            numberMatch ? 'text-foreground' : 'text-muted-foreground italic',
+          )}
+        >
           {hint}
         </span>
       ) : null}

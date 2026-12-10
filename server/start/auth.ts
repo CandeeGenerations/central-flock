@@ -1,7 +1,5 @@
 import {getCookie} from '@tanstack/react-start/server'
 
-import {HttpError} from '../lib/http-error.js'
-import {SandboxBlockedError} from '../lib/sandbox.js'
 import {maskEmail, ownerEmail} from '../lib/sign-in-config.js'
 import {authEnabled, sessionTokenValid} from '../middleware/auth.js'
 import {
@@ -12,6 +10,7 @@ import {
   verifyPasskeySignIn,
   verifySignInCode,
 } from '../services/sign-in.js'
+import {errorResponse} from './api-routes.js'
 import {jsonResponse} from './webhooks.js'
 
 // The public half of sign-in (ADR 0046): /api/auth/* server routes (src/routes/api/auth.*.ts), which
@@ -76,14 +75,17 @@ async function readBody(request: Request): Promise<Record<string, unknown>> {
   }
 }
 
-/** Runs a sign-in step, answering its HttpError (or a sandbox refusal) as `{error}` with its status. */
+/**
+ * Runs a sign-in step, answering its HttpError (or a sandbox refusal) as `{error}` with its status. Anything
+ * else is reported to Sentry and answered 500, as the other /api routes do: rethrown, it reached Start's
+ * own handler, which reports nothing (staging's reflect-metadata failure on 2026-12-10 showed up only in
+ * the web project).
+ */
 async function answer(step: () => Promise<Response>): Promise<Response> {
   try {
     return await step()
   } catch (error) {
-    if (error instanceof HttpError) return jsonResponse({status: error.status, body: {error: error.message}})
-    if (error instanceof SandboxBlockedError) return jsonResponse({status: 409, body: {error: error.message}})
-    throw error
+    return errorResponse(error)
   }
 }
 

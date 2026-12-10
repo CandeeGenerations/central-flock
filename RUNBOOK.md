@@ -176,17 +176,17 @@ The Owner signs in with a passkey or a Sign-in Code emailed to `OWNER_EMAIL`; th
 ([ADR 0046](docs/adr/0046-passkeys-and-sign-in-codes-replace-the-password.md)). Production and
 staging need, in Railway → Variables:
 
-| Variable         | What                                                                        |
-| ---------------- | --------------------------------------------------------------------------- |
-| `OWNER_EMAIL`    | Where codes go. Its inbox is the master key: give it two-factor sign-in.    |
-| `JWT_SECRET`     | Signs sessions, challenges and code hashes. Changing it signs everyone out. |
-| `RESEND_API_KEY` | Sends the codes (resend.com → API Keys, "Sending access").                  |
-| `RESEND_FROM`    | Optional. Default `Central Flock <sign-in@cgen.cc>`; a verified sender.     |
+| Variable         | What                                                                                |
+| ---------------- | ----------------------------------------------------------------------------------- |
+| `OWNER_EMAIL`    | Where codes go. Its inbox is the master key: give it two-factor sign-in.            |
+| `JWT_SECRET`     | Signs sessions, challenges and code hashes. Changing it signs everyone out.         |
+| `RESEND_API_KEY` | Sends the codes (resend.com → API Keys, "Sending access").                          |
+| `RESEND_FROM`    | Optional. Default `Central Flock <flock@candeegenerations.com>`; a verified sender. |
 
 - **Fails closed.** Outside a sandbox the app won't start without the first three; the deploy
   fails and Railway keeps the previous one running. Add the variable and redeploy.
-- **Sending domain.** In Resend → Domains, add `cgen.cc` (or the `RESEND_FROM` domain) and the
-  SPF/DKIM records it lists, before the first code is sent.
+- **Sending domain.** In Resend → Domains, add `candeegenerations.com` (or the `RESEND_FROM`
+  domain) and the SPF/DKIM records it lists, before the first code is sent.
 - **Staging** emails only `OWNER_EMAIL` (sandbox rule). Production's passkeys are dropped when
   real data is loaded into staging; sign in there with a code and add a staging passkey.
 - **Lost every device:** "Email me a code" on the login page, then add a passkey again.

@@ -33,10 +33,10 @@ Terms (**Owner**, **Passkey**, **Sign-in Code**) are in [CONTEXT.md](../CONTEXT.
    the authenticator's AAGUID where known, else the device/browser; renamable. Discoverable
    credentials (`residentKey: 'required'`), `userVerification: 'required'`, attestation `none`.
 4. **Sign-in Code:** 6 digits, emailed to `OWNER_EMAIL` (no email field on the page; the address is
-   shown masked). Lives 10 minutes, 5 wrong tries, then dead. At most 3 sent per 15 minutes. Stored
-   hashed; one live code at a time (a new one replaces the old).
-5. **Resend**, sending from a `cgen.cc` address, as a new outbound client. In a sandbox it sends
-   only to `OWNER_EMAIL`; with no `RESEND_API_KEY` it logs the code (local dev).
+   shown masked). Lives 10 minutes; stored hashed. At most 3 sent per 15 minutes, and every
+   unexpired one works. Wrong guesses never use a code up; ten in 15 minutes pause codes.
+5. **Resend**, sending from `flock@candeegenerations.com`, as a new outbound client. In a sandbox it
+   sends only to `OWNER_EMAIL`; with no `RESEND_API_KEY` it logs the code (local dev).
 6. **Sessions:** the 7-day JWT stays, plus a session counter (`settings` key `sessionGeneration`)
    carried in the JWT and checked in `sessionTokenValid`. "Sign out everywhere" bumps it; removing a
    Passkey bumps it.
@@ -136,8 +136,8 @@ row to the table in `docs/conventions/outbound-calls.md`.
 addresses; session-counter revocation; fail-closed start-up; the import clearing Passkeys.
 WebAuthn verification itself is the library's; test our wiring with its fixtures.
 
-**Docs:** RUNBOOK → a "Sign-in" section: the env vars, Resend domain (SPF/DKIM on `cgen.cc`), how to
-recover (a Sign-in Code), and the cutover below. CLAUDE.md: one line under Key Patterns.
+**Docs:** RUNBOOK → a "Sign-in" section: the env vars, Resend domain (SPF/DKIM on
+`candeegenerations.com`), how to recover (a Sign-in Code), and the cutover below. CLAUDE.md: one line under Key Patterns.
 
 ## Cutover (production)
 
@@ -150,5 +150,5 @@ recover (a Sign-in Code), and the cutover below. CLAUDE.md: one line under Key P
 
 ## Open
 
-- The `cgen.cc` sending address (e.g. `sign-in@cgen.cc`) and whether other pastors' instances later
-  bring their own Resend sender.
+- Whether other pastors' instances later bring their own Resend sender (this one sends from
+  `flock@candeegenerations.com`, decided 2026-12-10).

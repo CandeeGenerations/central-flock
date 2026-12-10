@@ -18,7 +18,7 @@ export interface Email {
 
 export type EmailOutcome = 'sent' | 'logged'
 
-const DEFAULT_FROM = 'Central Flock <sign-in@cgen.cc>'
+const DEFAULT_FROM = 'Central Flock <flock@candeegenerations.com>'
 
 let client: Resend | null = null
 let clientKey: string | undefined

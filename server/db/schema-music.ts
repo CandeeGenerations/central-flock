@@ -1,5 +1,5 @@
 import {sql} from 'drizzle-orm'
-import {integer, primaryKey, sqliteTable, text, unique} from 'drizzle-orm/sqlite-core'
+import {blob, integer, primaryKey, sqliteTable, text, unique} from 'drizzle-orm/sqlite-core'
 
 import {serviceTimes} from './schema-attendance.js'
 import {people} from './schema-core.js'
@@ -55,6 +55,19 @@ export const specialMusicPerformers = sqliteTable(
   },
   (t) => [primaryKey({columns: [t.specialMusicId, t.personId]})],
 )
+
+// Special Music History (docs/adr/0047): one linear timeline of Changes for every Special. A Change
+// stores the before-and-after rows (performers included) of only the Specials it touched, gzipped
+// JSON; see server/services/special-music-history.ts.
+export const specialMusicChanges = sqliteTable('special_music_changes', {
+  id: integer('id').primaryKey({autoIncrement: true}),
+  description: text('description').notNull(),
+  rows: blob('rows', {mode: 'buffer'}).notNull(),
+  undone: integer('undone', {mode: 'boolean'}).notNull().default(false),
+  createdAt: text('created_at')
+    .default(sql`(datetime('now'))`)
+    .notNull(),
+})
 
 export const households = sqliteTable('households', {
   id: integer('id').primaryKey({autoIncrement: true}),

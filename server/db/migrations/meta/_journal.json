@@ -484,6 +484,13 @@
       "when": 1796933876080,
       "tag": "0068_draft_bot_name",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "6",
+      "when": 1796935509398,
+      "tag": "0069_special_music_changes",
+      "breakpoints": true
     }
   ]
 }

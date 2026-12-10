@@ -154,6 +154,8 @@ export const queryKeys = {
     return ['specials', 'by-person'] as const
   },
   specialRepeatWarnings: (input: object) => ['specials', 'repeat-warnings', input] as const,
+  /** Special Music History (docs/adr/0047); under 'specials' so every Specials write refreshes it. */
+  specialMusicHistory: ['specials', 'history'] as const,
   // Hymns read by the Specials song picker; under 'hymns' so a hymns invalidation reaches them.
   // The command palette's hymns index reads the same rows under the same key.
   hymnsAll: ['hymns', 'all'] as const,

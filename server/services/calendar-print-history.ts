@@ -10,10 +10,10 @@
 // reference between them (Day Override → schedule line ids, page-scoped lines → page id) holds.
 // AUTOINCREMENT never reuses ids, so a restored row can't collide with one created later.
 import {asc, desc, eq, lt} from 'drizzle-orm'
-import {AsyncLocalStorage} from 'node:async_hooks'
 import {gunzipSync, gzipSync} from 'node:zlib'
 
 import {db, schema} from '../db/index.js'
+import {authored} from '../lib/change-author.js'
 import {type Page, type PageRequest, pageLimit, toPage} from '../lib/paged.js'
 
 interface Snapshot {
@@ -100,14 +100,7 @@ function insertChange(description: string, snapshot: Snapshot) {
     .run()
 }
 
-// Who is making the Changes recorded inside `byBot` (plans/central-flock-mcp.md decision 24): a Bot's
-// Changes end "(by Grok)", so History says which edits a Bot made. Your own Changes carry no suffix.
-const changeAuthor = new AsyncLocalStorage<string>()
-
-/** Runs `fn` with every Change it records worded as the named Bot's. */
-export function byBot<T>(botName: string, fn: () => T): T {
-  return changeAuthor.run(botName, fn)
-}
+export {byBot} from '../lib/change-author.js'
 
 // Run `fn` (a Calendar Print write) as one Change. `description` may depend on fn's result.
 // Returns fn's result. If the write left everything as it was, nothing is recorded.
@@ -126,8 +119,7 @@ export function recordChange<T>(description: string | ((result: T) => string), f
     // A new Change ends the redo trail.
     db.delete(schema.calendarPrintChanges).where(eq(schema.calendarPrintChanges.undone, true)).run()
     const text = typeof description === 'function' ? description(result) : description
-    const author = changeAuthor.getStore()
-    insertChange(author ? `${text} (by ${author})` : text, after)
+    insertChange(authored(text), after)
     return result
   })
 }

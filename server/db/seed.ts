@@ -54,6 +54,8 @@ const pad = (n: number) => String(n).padStart(2, '0')
 const isoDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 const sqlDateTime = (d: Date) => `${isoDate(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}:00`
 
+type MusicLineRoleSeed = (typeof schema.musicScheduleLines.$inferInsert)['role']
+
 export function fakePhone(i: number): {e164: string; display: string} {
   const line = 100 + (i % 100) // 0100–0199
   return {e164: `+1202555${String(line).padStart(4, '0')}`, display: `(202) 555-${String(line).padStart(4, '0')}`}
@@ -520,6 +522,68 @@ export function seedDatabase(db: Db, today = new Date()): void {
         })),
       )
       .run()
+
+    // --- Week Ahead (Home) ------------------------------------------------------------------
+    // The 11:00 service has a nursery, and the coming week has a Music Schedule, so Home's Week Ahead
+    // shows songs, a Special and nursery together on Sunday (CONTEXT.md → Week Ahead).
+    tx.insert(schema.nurseryServiceConfig)
+      .values({serviceTimeId: sunday11.id, workerCount: 2})
+      .onConflictDoNothing()
+      .run()
+    const comingSunday = new Date(today.getFullYear(), today.getMonth(), today.getDate() + ((7 - today.getDay()) % 7))
+    const weekStart = isoDate(comingSunday)
+    const weekLabelText = `Week of ${comingSunday.toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric'})}`
+    const msSchedule = tx
+      .insert(schema.schedules)
+      .values({
+        scheduleType: 'music_schedule',
+        scopeKind: 'date_range',
+        scopeStart: weekStart,
+        scopeEnd: isoDate(new Date(comingSunday.getFullYear(), comingSunday.getMonth(), comingSunday.getDate() + 6)),
+        scopeLabel: weekLabelText,
+      })
+      .returning()
+      .get()
+    const msWeek = tx.insert(schema.musicSchedules).values({scheduleId: msSchedule.id, weekStart}).returning().get()
+    const weekSongs: Record<number, [MusicLineRoleSeed, string][]> = {
+      [sunday945.id]: [['opening', 'Jesus Loves Me']],
+      [sunday11.id]: [
+        ['opening', 'Holy, Holy, Holy'],
+        ['choir', 'It Is Well with My Soul'],
+        ['congregational', 'Blessed Assurance'],
+        ['invitation', 'Just As I Am'],
+      ],
+      [sunday630.id]: [
+        ['opening', 'To God Be the Glory'],
+        ['congregational', 'Victory in Jesus'],
+      ],
+    }
+    services
+      .filter((st) => st.active && (st.dayOfWeek === 0 || st.dayOfWeek === 3))
+      .forEach((st, i) => {
+        const date = new Date(
+          comingSunday.getFullYear(),
+          comingSunday.getMonth(),
+          comingSunday.getDate() + st.dayOfWeek,
+        )
+        const svc = tx
+          .insert(schema.musicScheduleServices)
+          .values({musicScheduleId: msWeek.id, serviceTimeId: st.id, date: isoDate(date), sortOrder: i})
+          .returning()
+          .get()
+        const songs = weekSongs[st.id] ?? [['congregational', 'Great Is Thy Faithfulness']]
+        tx.insert(schema.musicScheduleLines)
+          .values(
+            songs.map(([role, title], j) => ({
+              serviceId: svc.id,
+              kind: 'song' as const,
+              role,
+              freeSongTitle: title,
+              sortOrder: j,
+            })),
+          )
+          .run()
+      })
 
     // Pins (Home): migration 0070 adds the five starting ones; add a record and a filtered list, so
     // Home shows the kinds of page a Pin can be.

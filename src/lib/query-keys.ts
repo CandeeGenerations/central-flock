@@ -1,5 +1,8 @@
 export const queryKeys = {
   home: ['home'] as const,
+  /** Home's Week Ahead from a local date; with no date, the prefix of every week. */
+  weekAhead: ['week-ahead'] as const,
+  weekAheadFrom: (start: string) => ['week-ahead', start] as const,
   /** Pins on Home (CONTEXT.md → Pin). */
   pins: ['pins'] as const,
   /** Whether a password is required and set; read by the shell, login and the home page. */

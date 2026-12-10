@@ -17,8 +17,12 @@
 # 3. Checks the DB's integrity before it replaces anything in iCloud.
 # 4. Keeps the newest KEEP dated folders, without listing
 #    the iCloud folder (see the note at step 4).
-# Alerts n8n when the snapshot is stale, missing or broken, and when the
-# Railway volume is VOLUME_ALERT_PCT (default 80) percent full or more.
+# 5. Loads the same copy into staging and redeploys it (RUNBOOK → "Load real
+#    data into staging"), so staging starts each day on last night's data.
+#    STAGING_REFRESH=0 skips it.
+# Alerts n8n when the snapshot is stale, missing or broken, when the
+# Railway volume is VOLUME_ALERT_PCT (default 80) percent full or more, and
+# when the staging refresh fails.
 #
 # Uses the Railway CLI's saved login (railway login, as this Mac user).
 # BACKUP_DEST overrides the iCloud folder (for testing).
@@ -157,3 +161,23 @@ done < <(printf '%s\n' "$ALL" | tail -n +$((KEEP + 1)))
 FINAL_COUNT=$(dated_folders | grep -c . || true)
 [ "$FINAL_COUNT" -ge 10 ] && alert backup_folder_count_exceeded "central-flock prune appears to be failing: $FINAL_COUNT dated backup folders found."
 log "Done. $FINAL_COUNT dated folder(s) kept."
+
+# --- 5. Refresh staging -----------------------------------------------------
+# Staging imports <volume>/preview/incoming at boot (server/db/incoming-import.ts),
+# running any migrations staging has that production hasn't yet, so a migration
+# that breaks on real data fails staging's deploy the morning after it merges.
+# -e must come right after `railway volume`: staging's volume has the same name
+# as production's, and without -e the CLI targets the linked environment.
+# A failure here alerts but never fails the backup, which is already safe in iCloud.
+if [ "${STAGING_REFRESH:-1}" = 1 ]; then
+  staging_ok=1
+  for f in central-flock.db uploads.tar.gz; do
+    "$RAILWAY" volume -e staging files --volume "$VOLUME" upload "$DEST/$DAY/$f" "/preview/incoming/$f" --overwrite >/dev/null 2>&1 ||
+      { staging_ok=0; break; }
+  done
+  if [ "$staging_ok" = 1 ] && "$RAILWAY" redeploy --environment staging --service central-flock --yes >/dev/null 2>&1; then
+    log "Staging: loaded $DAY and redeployed."
+  else
+    alert staging_refresh_failed "Could not load the $DAY backup into staging (upload or redeploy failed). Staging keeps its older data. Steps: RUNBOOK.md, Load real data into staging."
+  fi
+fi

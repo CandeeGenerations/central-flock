@@ -39,8 +39,16 @@ closed.
 `staging` is a sandbox like a PR environment: it runs from `/data/preview` on its own volume and
 never sends anything. At boot, a sandbox imports `<volume>/preview/incoming/central-flock.db` and
 `uploads.tar.gz` if they are there (`server/db/incoming-import.ts`), then moves them out of
-`incoming`. To load it with real data, upload the newest iCloud backup and redeploy. Run this from
-the repo root on the Mac:
+`incoming`. **This happens every night:** the Mac's backup job (`scripts/backup-dbs-pull.sh`,
+`cc.cgen.central-flock-backup`, 03:00) pulls production's snapshot into iCloud, then uploads it to
+staging and redeploys it. Staging therefore starts each day on last night's data, anything entered
+on staging is replaced, and Bots signed in to staging are signed out. Staging also re-runs any
+migration it has that production hasn't yet, on fresh data, so a migration that breaks on real data
+fails that morning's staging deploy and the release PR's `Staging deploy` check. A failed upload or
+redeploy alerts `staging_refresh_failed`; `STAGING_REFRESH=0` skips the step. The job runs the
+script from the main checkout (`~/repos/cgen/central-flock`), so keep that checkout on `staging`.
+
+To load it by hand (or another day's backup), run this from the repo root on the Mac:
 
 ```bash
 D="$HOME/Library/Mobile Documents/com~apple~CloudDocs/Backups/central-flock/<newest date>"
@@ -71,7 +79,7 @@ Restoring **production** from a backup is a different procedure: see
 
 **A merge to `main` deploys production, and a merge to `staging` deploys staging.** Changes reach
 `main` through a release (see Releasing below). Railway builds the commit with `pnpm build`, then
-starts it with `pnpm start`, which runs `pnpm db:migrate`, `pnpm db:seed` (a no-op on production's
+starts it with `pnpm start`, which runs `pnpm db:migrate` (through `migrate-guarded.ts`, which copies production first when migrations are pending), `pnpm db:seed` (a no-op on production's
 data) and the server. Pending migrations therefore run on the first start of the new deploy. There
 is no pre-deploy command, because Railway doesn't mount the volume for one.
 
@@ -92,16 +100,28 @@ failed and the previous one keeps serving.
 
 ### Migrations that drop or rebuild tables
 
-Take a snapshot by hand **before merging** a migration that drops, renames or rebuilds a table, so
-there is a copy from just before it ran:
+**Production copies itself before every deploy that brings new migrations.** `pnpm start` migrates
+through `server/scripts/migrate-guarded.ts`: when the database hasn't run some of the deploy's
+migrations, it first copies the database (not uploads; migrations don't touch them) to
+`/data/backups/pre-migrate/<date-time>-<last migration>/central-flock.db`, counts every table's rows,
+migrates, and counts again. `report.json` beside the copy lists the migrations, both counts and any
+table that lost rows. Once the app is up it posts the result to the alerts channel: _row counts
+match_ (info), _Migrations removed rows_ (warning, with each table) or _Migrations failed_ (error).
+The newest 5 copies are kept; the nightly snapshot never overwrites them. Hotfixes get the same copy.
+
+So there is nothing to do before merging, but **read the alert after the deploy**. A drop that a
+migration meant to make (deleting rows on purpose) still shows as a warning. To restore from a
+pre-migration copy, follow [plans/railway-cutover.md](./plans/railway-cutover.md) → "Restoring from a
+snapshot" with that copy's `central-flock.db` (keep the current uploads).
+
+A snapshot by hand still works, for example before a risky restore:
 
 ```bash
 railway ssh --environment production --service central-flock -- pnpm snapshot:now
 ```
 
 It writes `/data/backups/<date>/` (the same place as the nightly snapshot, which it replaces for
-that day). Purely additive migrations (new columns, new tables) need nothing extra: the nightly
-snapshot covers them.
+that day).
 
 Drizzle's migrator ignores `PRAGMA foreign_keys = OFF`, so dropping a parent table can cascade into
 its children. Snapshot the child tables (or the whole DB, as above) and check their row counts after

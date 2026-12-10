@@ -13,7 +13,7 @@ and [plans/railway-cutover.md](../../plans/railway-cutover.md).
   staging has deployed its head commit (the required `Staging deploy` check, also posted as a
   comment on the PR). See RUNBOOK.md → Releasing.
 - **A merge to `main` deploys.** Railway builds with `pnpm build`, then starts with `pnpm start`,
-  which runs `db:migrate`, `db:seed` (a no-op in production) and the server. There is no
+  which runs `db:migrate` (copying production first when migrations are pending; RUNBOOK → "Migrations that drop or rebuild tables"), `db:seed` (a no-op in production) and the server. There is no
   pre-deploy command: Railway doesn't mount the volume for one.
 - **Migrations run at every start**, so a merged migration runs on the next deploy. One that drops
   or rebuilds a table needs a manual backup first (`railway ssh -- pnpm snapshot:now`); see

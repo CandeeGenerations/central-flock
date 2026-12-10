@@ -149,7 +149,8 @@ export function unannouncedReports(snapshotDir: string): StoredReport[] {
 export const RETRY_WINDOW_MS = 15 * 60_000
 
 /**
- * The newest report when it is a failure of these same migrations from the last RETRY_WINDOW_MS:
+ * The newest report when it is a failure (or an interrupted run) of these same migrations from the
+ * last RETRY_WINDOW_MS:
  * Railway restarting the failed start. Such a retry reuses that copy (the failed migrate rolled back,
  * so the database is as it was) and doesn't alert again, so a restart loop can neither flood the
  * alerts channel nor push older copies out of the newest KEEP_PRE_MIGRATE.
@@ -167,7 +168,9 @@ export function recentFailure(snapshotDir: string, migrations: string[], now = n
   const report = JSON.parse(fs.readFileSync(path.join(folder, 'report.json'), 'utf8')) as PreMigrationReport
   const recent = now.getTime() - Date.parse(report.takenAt) < RETRY_WINDOW_MS
   const same = report.migrations.join(',') === migrations.join(',')
-  return report.error && recent && same ? {folder, report} : null
+  // A report with no after-counts is a failure too: the run died mid-migrate (see reportAlert).
+  const failed = Boolean(report.error) || report.after === null
+  return failed && recent && same ? {folder, report} : null
 }
 
 export function reportAlert(report: PreMigrationReport): Alert {
@@ -177,6 +180,16 @@ export function reportAlert(report: PreMigrationReport): Alert {
       level: 'error',
       title: 'Migrations failed on deploy',
       text: `${report.error}. The database was copied first, to ${report.snapshot}. Railway keeps the previous deploy serving.`,
+      fields: [{title: 'Migrations', value: migrations}],
+    }
+  }
+  if (report.after === null) {
+    // Written before migrating and never finished: the process died mid-migrate (out of memory, the
+    // deploy replaced). The migrations may or may not have committed, and nothing was counted after.
+    return {
+      level: 'warning',
+      title: 'Migrations interrupted; outcome unknown',
+      text: `The deploy stopped while migrating, before the row counts could be checked. Compare the database with the copy from just before, ${report.snapshot}.`,
       fields: [{title: 'Migrations', value: migrations}],
     }
   }

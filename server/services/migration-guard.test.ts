@@ -158,6 +158,9 @@ describe('pre-migration copies and reports', () => {
     expect(recentFailure(dir, ['0066_x'], later)).toBeNull()
     expect(recentFailure(dir, ['0066_x', '0067_y'], soon)).toBeNull()
 
+    writeReport(folder, report(folder, {takenAt, after: null}))
+    expect(recentFailure(dir, ['0066_x'], soon)?.folder).toBe(folder)
+
     writeReport(folder, report(folder, {takenAt}))
     expect(recentFailure(dir, ['0066_x'], soon)).toBeNull()
   })
@@ -168,5 +171,8 @@ describe('pre-migration copies and reports', () => {
     expect(drop.level).toBe('warning')
     expect(drop.text).toContain('people: 2 → table gone')
     expect(reportAlert(report('/x', {after: null, error: 'db:migrate exited 1'})).level).toBe('error')
+    const interrupted = reportAlert(report('/x', {after: null}))
+    expect(interrupted.level).toBe('warning')
+    expect(interrupted.title).toBe('Migrations interrupted; outcome unknown')
   })
 })

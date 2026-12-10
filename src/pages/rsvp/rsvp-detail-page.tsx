@@ -5,11 +5,11 @@ import {RsvpListEditDialog} from '@/components/rsvp/rsvp-list-edit-dialog'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {MultiSelect} from '@/components/ui/multi-select'
 import {SearchInput} from '@/components/ui/search-input'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {formatDate, formatDateTime, localTimeFromUTC} from '@/lib/date'
@@ -221,6 +221,157 @@ export function RsvpDetailPage() {
     }
   }
 
+  const column = dataTableColumns<(typeof filteredEntries)[number]>()
+  const columns = column.columns([
+    column.display({
+      id: 'select',
+      header: () => <Checkbox checked={allFilteredSelected} onCheckedChange={toggleSelectAll} />,
+      meta: {headerClassName: 'w-10'},
+      cell: ({row}) => {
+        const entry = row.original
+        return (
+          <Checkbox
+            checked={selectedIds.has(entry.id)}
+            onCheckedChange={(checked) => {
+              setSelectedIds((prev) => {
+                const next = new Set(prev)
+                if (checked) next.add(entry.id)
+                else next.delete(entry.id)
+                return next
+              })
+            }}
+          />
+        )
+      },
+    }),
+    column.display({
+      id: 'name',
+      footer: () => `${filteredEntries.length} ${filteredEntries.length === 1 ? 'entry' : 'entries'}`,
+      header: 'Name',
+      meta: {footerClassName: 'font-medium', cellClassName: 'font-medium'},
+      cell: ({row}) => {
+        const entry = row.original
+        return formatFullName(entry)
+      },
+    }),
+    column.display({
+      id: 'status',
+      footer: () => (
+        <div className="flex flex-wrap gap-x-2 gap-y-0.5">
+          <span className="text-emerald-700 dark:text-emerald-400">Y {filteredTotals.byStatus.yes}</span>
+          <span className="text-rose-700 dark:text-rose-400">N {filteredTotals.byStatus.no}</span>
+          <span className="text-amber-700 dark:text-amber-400">M {filteredTotals.byStatus.maybe}</span>
+          <span className="text-muted-foreground">NR {filteredTotals.byStatus.no_response}</span>
+        </div>
+      ),
+      header: 'Status',
+      meta: {footerClassName: 'text-xs whitespace-normal', headerClassName: 'w-44'},
+      cell: ({row}) => {
+        const entry = row.original
+        return (
+          <Select
+            value={entry.status}
+            onValueChange={(v) => updateEntryMutation.mutate({entryId: entry.id, status: v as RsvpStatus})}
+          >
+            <SelectTrigger className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {STATUS_OPTIONS.map((o) => (
+                <SelectItem key={o.value} value={o.value}>
+                  {STATUS_LABELS[o.value]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )
+      },
+    }),
+    column.display({
+      id: 'headcount',
+      footer: () => filteredTotals.headcount,
+      header: 'Headcount',
+      meta: {
+        footerClassName: 'text-center tabular-nums font-medium',
+        headerClassName: 'w-24 text-center',
+        cellClassName: 'text-center tabular-nums',
+      },
+      cell: ({row}) => {
+        const entry = row.original
+        return entry.headcount ?? '—'
+      },
+    }),
+    column.display({
+      id: 'note',
+      footer: () => `${filteredTotals.notes} with ${filteredTotals.notes === 1 ? 'note' : 'notes'}`,
+      header: 'Note',
+      meta: {
+        footerClassName: 'text-sm text-muted-foreground',
+        cellClassName: 'max-w-[20rem] text-sm text-muted-foreground',
+      },
+      cell: ({row}) => {
+        const entry = row.original
+        return entry.note ? (
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="block truncate cursor-help">{entry.note}</span>
+              </TooltipTrigger>
+              <TooltipContent side="top" className="max-w-md whitespace-pre-wrap text-xs">
+                {entry.note}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        ) : (
+          '—'
+        )
+      },
+    }),
+    column.display({
+      id: 'responded',
+      header: 'Responded',
+      meta: {headerClassName: 'w-40', cellClassName: 'text-sm text-muted-foreground whitespace-nowrap'},
+      cell: ({row}) => {
+        const entry = row.original
+        return entry.respondedAt ? formatDateTime(entry.respondedAt) : '—'
+      },
+    }),
+    column.display({
+      id: 'edit',
+      header: '',
+      meta: {headerClassName: 'w-20'},
+      cell: ({row}) => {
+        const entry = row.original
+        return (
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              className="p-1 rounded hover:bg-muted cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+              onClick={() => copyInviteLink(entry)}
+              disabled={!entry.publicToken || !list.rsvpPublicUrlBase}
+              title={
+                !list.rsvpPublicUrlBase
+                  ? 'RSVP_PUBLIC_URL_BASE not configured'
+                  : !entry.publicToken
+                    ? 'No public token'
+                    : 'Copy invite link'
+              }
+            >
+              <Link2 className="h-4 w-4 text-muted-foreground" />
+            </button>
+            <button
+              type="button"
+              className="p-1 rounded hover:bg-muted cursor-pointer"
+              onClick={() => setEditingEntry(entry)}
+            >
+              <Pencil className="h-4 w-4 text-muted-foreground" />
+            </button>
+          </div>
+        )
+      },
+    }),
+  ])
+
   return (
     <div className="p-4 md:p-6 space-y-4">
       <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -334,136 +485,16 @@ export function RsvpDetailPage() {
         )}
 
         <div className="overflow-x-auto border-t">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-10">
-                  <Checkbox checked={allFilteredSelected} onCheckedChange={toggleSelectAll} />
-                </TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead className="w-44">Status</TableHead>
-                <TableHead className="w-24 text-center">Headcount</TableHead>
-                <TableHead>Note</TableHead>
-                <TableHead className="w-40">Responded</TableHead>
-                <TableHead className="w-20" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredEntries.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
-                    {list.entries.length === 0
-                      ? 'This list has no people yet — add some.'
-                      : 'No entries match the current filters.'}
-                  </TableCell>
-                </TableRow>
-              )}
-              {filteredEntries.map((entry) => (
-                <TableRow key={entry.id}>
-                  <TableCell>
-                    <Checkbox
-                      checked={selectedIds.has(entry.id)}
-                      onCheckedChange={(checked) => {
-                        setSelectedIds((prev) => {
-                          const next = new Set(prev)
-                          if (checked) next.add(entry.id)
-                          else next.delete(entry.id)
-                          return next
-                        })
-                      }}
-                    />
-                  </TableCell>
-                  <TableCell className="font-medium">{formatFullName(entry)}</TableCell>
-                  <TableCell>
-                    <Select
-                      value={entry.status}
-                      onValueChange={(v) => updateEntryMutation.mutate({entryId: entry.id, status: v as RsvpStatus})}
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {STATUS_OPTIONS.map((o) => (
-                          <SelectItem key={o.value} value={o.value}>
-                            {STATUS_LABELS[o.value]}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </TableCell>
-                  <TableCell className="text-center tabular-nums">{entry.headcount ?? '—'}</TableCell>
-                  <TableCell className="max-w-[20rem] text-sm text-muted-foreground">
-                    {entry.note ? (
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span className="block truncate cursor-help">{entry.note}</span>
-                          </TooltipTrigger>
-                          <TooltipContent side="top" className="max-w-md whitespace-pre-wrap text-xs">
-                            {entry.note}
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    ) : (
-                      '—'
-                    )}
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
-                    {entry.respondedAt ? formatDateTime(entry.respondedAt) : '—'}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        className="p-1 rounded hover:bg-muted cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-                        onClick={() => copyInviteLink(entry)}
-                        disabled={!entry.publicToken || !list.rsvpPublicUrlBase}
-                        title={
-                          !list.rsvpPublicUrlBase
-                            ? 'RSVP_PUBLIC_URL_BASE not configured'
-                            : !entry.publicToken
-                              ? 'No public token'
-                              : 'Copy invite link'
-                        }
-                      >
-                        <Link2 className="h-4 w-4 text-muted-foreground" />
-                      </button>
-                      <button
-                        type="button"
-                        className="p-1 rounded hover:bg-muted cursor-pointer"
-                        onClick={() => setEditingEntry(entry)}
-                      >
-                        <Pencil className="h-4 w-4 text-muted-foreground" />
-                      </button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-            {filteredEntries.length > 0 && (
-              <TableFooter>
-                <TableRow>
-                  <TableCell />
-                  <TableCell className="font-medium">
-                    {filteredEntries.length} {filteredEntries.length === 1 ? 'entry' : 'entries'}
-                  </TableCell>
-                  <TableCell className="text-xs whitespace-normal">
-                    <div className="flex flex-wrap gap-x-2 gap-y-0.5">
-                      <span className="text-emerald-700 dark:text-emerald-400">Y {filteredTotals.byStatus.yes}</span>
-                      <span className="text-rose-700 dark:text-rose-400">N {filteredTotals.byStatus.no}</span>
-                      <span className="text-amber-700 dark:text-amber-400">M {filteredTotals.byStatus.maybe}</span>
-                      <span className="text-muted-foreground">NR {filteredTotals.byStatus.no_response}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-center tabular-nums font-medium">{filteredTotals.headcount}</TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
-                    {filteredTotals.notes} with {filteredTotals.notes === 1 ? 'note' : 'notes'}
-                  </TableCell>
-                  <TableCell colSpan={2} />
-                </TableRow>
-              </TableFooter>
-            )}
-          </Table>
+          <DataTable
+            data={filteredEntries}
+            columns={columns}
+            getRowId={(entry) => String(entry.id)}
+            emptyMessage={
+              list.entries.length === 0
+                ? 'This list has no people yet — add some.'
+                : 'No entries match the current filters.'
+            }
+          />
         </div>
       </Card>
 

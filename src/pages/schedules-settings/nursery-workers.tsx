@@ -3,10 +3,9 @@ import {NurseryWorkerForm} from '@/components/nursery/nursery-worker-form'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
-import {Pagination} from '@/components/ui/pagination'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {SearchInput} from '@/components/ui/search-input'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import type {NurseryWorker} from '@/lib/nursery-api'
 import {createNurseryWorker, deleteNurseryWorker, updateNurseryWorker, updateWorkerServices} from '@/lib/nursery-api'
 import {nurseryKeys} from '@/lib/nursery-query-keys'
@@ -57,11 +56,6 @@ export function NurseryWorkersPane() {
     const q = debouncedSearch.toLowerCase()
     return workers.filter((w) => w.displayName.toLowerCase().includes(q))
   }, [workers, debouncedSearch])
-
-  const paginated = useMemo(() => {
-    const start = (page - 1) * PAGE_SIZE
-    return filtered.slice(start, start + PAGE_SIZE)
-  }, [filtered, page])
 
   const createMutation = useMutation({
     mutationFn: createNurseryWorker,
@@ -122,6 +116,103 @@ export function NurseryWorkersPane() {
 
   if (isLoading) return <PageSpinner />
 
+  const column = dataTableColumns<(typeof filtered)[number]>()
+  const columns = column.columns([
+    column.display({
+      id: 'name',
+      header: 'Name',
+      meta: {cellClassName: 'font-medium'},
+      cell: ({row}) => {
+        const worker = row.original
+        return worker.displayName
+      },
+    }),
+    column.display({
+      id: 'services',
+      header: 'Services',
+
+      cell: ({row}) => {
+        const worker = row.original
+        return (
+          <div className="flex gap-1 flex-wrap">
+            {worker.services.map((svc) => (
+              <Badge key={svc.serviceTimeId} variant="secondary" className="text-xs">
+                {serviceLabels.get(svc.serviceTimeId) ?? `#${svc.serviceTimeId}`}
+                {svc.maxPerMonth ? ` (${svc.maxPerMonth})` : ''}
+              </Badge>
+            ))}
+          </div>
+        )
+      },
+    }),
+    column.display({
+      id: 'maxMonth',
+      header: 'Max/Month',
+      meta: {headerClassName: 'text-center', cellClassName: 'text-center'},
+      cell: ({row}) => {
+        const worker = row.original
+        return worker.maxPerMonth
+      },
+    }),
+    column.display({
+      id: 'multiDay',
+      header: 'Multi-Day',
+      meta: {headerClassName: 'text-center', cellClassName: 'text-center'},
+      cell: ({row}) => {
+        const worker = row.original
+        return worker.allowMultiplePerDay ? 'Yes' : 'No'
+      },
+    }),
+    column.display({
+      id: 'active',
+      header: 'Active',
+      meta: {headerClassName: 'text-center', cellClassName: 'text-center'},
+      cell: ({row}) => {
+        const worker = row.original
+        return (
+          <button
+            type="button"
+            aria-pressed={worker.isActive}
+            title={worker.isActive ? 'Click to mark inactive' : 'Click to mark active'}
+            className={cn(
+              'rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors',
+              worker.isActive
+                ? 'bg-green-100 text-green-800 hover:bg-green-200 dark:bg-green-900/60 dark:text-green-200 dark:hover:bg-green-900'
+                : 'bg-muted text-muted-foreground hover:bg-muted/70',
+            )}
+            onClick={() => toggleActiveMutation.mutate({id: worker.id, isActive: !worker.isActive})}
+          >
+            {worker.isActive ? 'Active' : 'Inactive'}
+          </button>
+        )
+      },
+    }),
+    column.display({
+      id: 'col5',
+      header: '',
+      meta: {headerClassName: 'w-20'},
+      cell: ({row}) => {
+        const worker = row.original
+        return (
+          <div className="flex gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => {
+                setEditingWorker(worker)
+              }}
+            >
+              <Pencil className="h-4 w-4" />
+            </Button>
+            <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(worker)}>
+              <Trash2 className="h-4 w-4 text-destructive" />
+            </Button>
+          </div>
+        )
+      },
+    }),
+  ])
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -148,83 +239,19 @@ export function NurseryWorkersPane() {
           />
         </CardContent>
         <div className="overflow-x-auto border-t">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Services</TableHead>
-                <TableHead className="text-center">Max/Month</TableHead>
-                <TableHead className="text-center">Multi-Day</TableHead>
-                <TableHead className="text-center">Active</TableHead>
-                <TableHead className="w-20" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {paginated.map((worker) => (
-                <TableRow
-                  key={worker.id}
-                  className={cn('hover:bg-muted/50', !worker.isActive && 'text-muted-foreground')}
-                >
-                  <TableCell className="font-medium">{worker.displayName}</TableCell>
-                  <TableCell>
-                    <div className="flex gap-1 flex-wrap">
-                      {worker.services.map((svc) => (
-                        <Badge key={svc.serviceTimeId} variant="secondary" className="text-xs">
-                          {serviceLabels.get(svc.serviceTimeId) ?? `#${svc.serviceTimeId}`}
-                          {svc.maxPerMonth ? ` (${svc.maxPerMonth})` : ''}
-                        </Badge>
-                      ))}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-center">{worker.maxPerMonth}</TableCell>
-                  <TableCell className="text-center">{worker.allowMultiplePerDay ? 'Yes' : 'No'}</TableCell>
-                  <TableCell className="text-center">
-                    <button
-                      type="button"
-                      aria-pressed={worker.isActive}
-                      title={worker.isActive ? 'Click to mark inactive' : 'Click to mark active'}
-                      className={cn(
-                        'rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors',
-                        worker.isActive
-                          ? 'bg-green-100 text-green-800 hover:bg-green-200 dark:bg-green-900/60 dark:text-green-200 dark:hover:bg-green-900'
-                          : 'bg-muted text-muted-foreground hover:bg-muted/70',
-                      )}
-                      onClick={() => toggleActiveMutation.mutate({id: worker.id, isActive: !worker.isActive})}
-                    >
-                      {worker.isActive ? 'Active' : 'Inactive'}
-                    </button>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => {
-                          setEditingWorker(worker)
-                        }}
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(worker)}>
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {paginated.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
-                    {debouncedSearch ? 'No workers match your search.' : 'No workers yet. Add one to get started.'}
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
+          <DataTable
+            paging={{page: page, onPageChange: setPage, pageSize: PAGE_SIZE, noun: 'workers'}}
+            footerClassName="px-4"
+            data={filtered}
+            columns={columns}
+            getRowId={(worker) => String(worker.id)}
+            rowClassName={(tableRow) => {
+              const worker = tableRow.original
+              return cn('hover:bg-muted/50', !worker.isActive && 'text-muted-foreground')
+            }}
+            emptyMessage={debouncedSearch ? 'No workers match your search.' : 'No workers yet. Add one to get started.'}
+          />
         </div>
-        <CardContent>
-          <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} onPageChange={setPage} noun="workers" />
-        </CardContent>
       </Card>
 
       <NurseryWorkerForm

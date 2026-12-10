@@ -3,14 +3,13 @@ import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {DatePicker} from '@/components/ui/date-time-picker'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
-import {Pagination} from '@/components/ui/pagination'
 import {SearchInput} from '@/components/ui/search-input'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {formatDate} from '@/lib/date'
 import {schedulesQueries} from '@/lib/queries/schedules'
 import {
@@ -105,11 +104,6 @@ export function SpecialMusicSchedulesPage() {
     return schedules.filter((s) => s.scopeLabel.toLowerCase().includes(q) || s.status.toLowerCase().includes(q))
   }, [schedules, debouncedSearch])
 
-  const paginated = useMemo(() => {
-    const start = (page - 1) * PAGE_SIZE
-    return filtered.slice(start, start + PAGE_SIZE)
-  }, [filtered, page])
-
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
       // Entries first: dropping the envelope makes the scope unreadable, so the
@@ -175,6 +169,89 @@ export function SpecialMusicSchedulesPage() {
 
   if (isLoading) return <PageSpinner />
 
+  const column = dataTableColumns<(typeof filtered)[number]>()
+  const columns = column.columns([
+    column.display({
+      id: 'scope',
+      header: 'Scope',
+      meta: {cellClassName: 'font-medium'},
+      cell: ({row}) => {
+        const s = row.original
+        return s.scopeLabel
+      },
+    }),
+    column.display({
+      id: 'dates',
+      header: 'Dates',
+      meta: {cellClassName: 'text-muted-foreground text-sm'},
+      cell: ({row}) => {
+        const s = row.original
+        return (
+          <>
+            {s.scopeStart ? formatDate(s.scopeStart) : '—'} → {s.scopeEnd ? formatDate(s.scopeEnd) : '—'}
+          </>
+        )
+      },
+    }),
+    column.display({
+      id: 'status',
+      header: 'Status',
+
+      cell: ({row}) => {
+        const s = row.original
+        return (
+          <Badge variant={s.status === 'final' ? 'default' : 'secondary'}>
+            {s.status === 'final' ? 'Final' : 'Draft'}
+          </Badge>
+        )
+      },
+    }),
+    column.display({
+      id: 'created',
+      header: 'Created',
+      meta: {cellClassName: 'text-muted-foreground'},
+      cell: ({row}) => {
+        const s = row.original
+        return new Date(s.createdAt).toLocaleDateString()
+      },
+    }),
+    column.display({
+      id: 'col4',
+      header: '',
+      meta: {headerClassName: 'w-24'},
+      cell: ({row}) => {
+        const s = row.original
+        return (
+          <div className="flex items-center justify-end gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              title="Duplicate"
+              onClick={(e) => {
+                e.stopPropagation()
+                openDuplicate(s)
+              }}
+            >
+              <Copy className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              title="Delete"
+              onClick={(e) => {
+                e.stopPropagation()
+                setDeleteEntriesToo(false)
+                setDeleteTarget(s)
+              }}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
+        )
+      },
+    }),
+  ])
+
   return (
     <div className="space-y-4 p-4 md:p-6">
       <div className="flex items-center justify-between">
@@ -199,83 +276,18 @@ export function SpecialMusicSchedulesPage() {
           />
         </CardContent>
         <div className="overflow-x-auto border-t">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Scope</TableHead>
-                <TableHead>Dates</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Created</TableHead>
-                <TableHead className="w-24" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {paginated.map((s) => (
-                <TableRow
-                  key={s.id}
-                  className="hover:bg-muted/50 cursor-pointer"
-                  onClick={() => navigate({to: '/special-music/$id', params: {id: String(s.id)}})}
-                >
-                  <TableCell className="font-medium">{s.scopeLabel}</TableCell>
-                  <TableCell className="text-muted-foreground text-sm">
-                    {s.scopeStart ? formatDate(s.scopeStart) : '—'} → {s.scopeEnd ? formatDate(s.scopeEnd) : '—'}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={s.status === 'final' ? 'default' : 'secondary'}>
-                      {s.status === 'final' ? 'Final' : 'Draft'}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">{new Date(s.createdAt).toLocaleDateString()}</TableCell>
-                  <TableCell>
-                    <div className="flex items-center justify-end gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        title="Duplicate"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          openDuplicate(s)
-                        }}
-                      >
-                        <Copy className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        title="Delete"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          setDeleteEntriesToo(false)
-                          setDeleteTarget(s)
-                        }}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {paginated.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-muted-foreground py-8 text-center">
-                    {debouncedSearch
-                      ? 'No schedules match your search.'
-                      : 'No schedules yet. Create one to get started.'}
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
-        <CardContent>
-          <Pagination
-            page={page}
-            pageSize={PAGE_SIZE}
-            total={filtered.length}
-            onPageChange={setPage}
-            noun="schedules"
+          <DataTable
+            paging={{page: page, onPageChange: setPage, pageSize: PAGE_SIZE, noun: 'schedules'}}
+            footerClassName="px-4"
+            data={filtered}
+            columns={columns}
+            getRowId={(s) => String(s.id)}
+            onRowClick={(s) => navigate({to: '/special-music/$id', params: {id: String(s.id)}})}
+            emptyMessage={
+              debouncedSearch ? 'No schedules match your search.' : 'No schedules yet. Create one to get started.'
+            }
           />
-        </CardContent>
+        </div>
       </Card>
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>

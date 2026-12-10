@@ -108,31 +108,7 @@
       }
     },
     {
-      "files": [
-        "src/components/ui/**",
-        "src/pages/attendance-settings/recorders-section.tsx",
-        "src/pages/attendance-settings/service-times-section.tsx",
-        "src/pages/attendance/attendance-dashboard-page.tsx",
-        "src/pages/fair-booth/fair-booth-schedules-page.tsx",
-        "src/pages/fill-america/campaign-dashboard.tsx",
-        "src/pages/fill-america/campaign-list-page.tsx",
-        "src/pages/fill-america/campaign-view-page.tsx",
-        "src/pages/fill-america/households-section.tsx",
-        "src/pages/music-schedule/music-schedules-list-page.tsx",
-        "src/pages/nursery/nursery-schedules-page.tsx",
-        "src/pages/prayer-sheet/prayer-sheet-list-page.tsx",
-        "src/pages/rsvp/rsvp-detail-page.tsx",
-        "src/pages/rsvp/rsvp-list-page.tsx",
-        "src/pages/schedules-settings/nursery-workers.tsx",
-        "src/pages/schedules-settings/sunday-school-lessons.tsx",
-        "src/pages/schedules-settings/sunday-school-themes.tsx",
-        "src/pages/special-music/special-music-schedules-page.tsx",
-        "src/pages/sunday-school-roll/roll-list-page.tsx",
-        "src/pages/sunday-school-stats/departments-section.tsx",
-        "src/pages/sunday-school-stats/stats-page.tsx",
-        "src/pages/sunday-school/workers-notes-lessons-page.tsx",
-        "src/pages/sunday-school/workers-notes-list-page.tsx"
-      ],
+      "files": ["src/components/ui/**"],
       "rules": {
         "central-flock-tables/use-data-table": "off"
       }

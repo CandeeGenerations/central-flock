@@ -330,6 +330,12 @@ pilot. Instead of `react/forbid-elements` (pages render `<Table>`, not `<table>`
 unconverted files allow-listed; each section PR removes its files. Convention:
 [tables.md](../docs/conventions/tables.md).
 
+**Phase 6 done 2026-12-10.** Every list table is a `DataTable` (PRs 129, 130, 132 and the last batch),
+and `sortable-table-head` is deleted. The allowlist is gone: the rule is off only in `components/ui`,
+and the Sunday School quarter grid opts out on its import line with a reason. Along the way DataTable
+gained hidden columns, a totals footer, per-cell props for heatmaps, keyboard-openable rows, and calls
+cell renderers rather than mounting them, so inline edits keep focus. Phase 7 (Form + Zod) is next.
+
 ### After the migration
 
 - Service worker revisit (decision 19) with its own ADR superseding 0036.

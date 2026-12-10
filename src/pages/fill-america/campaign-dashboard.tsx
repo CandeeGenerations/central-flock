@@ -1,10 +1,10 @@
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {DATE_RANGE_PRESETS, type DateRange, DateRangePicker} from '@/components/ui/date-range-picker'
 import {Label} from '@/components/ui/label'
 import {SearchableSelect} from '@/components/ui/searchable-select'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {linreg, trendDelta} from '@/lib/chart-math'
 import {FA_METRIC_LABELS, type FaMetric} from '@/lib/fill-america-api'
 import {SEASONS, SEASON_LABELS, campaignShortLabel, seasonalPredecessors} from '@/lib/fill-america-core'
@@ -283,6 +283,55 @@ function MostFaithfulCard({season, from, to}: BoardFilter) {
   const {data} = useQuery(fillAmericaQueries.householdBoard(season, from, to))
   const rows = data?.rows ?? []
 
+  const column = dataTableColumns<(typeof rows)[number]>()
+  const columns = column.columns([
+    column.display({
+      id: 'rank',
+      header: '#',
+      meta: {headerClassName: 'w-10', cellClassName: 'text-muted-foreground tabular-nums'},
+      cell: ({row}) => {
+        const i = row.index
+        return i + 1
+      },
+    }),
+    column.display({
+      id: 'household',
+      header: 'Household',
+      meta: {cellClassName: 'font-medium'},
+      cell: ({row}) => {
+        const r = row.original
+        return r.householdName
+      },
+    }),
+    column.display({
+      id: 'tracts',
+      header: 'Tracts',
+      meta: {headerClassName: 'text-right', cellClassName: 'text-right font-semibold tabular-nums'},
+      cell: ({row}) => {
+        const r = row.original
+        return r.tracts.toLocaleString()
+      },
+    }),
+    column.display({
+      id: 'campaigns',
+      header: 'Campaigns',
+      meta: {headerClassName: 'text-right', cellClassName: 'text-muted-foreground text-right tabular-nums'},
+      cell: ({row}) => {
+        const r = row.original
+        return r.campaigns
+      },
+    }),
+    column.display({
+      id: 'avg',
+      header: 'Avg',
+      meta: {headerClassName: 'text-right', cellClassName: 'text-muted-foreground text-right tabular-nums'},
+      cell: ({row}) => {
+        const r = row.original
+        return r.avg.toLocaleString()
+      },
+    }),
+  ])
+
   return (
     <Card>
       <CardHeader>
@@ -290,37 +339,12 @@ function MostFaithfulCard({season, from, to}: BoardFilter) {
       </CardHeader>
       <CardContent>
         <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-10">#</TableHead>
-                <TableHead>Household</TableHead>
-                <TableHead className="text-right">Tracts</TableHead>
-                <TableHead className="text-right">Campaigns</TableHead>
-                <TableHead className="text-right">Avg</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((r, i) => (
-                <TableRow key={r.householdId}>
-                  <TableCell className="text-muted-foreground tabular-nums">{i + 1}</TableCell>
-                  <TableCell className="font-medium">{r.householdName}</TableCell>
-                  <TableCell className="text-right font-semibold tabular-nums">{r.tracts.toLocaleString()}</TableCell>
-                  <TableCell className="text-muted-foreground text-right tabular-nums">{r.campaigns}</TableCell>
-                  <TableCell className="text-muted-foreground text-right tabular-nums">
-                    {r.avg.toLocaleString()}
-                  </TableCell>
-                </TableRow>
-              ))}
-              {rows.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-muted-foreground py-8 text-center">
-                    Nothing reported in this range.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
+          <DataTable
+            data={rows}
+            columns={columns}
+            getRowId={(r) => String(r.householdId)}
+            emptyMessage="Nothing reported in this range."
+          />
         </div>
         <p className="text-muted-foreground mt-3 text-xs">
           Campaigns counts the ones where the household actually reported tracts, so a roster row copied forward and
@@ -338,6 +362,46 @@ function TopEffortsCard({season, from, to}: BoardFilter) {
   const {data} = useQuery(fillAmericaQueries.effortBoard(season, from, to))
   const rows = data?.rows ?? []
 
+  const column = dataTableColumns<(typeof rows)[number]>()
+  const columns = column.columns([
+    column.display({
+      id: 'rank',
+      header: '#',
+      meta: {headerClassName: 'w-10', cellClassName: 'text-muted-foreground tabular-nums'},
+      cell: ({row}) => {
+        const i = row.index
+        return i + 1
+      },
+    }),
+    column.display({
+      id: 'household',
+      header: 'Household',
+      meta: {cellClassName: 'font-medium'},
+      cell: ({row}) => {
+        const r = row.original
+        return r.householdName
+      },
+    }),
+    column.display({
+      id: 'tracts',
+      header: 'Tracts',
+      meta: {headerClassName: 'text-right', cellClassName: 'text-right font-semibold tabular-nums'},
+      cell: ({row}) => {
+        const r = row.original
+        return r.tracts.toLocaleString()
+      },
+    }),
+    column.display({
+      id: 'campaign',
+      header: 'Campaign',
+      meta: {cellClassName: 'text-muted-foreground whitespace-nowrap'},
+      cell: ({row}) => {
+        const r = row.original
+        return r.campaignTitle
+      },
+    }),
+  ])
+
   return (
     <Card>
       <CardHeader>
@@ -345,37 +409,13 @@ function TopEffortsCard({season, from, to}: BoardFilter) {
       </CardHeader>
       <CardContent>
         <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-10">#</TableHead>
-                <TableHead>Household</TableHead>
-                <TableHead className="text-right">Tracts</TableHead>
-                <TableHead>Campaign</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((r, i) => (
-                <TableRow
-                  key={`${r.householdId}-${r.campaignId}`}
-                  className="cursor-pointer"
-                  onClick={() => navigate({to: '/fill-america/$id', params: {id: String(r.campaignId)}})}
-                >
-                  <TableCell className="text-muted-foreground tabular-nums">{i + 1}</TableCell>
-                  <TableCell className="font-medium">{r.householdName}</TableCell>
-                  <TableCell className="text-right font-semibold tabular-nums">{r.tracts.toLocaleString()}</TableCell>
-                  <TableCell className="text-muted-foreground whitespace-nowrap">{r.campaignTitle}</TableCell>
-                </TableRow>
-              ))}
-              {rows.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={4} className="text-muted-foreground py-8 text-center">
-                    Nothing reported in this range.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
+          <DataTable
+            data={rows}
+            columns={columns}
+            getRowId={(r) => `${r.householdId}-${r.campaignId}`}
+            onRowClick={(r) => navigate({to: '/fill-america/$id', params: {id: String(r.campaignId)}})}
+            emptyMessage="Nothing reported in this range."
+          />
         </div>
         <p className="text-muted-foreground mt-3 text-xs">
           One household&rsquo;s whole campaign, not a single week. Retired households are left off. This board reads

@@ -1,7 +1,8 @@
 import {type PageSize, Pagination, resolvePageSize} from '@/components/ui/pagination'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
+import {Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {cn} from '@/lib/utils'
 import {
+  type Cell,
   type ColumnSort,
   type ColumnVisibilityState,
   type PaginationState,
@@ -25,7 +26,7 @@ import {
   useTable,
 } from '@tanstack/react-table'
 import {ArrowDown, ArrowUp, ArrowUpDown} from 'lucide-react'
-import type {MouseEvent, ReactNode} from 'react'
+import type {CSSProperties, KeyboardEvent, MouseEvent, ReactNode} from 'react'
 
 // The one table component (docs/conventions/tables.md): TanStack Table v9 for sorting and paging, the
 // shadcn Table primitives for the markup, so every list looks and behaves the same. Search and filters
@@ -39,6 +40,8 @@ export interface DataTableColumnMeta {
   cellClassName?: string
   /** Where the sort control sits, for numeric or action columns. */
   align?: 'left' | 'center' | 'right'
+  /** Classes for the column's footer cell (see `footer` on the column). */
+  footerClassName?: string
   /** Clicks in this column's cells don't reach `onRowClick` (checkboxes, action buttons). */
   stopRowClick?: boolean
 }
@@ -93,9 +96,14 @@ export interface DataTableProps<TData extends RowData> {
   /** Columns to hide, by id (`{subcode: false}`); the page owns and persists the choice. */
   columnVisibility?: ColumnVisibilityState
   emptyMessage?: ReactNode
-  /** Makes rows clickable. Buttons and links in a cell should stop propagation, or check `event.target`. */
-  onRowClick?: (row: TData, event: MouseEvent<HTMLTableRowElement>) => void
+  /**
+   * Makes rows clickable, and focusable with Enter to open. Buttons and links in a cell should stop propagation
+   * (`meta.stopRowClick`), or check `event.target`.
+   */
+  onRowClick?: (row: TData, event: MouseEvent<HTMLTableRowElement> | KeyboardEvent<HTMLTableRowElement>) => void
   rowClassName?: (row: Row<Features, TData>) => string | undefined
+  /** Per-cell extras that depend on the row, such as a heatmap background. */
+  getCellProps?: (cell: Cell<Features, TData, unknown>) => {style?: CSSProperties; className?: string} | undefined
   /** Wraps the table, such as `overflow-x-auto border-t` inside a Card. */
   containerClassName?: string
   /** Wraps the pagination footer, such as the Card's padding. */
@@ -131,6 +139,7 @@ export function DataTable<TData extends RowData>({
   emptyMessage = 'Nothing here yet.',
   onRowClick,
   rowClassName,
+  getCellProps,
   containerClassName,
   footerClassName,
 }: DataTableProps<TData>) {
@@ -167,6 +176,8 @@ export function DataTable<TData extends RowData>({
 
   const rows = table.getRowModel().rows
   const columnCount = table.getVisibleLeafColumns().length
+  // A totals row shows when any column defines `footer`.
+  const hasFooter = table.getVisibleLeafColumns().some((c) => c.columnDef.footer !== undefined)
 
   return (
     <>
@@ -219,11 +230,21 @@ export function DataTable<TData extends RowData>({
                 key={row.id}
                 className={cn(onRowClick && 'cursor-pointer', rowClassName?.(row))}
                 onClick={onRowClick ? (event) => onRowClick(row.original, event) : undefined}
+                tabIndex={onRowClick ? 0 : undefined}
+                onKeyDown={
+                  onRowClick
+                    ? (event) => {
+                        if (event.key === 'Enter' && event.target === event.currentTarget)
+                          onRowClick(row.original, event)
+                      }
+                    : undefined
+                }
               >
                 {row.getVisibleCells().map((cell) => (
                   <TableCell
                     key={cell.id}
-                    className={cell.column.columnDef.meta?.cellClassName}
+                    {...getCellProps?.(cell)}
+                    className={cn(cell.column.columnDef.meta?.cellClassName, getCellProps?.(cell)?.className)}
                     onClick={cell.column.columnDef.meta?.stopRowClick ? (e) => e.stopPropagation() : undefined}
                   >
                     {renderSlot(cell.column.columnDef.cell, cell.getContext())}
@@ -239,6 +260,19 @@ export function DataTable<TData extends RowData>({
               </TableRow>
             )}
           </TableBody>
+          {hasFooter && rows.length > 0 && (
+            <TableFooter>
+              {table.getFooterGroups().map((group) => (
+                <TableRow key={group.id}>
+                  {group.headers.map((header) => (
+                    <TableCell key={header.id} className={header.column.columnDef.meta?.footerClassName}>
+                      {header.isPlaceholder ? null : renderSlot(header.column.columnDef.footer, header.getContext())}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableFooter>
+          )}
         </Table>
       </div>
       {paging && total > 0 && (

@@ -1,11 +1,11 @@
 import {Button} from '@/components/ui/button'
 import {Card} from '@/components/ui/card'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {
   DAY_NAMES,
   type ServiceTime,
@@ -88,6 +88,101 @@ export function ServiceTimesSection() {
   if (isLoading) return <PageSpinner />
   const list = times ?? []
 
+  const column = dataTableColumns<(typeof list)[number]>()
+  const columns = column.columns([
+    column.display({
+      id: 'order',
+      header: 'Order',
+      meta: {headerClassName: 'w-20'},
+      cell: ({row}) => {
+        const i = row.index
+        return (
+          <div className="flex gap-0.5">
+            <Button variant="ghost" size="icon" disabled={i === 0} onClick={() => move(i, -1)}>
+              <ArrowUp className="h-4 w-4" />
+            </Button>
+            <Button variant="ghost" size="icon" disabled={i === list.length - 1} onClick={() => move(i, 1)}>
+              <ArrowDown className="h-4 w-4" />
+            </Button>
+          </div>
+        )
+      },
+    }),
+    column.display({
+      id: 'name',
+      header: 'Name',
+      meta: {cellClassName: 'font-medium'},
+      cell: ({row}) => {
+        const st = row.original
+        return st.name
+      },
+    }),
+    column.display({
+      id: 'day',
+      header: 'Day',
+
+      cell: ({row}) => {
+        const st = row.original
+        return DAY_NAMES[st.dayOfWeek]
+      },
+    }),
+    column.display({
+      id: 'time',
+      header: 'Time',
+
+      cell: ({row}) => {
+        const st = row.original
+        return formatTime(st.time)
+      },
+    }),
+    column.display({
+      id: 'records',
+      header: 'Records',
+      meta: {headerClassName: 'text-center', cellClassName: 'text-center text-muted-foreground'},
+      cell: ({row}) => {
+        const st = row.original
+        return st.recordCount
+      },
+    }),
+    column.display({
+      id: 'active',
+      header: 'Active',
+      meta: {headerClassName: 'text-center', cellClassName: 'text-center'},
+      cell: ({row}) => {
+        const st = row.original
+        return (
+          <Button variant="ghost" size="sm" onClick={() => toggleMutation.mutate({id: st.id, active: !st.active})}>
+            {st.active ? 'Active' : 'Retired'}
+          </Button>
+        )
+      },
+    }),
+    column.display({
+      id: 'col6',
+      header: '',
+      meta: {headerClassName: 'w-24'},
+      cell: ({row}) => {
+        const st = row.original
+        return (
+          <div className="flex gap-1">
+            <Button variant="ghost" size="icon" onClick={() => setEditing(st)}>
+              <Pencil className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              disabled={st.recordCount > 0}
+              title={st.recordCount > 0 ? 'Retire instead — it has records' : 'Delete'}
+              onClick={() => deleteMutation.mutate(st.id)}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
+        )
+      },
+    }),
+  ])
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -102,71 +197,16 @@ export function ServiceTimesSection() {
 
       <Card size="sm">
         <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-20">Order</TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead>Day</TableHead>
-                <TableHead>Time</TableHead>
-                <TableHead className="text-center">Records</TableHead>
-                <TableHead className="text-center">Active</TableHead>
-                <TableHead className="w-24" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {list.map((st, i) => (
-                <TableRow key={st.id} className={st.active ? '' : 'opacity-50'}>
-                  <TableCell>
-                    <div className="flex gap-0.5">
-                      <Button variant="ghost" size="icon" disabled={i === 0} onClick={() => move(i, -1)}>
-                        <ArrowUp className="h-4 w-4" />
-                      </Button>
-                      <Button variant="ghost" size="icon" disabled={i === list.length - 1} onClick={() => move(i, 1)}>
-                        <ArrowDown className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                  <TableCell className="font-medium">{st.name}</TableCell>
-                  <TableCell>{DAY_NAMES[st.dayOfWeek]}</TableCell>
-                  <TableCell>{formatTime(st.time)}</TableCell>
-                  <TableCell className="text-center text-muted-foreground">{st.recordCount}</TableCell>
-                  <TableCell className="text-center">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => toggleMutation.mutate({id: st.id, active: !st.active})}
-                    >
-                      {st.active ? 'Active' : 'Retired'}
-                    </Button>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex gap-1">
-                      <Button variant="ghost" size="icon" onClick={() => setEditing(st)}>
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        disabled={st.recordCount > 0}
-                        title={st.recordCount > 0 ? 'Retire instead — it has records' : 'Delete'}
-                        onClick={() => deleteMutation.mutate(st.id)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {list.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
-                    No service times yet. Add one to get started.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
+          <DataTable
+            data={list}
+            columns={columns}
+            getRowId={(st) => String(st.id)}
+            rowClassName={(tableRow) => {
+              const st = tableRow.original
+              return st.active ? '' : 'opacity-50'
+            }}
+            emptyMessage="No service times yet. Add one to get started."
+          />
         </div>
       </Card>
 

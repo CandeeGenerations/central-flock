@@ -1,12 +1,11 @@
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {type DateRange, DateRangePicker} from '@/components/ui/date-range-picker'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
-import {Pagination} from '@/components/ui/pagination'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {type Metric, type RecordEdit, type ServiceRecordRow, updateRecord} from '@/lib/attendance-api'
 import {linreg} from '@/lib/chart-math'
 import {formatDate} from '@/lib/date'
@@ -306,59 +305,97 @@ function RecordsTable({serviceTimeId, from, to}: {serviceTimeId: number | null; 
   })
 
   const all = records ?? []
-  const rows = all.slice((page - 1) * RECORDS_PAGE_SIZE, page * RECORDS_PAGE_SIZE)
+  const column = dataTableColumns<(typeof all)[number]>()
+  const columns = column.columns([
+    column.display({
+      id: 'date',
+      header: 'Date',
+      meta: {cellClassName: 'whitespace-nowrap'},
+      cell: ({row}) => {
+        const r = row.original
+        return formatDate(r.serviceDate)
+      },
+    }),
+    column.display({
+      id: 'service',
+      header: 'Service',
+
+      cell: ({row}) => {
+        const r = row.original
+        return r.serviceTimeName
+      },
+    }),
+    column.display({
+      id: 'attendance',
+      header: 'Attendance',
+      meta: {headerClassName: 'text-right', cellClassName: 'text-right'},
+      cell: ({row}) => {
+        const r = row.original
+        return r.attendance ?? '—'
+      },
+    }),
+    column.display({
+      id: 'streaming',
+      header: 'Streaming',
+      meta: {headerClassName: 'text-right', cellClassName: 'text-right'},
+      cell: ({row}) => {
+        const r = row.original
+        return r.streaming ?? '—'
+      },
+    }),
+    column.display({
+      id: 'total',
+      header: 'Total',
+      meta: {headerClassName: 'text-right', cellClassName: 'text-right font-medium'},
+      cell: ({row}) => {
+        const r = row.original
+        return (r.attendance ?? 0) + (r.streaming ?? 0)
+      },
+    }),
+    column.display({
+      id: 'enteredBy',
+      header: 'Entered by',
+      meta: {cellClassName: 'text-muted-foreground'},
+      cell: ({row}) => {
+        const r = row.original
+        return r.enteredBy ?? 'Imported'
+      },
+    }),
+    column.display({
+      id: 'col6',
+      header: '',
+      meta: {headerClassName: 'w-20'},
+      cell: ({row}) => {
+        const r = row.original
+        return (
+          <div className="flex gap-1">
+            <Button variant="ghost" size="icon" title="History" onClick={() => setHistoryRecord(r)}>
+              <History className="h-4 w-4" />
+            </Button>
+            <Button variant="ghost" size="icon" title="Edit" onClick={() => setEditing(r)}>
+              <Pencil className="h-4 w-4" />
+            </Button>
+          </div>
+        )
+      },
+    }),
+  ])
+
   return (
     <Card size="sm">
       <CardHeader>
         <CardTitle className="text-base">Recent records</CardTitle>
       </CardHeader>
       <div className="overflow-x-auto border-t">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Date</TableHead>
-              <TableHead>Service</TableHead>
-              <TableHead className="text-right">Attendance</TableHead>
-              <TableHead className="text-right">Streaming</TableHead>
-              <TableHead className="text-right">Total</TableHead>
-              <TableHead>Entered by</TableHead>
-              <TableHead className="w-20" />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((r) => (
-              <TableRow key={r.id}>
-                <TableCell className="whitespace-nowrap">{formatDate(r.serviceDate)}</TableCell>
-                <TableCell>{r.serviceTimeName}</TableCell>
-                <TableCell className="text-right">{r.attendance ?? '—'}</TableCell>
-                <TableCell className="text-right">{r.streaming ?? '—'}</TableCell>
-                <TableCell className="text-right font-medium">{(r.attendance ?? 0) + (r.streaming ?? 0)}</TableCell>
-                <TableCell className="text-muted-foreground">{r.enteredBy ?? 'Imported'}</TableCell>
-                <TableCell>
-                  <div className="flex gap-1">
-                    <Button variant="ghost" size="icon" title="History" onClick={() => setHistoryRecord(r)}>
-                      <History className="h-4 w-4" />
-                    </Button>
-                    <Button variant="ghost" size="icon" title="Edit" onClick={() => setEditing(r)}>
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-            {rows.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
-                  No records in this range.
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
+        <DataTable
+          paging={{page: page, onPageChange: setPage, pageSize: RECORDS_PAGE_SIZE, noun: 'records'}}
+          footerClassName="px-4"
+          data={all}
+          columns={columns}
+          getRowId={(r) => String(r.id)}
+          emptyMessage="No records in this range."
+        />
       </div>
-      <CardContent>
-        <Pagination page={page} pageSize={RECORDS_PAGE_SIZE} total={all.length} onPageChange={setPage} noun="records" />
-      </CardContent>
       <EditRecordDialog
         record={editing}
         pending={mut.isPending}

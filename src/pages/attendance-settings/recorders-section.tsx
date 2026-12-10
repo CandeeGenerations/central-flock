@@ -1,10 +1,10 @@
 import {Button} from '@/components/ui/button'
 import {Card} from '@/components/ui/card'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {
   type Recorder,
   createRecorder,
@@ -18,6 +18,8 @@ import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Copy, Link2, Pencil, Plus, RefreshCw, Trash2} from 'lucide-react'
 import {useState} from 'react'
 import {toast} from 'sonner'
+
+const column = dataTableColumns<Recorder>()
 
 export function RecordersSection() {
   const qc = useQueryClient()
@@ -84,6 +86,88 @@ export function RecordersSection() {
   if (isLoading) return <PageSpinner />
   const list = recorders ?? []
 
+  const columns = column.columns([
+    column.display({
+      id: 'name',
+      header: 'Name',
+      meta: {cellClassName: 'font-medium'},
+      cell: ({row}) => {
+        const r = row.original
+        return r.name
+      },
+    }),
+    column.display({
+      id: 'edits',
+      header: 'Edits',
+      meta: {headerClassName: 'text-center', cellClassName: 'text-center text-muted-foreground'},
+      cell: ({row}) => {
+        const r = row.original
+        return r.editCount
+      },
+    }),
+    column.display({
+      id: 'active',
+      header: 'Active',
+      meta: {headerClassName: 'text-center', cellClassName: 'text-center'},
+      cell: ({row}) => {
+        const r = row.original
+        return (
+          <Button variant="ghost" size="sm" onClick={() => toggleMut.mutate({id: r.id, active: !r.active})}>
+            {r.active ? 'Active' : 'Retired'}
+          </Button>
+        )
+      },
+    }),
+    column.display({
+      id: 'link',
+      header: 'Link',
+      meta: {headerClassName: 'w-48'},
+      cell: ({row}) => {
+        const r = row.original
+        return (
+          <div className="flex gap-1">
+            <Button variant="outline" size="sm" disabled={!base} onClick={() => copyLink(r)}>
+              <Copy className="h-3.5 w-3.5 mr-1" />
+              Copy
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              title="Regenerate link (invalidates old)"
+              onClick={() => regenMut.mutate(r.id)}
+            >
+              <RefreshCw className="h-4 w-4" />
+            </Button>
+          </div>
+        )
+      },
+    }),
+    column.display({
+      id: 'col4',
+      header: '',
+      meta: {headerClassName: 'w-24'},
+      cell: ({row}) => {
+        const r = row.original
+        return (
+          <div className="flex gap-1">
+            <Button variant="ghost" size="icon" onClick={() => setEditing(r)}>
+              <Pencil className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              disabled={r.editCount > 0}
+              title={r.editCount > 0 ? 'Retire instead — has history' : 'Delete'}
+              onClick={() => deleteMut.mutate(r.id)}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
+        )
+      },
+    }),
+  ])
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -101,70 +185,21 @@ export function RecordersSection() {
 
       <Card size="sm">
         <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead className="text-center">Edits</TableHead>
-                <TableHead className="text-center">Active</TableHead>
-                <TableHead className="w-48">Link</TableHead>
-                <TableHead className="w-24" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {list.map((r) => (
-                <TableRow key={r.id} className={r.active ? '' : 'opacity-50'}>
-                  <TableCell className="font-medium">{r.name}</TableCell>
-                  <TableCell className="text-center text-muted-foreground">{r.editCount}</TableCell>
-                  <TableCell className="text-center">
-                    <Button variant="ghost" size="sm" onClick={() => toggleMut.mutate({id: r.id, active: !r.active})}>
-                      {r.active ? 'Active' : 'Retired'}
-                    </Button>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex gap-1">
-                      <Button variant="outline" size="sm" disabled={!base} onClick={() => copyLink(r)}>
-                        <Copy className="h-3.5 w-3.5 mr-1" />
-                        Copy
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        title="Regenerate link (invalidates old)"
-                        onClick={() => regenMut.mutate(r.id)}
-                      >
-                        <RefreshCw className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex gap-1">
-                      <Button variant="ghost" size="icon" onClick={() => setEditing(r)}>
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        disabled={r.editCount > 0}
-                        title={r.editCount > 0 ? 'Retire instead — has history' : 'Delete'}
-                        onClick={() => deleteMut.mutate(r.id)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {list.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
-                    <Link2 className="h-5 w-5 mx-auto mb-2 opacity-50" />
-                    No recorders yet. Add one to generate a link.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
+          <DataTable
+            data={list}
+            columns={columns}
+            getRowId={(r) => String(r.id)}
+            rowClassName={(tableRow) => {
+              const r = tableRow.original
+              return r.active ? '' : 'opacity-50'
+            }}
+            emptyMessage={
+              <>
+                <Link2 className="h-5 w-5 mx-auto mb-2 opacity-50" />
+                No recorders yet. Add one to generate a link.
+              </>
+            }
+          />
         </div>
       </Card>
 

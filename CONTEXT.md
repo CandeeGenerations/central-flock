@@ -867,6 +867,42 @@ Metricool. Checked at the start of every **Story Run**. A failed Connection stop
 anything is edited and offers Reconnect.
 _Avoid_: Integration, Account.
 
+**Bot**:
+An outside AI signed in to Central Flock through MCP, such as the Grok devotion bot. It can use
+only the **Areas** ticked when it signed in, stays signed in until it is switched off in Settings
+or goes 90 days unused, and never sends texts or messages. The screens call the feature "the
+Shepherd's Assistant". The reverse of a **Connection**, which is Central Flock signing in elsewhere.
+_Avoid_: Connection, Assistant (in code and docs), Agent, Client, Integration.
+
+**Area**:
+A group of a **Bot**'s tools that is approved as one, such as "Devotions — read" or "Nursery —
+read". Reading and changing the same data are separate Areas.
+_Avoid_: Scope, Permission.
+
+### Sign-in
+
+**Owner**:
+The one person who signs in to a Central Flock instance. Each church runs its own instance (its
+own deployment, database and domain), so an instance has exactly one Owner and no other accounts.
+Distinct from a **Recorder**, who only enters attendance through the public app, and from an AI
+assistant, which acts through an approved connection.
+_Avoid_: User, Admin, Account.
+
+**Passkey**:
+A sign-in key the Owner registered with the instance, kept by an authenticator such as iCloud
+Keychain or a password manager like Bitwarden, and unlocked with Face ID, Touch ID or the manager's
+PIN. An authenticator may sync it to several devices, so a Passkey is named for where it is kept,
+not for one device. The Owner may hold several; removing one cuts it off on every device that
+syncs it, signs the Owner out everywhere, and leaves the others working.
+_Avoid_: Credential, Security key, Token.
+
+**Sign-in Code**:
+A short one-time code emailed to the Owner's address, good for a few minutes and a few tries. The
+only way in without a **Passkey**: it is how the Owner first signs in to a new instance and how
+they get back in after losing every device, and in both cases they are then offered to register a
+Passkey. There is no password.
+_Avoid_: OTP, Magic link, Password, Verification code.
+
 ## Relationships
 
 - A fair day has one or two **Slots**; a **Signup** is created against exactly one **Slot**

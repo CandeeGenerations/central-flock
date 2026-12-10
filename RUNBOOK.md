@@ -27,7 +27,7 @@ environment whose `RAILWAY_ENVIRONMENT_NAME` isn't `production` is forced into s
   production's files are never opened, even if the volume was copied;
 - no texts, Claude calls, MCP, webhooks or background jobs; no snapshots; Sentry tags errors with
   the environment's name;
-- no login: it drops the `AUTH_PASSWORD_HASH`/`JWT_SECRET` it copies from staging (staging keeps its
+- no login: it drops the `OWNER_EMAIL`/`JWT_SECRET` it copies from staging (staging keeps its
   own). It holds only fake data, but don't paste anything real into it.
 
 A PR branch cut from `main` before this guard merged (PR 32) doesn't have it: merge or rebase
@@ -75,6 +75,11 @@ starts it with `pnpm start`, which runs `pnpm db:migrate`, `pnpm db:seed` (a no-
 data) and the server. Pending migrations therefore run on the first start of the new deploy. There
 is no pre-deploy command, because Railway doesn't mount the volume for one.
 
+`railway.json` gives every environment a health check on `/api/auth/status` (300 s to answer 200,
+which covers the migrations). The route loads the sign-in code, so a deploy whose start-up failed
+or whose sign-in can't load (as when `pnpm start` stopped preloading `reflect-metadata`) is marked
+failed and the previous one keeps serving.
+
 - Check a change on its PR environment before merging it into `staging`, and on `staging` (real
   data) before releasing it.
 - After a release merges, watch the deploy in Railway or with
@@ -114,6 +119,10 @@ Every change goes through `staging` first. Releasing is one merge; the rest is a
    title and description preview the next version and `CHANGELOG.md` entry, worked out from the
    conventional commit titles since the last tag (`commit-and-tag-version`, configured in
    `.versionrc.json`): `feat` → minor, `fix` → patch, a breaking change (`feat!:`) → major.
+   **Staging Deploy Status** (`.github/workflows/staging-deploy-status.yaml`) follows Railway's
+   staging deploy of the PR's head commit: it sets the `Staging deploy` check, which `main`'s
+   ruleset requires, and keeps one comment on the release PR saying whether staging is deploying,
+   up or failed.
 3. **Merge the release PR with "Create a merge commit"** when `staging` has been checked. `main`'s
    ruleset allows nothing else. That deploys production. **Release**
    (`.github/workflows/release.yaml`) then:
@@ -131,6 +140,8 @@ changelog: write them for a reader.
 version, tags it and brings `staging` up to date. If `staging` has commits `main` lacks, it can't be
 fast-forwarded, so Release opens a sync PR, `main` → `staging`: merge it with a merge commit, never
 a squash.
+A hotfix PR never gets the `Staging deploy` check (only `staging` deploys set it), so merge it
+with the ruleset bypass.
 
 ## Rolling back a bad deploy
 
@@ -148,6 +159,56 @@ a squash.
    the schedulers starting.
 
 Investigate what went wrong on a copy (load it into `staging`, see above), not on production.
+
+## Bots (the Shepherd's Assistant)
+
+Outside AIs sign in to Central Flock's MCP server at `/mcp` (plans/central-flock-mcp.md). Grok
+connects to **production only**; staging's import signs every Bot out of the copy.
+
+- **Connect Grok:** grok.com → Connectors → New Connector → Custom, URL `https://flock.cgen.cc/mcp`.
+  Grok opens Central Flock's sign-in in a popup: log in, tick the Areas it should have, Allow.
+- **See or switch one off:** Settings → The Shepherd's Assistant shows each Bot, its Areas and its
+  last use. Switch off stops its tokens at once; it signs in again through the consent page.
+- **Lifetimes:** an access token lasts an hour; the refresh token is replaced on every use and
+  lapses after 90 days unused, so an active Bot stays signed in.
+- **Test a change on a PR environment** with `pnpm mcp:check https://<pr-environment>.up.railway.app`:
+  it registers, clicks Allow in a headless browser, calls every tool and checks token refresh.
+  Never point it, or any test client, at production.
+
+## Sign-in
+
+The Owner signs in with a passkey or a Sign-in Code emailed to `OWNER_EMAIL`; there is no password
+([ADR 0046](docs/adr/0046-passkeys-and-sign-in-codes-replace-the-password.md)). Production and
+staging need, in Railway → Variables:
+
+| Variable         | What                                                                                |
+| ---------------- | ----------------------------------------------------------------------------------- |
+| `OWNER_EMAIL`    | Where codes go. Its inbox is the master key: give it two-factor sign-in.            |
+| `JWT_SECRET`     | Signs sessions, challenges and code hashes. Changing it signs everyone out.         |
+| `RESEND_API_KEY` | Sends the codes (resend.com → API Keys, "Sending access").                          |
+| `RESEND_FROM`    | Optional. Default `Central Flock <flock@candeegenerations.com>`; a verified sender. |
+| `EMAIL_REPLY_TO` | Optional. Where replies go; defaults to `OWNER_EMAIL`.                              |
+
+- **Fails closed.** Outside a sandbox the app won't start without the first three: the process
+  exits, the health check (`railway.json` → `/api/auth/status`) fails, and Railway keeps the
+  previous deploy running. Add the variable and redeploy.
+- **Sending domain.** In Resend → Domains, add `candeegenerations.com` (or the `RESEND_FROM`
+  domain) and the SPF/DKIM records it lists, before the first code is sent.
+- **Staging** emails only `OWNER_EMAIL` (sandbox rule). Production's passkeys are dropped when
+  real data is loaded into staging; sign in there with a code and add a staging passkey.
+- **Lost every device:** "Email me a code" on the login page, then add a passkey again.
+- **Lost one device:** Settings → Sign-in → Remove its passkey. That signs out every other device.
+- **Suspect a session was stolen:** Settings → Sign-in → Sign out everywhere (or change
+  `JWT_SECRET`).
+
+### Cutover from the password (once)
+
+1. Set `OWNER_EMAIL` and `RESEND_API_KEY` on **staging** and **production** and verify the sending
+   domain in Resend. Then merge the passkey PR into `staging`: without them staging's deploy fails.
+2. On staging, sign in with a code and add a passkey; then release to production.
+3. On production: sign in with a code (existing sessions end at the switch), add a passkey on the
+   iPhone (iCloud Keychain) and one in Bitwarden on the laptop.
+4. Delete `AUTH_PASSWORD_HASH` from Railway; nothing reads it any more.
 
 ## Upgrading Claude models
 

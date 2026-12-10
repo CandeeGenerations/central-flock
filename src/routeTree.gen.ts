@@ -10,16 +10,24 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as McpRouteImport } from './routes/mcp'
 import { Route as WebhooksRouteRouteImport } from './routes/webhooks/route'
+import { Route as DotwellKnownOauthAuthorizationServerRouteImport } from './routes/[.]well-known/oauth-authorization-server'
+import { Route as DotwellKnownOauthProtectedResourceRouteImport } from './routes/[.]well-known/oauth-protected-resource'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppSplatRouteImport } from './routes/_app/$'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
-import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AppSettingsRouteRouteImport } from './routes/_app/settings/route'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
+import { Route as OauthAuthorizeRouteImport } from './routes/oauth.authorize'
+import { Route as OauthRegisterRouteImport } from './routes/oauth.register'
+import { Route as OauthRevokeRouteImport } from './routes/oauth.revoke'
+import { Route as OauthTokenRouteImport } from './routes/oauth.token'
 import { Route as UploadsSplatRouteImport } from './routes/uploads/$'
 import { Route as WebhooksSplatRouteImport } from './routes/webhooks/$'
 import { Route as WebhooksQuotesRouteImport } from './routes/webhooks/quotes'
 import { Route as WebhooksSermonsRouteImport } from './routes/webhooks/sermons'
+import { Route as DotwellKnownOauthProtectedResourceSplatRouteImport } from './routes/[.]well-known/oauth-protected-resource/$'
 import { Route as AppAttendanceIndexRouteImport } from './routes/_app/attendance/index'
 import { Route as AppAttendanceRecordersRouteImport } from './routes/_app/attendance/recorders'
 import { Route as AppAttendanceSettingsRouteRouteImport } from './routes/_app/attendance/settings/route'
@@ -58,12 +66,18 @@ import { Route as AppRsvpIdRouteImport } from './routes/_app/rsvp/$id'
 import { Route as AppSchedulesSettingsRouteRouteImport } from './routes/_app/schedules/settings/route'
 import { Route as AppSermonsResearchRouteImport } from './routes/_app/sermons/research'
 import { Route as AppSermonsVerseStripsRouteImport } from './routes/_app/sermons/verse-strips'
+import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
+import { Route as AppSettingsCalendarRouteImport } from './routes/_app/settings/calendar'
+import { Route as AppSettingsConnectionsRouteImport } from './routes/_app/settings/connections'
+import { Route as AppSettingsDevotionsRouteImport } from './routes/_app/settings/devotions'
+import { Route as AppSettingsGeneralRouteImport } from './routes/_app/settings/general'
+import { Route as AppSettingsMessagingRouteImport } from './routes/_app/settings/messaging'
+import { Route as AppSettingsSignInRouteImport } from './routes/_app/settings/sign-in'
 import { Route as AppSpecialMusicIndexRouteImport } from './routes/_app/special-music/index'
 import { Route as AppSpecialMusicIdRouteImport } from './routes/_app/special-music/$id'
 import { Route as AppSundaySchoolStatsRouteImport } from './routes/_app/sunday-school/stats'
 import { Route as AppTemplatesIndexRouteImport } from './routes/_app/templates/index'
 import { Route as AppTemplatesNewRouteImport } from './routes/_app/templates/new'
-import { Route as ApiAuthLoginRouteImport } from './routes/api/auth.login'
 import { Route as ApiAuthLogoutRouteImport } from './routes/api/auth.logout'
 import { Route as ApiAuthStatusRouteImport } from './routes/api/auth.status'
 import { Route as ApiDevotionsTimestampsRouteImport } from './routes/api/devotions.timestamps'
@@ -107,6 +121,10 @@ import { Route as AppSermonsSearchesIdRouteImport } from './routes/_app/sermons/
 import { Route as AppSermonsSocialIndexRouteImport } from './routes/_app/sermons/social/index'
 import { Route as AppSermonsSocialIdRouteImport } from './routes/_app/sermons/social/$id'
 import { Route as AppTemplatesIdEditRouteImport } from './routes/_app/templates/$id/edit'
+import { Route as ApiAuthCodeSendRouteImport } from './routes/api/auth.code.send'
+import { Route as ApiAuthCodeVerifyRouteImport } from './routes/api/auth.code.verify'
+import { Route as ApiAuthPasskeyOptionsRouteImport } from './routes/api/auth.passkey.options'
+import { Route as ApiAuthPasskeyVerifyRouteImport } from './routes/api/auth.passkey.verify'
 import { Route as ApiConnectionsProviderCallbackRouteImport } from './routes/api/connections.$provider.callback'
 import { Route as ApiGroupsIdExportRouteImport } from './routes/api/groups.$id.export'
 import { Route as WebhooksAttendanceTokenRecordRouteImport } from './routes/webhooks/attendance/$token.record'
@@ -136,11 +154,28 @@ const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
+const McpRoute = McpRouteImport.update({
+  id: '/mcp',
+  path: '/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WebhooksRouteRoute = WebhooksRouteRouteImport.update({
   id: '/webhooks',
   path: '/webhooks',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DotwellKnownOauthAuthorizationServerRoute =
+  DotwellKnownOauthAuthorizationServerRouteImport.update({
+    id: '/.well-known/oauth-authorization-server',
+    path: '/.well-known/oauth-authorization-server',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const DotwellKnownOauthProtectedResourceRoute =
+  DotwellKnownOauthProtectedResourceRouteImport.update({
+    id: '/.well-known/oauth-protected-resource',
+    path: '/.well-known/oauth-protected-resource',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -156,7 +191,7 @@ const AppDashboardRoute = AppDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AppRoute,
 } as any)
-const AppSettingsRoute = AppSettingsRouteImport.update({
+const AppSettingsRouteRoute = AppSettingsRouteRouteImport.update({
   id: '/settings',
   path: '/settings',
   getParentRoute: () => AppRoute,
@@ -164,6 +199,26 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
 const ApiSplatRoute = ApiSplatRouteImport.update({
   id: '/api/$',
   path: '/api/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OauthAuthorizeRoute = OauthAuthorizeRouteImport.update({
+  id: '/oauth/authorize',
+  path: '/oauth/authorize',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OauthRegisterRoute = OauthRegisterRouteImport.update({
+  id: '/oauth/register',
+  path: '/oauth/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OauthRevokeRoute = OauthRevokeRouteImport.update({
+  id: '/oauth/revoke',
+  path: '/oauth/revoke',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OauthTokenRoute = OauthTokenRouteImport.update({
+  id: '/oauth/token',
+  path: '/oauth/token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const UploadsSplatRoute = UploadsSplatRouteImport.update({
@@ -186,6 +241,12 @@ const WebhooksSermonsRoute = WebhooksSermonsRouteImport.update({
   path: '/sermons',
   getParentRoute: () => WebhooksRouteRoute,
 } as any)
+const DotwellKnownOauthProtectedResourceSplatRoute =
+  DotwellKnownOauthProtectedResourceSplatRouteImport.update({
+    id: '/$',
+    path: '/$',
+    getParentRoute: () => DotwellKnownOauthProtectedResourceRoute,
+  } as any)
 const AppAttendanceIndexRoute = AppAttendanceIndexRouteImport.update({
   id: '/attendance/',
   path: '/attendance/',
@@ -378,6 +439,41 @@ const AppSermonsVerseStripsRoute = AppSermonsVerseStripsRouteImport.update({
   path: '/sermons/verse-strips',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppSettingsRouteRoute,
+} as any)
+const AppSettingsCalendarRoute = AppSettingsCalendarRouteImport.update({
+  id: '/calendar',
+  path: '/calendar',
+  getParentRoute: () => AppSettingsRouteRoute,
+} as any)
+const AppSettingsConnectionsRoute = AppSettingsConnectionsRouteImport.update({
+  id: '/connections',
+  path: '/connections',
+  getParentRoute: () => AppSettingsRouteRoute,
+} as any)
+const AppSettingsDevotionsRoute = AppSettingsDevotionsRouteImport.update({
+  id: '/devotions',
+  path: '/devotions',
+  getParentRoute: () => AppSettingsRouteRoute,
+} as any)
+const AppSettingsGeneralRoute = AppSettingsGeneralRouteImport.update({
+  id: '/general',
+  path: '/general',
+  getParentRoute: () => AppSettingsRouteRoute,
+} as any)
+const AppSettingsMessagingRoute = AppSettingsMessagingRouteImport.update({
+  id: '/messaging',
+  path: '/messaging',
+  getParentRoute: () => AppSettingsRouteRoute,
+} as any)
+const AppSettingsSignInRoute = AppSettingsSignInRouteImport.update({
+  id: '/sign-in',
+  path: '/sign-in',
+  getParentRoute: () => AppSettingsRouteRoute,
+} as any)
 const AppSpecialMusicIndexRoute = AppSpecialMusicIndexRouteImport.update({
   id: '/special-music/',
   path: '/special-music/',
@@ -402,11 +498,6 @@ const AppTemplatesNewRoute = AppTemplatesNewRouteImport.update({
   id: '/templates/new',
   path: '/templates/new',
   getParentRoute: () => AppRoute,
-} as any)
-const ApiAuthLoginRoute = ApiAuthLoginRouteImport.update({
-  id: '/api/auth/login',
-  path: '/api/auth/login',
-  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAuthLogoutRoute = ApiAuthLogoutRouteImport.update({
   id: '/api/auth/logout',
@@ -645,6 +736,26 @@ const AppTemplatesIdEditRoute = AppTemplatesIdEditRouteImport.update({
   path: '/templates/$id/edit',
   getParentRoute: () => AppRoute,
 } as any)
+const ApiAuthCodeSendRoute = ApiAuthCodeSendRouteImport.update({
+  id: '/api/auth/code/send',
+  path: '/api/auth/code/send',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthCodeVerifyRoute = ApiAuthCodeVerifyRouteImport.update({
+  id: '/api/auth/code/verify',
+  path: '/api/auth/code/verify',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthPasskeyOptionsRoute = ApiAuthPasskeyOptionsRouteImport.update({
+  id: '/api/auth/passkey/options',
+  path: '/api/auth/passkey/options',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAuthPasskeyVerifyRoute = ApiAuthPasskeyVerifyRouteImport.update({
+  id: '/api/auth/passkey/verify',
+  path: '/api/auth/passkey/verify',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiConnectionsProviderCallbackRoute =
   ApiConnectionsProviderCallbackRouteImport.update({
     id: '/api/connections/$provider/callback',
@@ -791,16 +902,24 @@ const WebhooksAttendanceTokenRecordServiceTimeIdDateRoute =
 export interface FileRoutesByFullPath {
   '/webhooks': typeof WebhooksRouteRouteWithChildren
   '/': typeof AppIndexRoute
+  '/mcp': typeof McpRoute
+  '/settings': typeof AppSettingsRouteRouteWithChildren
+  '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
+  '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   '/$': typeof AppSplatRoute
   '/dashboard': typeof AppDashboardRoute
-  '/settings': typeof AppSettingsRoute
   '/api/$': typeof ApiSplatRoute
+  '/oauth/authorize': typeof OauthAuthorizeRoute
+  '/oauth/register': typeof OauthRegisterRoute
+  '/oauth/revoke': typeof OauthRevokeRoute
+  '/oauth/token': typeof OauthTokenRoute
   '/uploads/$': typeof UploadsSplatRoute
   '/webhooks/$': typeof WebhooksSplatRoute
   '/webhooks/quotes': typeof WebhooksQuotesRoute
   '/webhooks/sermons': typeof WebhooksSermonsRouteWithChildren
   '/attendance/settings': typeof AppAttendanceSettingsRouteRouteWithChildren
   '/schedules/settings': typeof AppSchedulesSettingsRouteRouteWithChildren
+  '/.well-known/oauth-protected-resource/$': typeof DotwellKnownOauthProtectedResourceSplatRoute
   '/attendance/recorders': typeof AppAttendanceRecordersRoute
   '/attendance/times': typeof AppAttendanceTimesRoute
   '/calendar/events-story': typeof AppCalendarEventsStoryRoute
@@ -826,10 +945,15 @@ export interface FileRoutesByFullPath {
   '/rsvp/$id': typeof AppRsvpIdRoute
   '/sermons/research': typeof AppSermonsResearchRoute
   '/sermons/verse-strips': typeof AppSermonsVerseStripsRoute
+  '/settings/calendar': typeof AppSettingsCalendarRoute
+  '/settings/connections': typeof AppSettingsConnectionsRoute
+  '/settings/devotions': typeof AppSettingsDevotionsRoute
+  '/settings/general': typeof AppSettingsGeneralRoute
+  '/settings/messaging': typeof AppSettingsMessagingRoute
+  '/settings/sign-in': typeof AppSettingsSignInRoute
   '/special-music/$id': typeof AppSpecialMusicIdRoute
   '/sunday-school/stats': typeof AppSundaySchoolStatsRoute
   '/templates/new': typeof AppTemplatesNewRoute
-  '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/status': typeof ApiAuthStatusRoute
   '/api/devotions/timestamps': typeof ApiDevotionsTimestampsRoute
@@ -849,6 +973,7 @@ export interface FileRoutesByFullPath {
   '/people/': typeof AppPeopleIndexRoute
   '/prayer-sheet/': typeof AppPrayerSheetIndexRoute
   '/rsvp/': typeof AppRsvpIndexRoute
+  '/settings/': typeof AppSettingsIndexRoute
   '/special-music/': typeof AppSpecialMusicIndexRoute
   '/templates/': typeof AppTemplatesIndexRoute
   '/schedules/settings/nursery': typeof AppSchedulesSettingsNurseryRouteRouteWithChildren
@@ -873,6 +998,10 @@ export interface FileRoutesByFullPath {
   '/sermons/searches/$id': typeof AppSermonsSearchesIdRoute
   '/sermons/social/$id': typeof AppSermonsSocialIdRoute
   '/templates/$id/edit': typeof AppTemplatesIdEditRoute
+  '/api/auth/code/send': typeof ApiAuthCodeSendRoute
+  '/api/auth/code/verify': typeof ApiAuthCodeVerifyRoute
+  '/api/auth/passkey/options': typeof ApiAuthPasskeyOptionsRoute
+  '/api/auth/passkey/verify': typeof ApiAuthPasskeyVerifyRoute
   '/api/connections/$provider/callback': typeof ApiConnectionsProviderCallbackRoute
   '/api/groups/$id/export': typeof ApiGroupsIdExportRoute
   '/webhooks/attendance/$token/record': typeof WebhooksAttendanceTokenRecordRouteWithChildren
@@ -913,15 +1042,22 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/webhooks': typeof WebhooksRouteRouteWithChildren
+  '/mcp': typeof McpRoute
+  '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
+  '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   '/$': typeof AppSplatRoute
   '/dashboard': typeof AppDashboardRoute
-  '/settings': typeof AppSettingsRoute
   '/api/$': typeof ApiSplatRoute
+  '/oauth/authorize': typeof OauthAuthorizeRoute
+  '/oauth/register': typeof OauthRegisterRoute
+  '/oauth/revoke': typeof OauthRevokeRoute
+  '/oauth/token': typeof OauthTokenRoute
   '/uploads/$': typeof UploadsSplatRoute
   '/webhooks/$': typeof WebhooksSplatRoute
   '/webhooks/quotes': typeof WebhooksQuotesRoute
   '/webhooks/sermons': typeof WebhooksSermonsRouteWithChildren
   '/': typeof AppIndexRoute
+  '/.well-known/oauth-protected-resource/$': typeof DotwellKnownOauthProtectedResourceSplatRoute
   '/attendance/recorders': typeof AppAttendanceRecordersRoute
   '/attendance/times': typeof AppAttendanceTimesRoute
   '/calendar/events-story': typeof AppCalendarEventsStoryRoute
@@ -947,10 +1083,15 @@ export interface FileRoutesByTo {
   '/rsvp/$id': typeof AppRsvpIdRoute
   '/sermons/research': typeof AppSermonsResearchRoute
   '/sermons/verse-strips': typeof AppSermonsVerseStripsRoute
+  '/settings/calendar': typeof AppSettingsCalendarRoute
+  '/settings/connections': typeof AppSettingsConnectionsRoute
+  '/settings/devotions': typeof AppSettingsDevotionsRoute
+  '/settings/general': typeof AppSettingsGeneralRoute
+  '/settings/messaging': typeof AppSettingsMessagingRoute
+  '/settings/sign-in': typeof AppSettingsSignInRoute
   '/special-music/$id': typeof AppSpecialMusicIdRoute
   '/sunday-school/stats': typeof AppSundaySchoolStatsRoute
   '/templates/new': typeof AppTemplatesNewRoute
-  '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/status': typeof ApiAuthStatusRoute
   '/api/devotions/timestamps': typeof ApiDevotionsTimestampsRoute
@@ -970,6 +1111,7 @@ export interface FileRoutesByTo {
   '/people': typeof AppPeopleIndexRoute
   '/prayer-sheet': typeof AppPrayerSheetIndexRoute
   '/rsvp': typeof AppRsvpIndexRoute
+  '/settings': typeof AppSettingsIndexRoute
   '/special-music': typeof AppSpecialMusicIndexRoute
   '/templates': typeof AppTemplatesIndexRoute
   '/attendance/settings/departments': typeof AppAttendanceSettingsDepartmentsRoute
@@ -992,6 +1134,10 @@ export interface FileRoutesByTo {
   '/sermons/searches/$id': typeof AppSermonsSearchesIdRoute
   '/sermons/social/$id': typeof AppSermonsSocialIdRoute
   '/templates/$id/edit': typeof AppTemplatesIdEditRoute
+  '/api/auth/code/send': typeof ApiAuthCodeSendRoute
+  '/api/auth/code/verify': typeof ApiAuthCodeVerifyRoute
+  '/api/auth/passkey/options': typeof ApiAuthPasskeyOptionsRoute
+  '/api/auth/passkey/verify': typeof ApiAuthPasskeyVerifyRoute
   '/api/connections/$provider/callback': typeof ApiConnectionsProviderCallbackRoute
   '/api/groups/$id/export': typeof ApiGroupsIdExportRoute
   '/webhooks/attendance/$token/record': typeof WebhooksAttendanceTokenRecordRouteWithChildren
@@ -1034,10 +1180,17 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/webhooks': typeof WebhooksRouteRouteWithChildren
   '/_app': typeof AppRouteWithChildren
+  '/mcp': typeof McpRoute
+  '/_app/settings': typeof AppSettingsRouteRouteWithChildren
+  '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
+  '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   '/_app/$': typeof AppSplatRoute
   '/_app/dashboard': typeof AppDashboardRoute
-  '/_app/settings': typeof AppSettingsRoute
   '/api/$': typeof ApiSplatRoute
+  '/oauth/authorize': typeof OauthAuthorizeRoute
+  '/oauth/register': typeof OauthRegisterRoute
+  '/oauth/revoke': typeof OauthRevokeRoute
+  '/oauth/token': typeof OauthTokenRoute
   '/uploads/$': typeof UploadsSplatRoute
   '/webhooks/$': typeof WebhooksSplatRoute
   '/webhooks/quotes': typeof WebhooksQuotesRoute
@@ -1045,6 +1198,7 @@ export interface FileRoutesById {
   '/_app/': typeof AppIndexRoute
   '/_app/attendance/settings': typeof AppAttendanceSettingsRouteRouteWithChildren
   '/_app/schedules/settings': typeof AppSchedulesSettingsRouteRouteWithChildren
+  '/.well-known/oauth-protected-resource/$': typeof DotwellKnownOauthProtectedResourceSplatRoute
   '/_app/attendance/recorders': typeof AppAttendanceRecordersRoute
   '/_app/attendance/times': typeof AppAttendanceTimesRoute
   '/_app/calendar/events-story': typeof AppCalendarEventsStoryRoute
@@ -1070,10 +1224,15 @@ export interface FileRoutesById {
   '/_app/rsvp/$id': typeof AppRsvpIdRoute
   '/_app/sermons/research': typeof AppSermonsResearchRoute
   '/_app/sermons/verse-strips': typeof AppSermonsVerseStripsRoute
+  '/_app/settings/calendar': typeof AppSettingsCalendarRoute
+  '/_app/settings/connections': typeof AppSettingsConnectionsRoute
+  '/_app/settings/devotions': typeof AppSettingsDevotionsRoute
+  '/_app/settings/general': typeof AppSettingsGeneralRoute
+  '/_app/settings/messaging': typeof AppSettingsMessagingRoute
+  '/_app/settings/sign-in': typeof AppSettingsSignInRoute
   '/_app/special-music/$id': typeof AppSpecialMusicIdRoute
   '/_app/sunday-school/stats': typeof AppSundaySchoolStatsRoute
   '/_app/templates/new': typeof AppTemplatesNewRoute
-  '/api/auth/login': typeof ApiAuthLoginRoute
   '/api/auth/logout': typeof ApiAuthLogoutRoute
   '/api/auth/status': typeof ApiAuthStatusRoute
   '/api/devotions/timestamps': typeof ApiDevotionsTimestampsRoute
@@ -1093,6 +1252,7 @@ export interface FileRoutesById {
   '/_app/people/': typeof AppPeopleIndexRoute
   '/_app/prayer-sheet/': typeof AppPrayerSheetIndexRoute
   '/_app/rsvp/': typeof AppRsvpIndexRoute
+  '/_app/settings/': typeof AppSettingsIndexRoute
   '/_app/special-music/': typeof AppSpecialMusicIndexRoute
   '/_app/templates/': typeof AppTemplatesIndexRoute
   '/_app/schedules/settings/nursery': typeof AppSchedulesSettingsNurseryRouteRouteWithChildren
@@ -1117,6 +1277,10 @@ export interface FileRoutesById {
   '/_app/sermons/searches/$id': typeof AppSermonsSearchesIdRoute
   '/_app/sermons/social/$id': typeof AppSermonsSocialIdRoute
   '/_app/templates/$id/edit': typeof AppTemplatesIdEditRoute
+  '/api/auth/code/send': typeof ApiAuthCodeSendRoute
+  '/api/auth/code/verify': typeof ApiAuthCodeVerifyRoute
+  '/api/auth/passkey/options': typeof ApiAuthPasskeyOptionsRoute
+  '/api/auth/passkey/verify': typeof ApiAuthPasskeyVerifyRoute
   '/api/connections/$provider/callback': typeof ApiConnectionsProviderCallbackRoute
   '/api/groups/$id/export': typeof ApiGroupsIdExportRoute
   '/webhooks/attendance/$token/record': typeof WebhooksAttendanceTokenRecordRouteWithChildren
@@ -1160,16 +1324,24 @@ export interface FileRouteTypes {
   fullPaths:
     | '/webhooks'
     | '/'
+    | '/mcp'
+    | '/settings'
+    | '/.well-known/oauth-authorization-server'
+    | '/.well-known/oauth-protected-resource'
     | '/$'
     | '/dashboard'
-    | '/settings'
     | '/api/$'
+    | '/oauth/authorize'
+    | '/oauth/register'
+    | '/oauth/revoke'
+    | '/oauth/token'
     | '/uploads/$'
     | '/webhooks/$'
     | '/webhooks/quotes'
     | '/webhooks/sermons'
     | '/attendance/settings'
     | '/schedules/settings'
+    | '/.well-known/oauth-protected-resource/$'
     | '/attendance/recorders'
     | '/attendance/times'
     | '/calendar/events-story'
@@ -1195,10 +1367,15 @@ export interface FileRouteTypes {
     | '/rsvp/$id'
     | '/sermons/research'
     | '/sermons/verse-strips'
+    | '/settings/calendar'
+    | '/settings/connections'
+    | '/settings/devotions'
+    | '/settings/general'
+    | '/settings/messaging'
+    | '/settings/sign-in'
     | '/special-music/$id'
     | '/sunday-school/stats'
     | '/templates/new'
-    | '/api/auth/login'
     | '/api/auth/logout'
     | '/api/auth/status'
     | '/api/devotions/timestamps'
@@ -1218,6 +1395,7 @@ export interface FileRouteTypes {
     | '/people/'
     | '/prayer-sheet/'
     | '/rsvp/'
+    | '/settings/'
     | '/special-music/'
     | '/templates/'
     | '/schedules/settings/nursery'
@@ -1242,6 +1420,10 @@ export interface FileRouteTypes {
     | '/sermons/searches/$id'
     | '/sermons/social/$id'
     | '/templates/$id/edit'
+    | '/api/auth/code/send'
+    | '/api/auth/code/verify'
+    | '/api/auth/passkey/options'
+    | '/api/auth/passkey/verify'
     | '/api/connections/$provider/callback'
     | '/api/groups/$id/export'
     | '/webhooks/attendance/$token/record'
@@ -1282,15 +1464,22 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/webhooks'
+    | '/mcp'
+    | '/.well-known/oauth-authorization-server'
+    | '/.well-known/oauth-protected-resource'
     | '/$'
     | '/dashboard'
-    | '/settings'
     | '/api/$'
+    | '/oauth/authorize'
+    | '/oauth/register'
+    | '/oauth/revoke'
+    | '/oauth/token'
     | '/uploads/$'
     | '/webhooks/$'
     | '/webhooks/quotes'
     | '/webhooks/sermons'
     | '/'
+    | '/.well-known/oauth-protected-resource/$'
     | '/attendance/recorders'
     | '/attendance/times'
     | '/calendar/events-story'
@@ -1316,10 +1505,15 @@ export interface FileRouteTypes {
     | '/rsvp/$id'
     | '/sermons/research'
     | '/sermons/verse-strips'
+    | '/settings/calendar'
+    | '/settings/connections'
+    | '/settings/devotions'
+    | '/settings/general'
+    | '/settings/messaging'
+    | '/settings/sign-in'
     | '/special-music/$id'
     | '/sunday-school/stats'
     | '/templates/new'
-    | '/api/auth/login'
     | '/api/auth/logout'
     | '/api/auth/status'
     | '/api/devotions/timestamps'
@@ -1339,6 +1533,7 @@ export interface FileRouteTypes {
     | '/people'
     | '/prayer-sheet'
     | '/rsvp'
+    | '/settings'
     | '/special-music'
     | '/templates'
     | '/attendance/settings/departments'
@@ -1361,6 +1556,10 @@ export interface FileRouteTypes {
     | '/sermons/searches/$id'
     | '/sermons/social/$id'
     | '/templates/$id/edit'
+    | '/api/auth/code/send'
+    | '/api/auth/code/verify'
+    | '/api/auth/passkey/options'
+    | '/api/auth/passkey/verify'
     | '/api/connections/$provider/callback'
     | '/api/groups/$id/export'
     | '/webhooks/attendance/$token/record'
@@ -1402,10 +1601,17 @@ export interface FileRouteTypes {
     | '__root__'
     | '/webhooks'
     | '/_app'
+    | '/mcp'
+    | '/_app/settings'
+    | '/.well-known/oauth-authorization-server'
+    | '/.well-known/oauth-protected-resource'
     | '/_app/$'
     | '/_app/dashboard'
-    | '/_app/settings'
     | '/api/$'
+    | '/oauth/authorize'
+    | '/oauth/register'
+    | '/oauth/revoke'
+    | '/oauth/token'
     | '/uploads/$'
     | '/webhooks/$'
     | '/webhooks/quotes'
@@ -1413,6 +1619,7 @@ export interface FileRouteTypes {
     | '/_app/'
     | '/_app/attendance/settings'
     | '/_app/schedules/settings'
+    | '/.well-known/oauth-protected-resource/$'
     | '/_app/attendance/recorders'
     | '/_app/attendance/times'
     | '/_app/calendar/events-story'
@@ -1438,10 +1645,15 @@ export interface FileRouteTypes {
     | '/_app/rsvp/$id'
     | '/_app/sermons/research'
     | '/_app/sermons/verse-strips'
+    | '/_app/settings/calendar'
+    | '/_app/settings/connections'
+    | '/_app/settings/devotions'
+    | '/_app/settings/general'
+    | '/_app/settings/messaging'
+    | '/_app/settings/sign-in'
     | '/_app/special-music/$id'
     | '/_app/sunday-school/stats'
     | '/_app/templates/new'
-    | '/api/auth/login'
     | '/api/auth/logout'
     | '/api/auth/status'
     | '/api/devotions/timestamps'
@@ -1461,6 +1673,7 @@ export interface FileRouteTypes {
     | '/_app/people/'
     | '/_app/prayer-sheet/'
     | '/_app/rsvp/'
+    | '/_app/settings/'
     | '/_app/special-music/'
     | '/_app/templates/'
     | '/_app/schedules/settings/nursery'
@@ -1485,6 +1698,10 @@ export interface FileRouteTypes {
     | '/_app/sermons/searches/$id'
     | '/_app/sermons/social/$id'
     | '/_app/templates/$id/edit'
+    | '/api/auth/code/send'
+    | '/api/auth/code/verify'
+    | '/api/auth/passkey/options'
+    | '/api/auth/passkey/verify'
     | '/api/connections/$provider/callback'
     | '/api/groups/$id/export'
     | '/webhooks/attendance/$token/record'
@@ -1527,13 +1744,23 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   WebhooksRouteRoute: typeof WebhooksRouteRouteWithChildren
   AppRoute: typeof AppRouteWithChildren
+  McpRoute: typeof McpRoute
+  DotwellKnownOauthAuthorizationServerRoute: typeof DotwellKnownOauthAuthorizationServerRoute
+  DotwellKnownOauthProtectedResourceRoute: typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   ApiSplatRoute: typeof ApiSplatRoute
+  OauthAuthorizeRoute: typeof OauthAuthorizeRoute
+  OauthRegisterRoute: typeof OauthRegisterRoute
+  OauthRevokeRoute: typeof OauthRevokeRoute
+  OauthTokenRoute: typeof OauthTokenRoute
   UploadsSplatRoute: typeof UploadsSplatRoute
-  ApiAuthLoginRoute: typeof ApiAuthLoginRoute
   ApiAuthLogoutRoute: typeof ApiAuthLogoutRoute
   ApiAuthStatusRoute: typeof ApiAuthStatusRoute
   ApiDevotionsTimestampsRoute: typeof ApiDevotionsTimestampsRoute
   ApiPeopleExportRoute: typeof ApiPeopleExportRoute
+  ApiAuthCodeSendRoute: typeof ApiAuthCodeSendRoute
+  ApiAuthCodeVerifyRoute: typeof ApiAuthCodeVerifyRoute
+  ApiAuthPasskeyOptionsRoute: typeof ApiAuthPasskeyOptionsRoute
+  ApiAuthPasskeyVerifyRoute: typeof ApiAuthPasskeyVerifyRoute
   ApiConnectionsProviderCallbackRoute: typeof ApiConnectionsProviderCallbackRoute
   ApiGroupsIdExportRoute: typeof ApiGroupsIdExportRoute
 }
@@ -1547,11 +1774,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/mcp': {
+      id: '/mcp'
+      path: '/mcp'
+      fullPath: '/mcp'
+      preLoaderRoute: typeof McpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/webhooks': {
       id: '/webhooks'
       path: '/webhooks'
       fullPath: '/webhooks'
       preLoaderRoute: typeof WebhooksRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/oauth-authorization-server': {
+      id: '/.well-known/oauth-authorization-server'
+      path: '/.well-known/oauth-authorization-server'
+      fullPath: '/.well-known/oauth-authorization-server'
+      preLoaderRoute: typeof DotwellKnownOauthAuthorizationServerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/oauth-protected-resource': {
+      id: '/.well-known/oauth-protected-resource'
+      path: '/.well-known/oauth-protected-resource'
+      fullPath: '/.well-known/oauth-protected-resource'
+      preLoaderRoute: typeof DotwellKnownOauthProtectedResourceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/': {
@@ -1579,7 +1827,7 @@ declare module '@tanstack/react-router' {
       id: '/_app/settings'
       path: '/settings'
       fullPath: '/settings'
-      preLoaderRoute: typeof AppSettingsRouteImport
+      preLoaderRoute: typeof AppSettingsRouteRouteImport
       parentRoute: typeof AppRoute
     }
     '/api/$': {
@@ -1587,6 +1835,34 @@ declare module '@tanstack/react-router' {
       path: '/api/$'
       fullPath: '/api/$'
       preLoaderRoute: typeof ApiSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/oauth/authorize': {
+      id: '/oauth/authorize'
+      path: '/oauth/authorize'
+      fullPath: '/oauth/authorize'
+      preLoaderRoute: typeof OauthAuthorizeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/oauth/register': {
+      id: '/oauth/register'
+      path: '/oauth/register'
+      fullPath: '/oauth/register'
+      preLoaderRoute: typeof OauthRegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/oauth/revoke': {
+      id: '/oauth/revoke'
+      path: '/oauth/revoke'
+      fullPath: '/oauth/revoke'
+      preLoaderRoute: typeof OauthRevokeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/oauth/token': {
+      id: '/oauth/token'
+      path: '/oauth/token'
+      fullPath: '/oauth/token'
+      preLoaderRoute: typeof OauthTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/uploads/$': {
@@ -1616,6 +1892,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/webhooks/sermons'
       preLoaderRoute: typeof WebhooksSermonsRouteImport
       parentRoute: typeof WebhooksRouteRoute
+    }
+    '/.well-known/oauth-protected-resource/$': {
+      id: '/.well-known/oauth-protected-resource/$'
+      path: '/$'
+      fullPath: '/.well-known/oauth-protected-resource/$'
+      preLoaderRoute: typeof DotwellKnownOauthProtectedResourceSplatRouteImport
+      parentRoute: typeof DotwellKnownOauthProtectedResourceRoute
     }
     '/_app/attendance/': {
       id: '/_app/attendance/'
@@ -1883,6 +2166,55 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSermonsVerseStripsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/settings/': {
+      id: '/_app/settings/'
+      path: '/'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof AppSettingsIndexRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
+    }
+    '/_app/settings/calendar': {
+      id: '/_app/settings/calendar'
+      path: '/calendar'
+      fullPath: '/settings/calendar'
+      preLoaderRoute: typeof AppSettingsCalendarRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
+    }
+    '/_app/settings/connections': {
+      id: '/_app/settings/connections'
+      path: '/connections'
+      fullPath: '/settings/connections'
+      preLoaderRoute: typeof AppSettingsConnectionsRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
+    }
+    '/_app/settings/devotions': {
+      id: '/_app/settings/devotions'
+      path: '/devotions'
+      fullPath: '/settings/devotions'
+      preLoaderRoute: typeof AppSettingsDevotionsRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
+    }
+    '/_app/settings/general': {
+      id: '/_app/settings/general'
+      path: '/general'
+      fullPath: '/settings/general'
+      preLoaderRoute: typeof AppSettingsGeneralRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
+    }
+    '/_app/settings/messaging': {
+      id: '/_app/settings/messaging'
+      path: '/messaging'
+      fullPath: '/settings/messaging'
+      preLoaderRoute: typeof AppSettingsMessagingRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
+    }
+    '/_app/settings/sign-in': {
+      id: '/_app/settings/sign-in'
+      path: '/sign-in'
+      fullPath: '/settings/sign-in'
+      preLoaderRoute: typeof AppSettingsSignInRouteImport
+      parentRoute: typeof AppSettingsRouteRoute
+    }
     '/_app/special-music/': {
       id: '/_app/special-music/'
       path: '/special-music'
@@ -1917,13 +2249,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/templates/new'
       preLoaderRoute: typeof AppTemplatesNewRouteImport
       parentRoute: typeof AppRoute
-    }
-    '/api/auth/login': {
-      id: '/api/auth/login'
-      path: '/api/auth/login'
-      fullPath: '/api/auth/login'
-      preLoaderRoute: typeof ApiAuthLoginRouteImport
-      parentRoute: typeof rootRouteImport
     }
     '/api/auth/logout': {
       id: '/api/auth/logout'
@@ -2226,6 +2551,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTemplatesIdEditRouteImport
       parentRoute: typeof AppRoute
     }
+    '/api/auth/code/send': {
+      id: '/api/auth/code/send'
+      path: '/api/auth/code/send'
+      fullPath: '/api/auth/code/send'
+      preLoaderRoute: typeof ApiAuthCodeSendRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/code/verify': {
+      id: '/api/auth/code/verify'
+      path: '/api/auth/code/verify'
+      fullPath: '/api/auth/code/verify'
+      preLoaderRoute: typeof ApiAuthCodeVerifyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/passkey/options': {
+      id: '/api/auth/passkey/options'
+      path: '/api/auth/passkey/options'
+      fullPath: '/api/auth/passkey/options'
+      preLoaderRoute: typeof ApiAuthPasskeyOptionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/auth/passkey/verify': {
+      id: '/api/auth/passkey/verify'
+      path: '/api/auth/passkey/verify'
+      fullPath: '/api/auth/passkey/verify'
+      preLoaderRoute: typeof ApiAuthPasskeyVerifyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/connections/$provider/callback': {
       id: '/api/connections/$provider/callback'
       path: '/api/connections/$provider/callback'
@@ -2464,6 +2817,29 @@ const WebhooksRouteRouteWithChildren = WebhooksRouteRoute._addFileChildren(
   WebhooksRouteRouteChildren,
 )
 
+interface AppSettingsRouteRouteChildren {
+  AppSettingsCalendarRoute: typeof AppSettingsCalendarRoute
+  AppSettingsConnectionsRoute: typeof AppSettingsConnectionsRoute
+  AppSettingsDevotionsRoute: typeof AppSettingsDevotionsRoute
+  AppSettingsGeneralRoute: typeof AppSettingsGeneralRoute
+  AppSettingsMessagingRoute: typeof AppSettingsMessagingRoute
+  AppSettingsSignInRoute: typeof AppSettingsSignInRoute
+  AppSettingsIndexRoute: typeof AppSettingsIndexRoute
+}
+
+const AppSettingsRouteRouteChildren: AppSettingsRouteRouteChildren = {
+  AppSettingsCalendarRoute: AppSettingsCalendarRoute,
+  AppSettingsConnectionsRoute: AppSettingsConnectionsRoute,
+  AppSettingsDevotionsRoute: AppSettingsDevotionsRoute,
+  AppSettingsGeneralRoute: AppSettingsGeneralRoute,
+  AppSettingsMessagingRoute: AppSettingsMessagingRoute,
+  AppSettingsSignInRoute: AppSettingsSignInRoute,
+  AppSettingsIndexRoute: AppSettingsIndexRoute,
+}
+
+const AppSettingsRouteRouteWithChildren =
+  AppSettingsRouteRoute._addFileChildren(AppSettingsRouteRouteChildren)
+
 interface AppAttendanceSettingsRouteRouteChildren {
   AppAttendanceSettingsDepartmentsRoute: typeof AppAttendanceSettingsDepartmentsRoute
   AppAttendanceSettingsHouseholdsRoute: typeof AppAttendanceSettingsHouseholdsRoute
@@ -2567,9 +2943,9 @@ const AppSchedulesSettingsRouteRouteWithChildren =
   )
 
 interface AppRouteChildren {
+  AppSettingsRouteRoute: typeof AppSettingsRouteRouteWithChildren
   AppSplatRoute: typeof AppSplatRoute
   AppDashboardRoute: typeof AppDashboardRoute
-  AppSettingsRoute: typeof AppSettingsRoute
   AppIndexRoute: typeof AppIndexRoute
   AppAttendanceSettingsRouteRoute: typeof AppAttendanceSettingsRouteRouteWithChildren
   AppSchedulesSettingsRouteRoute: typeof AppSchedulesSettingsRouteRouteWithChildren
@@ -2650,9 +3026,9 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppSettingsRouteRoute: AppSettingsRouteRouteWithChildren,
   AppSplatRoute: AppSplatRoute,
   AppDashboardRoute: AppDashboardRoute,
-  AppSettingsRoute: AppSettingsRoute,
   AppIndexRoute: AppIndexRoute,
   AppAttendanceSettingsRouteRoute: AppAttendanceSettingsRouteRouteWithChildren,
   AppSchedulesSettingsRouteRoute: AppSchedulesSettingsRouteRouteWithChildren,
@@ -2737,16 +3113,43 @@ const AppRouteChildren: AppRouteChildren = {
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
+interface DotwellKnownOauthProtectedResourceRouteChildren {
+  DotwellKnownOauthProtectedResourceSplatRoute: typeof DotwellKnownOauthProtectedResourceSplatRoute
+}
+
+const DotwellKnownOauthProtectedResourceRouteChildren: DotwellKnownOauthProtectedResourceRouteChildren =
+  {
+    DotwellKnownOauthProtectedResourceSplatRoute:
+      DotwellKnownOauthProtectedResourceSplatRoute,
+  }
+
+const DotwellKnownOauthProtectedResourceRouteWithChildren =
+  DotwellKnownOauthProtectedResourceRoute._addFileChildren(
+    DotwellKnownOauthProtectedResourceRouteChildren,
+  )
+
 const rootRouteChildren: RootRouteChildren = {
   WebhooksRouteRoute: WebhooksRouteRouteWithChildren,
   AppRoute: AppRouteWithChildren,
+  McpRoute: McpRoute,
+  DotwellKnownOauthAuthorizationServerRoute:
+    DotwellKnownOauthAuthorizationServerRoute,
+  DotwellKnownOauthProtectedResourceRoute:
+    DotwellKnownOauthProtectedResourceRouteWithChildren,
   ApiSplatRoute: ApiSplatRoute,
+  OauthAuthorizeRoute: OauthAuthorizeRoute,
+  OauthRegisterRoute: OauthRegisterRoute,
+  OauthRevokeRoute: OauthRevokeRoute,
+  OauthTokenRoute: OauthTokenRoute,
   UploadsSplatRoute: UploadsSplatRoute,
-  ApiAuthLoginRoute: ApiAuthLoginRoute,
   ApiAuthLogoutRoute: ApiAuthLogoutRoute,
   ApiAuthStatusRoute: ApiAuthStatusRoute,
   ApiDevotionsTimestampsRoute: ApiDevotionsTimestampsRoute,
   ApiPeopleExportRoute: ApiPeopleExportRoute,
+  ApiAuthCodeSendRoute: ApiAuthCodeSendRoute,
+  ApiAuthCodeVerifyRoute: ApiAuthCodeVerifyRoute,
+  ApiAuthPasskeyOptionsRoute: ApiAuthPasskeyOptionsRoute,
+  ApiAuthPasskeyVerifyRoute: ApiAuthPasskeyVerifyRoute,
   ApiConnectionsProviderCallbackRoute: ApiConnectionsProviderCallbackRoute,
   ApiGroupsIdExportRoute: ApiGroupsIdExportRoute,
 }

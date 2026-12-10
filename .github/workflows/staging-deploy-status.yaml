@@ -1,0 +1,78 @@
+name: Staging Deploy Status
+
+# Railway reports each staging deploy as a GitHub deployment ("central-flock / staging") with
+# in_progress, success and failure statuses. For each one, this:
+# - sets a "Staging deploy" commit status on the deployed commit, which main's ruleset requires, so
+#   the release PR (staging → main) can't merge until staging runs its exact head commit;
+# - keeps one comment on the open release PR up to date with the result, editing it rather than
+#   adding a new one per deploy.
+# `deployment_status` workflows run from the deployed commit, so this takes effect from the first
+# staging deploy of a commit that contains it.
+
+on:
+  deployment_status: {}
+
+permissions:
+  statuses: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: staging-deploy-status-${{ github.event.deployment.sha }}
+
+jobs:
+  report:
+    if: >-
+      github.event.deployment.environment == 'central-flock / staging' &&
+      contains(fromJSON('["in_progress", "queued", "pending", "success", "failure", "error"]'), github.event.deployment_status.state)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set the commit status and update the release PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          SHA: ${{ github.event.deployment.sha }}
+          STATE: ${{ github.event.deployment_status.state }}
+          LOG_URL: ${{ github.event.deployment_status.log_url || github.event.deployment_status.environment_url }}
+          STAGING_URL: https://flock-staging.cgen.cc
+        run: |
+          case "$STATE" in
+            success) status=success; icon='✅'; text="Deployed to staging" ;;
+            failure | error) status=failure; icon='❌'; text="Staging deploy failed" ;;
+            *) status=pending; icon='⏳'; text="Deploying to staging" ;;
+          esac
+
+          gh api "repos/$REPO/statuses/$SHA" -f state="$status" -f context='Staging deploy' \
+            -f description="$text" -f target_url="$LOG_URL" > /dev/null
+          echo "Set 'Staging deploy' to $status on ${SHA:0:7}"
+
+          # The release PR whose head is this commit. An older deploy finishing after staging has
+          # moved on matches nothing, so it can't overwrite a newer result.
+          pr=$(gh api "repos/$REPO/pulls?state=open&base=main&head=$OWNER:staging" \
+            --jq "[.[] | select(.head.sha == \"$SHA\")][0].number // empty")
+          if [ -z "$pr" ]; then
+            echo "No open release PR at ${SHA:0:7}"
+            exit 0
+          fi
+
+          marker='<!-- staging-deploy -->'
+          if [ "$status" = success ]; then
+            detail="Check it on $STAGING_URL before merging."
+          elif [ "$status" = failure ]; then
+            detail="Fix staging before releasing: this PR can't merge until staging runs this commit."
+          else
+            detail="This PR can merge once the deploy succeeds."
+          fi
+          body=$(printf '%s\n%s **%s:** `%s`. %s [Railway](%s)\n' \
+            "$marker" "$icon" "$text" "${SHA:0:7}" "$detail" "$LOG_URL")
+
+          existing=$(gh api "repos/$REPO/issues/$pr/comments?per_page=100" \
+            --jq "[.[] | select(.body | startswith(\"$marker\"))][0].id // empty")
+          if [ -n "$existing" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$existing" -f body="$body" > /dev/null
+            echo "Updated comment $existing on PR $pr"
+          else
+            gh api "repos/$REPO/issues/$pr/comments" -f body="$body" > /dev/null
+            echo "Commented on PR $pr"
+          fi

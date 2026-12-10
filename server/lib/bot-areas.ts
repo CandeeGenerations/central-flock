@@ -1,0 +1,29 @@
+// The Areas a Bot can be approved for (CONTEXT.md → Area; plans/central-flock-mcp.md decision 18).
+// Each is one checkbox on the consent screen and one OAuth scope. Reading and changing the same data
+// are separate Areas, so approving one never implies the other. Every MCP tool names the one Area it
+// needs, and is offered and run only for a token that has it.
+
+export const BOT_AREAS = {
+  'devotions:read': {
+    label: 'Devotions',
+    description: 'Read the Scripture used in past devotions and the Passage Pool, and check new references',
+  },
+  'nursery:read': {label: 'Nursery', description: 'Read the nursery schedule'},
+} as const satisfies Record<string, {label: string; description: string}>
+
+export type BotArea = keyof typeof BOT_AREAS
+
+export const BOT_AREA_IDS = Object.keys(BOT_AREAS) as BotArea[]
+
+export function isBotArea(value: string): value is BotArea {
+  return Object.hasOwn(BOT_AREAS, value)
+}
+
+/**
+ * The Areas an OAuth `scope` asks for: its known Areas, in order, without repeats. No scope (or none
+ * we know) asks for every Area; the consent screen still lets each be unticked.
+ */
+export function areasFromScope(scope: string | null | undefined): BotArea[] {
+  const asked = (scope ?? '').split(/\s+/).filter(isBotArea)
+  return asked.length ? BOT_AREA_IDS.filter((a) => asked.includes(a)) : [...BOT_AREA_IDS]
+}

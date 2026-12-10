@@ -36,6 +36,32 @@ function migrateCopy(dbPath: string): void {
   }
 }
 
+// Bots signed in to production must never work against a copy (plans/central-flock-mcp.md decision
+// 13): drop every Bot and token from the copy, so Grok is only ever connected to production.
+function clearBots(dbPath: string): void {
+  const conn = new Database(dbPath)
+  try {
+    const has = conn.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'bots'").get()
+    if (!has) return
+    conn.exec('DELETE FROM bot_tokens; DELETE FROM bots;')
+  } finally {
+    conn.close()
+  }
+}
+
+// Passkeys are bound to production's domain, so they can't sign in to a copy anyway, and a
+// half-used Sign-in Code must not carry over (ADR 0046). Staging gets its own after a code.
+function clearSignIn(dbPath: string): void {
+  const conn = new Database(dbPath)
+  try {
+    const has = conn.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'passkeys'").get()
+    if (!has) return
+    conn.exec('DELETE FROM passkeys; DELETE FROM sign_in_codes;')
+  } finally {
+    conn.close()
+  }
+}
+
 function integrityOk(file: string): boolean {
   try {
     const conn = new Database(file, {readonly: true, fileMustExist: true})
@@ -81,6 +107,8 @@ export function importIncomingCopy(options: ImportOptions): ImportResult {
   fs.renameSync(incomingDb, dbPath)
   removeSidecars()
   runMigrations(dbPath)
+  clearBots(dbPath)
+  clearSignIn(dbPath)
 
   if (fs.existsSync(incomingUploads)) {
     fs.mkdirSync(uploadsDir, {recursive: true})

@@ -15,16 +15,16 @@ import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {useEffect} from 'react'
 import {toast} from 'sonner'
 
-const routeApi = getRouteApi('/_app/settings')
+const routeApi = getRouteApi('/_app/settings/connections')
 
 // Settings → Connections: saved sign-ins to outside services Central Flock acts through.
 export function ConnectionsCard() {
   const queryClient = useQueryClient()
   const {connection: provider, connectionError: error} = routeApi.useSearch()
-  const navigate = useNavigate({from: '/settings'})
+  const navigate = useNavigate({from: '/settings/connections'})
   const {data: connections, isLoading} = useQuery(settingsQueries.connections())
 
-  // Returning from a provider's sign-in page: /settings?connection=canva[&connectionError=…]
+  // Returning from a provider's sign-in page: /settings/connections?connection=canva[&connectionError=…]
   useEffect(() => {
     if (!provider) return
     if (error) toast.error(`Couldn't connect ${provider}: ${error}`)

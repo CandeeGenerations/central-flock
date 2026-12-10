@@ -1,0 +1,157 @@
+/**
+ * Checks Central Flock's MCP server end to end the way a Bot uses it (plans/central-flock-mcp.md
+ * decision 13): the MCP SDK's own client discovers the OAuth server, registers, signs in through the
+ * consent page (clicked in a headless browser), lists its tools and calls each read tool. Then it
+ * refreshes its token, and checks that the old refresh token no longer works.
+ *
+ *   pnpm mcp:check                                   # the local dev server (pnpm dev)
+ *   pnpm mcp:check https://<pr-environment>.up.railway.app
+ *
+ * Meant for PR environments and local runs, which have no login. Grok is the only Bot that signs in
+ * to production; don't point this at it.
+ */
+import {type OAuthClientProvider, UnauthorizedError} from '@modelcontextprotocol/sdk/client/auth.js'
+import {Client} from '@modelcontextprotocol/sdk/client/index.js'
+import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js'
+import type {OAuthClientInformationMixed, OAuthTokens} from '@modelcontextprotocol/sdk/shared/auth.js'
+import {createRequire} from 'node:module'
+
+const base = (process.argv[2] ?? 'http://localhost:5173').replace(/\/$/, '')
+if (new URL(base).hostname === 'flock.cgen.cc') {
+  console.error('Not against production: only Grok signs in there.')
+  process.exit(1)
+}
+const REDIRECT = 'http://localhost:8976/callback'
+
+// Playwright is installed in the cloud sandbox, not as a project dependency.
+const {chromium} = createRequire(import.meta.url)('playwright') as typeof import('playwright')
+
+let pendingCode: Promise<string> | undefined
+
+class CheckProvider implements OAuthClientProvider {
+  info?: OAuthClientInformationMixed
+  saved?: OAuthTokens
+  verifier = ''
+  get redirectUrl() {
+    return REDIRECT
+  }
+  get clientMetadata() {
+    return {
+      client_name: 'mcp-check',
+      redirect_uris: [REDIRECT],
+      grant_types: ['authorization_code', 'refresh_token'],
+      response_types: ['code'],
+      token_endpoint_auth_method: 'client_secret_post',
+    }
+  }
+  clientInformation() {
+    return this.info
+  }
+  saveClientInformation(info: OAuthClientInformationMixed) {
+    this.info = info
+  }
+  tokens() {
+    return this.saved
+  }
+  saveTokens(tokens: OAuthTokens) {
+    this.saved = tokens
+  }
+  saveCodeVerifier(verifier: string) {
+    this.verifier = verifier
+  }
+  codeVerifier() {
+    return this.verifier
+  }
+  redirectToAuthorization(url: URL) {
+    pendingCode = consent(url)
+  }
+}
+
+/** Opens the consent page, clicks Allow and returns the code it redirects back with. */
+async function consent(url: URL): Promise<string> {
+  const browser = await chromium.launch()
+  try {
+    const page = await browser.newPage()
+    let code: string | undefined
+    await page.route(`${REDIRECT}**`, async (route) => {
+      const back = new URL(route.request().url())
+      code = back.searchParams.get('code') ?? undefined
+      if (!code) throw new Error(`Consent came back without a code: ${back.search}`)
+      await route.fulfill({status: 200, body: 'ok'})
+    })
+    await page.goto(url.toString())
+    const allow = page.getByRole('button', {name: 'Allow'})
+    await allow.waitFor({timeout: 30_000}).catch(async () => {
+      throw new Error(`No Allow button (a login page?): ${(await page.textContent('body'))?.slice(0, 300)}`)
+    })
+    console.log(
+      `✓ consent page: ${(
+        await page
+          .getByText(/to use Central Flock\?$/)
+          .first()
+          .textContent()
+      )?.trim()}`,
+    )
+    await allow.click()
+    await page.waitForURL(`${REDIRECT}**`, {timeout: 30_000})
+    return code!
+  } finally {
+    await browser.close()
+  }
+}
+
+async function connect(provider: CheckProvider): Promise<Client> {
+  const client = new Client({name: 'mcp-check', version: '1.0.0'})
+  const transport = new StreamableHTTPClientTransport(new URL(`${base}/mcp`), {authProvider: provider})
+  try {
+    await client.connect(transport)
+  } catch (error) {
+    if (!(error instanceof UnauthorizedError) || !pendingCode) throw error
+    await transport.finishAuth(await pendingCode)
+    return connect(provider)
+  }
+  return client
+}
+
+// Arguments for tools that need some; every other tool is called with none.
+const SAMPLE_ARGUMENTS: Record<string, Record<string, unknown>> = {
+  check_scripture_references: {references: ['John 10:11', 'Psalm 23', 'John 3:40']},
+}
+
+async function main() {
+  const provider = new CheckProvider()
+  const client = await connect(provider)
+  console.log(`✓ signed in as client ${provider.info?.client_id} with scope "${provider.saved?.scope}"`)
+
+  const {tools} = await client.listTools()
+  console.log(`✓ tools: ${tools.map((t) => t.name).join(', ')}`)
+  for (const tool of tools) {
+    const result = await client.callTool({name: tool.name, arguments: SAMPLE_ARGUMENTS[tool.name] ?? {}})
+    if (result.isError) throw new Error(`${tool.name} failed: ${JSON.stringify(result.content)}`)
+    const text = (result.content as {type: string; text?: string}[])[0]?.text ?? ''
+    console.log(`✓ ${tool.name}: ${text.replace(/\s+/g, ' ').slice(0, 160)}…`)
+  }
+  await client.close()
+
+  // Refresh: a new pair, and the old refresh token is spent.
+  const old = provider.saved!
+  const body = (refresh: string) =>
+    new URLSearchParams({
+      grant_type: 'refresh_token',
+      refresh_token: refresh,
+      client_id: provider.info!.client_id,
+      client_secret: (provider.info as {client_secret?: string}).client_secret ?? '',
+    })
+  const refreshed = await fetch(`${base}/oauth/token`, {method: 'POST', body: body(old.refresh_token!)})
+  if (!refreshed.ok) throw new Error(`refresh failed: ${refreshed.status} ${await refreshed.text()}`)
+  console.log('✓ refresh token swapped for a new pair')
+  const reused = await fetch(`${base}/oauth/token`, {method: 'POST', body: body(old.refresh_token!)})
+  if (reused.status !== 400) throw new Error(`old refresh token still works: ${reused.status}`)
+  console.log('✓ the old refresh token no longer works')
+  console.log(`\nAll good. The Bot "mcp-check" now shows in ${base}/settings; switch it off there.`)
+}
+
+main().catch((error) => {
+  console.error('✗', error)
+  process.exit(1)
+})

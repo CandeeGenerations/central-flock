@@ -1,6 +1,7 @@
 # Central Flock MCP server
 
-Status: **Design settled 2026-11-24. Nothing built; scheduled after the TanStack Start rewrite merges.**
+Status: **Design settled 2026-11-24, revisited 2026-12-08 (decisions 15–20). Release 1: PR 1 (sign-in, Bots,
+`/mcp`, nursery tool) merged; PR 2 (reference resolver and overlap check) merged; PR 3 (devotion tools) built.**
 
 ## Goal
 
@@ -37,7 +38,7 @@ Terms: **Passage** and **Passage Pool** are defined in [CONTEXT.md](../CONTEXT.m
 
 grok.com → Connectors → New Connector → Custom, with a public MCP server URL over streamable HTTP.
 OAuth sign-in in a popup is the one documented way to authenticate in the grok.com connector;
-static API-key headers are documented for Grok Bots and the API, not clearly for grok.com. Custom
+static API-key headers are documented for xAI's "Grok Bots" product and the API, not clearly for grok.com. Custom
 connectors reportedly need a paid plan. Whether a connector can be scoped to a single Grok project
 is not documented. Sources: [xAI connectors](https://docs.x.ai/grok/connectors),
 [catalog](https://docs.x.ai/grok/connectors/catalog), [custom MCP tunneling](https://docs.x.ai/grok/connectors/custom-mcp-tunneling).
@@ -50,10 +51,10 @@ is not documented. Sources: [xAI connectors](https://docs.x.ai/grok/connectors),
    is off. This narrows the cloud plan's decision 8 to: _public, unauthenticated callers go through
    cgen-api; a signed-in agent may connect to Central Flock directly._ Recorded in [ADR 0045](../docs/adr/0045-signed-in-agents-connect-to-central-flock-directly.md). ADR 0014's reasoning (no
    public unauthenticated routes) still holds.
-2. **One general server, tools grouped by area.** Each connected assistant gets its own OAuth
+2. **One general server, tools grouped by area.** Each Bot gets its own OAuth
    grant limited to the areas approved on the consent screen (e.g. "Devotions: read and add
    passages", "Nursery: read schedule") — the same idea as cgen-api's one-key-per-bot scoped keys.
-   A Settings list shows connected assistants and can switch any one off. No tool sends texts or
+   A Settings list shows Bots and can switch any one off. No tool sends texts or
    messages.
 3. **Nursery tools from the start**, matching the existing nursery day API (same input: optional
    `YYYY-MM-DD`, default the coming Sunday Eastern; same output: schedule, assignments, unfilled),
@@ -66,9 +67,11 @@ is not documented. Sources: [xAI connectors](https://docs.x.ai/grok/connectors),
    number, type, speaker, title and used/recorded state. Optional filters: speaker, type, date
    range. About 1,053 distinct references, small enough for one call. A second tool checks a list
    of candidate references against that history, so Grok can confirm before proposing.
-   - Note for the overlap check: `parseReference`/`referenceKeys` (`server/lib/bible-reference.ts`)
-     expand dash ranges into verses but drop comma lists — `John 10:11, 30` yields only 10:11.
-     92 devotion references use commas or semicolons, so the check needs a fuller parser.
+   - Note for the overlap check: the old `parseReference`/`referenceKeys` (`server/lib/bible-reference.ts`)
+     drop comma lists (`John 10:11, 30` yields only 10:11). The check uses `resolveReference`
+     (`server/lib/bible-text.ts`, the Bible Text resolver Scripture Check already uses) through
+     `server/lib/scripture-overlap.ts`; PR 2 taught it the hand-typed forms (`*`, `&`/`and`, `/`, a
+     trailing full stop, "Jude 3"). `scripts/reference-audit.ts` lists any stored reference it can't read.
 5. **An overlap is any shared verse.** References are expanded to individual verses (ranges and
    comma lists, e.g. `Luke 2:25-26, 30-34`) after normalising book names; two references overlap if
    they share one verse. A reference with no verse (`Psalm 23`) covers the whole chapter.
@@ -119,12 +122,52 @@ is not documented. Sources: [xAI connectors](https://docs.x.ai/grok/connectors),
     OAuth grants and tokens are environment-local: the sandbox-only import that copies production
     into staging **clears every MCP grant and token**, so a production token never works against
     staging, and Grok is only ever connected to production.
+    - **Confirmed 2026-12-08:** Grok connects to production only, never to a PR environment, so
+      there is one connection to keep track of. Before a release, the OAuth flow and every tool are
+      tested on the PR environment with our own MCP client (a script using the SDK's client), not
+      with Grok.
 
 14. **The in-app Claude generator stays, alongside Grok.** Both add to the same **Passage Pool**,
     tagged by `source`. The generator's repeat avoidance switches from "Tyler's last 80 devotions +
     last 50 pool Passages" to the same full-history, shared-verse and talking-point rules as the
     MCP tools (revisits excluded), so both sources follow one rule. Revisit retiring it after a few
     months of using Grok.
+
+15. **Two releases, read-only first** (decided 2026-12-08). Grok connects only to production, so
+    its first use is on real data, and the first release can't change anything:
+    - **Release 1:** OAuth sign-in and consent screen, the Settings list of Bots,
+      the nursery tool, and the two devotion read tools (history, check references).
+    - **Release 2:** the add-Passages tool, the `source`/`warnings` migration, the similarity check,
+      and the source and warning badges on the pool and scan pages. Its "add Passages" area needs a
+      new consent, so Grok reconnects once.
+
+16. **A Bot stays signed in until it's switched off** (decided 2026-12-08). Access tokens last 1
+    hour. Refresh tokens rotate on every use and last until the Bot is switched off in Settings or
+    goes 90 days unused, so the devotion bot doesn't break on a schedule. Settings shows each Bot's
+    last use, so a forgotten one stands out.
+
+17. **Names** (decided 2026-12-08). An outside AI signed in through MCP is a **Bot** (see
+    [CONTEXT.md](../CONTEXT.md)); the UI calls the feature **the Shepherd's Assistant**. Not
+    "Connection", which is Central Flock signing in to Canva or Metricool.
+
+18. **The consent screen has a checkbox per Area** (decided 2026-12-08). It lists the Areas the Bot
+    asked for, ticked by default ("Devotions — read history and check references", "Nursery — read
+    the schedule"); you untick any it shouldn't have. Every tool checks the Bot's Areas on each call.
+    Release 2's "Devotions — add Passages" is a separate Area, so read access never implies write.
+
+19. **The check tool returns the earlier talking points** (decided 2026-12-08). The history tool
+    stays small (references, dates, titles, no points). For each overlap, the check tool returns
+    the earlier use's title and talking points: the devotion's number and date, or the pool Passage.
+    Grok sees what was said on a verse before proposing new points, so in release 1 it can avoid
+    repeats on its own; release 2's similar-points warning is the backstop.
+
+20. **Release 1 is three PRs into `staging`** (decided 2026-12-08), each tested on its preview with
+    our own MCP client script:
+    1. OAuth sign-in, the consent screen, the Bots table, the Shepherd's Assistant settings page,
+       `/mcp`, and the nursery tool (small, and proves the whole path);
+    2. the fuller reference parser (comma lists, whole chapters, book names, verses checked against
+       the AKJV text);
+    3. the devotion history and check tools.
 
 ## Open
 

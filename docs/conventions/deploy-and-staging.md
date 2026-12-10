@@ -9,7 +9,9 @@ and [plans/railway-cutover.md](../../plans/railway-cutover.md).
 - **PRs target `staging`; a release carries `staging` to `main`.** A merge to `staging` deploys
   staging (real data, sandboxed) and opens or updates the release PR (`staging` → `main`). Merging
   that with a merge commit deploys production, and cgen-release-bot commits the version and
-  `CHANGELOG.md` entry, tags it and brings `staging` up to date. See RUNBOOK.md → Releasing.
+  `CHANGELOG.md` entry, tags it and brings `staging` up to date. The release PR can't merge until
+  staging has deployed its head commit (the required `Staging deploy` check, also posted as a
+  comment on the PR). See RUNBOOK.md → Releasing.
 - **A merge to `main` deploys.** Railway builds with `pnpm build`, then starts with `pnpm start`,
   which runs `db:migrate`, `db:seed` (a no-op in production) and the server. There is no
   pre-deploy command: Railway doesn't mount the volume for one.

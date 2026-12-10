@@ -12,7 +12,7 @@
 // its variables say: see preview-env.ts.
 import {previewEnvironmentName} from './preview-env.js'
 
-export type OutboundKind = 'mac-bridge' | 'anthropic' | 'mcp' | 'webhook'
+export type OutboundKind = 'mac-bridge' | 'anthropic' | 'mcp' | 'webhook' | 'email'
 
 export class SandboxBlockedError extends Error {
   readonly kind: OutboundKind

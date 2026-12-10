@@ -10,12 +10,13 @@ clients is covered without doing anything.
 
 ## Use
 
-| To reach                                      | Use                                                                | In a sandbox                            |
-| --------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------- |
-| The Mac: texts, images, Contacts, Calendar    | `server/lib/mac-bridge.ts`                                         | Sends report success; reads return `[]` |
-| Claude                                        | `createMessage` in `server/lib/anthropic-client.ts`                | Throws `SandboxBlockedError`            |
-| Canva, Metricool (MCP)                        | `server/lib/mcp-client/client.ts`, `oauth.ts`                      | Throws `SandboxBlockedError`            |
-| The send-me-a-text webhook, Mattermost alerts | `sendNotifyMeText` / `sendAlert` in `server/services/notify-me.ts` | Logs and returns `false`                |
+| To reach                                      | Use                                                                | In a sandbox                                                            |
+| --------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| The Mac: texts, images, Contacts, Calendar    | `server/lib/mac-bridge.ts`                                         | Sends report success; reads return `[]`                                 |
+| Claude                                        | `createMessage` in `server/lib/anthropic-client.ts`                | Throws `SandboxBlockedError`                                            |
+| Canva, Metricool (MCP)                        | `server/lib/mcp-client/client.ts`, `oauth.ts`                      | Throws `SandboxBlockedError`                                            |
+| The send-me-a-text webhook, Mattermost alerts | `sendNotifyMeText` / `sendAlert` in `server/services/notify-me.ts` | Logs and returns `false`                                                |
+| Email (Sign-in Codes)                         | `sendEmail` in `server/lib/email.ts`                               | Only to `OWNER_EMAIL`; others throw `SandboxBlockedError`. No key: logs |
 
 `SandboxBlockedError` answers with a 409 that stays out of Sentry (the handler in `server/app.ts`).
 

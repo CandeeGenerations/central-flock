@@ -38,6 +38,11 @@ setting.
   be signed in to while church members can never be emailed. With no key it logs the code.
 - **Passkeys are bound to the instance's domain.** The production-copy import into staging drops
   them, as it drops Bots; staging gets its own after a Sign-in Code.
+- **A stranger can't lock the Owner out.** The limits share one bucket (the client IP is hidden behind
+  Railway's proxy), so they are built so nobody else can spend them against the Owner: a new code
+  never cancels the one in the inbox, a wrong guess never uses a code up, and only failed Passkey
+  sign-ins are counted, so a Passkey always works. The worst a stranger can do is make ten wrong
+  guesses and pause codes for 15 minutes.
 - **Removing a Passkey signs out everywhere.** A session counter in the JWT, bumped by "Sign out
   everywhere" or by removing a Passkey, revokes every session at once. With one Owner that costs a
   Face ID on each device and saves a sessions table.

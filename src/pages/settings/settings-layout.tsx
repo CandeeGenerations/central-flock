@@ -2,13 +2,14 @@ import {PageSpinner} from '@/components/ui/spinner'
 import {settingsQueries} from '@/lib/queries/settings'
 import {useQuery} from '@tanstack/react-query'
 import {Link, Outlet} from '@tanstack/react-router'
-import {BookOpen, Calendar, MessageSquare, Plug, Settings, SlidersHorizontal} from 'lucide-react'
+import {BookOpen, Calendar, KeyRound, MessageSquare, Plug, Settings, SlidersHorizontal} from 'lucide-react'
 import {Suspense} from 'react'
 
 // A left rail of routed sections, as in Document Settings: each pane is a URL, so sections are
 // deep-linkable, the back button walks them, and the command palette can open one directly.
 export const SETTINGS_SECTIONS = [
   {to: '/settings/general', label: 'General', icon: SlidersHorizontal},
+  {to: '/settings/sign-in', label: 'Sign-in', icon: KeyRound},
   {to: '/settings/messaging', label: 'Messaging', icon: MessageSquare},
   {to: '/settings/devotions', label: 'Devotions', icon: BookOpen},
   {to: '/settings/calendar', label: 'Calendar', icon: Calendar},

@@ -1,6 +1,6 @@
 # Passkey sign-in
 
-Status: **Design settled 2026-12-09. Not started.**
+Status: **Design settled 2026-12-09. PR 1 (Settings redesign) merged as #115; PR 2 (passkeys) open as #116.**
 
 ## Goal
 
@@ -33,10 +33,10 @@ Terms (**Owner**, **Passkey**, **Sign-in Code**) are in [CONTEXT.md](../CONTEXT.
    the authenticator's AAGUID where known, else the device/browser; renamable. Discoverable
    credentials (`residentKey: 'required'`), `userVerification: 'required'`, attestation `none`.
 4. **Sign-in Code:** 6 digits, emailed to `OWNER_EMAIL` (no email field on the page; the address is
-   shown masked). Lives 10 minutes, 5 wrong tries, then dead. At most 3 sent per 15 minutes. Stored
-   hashed; one live code at a time (a new one replaces the old).
-5. **Resend**, sending from a `cgen.cc` address, as a new outbound client. In a sandbox it sends
-   only to `OWNER_EMAIL`; with no `RESEND_API_KEY` it logs the code (local dev).
+   shown masked). Lives 10 minutes; stored hashed. At most 3 sent per 15 minutes, and every
+   unexpired one works. Wrong guesses never use a code up; ten in 15 minutes pause codes.
+5. **Resend**, sending from `flock@candeegenerations.com`, as a new outbound client. In a sandbox it
+   sends only to `OWNER_EMAIL`; with no `RESEND_API_KEY` it logs the code (local dev).
 6. **Sessions:** the 7-day JWT stays, plus a session counter (`settings` key `sessionGeneration`)
    carried in the JWT and checked in `sessionTokenValid`. "Sign out everywhere" bumps it; removing a
    Passkey bumps it.
@@ -85,7 +85,7 @@ Load the TanStack Intent skills for Start server routes before starting (`pnpm e
 
 - `passkeys`: `id` (credential ID, base64url, PK), `public_key` (blob), `counter`, `transports`
   (JSON), `aaguid`, `name`, `created_at`, `last_used_at`.
-- `sign_in_codes`: `id`, `code_hash`, `expires_at`, `attempts`, `created_at`.
+- `sign_in_codes`: `id`, `code_hash`, `expires_at`, `created_at`.
 - Seed (`server/db/seed.ts`): one fake Passkey row named "Seed Passkey" so the Sign-in section shows
   a list on PR environments (it can't sign in; PR environments have no login).
 
@@ -100,6 +100,10 @@ Load the TanStack Intent skills for Start server routes before starting (`pnpm e
   - `POST /api/auth/code/send` → emails a code (rate limited; always answers 200 with the masked
     address).
   - `POST /api/auth/code/verify {code}` → sets the cookie on a match.
+  - Lockout-proof limits (all one bucket, since the client IP is hidden): sending a code never cancels
+    an earlier one, and any unexpired code works; wrong guesses never use a code up, but ten in 15
+    minutes refuse codes until the window passes; only failed Passkey sign-ins count toward their
+    limit, so a Passkey that verifies always gets in.
   - `GET /api/auth/status` gains `ownerEmailMasked`.
 - Signed-in server functions (`src/lib/server-fns/sign-in.functions.ts`): registration options and
   verify (adds a Passkey, named from the AAGUID), list, rename, remove (bumps the session counter),
@@ -128,12 +132,12 @@ row to the table in `docs/conventions/outbound-calls.md`.
 **Staging import:** `server/db/incoming-import.ts` clears `passkeys` and `sign_in_codes` alongside
 `clearBots`.
 
-**Tests** (Vitest): code expiry, attempts and send limit; sandbox email refusal for other
+**Tests** (Vitest): code expiry, the wrong-guess and send limits, earlier codes still working; sandbox email refusal for other
 addresses; session-counter revocation; fail-closed start-up; the import clearing Passkeys.
 WebAuthn verification itself is the library's; test our wiring with its fixtures.
 
-**Docs:** RUNBOOK → a "Sign-in" section: the env vars, Resend domain (SPF/DKIM on `cgen.cc`), how to
-recover (a Sign-in Code), and the cutover below. CLAUDE.md: one line under Key Patterns.
+**Docs:** RUNBOOK → a "Sign-in" section: the env vars, Resend domain (SPF/DKIM on
+`candeegenerations.com`), how to recover (a Sign-in Code), and the cutover below. CLAUDE.md: one line under Key Patterns.
 
 ## Cutover (production)
 
@@ -146,5 +150,5 @@ recover (a Sign-in Code), and the cutover below. CLAUDE.md: one line under Key P
 
 ## Open
 
-- The `cgen.cc` sending address (e.g. `sign-in@cgen.cc`) and whether other pastors' instances later
-  bring their own Resend sender.
+- Whether other pastors' instances later bring their own Resend sender (this one sends from
+  `flock@candeegenerations.com`, decided 2026-12-10).

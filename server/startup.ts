@@ -1,5 +1,6 @@
 import {sqlite} from './db/index.js'
 import {isSandbox} from './lib/sandbox.js'
+import {assertSignInConfigured} from './lib/sign-in-config.js'
 import {UPLOADS_DIR} from './lib/uploads.js'
 import {startBirthdayScheduler} from './services/birthday-scheduler.js'
 import {backfillRepeatRules} from './services/calendar-print-year-copy.js'
@@ -21,6 +22,8 @@ import {recoverUngeneratedSermons} from './webhooks/sermons.js'
 // - Boot tasks (idempotent migrations, backfills, recovery of interrupted runs) always run.
 // - Background jobs (schedulers, the send queue, snapshots, cleanups, sermon recovery) are skipped in
 //   a sandbox, which runs against a copy and must not send anything.
+// - Outside a sandbox, it refuses to start without sign-in's settings (ADR 0046), so a missing
+//   variable can never leave the app open; Railway keeps the previous deploy running.
 // - A guard on globalThis makes a second call a no-op, so dev hot reload or a second importer of this
 //   module can never start a second copy of the schedulers.
 
@@ -32,6 +35,7 @@ export type StartupResult = 'started' | 'sandbox' | 'already-started'
 export function runStartup(): StartupResult {
   const g = globalThis as GlobalWithFlag
   if (g[STARTED]) return 'already-started'
+  assertSignInConfigured()
   g[STARTED] = true
 
   runBootTasks()

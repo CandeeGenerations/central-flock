@@ -1,17 +1,23 @@
 import {getCookie} from '@tanstack/react-start/server'
-import bcrypt from 'bcryptjs'
-import jwt from 'jsonwebtoken'
 
-import {hitRateLimit} from '../lib/rate-limit.js'
+import {HttpError} from '../lib/http-error.js'
+import {SandboxBlockedError} from '../lib/sandbox.js'
+import {maskEmail, ownerEmail} from '../lib/sign-in-config.js'
 import {authEnabled, sessionTokenValid} from '../middleware/auth.js'
+import {
+  passkeySignInOptions,
+  relyingPartyFor,
+  sendSignInCode,
+  signSession,
+  verifyPasskeySignIn,
+  verifySignInCode,
+} from '../services/sign-in.js'
 import {jsonResponse} from './webhooks.js'
 
-// The Start side of /api/auth/{login,logout,status} (src/routes/api/auth.*.ts): public server routes,
-// since the login page calls them before there is a session. They answer as the Express auth router
-// did: the same statuses, JSON bodies, `token` cookie and 5-a-minute login limit. Loaded with a
-// dynamic import from the route files.
-
-const LOGIN_LIMIT = {windowMs: 60_000, limit: 5, key: 'auth-login'} as const
+// The public half of sign-in (ADR 0046): /api/auth/* server routes (src/routes/api/auth.*.ts), which
+// the login page calls before there is a session. A Passkey or a Sign-in Code sets the `token` cookie.
+// Adding, renaming and removing Passkeys need a session, so they are server functions
+// (src/lib/server-fns/sign-in.functions.ts). Loaded with a dynamic import from the route files.
 
 /** JWT_EXPIRY ('7d', '12h', '30m') in ms; anything else is 7 days. */
 export function parseExpiry(expiry: string): number {
@@ -24,8 +30,12 @@ export function parseExpiry(expiry: string): number {
   return value * 60 * 1000
 }
 
-/** The session cookie's attributes, as Express's res.cookie / res.clearCookie wrote them. */
-function tokenCookie(value: string, maxAgeMs: number | null): string {
+export function sessionMaxAge(): number {
+  return parseExpiry(process.env.JWT_EXPIRY || '7d')
+}
+
+/** The session cookie's attributes; `null` clears it. */
+export function tokenCookie(value: string, maxAgeMs: number | null): string {
   const parts = [`token=${value}`]
   if (maxAgeMs === null) {
     parts.push('Path=/', 'Expires=Thu, 01 Jan 1970 00:00:00 GMT')
@@ -42,74 +52,100 @@ function tokenCookie(value: string, maxAgeMs: number | null): string {
   return parts.join('; ')
 }
 
+/** A fresh session cookie for the current session generation. */
+export function newSessionCookie(): string {
+  const maxAge = sessionMaxAge()
+  return tokenCookie(signSession(maxAge), maxAge)
+}
+
 function withCookie(response: Response, cookie: string): Response {
   response.headers.append('Set-Cookie', cookie)
   return response
 }
 
-/**
- * Counts one login attempt. express-rate-limit keyed it by req.ip, which behind Railway's proxy (no
- * `trust proxy`) was always the proxy, so it was one bucket for everyone; it still is. Returns the
- * 429 to answer with, or the draft-6 headers to add (`standardHeaders: true`).
- */
-function hitLoginLimit(): {refusal: Response | null; headers: Array<[string, string]>} {
-  const {windowMs, limit, key} = LOGIN_LIMIT
-  const {totalHits, resetTime} = hitRateLimit(key, windowMs)
-  const resetSeconds = Math.max(0, Math.ceil((resetTime - Date.now()) / 1000))
-  const headers: Array<[string, string]> = [
-    ['RateLimit-Policy', `${limit};w=${windowMs / 1000}`],
-    ['RateLimit-Limit', String(limit)],
-    ['RateLimit-Remaining', String(Math.max(limit - totalHits, 0))],
-    ['RateLimit-Reset', String(resetSeconds)],
-  ]
-  if (totalHits <= limit) return {refusal: null, headers}
-  headers.push(['Retry-After', String(resetSeconds)])
-  const refusal = jsonResponse({status: 429, body: {error: 'Too many login attempts. Please try again later.'}})
-  for (const [name, value] of headers) refusal.headers.set(name, value)
-  return {refusal, headers}
+function signedIn(): Response {
+  return withCookie(jsonResponse({status: 200, body: {success: true}}), newSessionCookie())
 }
 
-async function readPassword(request: Request): Promise<unknown> {
+async function readBody(request: Request): Promise<Record<string, unknown>> {
   try {
-    const body = (await request.json()) as {password?: unknown} | null
-    return body?.password
+    const body: unknown = await request.json()
+    return body && typeof body === 'object' ? (body as Record<string, unknown>) : {}
   } catch {
-    return undefined
+    return {}
   }
 }
 
-/** POST /api/auth/login {password}: sets the `token` cookie on the right password. */
-export async function login(request: Request): Promise<Response> {
-  const {refusal, headers} = hitLoginLimit()
-  if (refusal) return refusal
-  const response = await checkPassword(request)
-  for (const [name, value] of headers) response.headers.set(name, value)
-  return response
+/** Runs a sign-in step, answering its HttpError (or a sandbox refusal) as `{error}` with its status. */
+async function answer(step: () => Promise<Response>): Promise<Response> {
+  try {
+    return await step()
+  } catch (error) {
+    if (error instanceof HttpError) return jsonResponse({status: error.status, body: {error: error.message}})
+    if (error instanceof SandboxBlockedError) return jsonResponse({status: 409, body: {error: error.message}})
+    throw error
+  }
 }
 
-async function checkPassword(request: Request): Promise<Response> {
-  if (!authEnabled) return jsonResponse({status: 200, body: {success: true}})
-
-  const password = await readPassword(request)
-  if (!password || typeof password !== 'string') {
-    return jsonResponse({status: 400, body: {error: 'Password is required'}})
-  }
-  if (!(await bcrypt.compare(password, process.env.AUTH_PASSWORD_HASH!))) {
-    return jsonResponse({status: 401, body: {error: 'Invalid password'}})
-  }
-
-  const maxAge = parseExpiry(process.env.JWT_EXPIRY || '7d')
-  const token = jwt.sign({authenticated: true}, process.env.JWT_SECRET!, {expiresIn: Math.floor(maxAge / 1000)})
-  return withCookie(jsonResponse({status: 200, body: {success: true}}), tokenCookie(token, maxAge))
+function signInOff(): Response {
+  return jsonResponse({status: 409, body: {error: 'Sign-in is off in this copy of Central Flock'}})
 }
 
-/** POST /api/auth/logout: clears the `token` cookie. */
+/** POST /api/auth/passkey/options: the challenge for a Passkey sign-in. */
+export function passkeyOptions(request: Request): Promise<Response> {
+  return answer(async () => {
+    if (!authEnabled()) return signInOff()
+    const result = await passkeySignInOptions(relyingPartyFor(request))
+    return jsonResponse({status: 200, body: result})
+  })
+}
+
+/** POST /api/auth/passkey/verify {response, challengeToken}: sets the cookie for one of the Owner's Passkeys. */
+export function passkeyVerify(request: Request): Promise<Response> {
+  return answer(async () => {
+    if (!authEnabled()) return signInOff()
+    const body = await readBody(request)
+    await verifyPasskeySignIn(relyingPartyFor(request), {
+      response: body.response as Parameters<typeof verifyPasskeySignIn>[1]['response'],
+      challengeToken: body.challengeToken as string,
+    })
+    return signedIn()
+  })
+}
+
+/** POST /api/auth/code/send: emails the Owner a Sign-in Code. */
+export function codeSend(): Promise<Response> {
+  return answer(async () => {
+    if (!authEnabled()) return signInOff()
+    return jsonResponse({status: 200, body: await sendSignInCode()})
+  })
+}
+
+/** POST /api/auth/code/verify {code}: sets the cookie on the right code. */
+export function codeVerify(request: Request): Promise<Response> {
+  return answer(async () => {
+    if (!authEnabled()) return signInOff()
+    const body = await readBody(request)
+    verifySignInCode(body.code)
+    return signedIn()
+  })
+}
+
+/** POST /api/auth/logout: clears the `token` cookie (this browser only). */
 export function logout(): Response {
   return withCookie(jsonResponse({status: 200, body: {success: true}}), tokenCookie('', null))
 }
 
-/** GET /api/auth/status: whether a login is needed, and whether this browser has one. */
+/** GET /api/auth/status: whether a login is needed, whether this browser has one, and where codes go. */
 export function authStatus(): Response {
-  if (!authEnabled) return jsonResponse({status: 200, body: {authRequired: false, authenticated: true}})
-  return jsonResponse({status: 200, body: {authRequired: true, authenticated: sessionTokenValid(getCookie('token'))}})
+  if (!authEnabled()) return jsonResponse({status: 200, body: {authRequired: false, authenticated: true}})
+  const email = ownerEmail()
+  return jsonResponse({
+    status: 200,
+    body: {
+      authRequired: true,
+      authenticated: sessionTokenValid(getCookie('token')),
+      ownerEmailMasked: email ? maskEmail(email) : null,
+    },
+  })
 }

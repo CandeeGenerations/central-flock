@@ -30,6 +30,12 @@ export function hitRateLimit(key: string, windowMs: number, now = Date.now()): R
   return {totalHits: window.hits, resetTime: window.resetTime}
 }
 
+/** Hits against `key` in its current window, without counting one. */
+export function peekRateLimit(key: string, now = Date.now()): number {
+  const window = windows.get(key)
+  return window && window.resetTime > now ? window.hits : 0
+}
+
 /** Test hook: forget a key's window. */
 export function resetRateLimit(key: string): void {
   windows.delete(key)

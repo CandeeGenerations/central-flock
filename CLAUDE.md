@@ -58,6 +58,7 @@ Schema is in `server/db/schema.ts` using Drizzle ORM. Tables: `people`, `groups`
 - Server logic lives in `server/services/` (one module per section), called by the server functions and server routes
 - Claude models are configured only in `server/lib/ai-models.ts`; changing it (or the SDK version) triggers `pnpm test:ai` in pre-commit — see RUNBOOK.md → Upgrading Claude models. All Claude calls go through `createMessage` in `server/lib/anthropic-client.ts`; a new AI feature should too, and should get a case in `server/test/ai-smoke.ai.test.ts`.
 - MCP server (Bots, shown as "the Shepherd's Assistant"): `/mcp` (`server/mcp/server.ts`) with Central Flock as its own OAuth server (`server/services/bots.ts`, consent page `src/routes/oauth.authorize.tsx`). Every tool names one Area from `server/lib/bot-areas.ts` and is offered only to tokens approved for it; reading and changing are separate Areas; no tool sends texts or messages — see `plans/central-flock-mcp.md`.
+- Sign-in: one Owner per instance, a passkey or an emailed Sign-in Code, no password; fails closed outside a sandbox without `OWNER_EMAIL`, `JWT_SECRET`, `RESEND_API_KEY`. Email goes only through `sendEmail` in `server/lib/email.ts` — see ADR 0046 and RUNBOOK.md → Sign-in.
 - Message sending is async with batch processing via `server/services/message-queue.ts`
 - Template variables: `{{firstName}}`, `{{lastName}}`, `{{fullName}}`
 - Phone numbers stored in E.164 format, validated as 10-digit US numbers

@@ -1,8 +1,9 @@
 /**
  * Checks Central Flock's MCP server end to end the way a Bot uses it (plans/central-flock-mcp.md
  * decision 13): the MCP SDK's own client discovers the OAuth server, registers, signs in through the
- * consent page (clicked in a headless browser), lists its tools and calls each read tool. Then it
- * refreshes its token, and checks that the old refresh token no longer works.
+ * consent page (clicked in a headless browser), lists its tools and calls each read tool. It runs
+ * each write Area's tools in a round trip that leaves nothing behind (the calendar's: add, edit, look
+ * up, delete). Then it refreshes its token, and checks that the old refresh token no longer works.
  *
  *   pnpm mcp:check                                   # the local dev server (pnpm dev)
  *   pnpm mcp:check https://<pr-environment>.up.railway.app
@@ -116,6 +117,7 @@ async function connect(provider: CheckProvider): Promise<Client> {
 // Arguments for tools that need some; every other tool is called with none.
 const SAMPLE_ARGUMENTS: Record<string, Record<string, unknown>> = {
   check_scripture_references: {references: ['John 10:11', 'Psalm 23', 'John 3:40']},
+  lookup_calendar_events: {ids: [1, 999999]},
 }
 
 async function main() {
@@ -125,11 +127,33 @@ async function main() {
 
   const {tools} = await client.listTools()
   console.log(`✓ tools: ${tools.map((t) => t.name).join(', ')}`)
-  for (const tool of tools) {
-    const result = await client.callTool({name: tool.name, arguments: SAMPLE_ARGUMENTS[tool.name] ?? {}})
-    if (result.isError) throw new Error(`${tool.name} failed: ${JSON.stringify(result.content)}`)
+  const call = async (name: string, args: Record<string, unknown>) => {
+    const result = await client.callTool({name, arguments: args})
+    if (result.isError) throw new Error(`${name} failed: ${JSON.stringify(result.content)}`)
     const text = (result.content as {type: string; text?: string}[])[0]?.text ?? ''
-    console.log(`✓ ${tool.name}: ${text.replace(/\s+/g, ' ').slice(0, 160)}…`)
+    console.log(`✓ ${name}: ${text.replace(/\s+/g, ' ').slice(0, 160)}…`)
+    return result.structuredContent as Record<string, unknown>
+  }
+  for (const tool of tools) {
+    if (tool.annotations?.readOnlyHint) await call(tool.name, SAMPLE_ARGUMENTS[tool.name] ?? {})
+  }
+  const has = (name: string) => tools.some((t) => t.name === name)
+
+  // Calendar — change: add an Event, edit it, look it up, delete it, and see it reported removed.
+  if (has('create_calendar_event')) {
+    const created = await call('create_calendar_event', {
+      date: '2030-01-05',
+      title: 'mcp-check\n\n9 am',
+      unconfirmed: true,
+    })
+    const id = created.id as number
+    const edited = await call('update_calendar_event', {id, date: '2030-01-06', unconfirmed: false})
+    if ((edited.event as {date: string}).date !== '2030-01-06') throw new Error('update_calendar_event did not move it')
+    await call('delete_calendar_event', {id})
+    if (has('lookup_calendar_events')) {
+      const looked = await call('lookup_calendar_events', {ids: [id]})
+      if (!(looked.results as {removed: boolean}[])[0].removed) throw new Error('deleted Event not reported removed')
+    }
   }
   await client.close()
 

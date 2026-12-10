@@ -86,7 +86,7 @@ function BotRow({bot, busy, onSwitchOff}: {bot: BotSummary; busy: boolean; onSwi
         <ul className="space-y-1.5">
           {bot.areas.map((area) => (
             <li key={area.id} className="flex flex-col gap-x-2 text-sm sm:flex-row">
-              <span className="shrink-0 font-medium sm:w-24">{area.label}</span>
+              <span className="shrink-0 font-medium sm:w-36">{area.label}</span>
               <span className="text-muted-foreground">{area.description}</span>
             </li>
           ))}

@@ -149,7 +149,7 @@ export async function mcp(request: Request): Promise<Response> {
   const grant = verifyAccessToken(header.slice(7).trim())
   if (!grant) return challenge('invalid_token')
 
-  const response = await handleMcpRequest(request, grant)
+  const response = await handleMcpRequest(request, grant, origin)
   for (const [name, value] of Object.entries(CORS)) response.headers.set(name, value)
   return response
 }

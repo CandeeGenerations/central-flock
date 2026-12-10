@@ -30,10 +30,7 @@ export interface SignInOverview {
   passkeys: PasskeySummary[]
 }
 
-/** The browser's cancel (or timeout) of a passkey prompt: not an error worth showing. */
-export function isPasskeyCancel(error: unknown): boolean {
-  return error instanceof Error && (error.name === 'NotAllowedError' || error.name === 'AbortError')
-}
+export {isPasskeyCancel} from '@/lib/passkey-cancel'
 
 /** Signs in with one of the Owner's Passkeys: Face ID, Touch ID or a password manager's prompt. */
 export async function signInWithPasskey(): Promise<void> {

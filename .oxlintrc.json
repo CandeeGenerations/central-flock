@@ -131,8 +131,7 @@
         "src/pages/sunday-school-stats/departments-section.tsx",
         "src/pages/sunday-school-stats/stats-page.tsx",
         "src/pages/sunday-school/workers-notes-lessons-page.tsx",
-        "src/pages/sunday-school/workers-notes-list-page.tsx",
-        "src/pages/templates-page.tsx"
+        "src/pages/sunday-school/workers-notes-list-page.tsx"
       ],
       "rules": {
         "central-flock-tables/use-data-table": "off"

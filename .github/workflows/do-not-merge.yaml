@@ -1,0 +1,48 @@
+name: Do Not Merge
+
+# Every newly opened PR gets the existing "do not merge" label, whoever opens it, and the
+# "Do not merge label" check fails while the label is on. With that check required in the branch
+# ruleset, a PR can't merge until Tyler takes the label off (which re-runs the check).
+# The release PR (staging → main, opened by cgen-release-bot) is never labeled: merging it is
+# already the deliberate release step, and it is reopened after every release.
+# Labeling and checking share one job because a label added with the workflow token fires no
+# `labeled` event, so a separate check could pass before the label lands.
+# PRs from forks get a read-only token, so they aren't labeled, but the check still reads labels.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+
+permissions:
+  issues: write
+  pull-requests: write
+
+# The latest label change wins.
+concurrency:
+  group: do-not-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  do-not-merge:
+    name: Do not merge label
+    runs-on: ubuntu-latest
+    steps:
+      - name: Label a new PR
+        if: >-
+          github.event.action == 'opened' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          !(github.event.pull_request.base.ref == 'main' && github.event.pull_request.head.ref == 'staging')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/labels" -f 'labels[]=do not merge' --silent
+      - name: Fail while the label is on
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/labels" --jq '.[].name' | grep -qx 'do not merge'; then
+            echo "::error::This PR has the \"do not merge\" label. Remove it to let the PR merge."
+            exit 1
+          fi
+          echo "No \"do not merge\" label."

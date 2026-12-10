@@ -285,6 +285,9 @@ importers:
       recharts:
         specifier: ^3.10.1
         version: 3.10.1(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react-is@19.3.0)(react@19.3.0)(redux@5.0.1)
+      reflect-metadata:
+        specifier: 0.2.2
+        version: 0.2.2
       resend:
         specifier: ^6.43.0
         version: 6.43.0

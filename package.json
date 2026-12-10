@@ -20,7 +20,7 @@
     "prettier:ci": "pnpm exec prettier --check .",
     "release": "commit-and-tag-version",
     "snapshot:now": "tsx server/scripts/snapshot-now.ts",
-    "start": "pnpm db:migrate && pnpm db:seed && tsx --import ./server/lib/sentry.ts .output/server/index.mjs",
+    "start": "pnpm db:migrate && pnpm db:seed && tsx --import reflect-metadata --import ./server/lib/sentry.ts .output/server/index.mjs",
     "test": "vitest run",
     "test:ai": "vitest run -c vitest.ai.config.ts"
   },
@@ -63,6 +63,7 @@
     "react-day-picker": "^10.0.2",
     "react-dom": "^19.3.0",
     "recharts": "^3.10.1",
+    "reflect-metadata": "0.2.2",
     "resend": "^6.43.0",
     "shadcn": "^4.21.1",
     "sonner": "^2.0.8",

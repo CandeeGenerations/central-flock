@@ -10,5 +10,12 @@ import {definePlugin} from 'nitro'
 export default definePlugin(async () => {
   if (process.env.CENTRAL_FLOCK_BUILDING === '1') return
   const {runStartup} = await import('../startup.js')
-  runStartup()
+  try {
+    runStartup()
+  } catch (error) {
+    // A throw here doesn't stop Nitro: it keeps listening and answers every request 500. Exit, so the
+    // deploy fails visibly (e.g. sign-in not configured, ADR 0046) instead of looking healthy.
+    console.error('Start-up failed; exiting.', error)
+    process.exit(1)
+  }
 })

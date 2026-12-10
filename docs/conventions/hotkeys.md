@@ -28,6 +28,13 @@ useHotkey('Mod+Z', () => undoMutation.mutate(), {
 })
 ```
 
+## Showing a shortcut
+
+A hint shows the keys with `<HotkeyLabel hotkey="Mod+J" />` inside its `<kbd>`, or `useHotkeyLabel()` for a
+`title` (`src/components/hotkey-label.tsx`). Pass the same string the `useHotkey` call registers, so the
+platform's label (⌘J or Ctrl+J) and the registration can't drift. Never show a shortcut that has no
+`useHotkey` behind it.
+
 ## Where they are
 
 | Keys                               | Where                                                                     |

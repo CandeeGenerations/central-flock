@@ -1,4 +1,5 @@
 import {ConfirmDialog} from '@/components/confirm-dialog'
+import {HotkeyLabel} from '@/components/hotkey-label'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
@@ -417,7 +418,7 @@ export function PeoplePage() {
                 <Plus className="h-4 w-4 mr-2" />
                 Add Person
                 <kbd className="ml-2 pointer-events-none text-[10px] font-medium opacity-60 border rounded px-1 py-0.5">
-                  ⌘P
+                  <HotkeyLabel hotkey="Mod+P" />
                 </kbd>
               </Button>
             </DialogTrigger>

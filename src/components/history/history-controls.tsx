@@ -3,8 +3,10 @@
 // after an older one, itself undoable. The section passes its own History query and actions, so
 // Calendar Print, Special Music and anything a Bot can change share one control and one paged
 // slide-over (plans/central-flock-mcp.md decision 30).
+import {useHotkeyLabel} from '@/components/hotkey-label'
 import {Button} from '@/components/ui/button'
 import type {HistoryEntry, HistoryPage} from '@/lib/api'
+import {useHotkey} from '@tanstack/react-hotkeys'
 import {
   type InfiniteData,
   type QueryKey,
@@ -13,7 +15,7 @@ import {
   useMutation,
 } from '@tanstack/react-query'
 import {History, Redo2, Undo2} from 'lucide-react'
-import {type ReactNode, useEffect, useState} from 'react'
+import {type ReactNode, useState} from 'react'
 import {toast} from 'sonner'
 
 import {PagedSheet, formatWhen} from './paged-sheet'
@@ -26,22 +28,20 @@ export interface HistoryActions {
   onChanged: () => void
 }
 
-function isTypingTarget(el: EventTarget | null): boolean {
-  if (!(el instanceof HTMLElement)) return false
-  return el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)
-}
-
 export function HistoryControls<K extends QueryKey>({
   query,
   actions,
   title,
   description,
+  hotkeyName,
 }: {
   /** The section's infiniteQueryOptions factory result, e.g. calendarQueries.printHistory(). */
   query: UseInfiniteQueryOptions<HistoryPage, Error, InfiniteData<HistoryPage>, K, number | undefined>
   actions: HistoryActions
   title: string
   description: ReactNode
+  /** What ⌘Z undoes, for the devtools' list of shortcuts: "calendar change". */
+  hotkeyName: string
 }) {
   const [open, setOpen] = useState(false)
 
@@ -81,22 +81,20 @@ export function HistoryControls<K extends QueryKey>({
 
   const busy = undoMutation.isPending || redoMutation.isPending || restoreMutation.isPending
 
-  // ⌘Z / ⇧⌘Z (Ctrl on other platforms) when not typing in a field or working in a dialog.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z') return
-      if (isTypingTarget(e.target) || document.querySelector('[role="dialog"]')) return
-      e.preventDefault()
-      if (busy) return
-      if (e.shiftKey) {
-        if (canRedo) redoMutation.mutate()
-      } else if (canUndo) {
-        undoMutation.mutate()
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [busy, canUndo, canRedo, undoMutation, redoMutation])
+  // ⌘Z / ⇧⌘Z (Ctrl on other platforms) when not typing in a field or working in a dialog: text fields
+  // keep their own undo (ignoreInputs), and an open dialog hands the keys back to the browser.
+  const formatHotkey = useHotkeyLabel()
+  const noDialogOpen = () => !document.querySelector('[role="dialog"]')
+  useHotkey('Mod+Z', () => undoMutation.mutate(), {
+    ignoreInputs: true,
+    enabled: () => canUndo && !busy && noDialogOpen(),
+    meta: {name: `Undo ${hotkeyName}`},
+  })
+  useHotkey('Mod+Shift+Z', () => redoMutation.mutate(), {
+    ignoreInputs: true,
+    enabled: () => canRedo && !busy && noDialogOpen(),
+    meta: {name: `Redo ${hotkeyName}`},
+  })
 
   return (
     <>
@@ -104,7 +102,7 @@ export function HistoryControls<K extends QueryKey>({
         <Button
           variant="outline"
           size="icon"
-          title="Undo (⌘Z)"
+          title={`Undo (${formatHotkey('Mod+Z')})`}
           aria-label="Undo"
           disabled={!canUndo || busy}
           onClick={() => undoMutation.mutate()}
@@ -114,7 +112,7 @@ export function HistoryControls<K extends QueryKey>({
         <Button
           variant="outline"
           size="icon"
-          title="Redo (⇧⌘Z)"
+          title={`Redo (${formatHotkey('Mod+Shift+Z')})`}
           aria-label="Redo"
           disabled={!canRedo || busy}
           onClick={() => redoMutation.mutate()}

@@ -68,6 +68,7 @@
         "central-flock/no-inline-query-key": "error",
         "central-flock/no-query-fn-outside-factories": "error",
         "central-flock-server/no-static-server-import": "error",
+        "central-flock-hotkeys/no-global-key-listener": "error",
         "no-restricted-imports": [
           "error",
           {
@@ -106,5 +107,5 @@
       }
     }
   ],
-  "jsPlugins": ["./lint/query-rules.js", "./lint/server-fn-rules.js"]
+  "jsPlugins": ["./lint/query-rules.js", "./lint/server-fn-rules.js", "./lint/hotkey-rules.js"]
 }

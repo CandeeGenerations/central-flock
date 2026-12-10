@@ -1,9 +1,13 @@
 import {ENV_BAR_KIND, ENV_BAR_TITLE_PREFIX} from '@/components/env-bar'
 import type {QueryClient} from '@tanstack/react-query'
-import {HeadContent, Outlet, Scripts, createRootRouteWithContext} from '@tanstack/react-router'
-import type {ReactNode} from 'react'
+import {ClientOnly, HeadContent, Outlet, Scripts, createRootRouteWithContext} from '@tanstack/react-router'
+import {type ReactNode, Suspense, lazy} from 'react'
 
 import appCss from '../index.css?url'
+
+// TanStack Devtools in `pnpm dev` only. The production build replaces import.meta.env.DEV with false and
+// drops the import, so none of the devtools packages ship (docs/conventions/devtools.md).
+const DevTools = import.meta.env.DEV ? lazy(() => import('@/components/dev-tools')) : null
 
 // The document shell, prerendered once at build time (SPA mode). The app itself is the _app layout
 // route (src/routes/_app.tsx). The router's context carries the QueryClient (src/router.tsx).
@@ -53,6 +57,13 @@ function RootDocument({children}: Readonly<{children: ReactNode}>) {
       </head>
       <body>
         {children}
+        {DevTools && (
+          <ClientOnly>
+            <Suspense fallback={null}>
+              <DevTools />
+            </Suspense>
+          </ClientOnly>
+        )}
         <Scripts />
       </body>
     </html>

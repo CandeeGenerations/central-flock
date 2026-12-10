@@ -26,6 +26,7 @@ export function CalendarPrintHistoryControls() {
         onChanged: () => invalidateCalendarPrint(queryClient),
       }}
       title="Calendar History"
+      hotkeyName="calendar change"
       description="Every change to the printed calendar, newest first. Restore to here rolls back everything after it — and can itself be undone."
     />
   )

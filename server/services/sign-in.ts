@@ -18,6 +18,7 @@ import {HttpError} from '../lib/http-error.js'
 import {processState} from '../lib/process-state.js'
 import {hitRateLimit, peekRateLimit} from '../lib/rate-limit.js'
 import {maskEmail, ownerEmail} from '../lib/sign-in-config.js'
+import {signInCodeEmail} from '../lib/sign-in-email.js'
 
 // How the Owner signs in (CONTEXT.md → Sign-in; ADR 0046; plans/passkey-sign-in.md): a Passkey, or a
 // Sign-in Code emailed to OWNER_EMAIL. The HTTP side (cookies, routes) is server/start/auth.ts and
@@ -352,14 +353,7 @@ export async function sendSignInCode(now = Date.now()): Promise<{sentTo: string}
     .values({codeHash: hashCode(code), expiresAt: now + CODE_TTL_MS})
     .run()
 
-  await sendEmail({
-    to,
-    subject: `Your Central Flock sign-in code: ${code}`,
-    text:
-      `Your Central Flock sign-in code is ${code}\n\n` +
-      `It works once, for the next 10 minutes. If you didn't ask for it, you can ignore this email: ` +
-      `nobody can sign in without the code.`,
-  })
+  await sendEmail({to, ...signInCodeEmail(code, CODE_TTL_MS / 60_000)})
   return {sentTo: maskEmail(to)}
 }
 

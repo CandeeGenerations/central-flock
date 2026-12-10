@@ -13,7 +13,8 @@
 // - Sheet music (a file on disk) is not part of a Change: putting a row back keeps the Special's
 //   current sheet, and a Special brought back from a delete gets its sheet only if the file is still
 //   there.
-// - Things deleted since (a person, a hymn) are skipped when a row is put back rather than failing.
+// - Things deleted since (a person, a hymn, a service time) are skipped when a row is put back rather
+//   than failing; a Special whose service time is gone comes back as a one-off "Removed service".
 import {asc, desc, eq, inArray, lt} from 'drizzle-orm'
 import fs from 'fs'
 import {gunzipSync, gzipSync} from 'node:zlib'
@@ -89,6 +90,9 @@ function rederive(row: SpecialRow): SpecialRow['status'] {
   return row.status === 'will_perform' ? 'needs_review' : row.status
 }
 
+/** The service label a Special gets when its service time was deleted after the Change. */
+export const REMOVED_SERVICE_LABEL = 'Removed service'
+
 function sheetStillThere(sheet: string | null): string | null {
   if (!sheet) return null
   try {
@@ -108,7 +112,22 @@ function putBack(id: number, state: StoredSpecial | null) {
   const hymnLives =
     fields.hymnId == null ||
     !!db.select({id: schema.hymns.id}).from(schema.hymns).where(eq(schema.hymns.id, fields.hymnId)).get()
-  const values = {...fields, hymnId: hymnLives ? fields.hymnId : null, status: rederive(state.row)}
+  // A service time deleted since can't be referenced (restrict FK): the Special comes back as a
+  // one-off service, which needs a label.
+  const serviceLives =
+    fields.serviceTimeId == null ||
+    !!db
+      .select({id: schema.serviceTimes.id})
+      .from(schema.serviceTimes)
+      .where(eq(schema.serviceTimes.id, fields.serviceTimeId))
+      .get()
+  const values = {
+    ...fields,
+    hymnId: hymnLives ? fields.hymnId : null,
+    serviceTimeId: serviceLives ? fields.serviceTimeId : null,
+    serviceLabel: serviceLives ? fields.serviceLabel : fields.serviceLabel || REMOVED_SERVICE_LABEL,
+    status: rederive(state.row),
+  }
   const current = db
     .select({id: schema.specialMusic.id})
     .from(schema.specialMusic)

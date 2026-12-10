@@ -118,6 +118,14 @@ describe('Special Music History', () => {
     expect(one(s.id).performers.map((p) => p.personId)).toEqual([ann])
   })
 
+  it('brings a Special back as a one-off when its service time was deleted since', () => {
+    const s = add()
+    specials.deleteSpecial(s.id)
+    db.delete(schema.serviceTimes).where(eq(schema.serviceTimes.id, am)).run()
+    specials.undoSpecialMusic()
+    expect(one(s.id)).toMatchObject({serviceTimeId: null, serviceLabel: 'Removed service', songTitle: 'Amazing Grace'})
+  })
+
   it('words a Bot’s Changes with its name', () => {
     const s = add()
     byBot('Grok', () => specials.updateSpecial(s.id, {songTitle: 'Switched'}))

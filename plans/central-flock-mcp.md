@@ -253,6 +253,9 @@ calendar.
     reviews every Bot Draft before pressing Send, and the activity list and "from <Bot>" badge show
     what a Bot did.
 
+33. **No History for the Passage Pool** (decided 2026-12-10). Grok only adds Passages; each carries
+    its `source` and warnings, appears in Grok's activity list, and a bad one is simply deleted.
+
 ## Open
 
 - Expansion questions in progress (see above).

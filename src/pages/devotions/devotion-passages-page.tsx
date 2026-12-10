@@ -1,5 +1,6 @@
 import {AIProgress} from '@/components/ai-progress'
 import {ConfirmDialog} from '@/components/confirm-dialog'
+import {PassageSourceBadge, PassageWarningBadge} from '@/components/devotions/passage-badges'
 import {PageHeader} from '@/components/page-header'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
@@ -281,7 +282,11 @@ const passageColumns = column.columns([
     meta: {cellClassName: 'font-medium max-w-48'},
     cell: ({row}) => (
       <>
-        {row.original.title}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {row.original.title}
+          <PassageSourceBadge source={row.original.source} />
+          <PassageWarningBadge warnings={row.original.warnings} />
+        </div>
         {row.original.notes && <div className="text-xs text-muted-foreground font-normal">{row.original.notes}</div>}
       </>
     ),

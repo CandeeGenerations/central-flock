@@ -7,6 +7,7 @@ import {toolsFor} from './server.js'
 describe('toolsFor', () => {
   it('offers only the tools in the approved Areas', () => {
     expect(toolsFor(['nursery:read'])).toEqual(['get_nursery_day'])
+    expect(toolsFor(['devotions:write'])).toEqual(['add_passages'])
     expect(toolsFor(['devotions:read'])).toEqual(['get_scripture_history', 'check_scripture_references'])
     expect(toolsFor(['calendar:read'])).toEqual(['get_calendar_events', 'lookup_calendar_events'])
     expect(toolsFor(['calendar:write'])).toEqual([

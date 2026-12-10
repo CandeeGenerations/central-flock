@@ -13,22 +13,8 @@ import {type Pin, removePin, renamePin, reorderPins} from '@/lib/pins-api'
 import {pinQueries} from '@/lib/queries/pins'
 import {queryKeys} from '@/lib/query-keys'
 import {cn} from '@/lib/utils'
-import {
-  DndContext,
-  type DragEndEvent,
-  KeyboardSensor,
-  MouseSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-} from '@dnd-kit/core'
-import {
-  SortableContext,
-  arrayMove,
-  rectSortingStrategy,
-  sortableKeyboardCoordinates,
-  useSortable,
-} from '@dnd-kit/sortable'
+import {DndContext, type DragEndEvent, MouseSensor, closestCenter, useSensor, useSensors} from '@dnd-kit/core'
+import {SortableContext, arrayMove, rectSortingStrategy, useSortable} from '@dnd-kit/sortable'
 import {CSS} from '@dnd-kit/utilities'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, type LinkProps, useRouter} from '@tanstack/react-router'
@@ -62,10 +48,9 @@ export function PinsGrid() {
   const {data: pins} = useQuery(pinQueries.all())
   const [renaming, setRenaming] = useState<Pin | null>(null)
 
-  const sensors = useSensors(
-    useSensor(MouseSensor, {activationConstraint: {distance: 6}}),
-    useSensor(KeyboardSensor, {coordinateGetter: sortableKeyboardCoordinates}),
-  )
+  // Mouse only: a keyboard drag would take Enter from the Pin's link, and Move up/down in each
+  // tile's menu already reorders from the keyboard (and on a phone).
+  const sensors = useSensors(useSensor(MouseSensor, {activationConstraint: {distance: 6}}))
 
   // Reorder shows at once and puts the server's order back if the save fails.
   const reorder = useMutation({
@@ -152,7 +137,7 @@ function PinTile({
   onUnpin: () => void
 }) {
   const router = useRouter()
-  const {attributes, listeners, setNodeRef, transform, transition, isDragging} = useSortable({id: pin.id})
+  const {listeners, setNodeRef, transform, transition, isDragging} = useSortable({id: pin.id})
   // The stored address carries its search string; the router parses it the way it parses a URL, so
   // `?add=1` comes back as the number the route's schema expects.
   const [pathname, query] = pin.path.split(/\?(.*)/s)
@@ -166,7 +151,6 @@ function PinTile({
         'group flex items-center rounded-lg border bg-card transition-colors hover:bg-muted/50',
         isDragging && 'relative z-10 shadow-lg',
       )}
-      {...attributes}
       {...listeners}
     >
       {/* A path from the database is a URL, not a typed route (docs/conventions/routes.md). */}

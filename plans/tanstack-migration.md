@@ -322,6 +322,14 @@ backoff stays a `setTimeout`. No lint rule: the hook is deleted, so an import fa
 and `setTimeout` has other uses. Convention: [pacer.md](../docs/conventions/pacer.md). Phase 6
 (Table) is next.
 
+**Phase 6 started 2026-12-10.** `@tanstack/react-table` 9.3.1 pinned. One shared `DataTable`
+(`src/components/ui/data-table.tsx`): sorting and paging through TanStack Table, markup from the
+shadcn primitives, the existing `Pagination` footer, client or server (manual) mode. Groups is the
+pilot. Instead of `react/forbid-elements` (pages render `<Table>`, not `<table>`), lint bans importing
+`ui/table` and `sortable-table-head` outside `components/ui` (`lint/table-rules.js`), with the 40
+unconverted files allow-listed; each section PR removes its files. Convention:
+[tables.md](../docs/conventions/tables.md).
+
 ### After the migration
 
 - Service worker revisit (decision 19) with its own ADR superseding 0036.

@@ -231,6 +231,9 @@ importers:
       '@tanstack/react-start':
         specifier: 1.170.0
         version: 1.170.0(@types/react@19.3.0)(esbuild@0.28.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(rolldown@1.2.12)(supports-color@10.2.2)(vite@8.3.2(@types/node@24.13.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+      '@tanstack/react-table':
+        specifier: 9.3.1
+        version: 9.3.1(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       better-sqlite3:
         specifier: ^13.0.3
         version: 13.0.3
@@ -339,10 +342,10 @@ importers:
         version: 0.10.15(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(csstype@3.2.3)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@tanstack/react-hotkeys-devtools':
         specifier: 0.14.36
-        version: 0.14.36(@solidjs/web@2.0.5(solid-js@2.0.5))(@tanstack/hotkeys@0.47.0)(@tanstack/react-devtools@0.10.15(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(csstype@3.2.3)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(csstype@3.2.3)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(solid-js@2.0.5)
+        version: 0.14.36(@solidjs/web@2.0.5(solid-js@2.0.5))(@tanstack/hotkeys@0.47.0)(@tanstack/react-devtools@0.10.15(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(csstype@3.2.3)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(csstype@3.2.3)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(solid-js@1.9.20)
       '@tanstack/react-pacer-devtools':
         specifier: 0.9.1
-        version: 0.9.1(@tanstack/pacer@0.23.1)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(solid-js@2.0.5)
+        version: 0.9.1(@tanstack/pacer@0.23.1)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(solid-js@1.9.20)
       '@tanstack/react-query-devtools':
         specifier: 5.104.0
         version: 5.104.0(@tanstack/react-query@5.104.0(react@19.3.0))(@types/react@19.3.0)(csstype@3.2.3)(react@19.3.0)
@@ -2754,6 +2757,12 @@ packages:
       '@types/react':
         optional: true
 
+  '@tanstack/react-table@9.3.1':
+    resolution: {integrity: sha512-E6Ya5TnY6EaGyZYIUqig/29Lr/gJSAubQkLJFqiWkUl5nRCr0Xr9hvJot+NiRTtG+TzGxHTiqUW3bnLtQxlHug==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      react: '>=18'
+
   '@tanstack/router-core@1.171.39':
     resolution: {integrity: sha512-qUhoJ0meuSUqGYQbHbcJYdASr06YtK+bulbj6vtrhKYFkLgkSsZ6tXmMyym7sFxiSJSPYgasgozrL01LyyR/6A==}
     engines: {node: '>=20.19'}
@@ -2832,6 +2841,10 @@ packages:
 
   '@tanstack/store@0.11.3':
     resolution: {integrity: sha512-/Mt3h2Qe67HmRMc5SJ+8jM2Fp7O4fBbwOlS0ujUvx34KgAvkvdLSHrJatv0PJG5fbvlDsACTawMMY4ptCpVI8w==}
+
+  '@tanstack/table-core@9.3.1':
+    resolution: {integrity: sha512-zQvlxSNi2qGM3L4jh85Z6hqMfdIR5qOfD9KHOU32nuKFJGN0RlJ7UvV1lsPb1fPVhpFYI0VP3jJGxLdLDpTKjQ==}
+    engines: {node: '>=20'}
 
   '@tanstack/virtual-file-routes@1.162.0':
     resolution: {integrity: sha512-uhOeFyxLcU41HzvrxsGpiWdcMbScY1EDgbZ5K7DVRMYInbLYWAC0EA/kx9wXAoSM8q82bUG2hRl8+EAjE6XAbA==}
@@ -7962,11 +7975,12 @@ snapshots:
       react: 19.3.0
       solid-js: 1.9.20
 
-  '@tanstack/devtools-utils@0.7.2(@types/react@19.3.0)(react@19.3.0)(solid-js@2.0.5)':
+  '@tanstack/devtools-utils@0.8.0(@solidjs/web@2.0.5(solid-js@2.0.5))(@types/react@19.3.0)(react@19.3.0)(solid-js@1.9.20)':
     optionalDependencies:
+      '@solidjs/web': 2.0.5(solid-js@2.0.5)
       '@types/react': 19.3.0
       react: 19.3.0
-      solid-js: 2.0.5
+      solid-js: 1.9.20
 
   '@tanstack/devtools-utils@0.8.0(@solidjs/web@2.0.5(solid-js@2.0.5))(@types/react@19.3.0)(react@19.3.0)(solid-js@2.0.5)':
     optionalDependencies:
@@ -8070,9 +8084,9 @@ snapshots:
       - csstype
       - utf-8-validate
 
-  '@tanstack/react-hotkeys-devtools@0.14.36(@solidjs/web@2.0.5(solid-js@2.0.5))(@tanstack/hotkeys@0.47.0)(@tanstack/react-devtools@0.10.15(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(csstype@3.2.3)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(csstype@3.2.3)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(solid-js@2.0.5)':
+  '@tanstack/react-hotkeys-devtools@0.14.36(@solidjs/web@2.0.5(solid-js@2.0.5))(@tanstack/hotkeys@0.47.0)(@tanstack/react-devtools@0.10.15(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(csstype@3.2.3)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(csstype@3.2.3)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(solid-js@1.9.20)':
     dependencies:
-      '@tanstack/devtools-utils': 0.8.0(@solidjs/web@2.0.5(solid-js@2.0.5))(@types/react@19.3.0)(react@19.3.0)(solid-js@2.0.5)
+      '@tanstack/devtools-utils': 0.8.0(@solidjs/web@2.0.5(solid-js@2.0.5))(@types/react@19.3.0)(react@19.3.0)(solid-js@1.9.20)
       '@tanstack/hotkeys-devtools': 1.14.5(@tanstack/hotkeys@0.47.0)(@types/react@19.3.0)(csstype@3.2.3)(react@19.3.0)
       '@types/react': 19.3.0
       '@types/react-dom': 19.3.0(@types/react@19.3.0)
@@ -8096,9 +8110,9 @@ snapshots:
       react: 19.3.0
       react-dom: 19.3.0(react@19.3.0)
 
-  '@tanstack/react-pacer-devtools@0.9.1(@tanstack/pacer@0.23.1)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(solid-js@2.0.5)':
+  '@tanstack/react-pacer-devtools@0.9.1(@tanstack/pacer@0.23.1)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(solid-js@1.9.20)':
     dependencies:
-      '@tanstack/devtools-utils': 0.7.2(@types/react@19.3.0)(react@19.3.0)(solid-js@2.0.5)
+      '@tanstack/devtools-utils': 0.7.2(@types/react@19.3.0)(react@19.3.0)(solid-js@1.9.20)
       '@tanstack/pacer-devtools': 1.6.0(@tanstack/pacer@0.23.1)(@types/react@19.3.0)(react@19.3.0)
       '@types/react': 19.3.0
       '@types/react-dom': 19.3.0(@types/react@19.3.0)
@@ -8241,6 +8255,15 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.0
 
+  '@tanstack/react-table@9.3.1(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
+    dependencies:
+      '@tanstack/react-store': 0.11.4(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tanstack/table-core': 9.3.1
+      react: 19.3.0
+    transitivePeerDependencies:
+      - '@types/react'
+      - react-dom
+
   '@tanstack/router-core@1.171.39':
     dependencies:
       '@tanstack/history': 1.162.5
@@ -8371,6 +8394,10 @@ snapshots:
       '@tanstack/router-core': 1.171.39
 
   '@tanstack/store@0.11.3': {}
+
+  '@tanstack/table-core@9.3.1':
+    dependencies:
+      '@tanstack/store': 0.11.3
 
   '@tanstack/virtual-file-routes@1.162.0': {}
 

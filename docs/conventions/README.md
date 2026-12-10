@@ -17,6 +17,7 @@ its message points back here. CLAUDE.md links each file under "Key Patterns".
 | [hotkeys.md](./hotkeys.md)                       | Keyboard shortcuts with TanStack Hotkeys. Lint-enforced.                  |
 | [devtools.md](./devtools.md)                     | The TanStack Devtools panel, dev builds only.                             |
 | [pacer.md](./pacer.md)                           | Debounced values and work with TanStack Pacer.                            |
+| [tables.md](./tables.md)                         | List tables with the shared DataTable (TanStack Table). Lint-enforced.    |
 
 More files land with the TanStack phases ([plans/tanstack-migration.md](../../plans/tanstack-migration.md),
 decision 25): forms, tables and (if adopted) DB as each library phase finishes.

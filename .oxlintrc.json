@@ -83,7 +83,8 @@
               }
             ]
           }
-        ]
+        ],
+        "central-flock-tables/use-data-table": "error"
       }
     },
     {
@@ -105,7 +106,55 @@
         "central-flock/no-inline-query-key": "off",
         "central-flock/no-query-fn-outside-factories": "off"
       }
+    },
+    {
+      "files": [
+        "src/components/ui/**",
+        "src/pages/attendance-settings/recorders-section.tsx",
+        "src/pages/attendance-settings/service-times-section.tsx",
+        "src/pages/attendance/attendance-dashboard-page.tsx",
+        "src/pages/contacts-import-page.tsx",
+        "src/pages/devotions/devotion-list-page.tsx",
+        "src/pages/devotions/devotion-passages-page.tsx",
+        "src/pages/devotions/devotion-scan-page.tsx",
+        "src/pages/devotions/devotion-scriptures-page.tsx",
+        "src/pages/devotions/gwendolyn-list-page.tsx",
+        "src/pages/fair-booth/fair-booth-schedules-page.tsx",
+        "src/pages/fill-america/campaign-dashboard.tsx",
+        "src/pages/fill-america/campaign-list-page.tsx",
+        "src/pages/fill-america/campaign-view-page.tsx",
+        "src/pages/fill-america/households-section.tsx",
+        "src/pages/group-detail-page.tsx",
+        "src/pages/import-page.tsx",
+        "src/pages/message-detail-page.tsx",
+        "src/pages/message-history-page.tsx",
+        "src/pages/music-schedule/music-schedules-list-page.tsx",
+        "src/pages/music/hymn-searches-page.tsx",
+        "src/pages/music/specials-list-page.tsx",
+        "src/pages/nursery/nursery-schedules-page.tsx",
+        "src/pages/people-page.tsx",
+        "src/pages/person-detail-page.tsx",
+        "src/pages/prayer-sheet/prayer-sheet-list-page.tsx",
+        "src/pages/rsvp/rsvp-detail-page.tsx",
+        "src/pages/rsvp/rsvp-list-page.tsx",
+        "src/pages/schedules-settings/nursery-workers.tsx",
+        "src/pages/schedules-settings/sunday-school-lessons.tsx",
+        "src/pages/schedules-settings/sunday-school-themes.tsx",
+        "src/pages/sermons/quote-searches-page.tsx",
+        "src/pages/sermons/quotes-page.tsx",
+        "src/pages/sermons/sermons-page.tsx",
+        "src/pages/special-music/special-music-schedules-page.tsx",
+        "src/pages/sunday-school-roll/roll-list-page.tsx",
+        "src/pages/sunday-school-stats/departments-section.tsx",
+        "src/pages/sunday-school-stats/stats-page.tsx",
+        "src/pages/sunday-school/workers-notes-lessons-page.tsx",
+        "src/pages/sunday-school/workers-notes-list-page.tsx",
+        "src/pages/templates-page.tsx"
+      ],
+      "rules": {
+        "central-flock-tables/use-data-table": "off"
+      }
     }
   ],
-  "jsPlugins": ["./lint/query-rules.js", "./lint/server-fn-rules.js", "./lint/hotkey-rules.js"]
+  "jsPlugins": ["./lint/query-rules.js", "./lint/server-fn-rules.js", "./lint/hotkey-rules.js", "./lint/table-rules.js"]
 }

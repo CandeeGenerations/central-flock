@@ -387,7 +387,7 @@ const CONTENT_FIELDS = [
   'youtubeUrl',
   'sheetMusicPath',
   'notes',
-] as const satisfies (keyof SpecialRow)[]
+] as const satisfies readonly (keyof SpecialRow)[]
 
 const content = (row: SpecialRow) =>
   Object.fromEntries(CONTENT_FIELDS.map((f) => [f, row[f]])) as Pick<SpecialRow, (typeof CONTENT_FIELDS)[number]>

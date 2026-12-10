@@ -107,8 +107,12 @@ function sheetStillThere(sheet: string | null): string | null {
   }
 }
 
-/** Puts one Special back as `state` (null = gone). */
-function putBack(id: number, state: StoredSpecial | null) {
+/**
+ * Puts one Special back as `state` (null = gone). `other` is the Change's opposite side: a sheet the
+ * Change itself moved (a Bot's switch or new song) goes back with it, unless a sheet was uploaded or
+ * removed since. Other sheet edits aren't recorded, so an undo leaves them alone.
+ */
+function putBack(id: number, state: StoredSpecial | null, other: StoredSpecial | null = null) {
   if (!state) {
     db.delete(schema.specialMusic).where(eq(schema.specialMusic.id, id)).run()
     return
@@ -134,12 +138,19 @@ function putBack(id: number, state: StoredSpecial | null) {
     status: rederive(state.row),
   }
   const current = db
-    .select({id: schema.specialMusic.id})
+    .select({id: schema.specialMusic.id, sheetMusicPath: schema.specialMusic.sheetMusicPath})
     .from(schema.specialMusic)
     .where(eq(schema.specialMusic.id, id))
     .get()
-  if (current) db.update(schema.specialMusic).set(values).where(eq(schema.specialMusic.id, id)).run()
-  else
+  if (current) {
+    const moved = other && other.row.sheetMusicPath !== sheetMusicPath
+    const untouched = moved && current.sheetMusicPath === other.row.sheetMusicPath
+    const sheet = untouched ? {sheetMusicPath: sheetStillThere(sheetMusicPath)} : {}
+    db.update(schema.specialMusic)
+      .set({...values, ...sheet})
+      .where(eq(schema.specialMusic.id, id))
+      .run()
+  } else
     db.insert(schema.specialMusic)
       .values({...values, id, createdAt, sheetMusicPath: sheetStillThere(sheetMusicPath)})
       .run()
@@ -222,7 +233,7 @@ export function undo(): {description: string} | null {
   return db.transaction(() => {
     const latest = latestActive()
     if (!latest) return null
-    for (const t of decode(latest.rows).reverse()) putBack(t.id, t.before)
+    for (const t of decode(latest.rows).reverse()) putBack(t.id, t.before, t.after)
     db.update(schema.specialMusicChanges).set({undone: true}).where(eq(schema.specialMusicChanges.id, latest.id)).run()
     return {description: latest.description}
   })
@@ -238,7 +249,7 @@ export function redo(): {description: string} | null {
       .limit(1)
       .get()
     if (!next) return null
-    for (const t of decode(next.rows)) putBack(t.id, t.after)
+    for (const t of decode(next.rows)) putBack(t.id, t.after, t.before)
     db.update(schema.specialMusicChanges).set({undone: false}).where(eq(schema.specialMusicChanges.id, next.id)).run()
     return {description: next.description}
   })
@@ -269,7 +280,7 @@ export function restoreTo(id: number): {description: string} {
   const reversals = later.map((c) => decode(c.rows))
   const ids = reversals.flat().map((t) => t.id)
   recordSpecialChange(description, {ids}, () => {
-    for (const rows of reversals) for (const t of [...rows].reverse()) putBack(t.id, t.before)
+    for (const rows of reversals) for (const t of [...rows].reverse()) putBack(t.id, t.before, t.after)
   })
   return {description}
 }

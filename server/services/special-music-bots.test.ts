@@ -1,3 +1,5 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import {beforeAll, beforeEach, describe, expect, it, vi} from 'vitest'
 
 import {type MemoryDb, openMemoryDb, schemaDdl} from '../test/memory-db.js'
@@ -5,6 +7,12 @@ import {type MemoryDb, openMemoryDb, schemaDdl} from '../test/memory-db.js'
 // Special Music for Bots (plans/central-flock-mcp.md decisions 22 and 23), on a real in-memory database.
 
 const holder = vi.hoisted(() => ({db: null as unknown}))
+// Sheet music files live in a temp uploads folder, so History can see they still exist.
+const uploads = vi.hoisted(() => {
+  const dir = `${process.env.TMPDIR ?? '/tmp'}/cf-sm-bots-${process.pid}`
+  process.env.UPLOADS_DIR = dir
+  return dir
+})
 vi.mock('../db/index.js', async () => ({
   get db() {
     return holder.db
@@ -13,6 +21,7 @@ vi.mock('../db/index.js', async () => ({
 }))
 vi.mock('./settings.js', () => ({getSetting: () => '', setSetting: () => {}}))
 
+const {eq} = await import('drizzle-orm')
 const {schema} = await import('../db/index.js')
 const bots = await import('./special-music-bots.js')
 const specials = await import('./specials.js')
@@ -70,6 +79,14 @@ const add = (date: string, serviceTimeId: number, songTitle: string, performerId
 
 const history = () => specials.getSpecialMusicHistory().entries.map((e) => e.description)
 
+function withSheet(id: number, name: string) {
+  fs.mkdirSync(path.join(uploads, 'special-music'), {recursive: true})
+  fs.writeFileSync(path.join(uploads, 'special-music', name), 'pdf')
+  const sheetMusicPath = `/uploads/special-music/${name}`
+  db.update(schema.specialMusic).set({sheetMusicPath}).where(eq(schema.specialMusic.id, id)).run()
+  return sheetMusicPath
+}
+
 describe('Special Music for Bots', () => {
   it('lists schedules and every cell, empty ones included', () => {
     add(JAN4, am, 'Amazing Grace', [ann])
@@ -122,6 +139,33 @@ describe('Special Music for Bots', () => {
     )
     specials.undoSpecialMusic()
     expect(specials.getSpecial(a.id)).toMatchObject({songTitle: 'Amazing Grace', performers: [{personId: ann}]})
+  })
+
+  it('puts each sheet back on undo after a switch or a new song', () => {
+    const a = add(JAN4, am, 'Amazing Grace', [ann])
+    const b = add(JAN11, pm, 'It Is Well', [ben])
+    const sheetA = withSheet(a.id, 'a.pdf')
+    const sheetB = withSheet(b.id, 'b.pdf')
+    const cells = {first: {date: JAN4, service: 'AM'}, second: {date: JAN11, service: 'PM'}}
+    bots.switchCells(ORIGIN, {schedule: scheduleId, ...cells})
+    expect(specials.getSpecial(a.id).sheetMusicPath).toBe(sheetB)
+    specials.undoSpecialMusic()
+    expect(specials.getSpecial(a.id).sheetMusicPath).toBe(sheetA)
+    expect(specials.getSpecial(b.id).sheetMusicPath).toBe(sheetB)
+    specials.redoSpecialMusic()
+    expect(specials.getSpecial(a.id).sheetMusicPath).toBe(sheetB)
+    specials.undoSpecialMusic()
+
+    bots.replaceCell(ORIGIN, {schedule: scheduleId, cell: cells.first, song: 'Victory in Jesus'})
+    expect(specials.getSpecial(a.id).sheetMusicPath).toBeNull()
+    specials.undoSpecialMusic()
+    expect(specials.getSpecial(a.id)).toMatchObject({songTitle: 'Amazing Grace', sheetMusicPath: sheetA})
+
+    // A sheet uploaded after the Change stays: History didn't record it.
+    bots.switchCells(ORIGIN, {schedule: scheduleId, ...cells})
+    const later = withSheet(a.id, 'later.pdf')
+    specials.undoSpecialMusic()
+    expect(specials.getSpecial(a.id).sheetMusicPath).toBe(later)
   })
 
   it('moves a Special into an empty cell', () => {

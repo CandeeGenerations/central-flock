@@ -229,12 +229,18 @@ export function updatePoolPassage(
   const b = body as Partial<Record<'title' | 'bibleReference' | 'talkingPoints' | 'subcode', string | null>> & {
     recorded?: boolean | null
   }
+  const bibleReference = b.bibleReference ?? passage.bibleReference
+  const talkingPoints = b.talkingPoints ?? passage.talkingPoints
+  // A warning is about the points as a Bot added them: once you rewrite the points or change the
+  // verse, it no longer applies, and scan auto-fill can use the Passage again.
+  const rewritten = bibleReference !== passage.bibleReference || talkingPoints !== passage.talkingPoints
   return db
     .update(schema.generatedPassages)
     .set({
       title: b.title ?? passage.title,
-      bibleReference: b.bibleReference ?? passage.bibleReference,
-      talkingPoints: b.talkingPoints ?? passage.talkingPoints,
+      bibleReference,
+      talkingPoints,
+      ...(rewritten ? {warnings: '[]'} : {}),
       subcode: b.subcode !== undefined ? b.subcode || null : passage.subcode,
       recorded: b.recorded ?? passage.recorded,
     })

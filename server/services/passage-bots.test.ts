@@ -96,7 +96,14 @@ describe('addPassagesForBot', () => {
     const [clean] = (await bots.addPassagesForBot(ORIGIN, [passage({reference: 'Psalm 23'})])).results
     const pulled = await pool.pullPassagesForScan({count: 1})
     expect(pulled.passages.map((p) => p.id)).toEqual([clean.ok && clean.id])
-    expect(pool.listPoolPassages({used: 'false'}).find((p) => p.warnings.length)).toBeTruthy()
+    const warned = pool.listPoolPassages({used: 'false'}).find((p) => p.warnings.length)!
+    expect(warned).toBeTruthy()
+
+    // Saving it unchanged keeps the warning; rewriting the points clears it.
+    pool.updatePoolPassage(warned.id, {title: warned.title, talkingPoints: warned.talkingPoints})
+    expect(pool.listPoolPassages({}).find((p) => p.id === warned.id)!.warnings).toHaveLength(1)
+    pool.updatePoolPassage(warned.id, {talkingPoints: '- Something new\n- And more\n- And last'})
+    expect(pool.listPoolPassages({}).find((p) => p.id === warned.id)!.warnings).toEqual([])
   })
 
   it('asks Claude when it can, and takes its verdict', async () => {

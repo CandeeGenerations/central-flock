@@ -227,6 +227,11 @@ calendar.
     The template's fixed wording is never rewritten. Only when the template has no blanks does the
     tool take the message text itself.
 
+28. **On Calendar Print a Bot touches Events only** (decided 2026-12-10): create, update (move,
+    retitle, bold, confirm by dropping `* `) and delete, each one undoable **Change**; a move
+    re-guesses the **Repeat Rule** as the form does. Page details, **Day Overrides** and **Year
+    Copy** are out of reach.
+
 ## Open
 
 - Expansion questions in progress (see above).

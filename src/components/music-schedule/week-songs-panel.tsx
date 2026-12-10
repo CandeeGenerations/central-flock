@@ -1,8 +1,10 @@
+import {useAppForm} from '@/components/form/app-form'
 import {SongInput, type SongValue} from '@/components/songs/song-input'
 import {Input} from '@/components/ui/input'
-import {useAutosave} from '@/hooks/use-autosave'
+import {useFormAutosave} from '@/hooks/use-form-autosave'
 import {type LineInput, type MusicService, saveMusicLines} from '@/lib/music-schedule-api'
 import {type OrderLine, ROLE_LABELS} from '@/lib/music-schedule-core'
+import {useSelector} from '@tanstack/react-form'
 import {useEffect, useRef, useState} from 'react'
 
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'
@@ -105,10 +107,12 @@ function ServiceSongs({
   onStatus: (s: SaveStatus) => void
 }) {
   // Local copy, seeded once: a refetch after a save must not clobber a song being typed.
-  const [lines, setLines] = useState<OrderLine[]>(service.lines)
-  const autosave = useAutosave<OrderLine[]>({
+  const [seed] = useState(() => ({lines: service.lines}))
+  const form = useAppForm({defaultValues: seed})
+  const lines = useSelector(form.store, (s) => s.values.lines)
+  const autosave = useFormAutosave(form, {
     save: async (next) => {
-      await saveMusicLines(weekId, service.id, next.map(toInput))
+      await saveMusicLines(weekId, service.id, next.lines.map(toInput))
       onSaved()
     },
   })
@@ -122,9 +126,9 @@ function ServiceSongs({
   if (!songs.length) return null
 
   const change = (i: number, patch: Partial<OrderLine>, immediate: boolean) => {
-    const next = lines.map((l, j) => (j === i ? {...l, ...patch} : l))
-    setLines(next)
-    autosave.schedule(next, {immediate})
+    form.setFieldValue('lines', (prev) => prev.map((l, j) => (j === i ? {...l, ...patch} : l)))
+    // A committed song goes now; typing in a suffix waits for the pause.
+    if (immediate) void autosave.flush()
   }
 
   return (

@@ -80,6 +80,11 @@
               {
                 "name": "react-router",
                 "message": "Routing is TanStack Router: Link, useNavigate and useLocation from @tanstack/react-router. See docs/conventions/routes.md."
+              },
+              {
+                "name": "@tanstack/react-form",
+                "importNames": ["useForm"],
+                "message": "Forms use useAppForm from @/components/form/app-form, which carries the shared fields. See docs/conventions/forms.md."
               }
             ]
           }

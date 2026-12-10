@@ -419,7 +419,7 @@ export function seedDatabase(db: Db, today = new Date()): void {
         id: 'seed-bot',
         name: 'Grok',
         redirectUris: JSON.stringify(['https://example.com/oauth/callback']),
-        areas: JSON.stringify(['nursery:read']),
+        areas: JSON.stringify(['devotions:read', 'nursery:read']),
         createdAt: new Date(today.getTime() - 7 * 86400_000).toISOString(),
         approvedAt: new Date(today.getTime() - 7 * 86400_000).toISOString(),
         lastUsedAt: new Date(today.getTime() - 86400_000).toISOString(),

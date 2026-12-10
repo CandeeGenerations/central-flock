@@ -169,6 +169,19 @@ is not documented. Sources: [xAI connectors](https://docs.x.ai/grok/connectors),
        the AKJV text);
     3. the devotion history and check tools.
 
+## Expansion: more jobs for Bots (grilled 2026-12-10)
+
+Jobs Tyler wants a Bot to do: switch people on the music schedule, draft prayer chains and see which
+are waiting, create or update calendar Events, and read calendar events to copy onto his personal
+calendar.
+
+21. **Prayer chains: Drafts only, never a send** (decided 2026-12-10). A Bot creates a **Prayer
+    Request** as a **Draft** (Prayer Warriors group and Prayer Chain template preset, optional
+    suggested send time stored on the Draft) and can list waiting Drafts. It never creates a
+    scheduled message, which would go out on its own. Every Draft tool returns a link that opens it
+    in Central Flock (`/messages/compose?draftId=<id>`), where Tyler reviews and presses Send. The
+    "no tool sends texts or messages" rule stands.
+
 ## Open
 
-Nothing open. Ready to break into build steps when the Start rewrite has merged.
+- Expansion questions in progress (see above).

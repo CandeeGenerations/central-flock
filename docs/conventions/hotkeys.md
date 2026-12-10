@@ -30,13 +30,13 @@ useHotkey('Mod+Z', () => undoMutation.mutate(), {
 
 ## Where they are
 
-| Keys                   | Where                                                |
-| ---------------------- | ---------------------------------------------------- |
-| `Mod+D`, `Mod+,`       | `src/components/app-shell.tsx` (dark mode, Settings) |
-| `Mod+K`, `Mod+Shift+K` | `src/components/command-palette-provider.tsx`        |
-| `Mod+Z`, `Mod+Shift+Z` | Calendar print history controls                      |
-| `Escape`, `+`, `-`     | Talking points presenter                             |
-| `Escape`               | Fair booth schedule (leave Person focus mode)        |
+| Keys                               | Where                                                                     |
+| ---------------------------------- | ------------------------------------------------------------------------- |
+| `Mod+D`, `Mod+,`, `Mod+J`, `Mod+P` | `src/components/app-shell.tsx` (dark mode, Settings, Compose, Add Person) |
+| `Mod+K`, `Mod+Shift+K`             | `src/components/command-palette-provider.tsx`                             |
+| `Mod+Z`, `Mod+Shift+Z`             | Calendar print history controls                                           |
+| `Escape`, `+`, `-`                 | Talking points presenter                                                  |
+| `Escape`                           | Fair booth schedule (leave Person focus mode)                             |
 
 ## Don't
 

@@ -392,6 +392,10 @@ function AppLayout({children}: {children: ReactNode}) {
   // App-wide shortcuts (docs/conventions/hotkeys.md). They fire in text fields too, as Mod chords do by default.
   useHotkey('Mod+D', toggleDark, {requireReset: true, meta: {name: 'Toggle dark mode'}})
   useHotkey('Mod+,', () => navigate({to: '/settings'}), {meta: {name: 'Open Settings'}})
+  // The Compose and Add Person buttons have advertised these since before the hotkeys move, but nothing
+  // handled them, so the browser's own Downloads (⌘J) and Print (⌘P) ran instead.
+  useHotkey('Mod+J', () => navigate({to: '/messages/compose'}), {meta: {name: 'Compose a message'}})
+  useHotkey('Mod+P', () => navigate({to: '/people', search: {add: 1}}), {meta: {name: 'Add a person'}})
   const [collapsed, setCollapsed] = useSidebarCollapsed()
 
   return (

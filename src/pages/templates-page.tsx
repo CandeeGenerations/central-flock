@@ -3,11 +3,10 @@ import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
+import {DataTable, type TableSort, dataTableColumns} from '@/components/ui/data-table'
 import {Input} from '@/components/ui/input'
-import {Pagination} from '@/components/ui/pagination'
 import {SearchInput} from '@/components/ui/search-input'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {PRAYER_REQUEST_TEMPLATE_WARNING, usePrayerRequest} from '@/hooks/use-prayer-request'
 import {useSetToggle} from '@/hooks/use-set-toggle'
@@ -18,7 +17,7 @@ import {
   duplicateTemplate,
   updateGlobalVariable,
 } from '@/lib/api'
-import type {GlobalVariable, TemplateVariable} from '@/lib/api'
+import type {GlobalVariable, Template, TemplateVariable} from '@/lib/api'
 import {formatDateTime} from '@/lib/date'
 import {globalVariablesQueries} from '@/lib/queries/global-variables'
 import {templatesQueries} from '@/lib/queries/templates'
@@ -26,9 +25,21 @@ import {queryKeys} from '@/lib/query-keys'
 import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, useNavigate} from '@tanstack/react-router'
-import {ArrowDown, ArrowUp, ArrowUpDown, Calendar, Check, Copy, Pencil, Plus, Trash2, Type, X} from 'lucide-react'
+import {Calendar, Check, Copy, Pencil, Plus, Trash2, Type, X} from 'lucide-react'
 import {useMemo, useState} from 'react'
 import {toast} from 'sonner'
+
+const templateColumn = dataTableColumns<Template>()
+const variableColumn = dataTableColumns<GlobalVariable>()
+
+function parseVariables(json: string | null): TemplateVariable[] {
+  if (!json) return []
+  try {
+    return JSON.parse(json)
+  } catch {
+    return []
+  }
+}
 
 export function TemplatesPage() {
   const queryClient = useQueryClient()
@@ -39,28 +50,11 @@ export function TemplatesPage() {
   const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const [sort, setSort] = useState<'name' | 'updatedAt'>('name')
-  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
+  const [sort, setSort] = useState<TableSort>({id: 'name', desc: false})
   const [page, setPage] = useState(1)
   const pageSize = 25
 
   const {data: templates, isLoading} = useQuery(templatesQueries.list(debouncedSearch))
-
-  const sortedTemplates = useMemo(() => {
-    if (!templates) return undefined
-    return [...templates].sort((a, b) => {
-      const dir = sortDir === 'asc' ? 1 : -1
-      if (sort === 'name') return dir * a.name.localeCompare(b.name)
-      return dir * a.updatedAt.localeCompare(b.updatedAt)
-    })
-  }, [templates, sort, sortDir])
-
-  const paginatedTemplates = useMemo(() => {
-    if (!sortedTemplates) return undefined
-    return sortedTemplates.slice((page - 1) * pageSize, page * pageSize)
-  }, [sortedTemplates, page])
-
-  const totalTemplates = sortedTemplates?.length ?? 0
 
   const {data: globalVariables} = useQuery(globalVariablesQueries.list())
 
@@ -100,15 +94,83 @@ export function TemplatesPage() {
     }
   }
 
-  const parseVariables = (json: string | null): TemplateVariable[] => {
-    if (!json) return []
-    try {
-      return JSON.parse(json)
-    } catch {
-      return []
-    }
-  }
-
+  const templateColumns = templateColumn.columns([
+    templateColumn.display({
+      id: 'select',
+      header: () => (
+        <Checkbox
+          checked={templates && templates.length > 0 && selectedIds.size === templates.length}
+          onCheckedChange={toggleAll}
+        />
+      ),
+      meta: {headerClassName: 'w-10'},
+      cell: ({row}) => (
+        <Checkbox checked={selectedIds.has(row.original.id)} onCheckedChange={() => toggleSelect(row.original.id)} />
+      ),
+    }),
+    templateColumn.accessor('name', {header: 'Name', sortFn: 'text', meta: {cellClassName: 'font-medium'}}),
+    templateColumn.display({
+      id: 'content',
+      header: 'Content',
+      meta: {cellClassName: 'max-w-xs truncate text-muted-foreground'},
+      cell: ({row}) => {
+        const content = row.original.content
+        return (
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="truncate block">
+                  {content.substring(0, 80)}
+                  {content.length > 80 ? '...' : ''}
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" className="max-w-sm whitespace-pre-wrap">
+                {content}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        )
+      },
+    }),
+    templateColumn.display({
+      id: 'variables',
+      header: 'Variables',
+      cell: ({row}) => (
+        <div className="flex flex-wrap gap-1">
+          {parseVariables(row.original.customVariables).map((v) => (
+            <Badge key={v.name} variant="outline" className="gap-1 text-xs">
+              {v.type === 'date' ? <Calendar className="h-3 w-3" /> : <Type className="h-3 w-3" />}
+              {v.name}
+            </Badge>
+          ))}
+        </div>
+      ),
+    }),
+    templateColumn.accessor('updatedAt', {
+      header: 'Last Updated',
+      sortFn: 'basic',
+      sortDescFirst: true,
+      meta: {cellClassName: 'text-sm text-muted-foreground whitespace-nowrap'},
+      cell: ({getValue}) => formatDateTime(getValue()),
+    }),
+    templateColumn.display({
+      id: 'actions',
+      header: 'Actions',
+      meta: {headerClassName: 'w-16'},
+      cell: ({row}) => (
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon" onClick={() => duplicateMutation.mutate(row.original.id)}>
+                <Copy className="h-4 w-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Duplicate template</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      ),
+    }),
+  ])
   return (
     <div className="p-4 md:p-6 space-y-4">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -186,159 +248,28 @@ export function TemplatesPage() {
               </CardContent>
             ) : (
               <>
-                <div className="overflow-x-auto border-t">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-10">
-                          <Checkbox
-                            checked={templates && templates.length > 0 && selectedIds.size === templates.length}
-                            onCheckedChange={toggleAll}
-                          />
-                        </TableHead>
-                        <TableHead>
-                          <button
-                            className="flex items-center gap-1 font-bold hover:text-foreground cursor-pointer"
-                            onClick={() => {
-                              if (sort === 'name') setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))
-                              else {
-                                setSort('name')
-                                setSortDir('asc')
-                              }
-                            }}
-                          >
-                            Name
-                            {sort === 'name' ? (
-                              sortDir === 'asc' ? (
-                                <ArrowUp className="h-3 w-3" />
-                              ) : (
-                                <ArrowDown className="h-3 w-3" />
-                              )
-                            ) : (
-                              <ArrowUpDown className="h-3 w-3 opacity-50" />
-                            )}
-                          </button>
-                        </TableHead>
-                        <TableHead>Content</TableHead>
-                        <TableHead>Variables</TableHead>
-                        <TableHead>
-                          <button
-                            className="flex items-center gap-1 font-bold hover:text-foreground cursor-pointer"
-                            onClick={() => {
-                              if (sort === 'updatedAt') setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))
-                              else {
-                                setSort('updatedAt')
-                                setSortDir('desc')
-                              }
-                            }}
-                          >
-                            Last Updated
-                            {sort === 'updatedAt' ? (
-                              sortDir === 'asc' ? (
-                                <ArrowUp className="h-3 w-3" />
-                              ) : (
-                                <ArrowDown className="h-3 w-3" />
-                              )
-                            ) : (
-                              <ArrowUpDown className="h-3 w-3 opacity-50" />
-                            )}
-                          </button>
-                        </TableHead>
-                        <TableHead className="w-16">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {paginatedTemplates?.map((template) => {
-                        const vars = parseVariables(template.customVariables)
-                        return (
-                          <TableRow
-                            key={template.id}
-                            className="cursor-pointer hover:bg-muted/50"
-                            onClick={(e) => {
-                              if ((e.target as HTMLElement).closest('button')) return
-                              navigate({to: '/templates/$id/edit', params: {id: String(template.id)}})
-                            }}
-                          >
-                            <TableCell>
-                              <Checkbox
-                                checked={selectedIds.has(template.id)}
-                                onCheckedChange={() => toggleSelect(template.id)}
-                              />
-                            </TableCell>
-                            <TableCell className="font-medium">{template.name}</TableCell>
-                            <TableCell className="max-w-xs truncate text-muted-foreground">
-                              <TooltipProvider>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <span className="truncate block">
-                                      {template.content.substring(0, 80)}
-                                      {template.content.length > 80 ? '...' : ''}
-                                    </span>
-                                  </TooltipTrigger>
-                                  <TooltipContent side="bottom" className="max-w-sm whitespace-pre-wrap">
-                                    {template.content}
-                                  </TooltipContent>
-                                </Tooltip>
-                              </TooltipProvider>
-                            </TableCell>
-                            <TableCell>
-                              <div className="flex flex-wrap gap-1">
-                                {vars.map((v) => (
-                                  <Badge key={v.name} variant="outline" className="gap-1 text-xs">
-                                    {v.type === 'date' ? (
-                                      <Calendar className="h-3 w-3" />
-                                    ) : (
-                                      <Type className="h-3 w-3" />
-                                    )}
-                                    {v.name}
-                                  </Badge>
-                                ))}
-                              </div>
-                            </TableCell>
-                            <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
-                              {formatDateTime(template.updatedAt)}
-                            </TableCell>
-                            <TableCell>
-                              <TooltipProvider>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      onClick={() => duplicateMutation.mutate(template.id)}
-                                    >
-                                      <Copy className="h-4 w-4" />
-                                    </Button>
-                                  </TooltipTrigger>
-                                  <TooltipContent>Duplicate template</TooltipContent>
-                                </Tooltip>
-                              </TooltipProvider>
-                            </TableCell>
-                          </TableRow>
-                        )
-                      })}
-                      {templates?.length === 0 && (
-                        <TableRow>
-                          <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
-                            No templates yet.{' '}
-                            <Link to="/templates/new" className="underline">
-                              Create one
-                            </Link>
-                          </TableCell>
-                        </TableRow>
-                      )}
-                    </TableBody>
-                  </Table>
-                </div>
-                <CardContent>
-                  <Pagination
-                    page={page}
-                    pageSize={pageSize}
-                    total={totalTemplates}
-                    onPageChange={setPage}
-                    noun="templates"
-                  />
-                </CardContent>
+                <DataTable
+                  data={templates ?? []}
+                  columns={templateColumns}
+                  getRowId={(t) => String(t.id)}
+                  sort={sort}
+                  onSortChange={setSort}
+                  paging={{page, onPageChange: setPage, pageSize, noun: 'templates'}}
+                  onRowClick={(template, e) => {
+                    if ((e.target as HTMLElement).closest('button')) return
+                    navigate({to: '/templates/$id/edit', params: {id: String(template.id)}})
+                  }}
+                  emptyMessage={
+                    <>
+                      No templates yet.{' '}
+                      <Link to="/templates/new" className="underline">
+                        Create one
+                      </Link>
+                    </>
+                  }
+                  containerClassName="overflow-x-auto border-t"
+                  footerClassName="px-4"
+                />
               </>
             )}
           </>
@@ -381,16 +312,11 @@ function VariablesTab() {
 
   const {data: variables, isLoading} = useQuery(globalVariablesQueries.list(debouncedSearch))
 
-  const sortedVariables = useMemo(() => {
-    if (!variables) return undefined
-    return [...variables].sort((a, b) => a.name.localeCompare(b.name))
-  }, [variables])
-
-  const totalVariables = sortedVariables?.length ?? 0
-  const paginatedVariables = useMemo(() => {
-    if (!sortedVariables) return undefined
-    return sortedVariables.slice((page - 1) * pageSize, page * pageSize)
-  }, [sortedVariables, page])
+  // Variables always list by name.
+  const sortedVariables = useMemo(
+    () => [...(variables ?? [])].sort((a, b) => a.name.localeCompare(b.name)),
+    [variables],
+  )
 
   const toggleSelect = useSetToggle(setSelectedIds)
 
@@ -465,6 +391,83 @@ function VariablesTab() {
     updateMutation.mutate({id: editingId, name: editName.trim(), value: editValue})
   }
 
+  const editingCell = (variable: GlobalVariable, value: string, onChange: (v: string) => void) =>
+    editingId === variable.id ? (
+      <Input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="h-8"
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') handleUpdate()
+          if (e.key === 'Escape') setEditingId(null)
+        }}
+      />
+    ) : null
+
+  const variableColumns = variableColumn.columns([
+    variableColumn.display({
+      id: 'select',
+      header: () => (
+        <Checkbox
+          checked={variables && variables.length > 0 && selectedIds.size === variables.length}
+          onCheckedChange={toggleAll}
+        />
+      ),
+      meta: {headerClassName: 'w-10'},
+      cell: ({row}) => (
+        <Checkbox checked={selectedIds.has(row.original.id)} onCheckedChange={() => toggleSelect(row.original.id)} />
+      ),
+    }),
+    variableColumn.display({
+      id: 'name',
+      header: 'Name',
+      meta: {headerClassName: 'w-48'},
+      cell: ({row}) =>
+        editingCell(row.original, editName, setEditName) ?? (
+          <Badge variant="outline" className="font-mono">{`{{${row.original.name}}}`}</Badge>
+        ),
+    }),
+    variableColumn.display({
+      id: 'value',
+      header: 'Value',
+      cell: ({row}) =>
+        editingCell(row.original, editValue, setEditValue) ?? (
+          <span className="block max-w-md truncate text-muted-foreground">{row.original.value}</span>
+        ),
+    }),
+    variableColumn.display({
+      id: 'updatedAt',
+      header: 'Last Updated',
+      meta: {headerClassName: 'w-44', cellClassName: 'text-sm text-muted-foreground whitespace-nowrap'},
+      cell: ({row}) => (editingId === row.original.id ? null : formatDateTime(row.original.updatedAt)),
+    }),
+    variableColumn.display({
+      id: 'actions',
+      header: '',
+      meta: {headerClassName: 'w-20'},
+      cell: ({row}) =>
+        editingId === row.original.id ? (
+          <div className="flex gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7"
+              onClick={handleUpdate}
+              disabled={updateMutation.isPending}
+            >
+              <Check className="h-4 w-4" />
+            </Button>
+            <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setEditingId(null)}>
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+        ) : (
+          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEditing(row.original)}>
+            <Pencil className="h-4 w-4" />
+          </Button>
+        ),
+    }),
+  ])
   return (
     <>
       <CardContent className="space-y-3">
@@ -521,114 +524,15 @@ function VariablesTab() {
         </CardContent>
       ) : (
         <>
-          <div className="overflow-x-auto border-t">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-10">
-                    <Checkbox
-                      checked={variables && variables.length > 0 && selectedIds.size === variables.length}
-                      onCheckedChange={toggleAll}
-                    />
-                  </TableHead>
-                  <TableHead className="w-48">Name</TableHead>
-                  <TableHead>Value</TableHead>
-                  <TableHead className="w-44">Last Updated</TableHead>
-                  <TableHead className="w-20" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {paginatedVariables?.map((variable) =>
-                  editingId === variable.id ? (
-                    <TableRow key={variable.id}>
-                      <TableCell>
-                        <Checkbox
-                          checked={selectedIds.has(variable.id)}
-                          onCheckedChange={() => toggleSelect(variable.id)}
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <Input
-                          value={editName}
-                          onChange={(e) => setEditName(e.target.value)}
-                          className="h-8"
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') handleUpdate()
-                            if (e.key === 'Escape') setEditingId(null)
-                          }}
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <Input
-                          value={editValue}
-                          onChange={(e) => setEditValue(e.target.value)}
-                          className="h-8"
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') handleUpdate()
-                            if (e.key === 'Escape') setEditingId(null)
-                          }}
-                        />
-                      </TableCell>
-                      <TableCell />
-                      <TableCell>
-                        <div className="flex gap-1">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7"
-                            onClick={handleUpdate}
-                            disabled={updateMutation.isPending}
-                          >
-                            <Check className="h-4 w-4" />
-                          </Button>
-                          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setEditingId(null)}>
-                            <X className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    <TableRow key={variable.id}>
-                      <TableCell>
-                        <Checkbox
-                          checked={selectedIds.has(variable.id)}
-                          onCheckedChange={() => toggleSelect(variable.id)}
-                        />
-                      </TableCell>
-                      <TableCell className="font-medium font-mono text-sm">
-                        <Badge variant="outline">{`{{${variable.name}}}`}</Badge>
-                      </TableCell>
-                      <TableCell className="max-w-md truncate text-muted-foreground">{variable.value}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
-                        {formatDateTime(variable.updatedAt)}
-                      </TableCell>
-                      <TableCell>
-                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEditing(variable)}>
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ),
-                )}
-                {variables?.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
-                      No global variables yet. Add one above.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </div>
-          <CardContent>
-            <Pagination
-              page={page}
-              pageSize={pageSize}
-              total={totalVariables}
-              onPageChange={setPage}
-              noun="variables"
-            />
-          </CardContent>
+          <DataTable
+            data={sortedVariables}
+            columns={variableColumns}
+            getRowId={(v) => String(v.id)}
+            paging={{page, onPageChange: setPage, pageSize, noun: 'variables'}}
+            emptyMessage="No global variables yet. Add one above."
+            containerClassName="overflow-x-auto border-t"
+            footerClassName="px-4"
+          />
         </>
       )}
       <ConfirmDialog

@@ -3,11 +3,13 @@ import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/c
 import {cn} from '@/lib/utils'
 import {
   type ColumnSort,
+  type ColumnVisibilityState,
   type PaginationState,
   type Row,
   type RowData,
   type SortingState,
   type Updater,
+  columnVisibilityFeature,
   createColumnHelper,
   createPaginatedRowModel,
   createSortedRowModel,
@@ -23,7 +25,7 @@ import {
   useTable,
 } from '@tanstack/react-table'
 import {ArrowDown, ArrowUp, ArrowUpDown} from 'lucide-react'
-import type {ReactNode} from 'react'
+import type {MouseEvent, ReactNode} from 'react'
 
 // The one table component (docs/conventions/tables.md): TanStack Table v9 for sorting and paging, the
 // shadcn Table primitives for the markup, so every list looks and behaves the same. Search and filters
@@ -37,6 +39,8 @@ export interface DataTableColumnMeta {
   cellClassName?: string
   /** Where the sort control sits, for numeric or action columns. */
   align?: 'left' | 'center' | 'right'
+  /** Clicks in this column's cells don't reach `onRowClick` (checkboxes, action buttons). */
+  stopRowClick?: boolean
 }
 
 export const dataTableFeatures = tableFeatures({
@@ -46,6 +50,7 @@ export const dataTableFeatures = tableFeatures({
   sortFns: {alphanumeric: sortFn_alphanumeric, text: sortFn_text, datetime: sortFn_datetime, basic: sortFn_basic},
   rowPaginationFeature,
   paginatedRowModel: createPaginatedRowModel(),
+  columnVisibilityFeature,
 })
 
 type Features = typeof dataTableFeatures
@@ -85,13 +90,27 @@ export interface DataTableProps<TData extends RowData> {
   /** Clicking a sorted column a third time returns to the data's own order. Default: asc ↔ desc only. */
   allowUnsorted?: boolean
   paging?: DataTablePaging
+  /** Columns to hide, by id (`{subcode: false}`); the page owns and persists the choice. */
+  columnVisibility?: ColumnVisibilityState
   emptyMessage?: ReactNode
-  onRowClick?: (row: TData) => void
+  /** Makes rows clickable. Buttons and links in a cell should stop propagation, or check `event.target`. */
+  onRowClick?: (row: TData, event: MouseEvent<HTMLTableRowElement>) => void
   rowClassName?: (row: Row<Features, TData>) => string | undefined
   /** Wraps the table, such as `overflow-x-auto border-t` inside a Card. */
   containerClassName?: string
   /** Wraps the pagination footer, such as the Card's padding. */
   footerClassName?: string
+}
+
+/**
+ * Renders a column's header or cell. Unlike TanStack's FlexRender, which mounts a function as a component,
+ * this calls it: pages build columns inside the component (closing over state), so a new function every
+ * render must not remount the cell, or an inline input loses focus on each keystroke. So a `cell` or
+ * `header` function must not call hooks; put a component inside it when it needs one.
+ */
+function renderSlot<TProps extends object>(slot: unknown, props: TProps): ReactNode {
+  if (typeof slot === 'function') return (slot as (props: TProps) => ReactNode)(props)
+  return slot as ReactNode
 }
 
 /** Single-sort Updater → TableSort. DataTable only ever keeps one sorted column. */
@@ -108,6 +127,7 @@ export function DataTable<TData extends RowData>({
   manualSorting,
   allowUnsorted,
   paging,
+  columnVisibility,
   emptyMessage = 'Nothing here yet.',
   onRowClick,
   rowClassName,
@@ -128,7 +148,7 @@ export function DataTable<TData extends RowData>({
     columns,
     data,
     getRowId,
-    state: {sorting, pagination},
+    state: {sorting, pagination, columnVisibility: columnVisibility ?? {}},
     onSortingChange: (updater: Updater<SortingState>) =>
       onSortChange?.(toTableSort(functionalUpdate(updater, sorting))),
     onPaginationChange: (updater: Updater<PaginationState>) => {
@@ -146,7 +166,7 @@ export function DataTable<TData extends RowData>({
   })
 
   const rows = table.getRowModel().rows
-  const columnCount = table.getAllLeafColumns().length
+  const columnCount = table.getVisibleLeafColumns().length
 
   return (
     <>
@@ -157,7 +177,9 @@ export function DataTable<TData extends RowData>({
               <TableRow key={group.id}>
                 {group.headers.map((header) => {
                   const meta = header.column.columnDef.meta
-                  const content = header.isPlaceholder ? null : <table.FlexRender header={header} />
+                  const content = header.isPlaceholder
+                    ? null
+                    : renderSlot(header.column.columnDef.header, header.getContext())
                   if (!header.column.getCanSort()) {
                     return (
                       <TableHead key={header.id} className={meta?.headerClassName}>
@@ -196,11 +218,15 @@ export function DataTable<TData extends RowData>({
               <TableRow
                 key={row.id}
                 className={cn(onRowClick && 'cursor-pointer', rowClassName?.(row))}
-                onClick={onRowClick ? () => onRowClick(row.original) : undefined}
+                onClick={onRowClick ? (event) => onRowClick(row.original, event) : undefined}
               >
-                {row.getAllCells().map((cell) => (
-                  <TableCell key={cell.id} className={cell.column.columnDef.meta?.cellClassName}>
-                    <table.FlexRender cell={cell} />
+                {row.getVisibleCells().map((cell) => (
+                  <TableCell
+                    key={cell.id}
+                    className={cell.column.columnDef.meta?.cellClassName}
+                    onClick={cell.column.columnDef.meta?.stopRowClick ? (e) => e.stopPropagation() : undefined}
+                  >
+                    {renderSlot(cell.column.columnDef.cell, cell.getContext())}
                   </TableCell>
                 ))}
               </TableRow>

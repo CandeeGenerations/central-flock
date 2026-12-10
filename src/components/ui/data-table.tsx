@@ -23,7 +23,7 @@ import {
   useTable,
 } from '@tanstack/react-table'
 import {ArrowDown, ArrowUp, ArrowUpDown} from 'lucide-react'
-import type {ReactNode} from 'react'
+import type {MouseEvent, ReactNode} from 'react'
 
 // The one table component (docs/conventions/tables.md): TanStack Table v9 for sorting and paging, the
 // shadcn Table primitives for the markup, so every list looks and behaves the same. Search and filters
@@ -37,6 +37,8 @@ export interface DataTableColumnMeta {
   cellClassName?: string
   /** Where the sort control sits, for numeric or action columns. */
   align?: 'left' | 'center' | 'right'
+  /** Clicks in this column's cells don't reach `onRowClick` (checkboxes, action buttons). */
+  stopRowClick?: boolean
 }
 
 export const dataTableFeatures = tableFeatures({
@@ -86,7 +88,8 @@ export interface DataTableProps<TData extends RowData> {
   allowUnsorted?: boolean
   paging?: DataTablePaging
   emptyMessage?: ReactNode
-  onRowClick?: (row: TData) => void
+  /** Makes rows clickable. Buttons and links in a cell should stop propagation, or check `event.target`. */
+  onRowClick?: (row: TData, event: MouseEvent<HTMLTableRowElement>) => void
   rowClassName?: (row: Row<Features, TData>) => string | undefined
   /** Wraps the table, such as `overflow-x-auto border-t` inside a Card. */
   containerClassName?: string
@@ -196,10 +199,14 @@ export function DataTable<TData extends RowData>({
               <TableRow
                 key={row.id}
                 className={cn(onRowClick && 'cursor-pointer', rowClassName?.(row))}
-                onClick={onRowClick ? () => onRowClick(row.original) : undefined}
+                onClick={onRowClick ? (event) => onRowClick(row.original, event) : undefined}
               >
                 {row.getAllCells().map((cell) => (
-                  <TableCell key={cell.id} className={cell.column.columnDef.meta?.cellClassName}>
+                  <TableCell
+                    key={cell.id}
+                    className={cell.column.columnDef.meta?.cellClassName}
+                    onClick={cell.column.columnDef.meta?.stopRowClick ? (e) => e.stopPropagation() : undefined}
+                  >
                     <table.FlexRender cell={cell} />
                   </TableCell>
                 ))}

@@ -1,13 +1,12 @@
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
-import {Pagination} from '@/components/ui/pagination'
 import {Progress} from '@/components/ui/progress'
 import {SearchInput} from '@/components/ui/search-input'
 import {InlineSpinner} from '@/components/ui/spinner'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {cancelMessage, createTemplate, resendFailedMessage, resumeMessage, sendNowMessage} from '@/lib/api'
 import type {TemplateVariable} from '@/lib/api'
@@ -42,6 +41,55 @@ const recipientStatusColors: Record<string, 'default' | 'secondary' | 'destructi
   skipped: 'secondary',
 }
 
+const column = dataTableColumns<Recipient>()
+
+function recipientColumns(onErrorClick: (info: ErrorInfo) => void) {
+  return column.columns([
+    column.display({
+      id: 'name',
+      header: 'Name',
+      meta: {cellClassName: 'font-medium'},
+      cell: ({row}) => formatFullName(row.original),
+    }),
+    column.display({
+      id: 'phone',
+      header: 'Phone',
+      meta: {cellClassName: 'text-muted-foreground'},
+      cell: ({row}) => row.original.phoneDisplay,
+    }),
+    column.display({
+      id: 'status',
+      header: 'Status',
+      cell: ({row}) => (
+        <Badge variant={recipientStatusColors[row.original.status] || 'outline'}>{row.original.status}</Badge>
+      ),
+    }),
+    column.display({
+      id: 'error',
+      header: '',
+      cell: ({row}) => {
+        const r = row.original
+        if (!r.errorMessage) return null
+        const error = r.errorMessage
+        return (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-red-500 h-7 px-2"
+            onClick={(e) => {
+              e.stopPropagation()
+              onErrorClick({name: formatFullName(r), error})
+            }}
+          >
+            <AlertCircle className="h-4 w-4 mr-1" />
+            Error
+          </Button>
+        )
+      },
+    }),
+  ])
+}
+
 function RecipientsCard({
   recipients,
   search,
@@ -66,6 +114,8 @@ function RecipientsCard({
   const failedCount = useMemo(() => recipients.filter((r) => r.status === 'failed').length, [recipients])
   // Drop the filter once nothing has failed (e.g. after a resend succeeds) so the list isn't left empty
   const showFailedOnly = failedOnly && failedCount > 0
+
+  const columns = useMemo(() => recipientColumns(onErrorClick), [onErrorClick])
 
   const filtered = useMemo(() => {
     const byStatus = showFailedOnly ? recipients.filter((r) => r.status === 'failed') : recipients
@@ -104,64 +154,16 @@ function RecipientsCard({
           />
         </div>
       </CardHeader>
-      <div className="overflow-x-auto border-t">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
-              <TableHead>Phone</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead></TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filtered.slice((page - 1) * pageSize, page * pageSize).map((r) => (
-              <TableRow key={r.id} className="cursor-pointer hover:bg-muted/50" onClick={() => setSelectedRecipient(r)}>
-                <TableCell className="font-medium">{formatFullName(r)}</TableCell>
-                <TableCell className="text-muted-foreground">{r.phoneDisplay}</TableCell>
-                <TableCell>
-                  <Badge variant={recipientStatusColors[r.status] || 'outline'}>{r.status}</Badge>
-                </TableCell>
-                <TableCell>
-                  {r.errorMessage && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-red-500 h-7 px-2"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        onErrorClick({
-                          name: formatFullName(r),
-                          error: r.errorMessage!,
-                        })
-                      }}
-                    >
-                      <AlertCircle className="h-4 w-4 mr-1" />
-                      Error
-                    </Button>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-            {filtered.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={4} className="text-center text-muted-foreground py-6">
-                  {recipients.length === 0 ? 'No recipients' : 'No recipients match your filters.'}
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
-      <CardContent>
-        <Pagination
-          page={page}
-          pageSize={pageSize}
-          total={filtered.length}
-          onPageChange={(p) => onPageChange(() => p)}
-          noun="recipients"
-        />
-      </CardContent>
+      <DataTable
+        data={filtered}
+        columns={columns}
+        getRowId={(r) => String(r.id)}
+        paging={{page, onPageChange: (p) => onPageChange(() => p), pageSize, noun: 'recipients'}}
+        onRowClick={setSelectedRecipient}
+        emptyMessage={recipients.length === 0 ? 'No recipients' : 'No recipients match your filters.'}
+        containerClassName="overflow-x-auto border-t"
+        footerClassName="px-4"
+      />
 
       <Dialog open={!!selectedRecipient} onOpenChange={(open) => !open && setSelectedRecipient(null)}>
         {selectedRecipient && (

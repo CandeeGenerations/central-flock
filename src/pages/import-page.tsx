@@ -2,14 +2,53 @@ import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Label} from '@/components/ui/label'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {type ImportPreview, executeImport, previewImport} from '@/lib/api'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQueryClient} from '@tanstack/react-query'
 import {CheckCircle, FileText, Upload} from 'lucide-react'
 import {useRef, useState} from 'react'
 import {toast} from 'sonner'
+
+type PreviewPerson = ImportPreview['people'][number]
+
+const column = dataTableColumns<PreviewPerson>()
+
+const previewColumns = column.columns([
+  column.display({id: 'firstName', header: 'First Name', cell: ({row}) => row.original.firstName || '—'}),
+  column.display({id: 'lastName', header: 'Last Name', cell: ({row}) => row.original.lastName || '—'}),
+  column.display({id: 'phone', header: 'Phone', cell: ({row}) => row.original.phoneDisplay}),
+  column.display({
+    id: 'e164',
+    header: 'Phone (E.164)',
+    meta: {cellClassName: 'font-mono text-xs'},
+    cell: ({row}) => row.original.phoneNumber,
+  }),
+  column.display({
+    id: 'status',
+    header: 'Status',
+    cell: ({row}) => {
+      const status = row.original.status
+      return (
+        <Badge variant={status === 'active' ? 'default' : status === 'do_not_contact' ? 'destructive' : 'secondary'}>
+          {status === 'do_not_contact' ? 'do not contact' : status}
+        </Badge>
+      )
+    },
+  }),
+  column.display({
+    id: 'groups',
+    header: 'Groups',
+    meta: {cellClassName: 'max-w-xs truncate text-sm'},
+    cell: ({row}) => row.original.groups.join(', '),
+  }),
+  column.display({
+    id: 'duplicate',
+    header: 'Duplicate?',
+    cell: ({row}) => row.original.isDuplicate && <Badge variant="destructive">Duplicate</Badge>,
+  }),
+])
 
 export function ImportPage() {
   const queryClient = useQueryClient()
@@ -159,44 +198,11 @@ export function ImportPage() {
           </Card>
 
           <div className="border rounded-lg overflow-auto max-h-96">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>First Name</TableHead>
-                  <TableHead>Last Name</TableHead>
-                  <TableHead>Phone</TableHead>
-                  <TableHead>Phone (E.164)</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Groups</TableHead>
-                  <TableHead>Duplicate?</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {preview.people.slice(0, 100).map((p, i) => (
-                  <TableRow key={i} className={p.isDuplicate ? 'bg-orange-50 dark:bg-orange-950/20' : ''}>
-                    <TableCell>{p.firstName || '—'}</TableCell>
-                    <TableCell>{p.lastName || '—'}</TableCell>
-                    <TableCell>{p.phoneDisplay}</TableCell>
-                    <TableCell className="font-mono text-xs">{p.phoneNumber}</TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={
-                          p.status === 'active'
-                            ? 'default'
-                            : p.status === 'do_not_contact'
-                              ? 'destructive'
-                              : 'secondary'
-                        }
-                      >
-                        {p.status === 'do_not_contact' ? 'do not contact' : p.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="max-w-xs truncate text-sm">{p.groups.join(', ')}</TableCell>
-                    <TableCell>{p.isDuplicate && <Badge variant="destructive">Duplicate</Badge>}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable
+              data={preview.people.slice(0, 100)}
+              columns={previewColumns}
+              rowClassName={(row) => (row.original.isDuplicate ? 'bg-orange-50 dark:bg-orange-950/20' : undefined)}
+            />
             {preview.people.length > 100 && (
               <p className="text-center text-sm text-muted-foreground py-2">
                 Showing first 100 of {preview.people.length}

@@ -1,3 +1,4 @@
+import {useHotkeyLabel} from '@/components/hotkey-label'
 // Undo / Redo / History for Calendar Print — one linear timeline for every year, like a
 // document's history (CONTEXT.md → History, docs/adr/0041). Undo reverses the latest Change;
 // Restore to here rolls back everything after an older one and is itself undoable.
@@ -69,6 +70,7 @@ export function HistoryControls() {
 
   // ⌘Z / ⇧⌘Z (Ctrl on other platforms) when not typing in a field or working in a dialog: text fields
   // keep their own undo (ignoreInputs), and an open dialog hands the keys back to the browser.
+  const formatHotkey = useHotkeyLabel()
   const noDialogOpen = () => !document.querySelector('[role="dialog"]')
   useHotkey('Mod+Z', () => undoMutation.mutate(), {
     ignoreInputs: true,
@@ -90,7 +92,7 @@ export function HistoryControls() {
         <Button
           variant="outline"
           size="icon"
-          title="Undo (⌘Z)"
+          title={`Undo (${formatHotkey('Mod+Z')})`}
           aria-label="Undo"
           disabled={!canUndo || busy}
           onClick={() => undoMutation.mutate()}
@@ -100,7 +102,7 @@ export function HistoryControls() {
         <Button
           variant="outline"
           size="icon"
-          title="Redo (⇧⌘Z)"
+          title={`Redo (${formatHotkey('Mod+Shift+Z')})`}
           aria-label="Redo"
           disabled={!canRedo || busy}
           onClick={() => redoMutation.mutate()}

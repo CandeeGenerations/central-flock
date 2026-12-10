@@ -7,9 +7,9 @@ import {SearchableSelect} from '@/components/ui/searchable-select'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {quotesQueries} from '@/lib/queries/quotes'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useQuery} from '@tanstack/react-query'
 import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {ArrowDown, ArrowUp, ArrowUpDown, Plus, X} from 'lucide-react'
@@ -23,7 +23,7 @@ export function QuotesPage() {
   const navigate = useNavigate({from: '/sermons/quotes/'})
 
   const [search, setSearch] = useState('')
-  const debouncedSearch = useDebouncedValue(search, 250)
+  const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const [authorFilter, setAuthorFilter] = useState('')
   const [page, setPage] = useState(1)
   const [pageSize] = useState(20)

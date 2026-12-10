@@ -5,9 +5,9 @@ import {Input} from '@/components/ui/input'
 import {Pagination} from '@/components/ui/pagination'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {type ScriptureMatch, youtubeSearchUrl} from '@/lib/devotion-api'
 import {devotionsQueries} from '@/lib/queries/devotions'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useQuery} from '@tanstack/react-query'
 import {Link} from '@tanstack/react-router'
 import {ExternalLink} from 'lucide-react'
@@ -29,7 +29,7 @@ const TYPE_LABELS: Record<string, string> = {
 
 export function DevotionScripturesPage() {
   const [search, setSearch] = useState('')
-  const debouncedSearch = useDebouncedValue(search, 300)
+  const [debouncedSearch] = useDebouncedValue(search, {wait: 300})
   const [selected, setSelected] = useState<ScriptureMatch | null>(null)
 
   const {data: duplicates, isLoading: dupsLoading} = useQuery(devotionsQueries.scriptureDuplicates())

@@ -5,7 +5,6 @@ import {MultiSelect} from '@/components/ui/multi-select'
 import {SearchInput} from '@/components/ui/search-input'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {useServiceTimes} from '@/hooks/use-service-times'
 import {formatDate} from '@/lib/date'
@@ -19,6 +18,7 @@ import {
   parseGuestPerformers,
   performerDisplayName,
 } from '@/lib/specials-api'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useQuery} from '@tanstack/react-query'
 import {Link, useNavigate} from '@tanstack/react-router'
 import {FileText, Music, Plus, Video} from 'lucide-react'
@@ -52,7 +52,7 @@ export function SpecialsListPage() {
   const [services, setServices] = usePersistedState<string[]>('specials.filter.service', [])
   const [types, setTypes] = usePersistedState<SpecialType[]>('specials.filter.type', [])
   const [search, setSearch] = usePersistedState('specials.filter.q', '')
-  const debouncedSearch = useDebouncedValue(search, 200)
+  const [debouncedSearch] = useDebouncedValue(search, {wait: 200})
 
   const serviceTimeIds = services.map(Number).filter(Number.isInteger)
   const serviceOptions = serviceTimes.active.map((st) => ({value: String(st.id), label: st.name}))

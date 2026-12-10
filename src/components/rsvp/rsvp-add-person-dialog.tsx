@@ -2,12 +2,12 @@ import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {SearchInput} from '@/components/ui/search-input'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {formatFullName} from '@/lib/format'
 import {rsvpQueries} from '@/lib/queries/rsvp'
 import {queryKeys} from '@/lib/query-keys'
 import {type NonEntryPerson, addRsvpEntries} from '@/lib/rsvp-api'
 import {cn} from '@/lib/utils'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useInfiniteQuery, useMutation, useQueryClient} from '@tanstack/react-query'
 import {X} from 'lucide-react'
 import {useCallback, useMemo, useRef, useState} from 'react'
@@ -22,7 +22,7 @@ interface Props {
 export function RsvpAddPersonDialog({open, onOpenChange, listId}: Props) {
   const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
-  const debouncedSearch = useDebouncedValue(search, 250)
+  const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const [highlightIndex, setHighlightIndex] = useState(-1)
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
   const [selectedPeople, setSelectedPeople] = useState<NonEntryPerson[]>([])

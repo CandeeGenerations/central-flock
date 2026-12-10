@@ -9,7 +9,6 @@ import {Pagination} from '@/components/ui/pagination'
 import {SearchInput} from '@/components/ui/search-input'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {formatDate} from '@/lib/date'
 import {schedulesQueries} from '@/lib/queries/schedules'
 import {
@@ -18,6 +17,7 @@ import {
   deleteFairBoothSchedule,
   schedulesKeys,
 } from '@/lib/schedules-api'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {Plus, Trash2} from 'lucide-react'
@@ -50,7 +50,7 @@ export function FairBoothSchedulesPage() {
   const queryClient = useQueryClient()
   const [deleteTarget, setDeleteTarget] = useState<FairBoothScheduleListRow | null>(null)
   const [search, setSearch] = useState('')
-  const debouncedSearch = useDebouncedValue(search, 250)
+  const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const [page, setPage] = useState(1)
   const [createOpenManual, setCreateOpenManual] = useState(false)
   // The command palette lands here with ?new=1; derived so the dialog opens on the first render.

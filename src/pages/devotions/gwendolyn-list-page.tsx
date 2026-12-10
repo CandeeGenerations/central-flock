@@ -15,7 +15,6 @@ import {SearchInput} from '@/components/ui/search-input'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {formatDate} from '@/lib/date'
 import {
@@ -27,6 +26,7 @@ import {
 } from '@/lib/gwendolyn-devotion-api'
 import {gwendolynDevotionsQueries} from '@/lib/queries/gwendolyn-devotions'
 import {queryKeys} from '@/lib/query-keys'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {keepPreviousData, useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, useNavigate} from '@tanstack/react-router'
 import {EllipsisVertical, Plus, Trash2} from 'lucide-react'
@@ -91,7 +91,7 @@ export function GwendolynListPage() {
   const [size, setSize] = usePersistedState<PageSize>('gwend-list-size', 25)
   const [deleteId, setDeleteId] = useState<number | null>(null)
 
-  const debouncedSearch = useDebouncedValue(search, 300)
+  const [debouncedSearch] = useDebouncedValue(search, {wait: 300})
 
   const {data, isLoading} = useQuery({
     ...gwendolynDevotionsQueries.list({search: debouncedSearch, status: statusFilter, page, size}),

@@ -9,7 +9,6 @@ import {SearchInput} from '@/components/ui/search-input'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {sundaySchoolRollQueries} from '@/lib/queries/sunday-school'
 import {
   type SundaySchoolRollSummary,
@@ -24,6 +23,7 @@ import {
   quarterRangeLabel,
   quarterTitleLabel,
 } from '@/lib/sunday-school-roll-core'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {Plus, Trash2} from 'lucide-react'
@@ -42,7 +42,7 @@ export function RollListPage() {
   const [year, setYear] = useState(String(currentYear))
   const [quarter, setQuarter] = useState('1')
   const [search, setSearch] = useState('')
-  const debouncedSearch = useDebouncedValue(search, 250)
+  const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const [page, setPage] = useState(1)
   const [deleteTarget, setDeleteTarget] = useState<SundaySchoolRollSummary | null>(null)
 

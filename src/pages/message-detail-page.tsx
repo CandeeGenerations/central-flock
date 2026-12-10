@@ -8,7 +8,6 @@ import {Progress} from '@/components/ui/progress'
 import {SearchInput} from '@/components/ui/search-input'
 import {InlineSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {cancelMessage, createTemplate, resendFailedMessage, resumeMessage, sendNowMessage} from '@/lib/api'
 import type {TemplateVariable} from '@/lib/api'
@@ -16,6 +15,7 @@ import {formatDateTime} from '@/lib/date'
 import {formatFullName} from '@/lib/format'
 import {messagesQueries} from '@/lib/queries/messages'
 import {queryKeys} from '@/lib/query-keys'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
 import {AlertCircle, ArrowLeft, Copy, ExternalLink, FileText, Pencil, Play, RotateCcw, XCircle} from 'lucide-react'
@@ -225,7 +225,7 @@ export function MessageDetailPage() {
   const queryClient = useQueryClient()
   const [errorInfo, setErrorInfo] = useState<ErrorInfo | null>(null)
   const [recipientSearch, setRecipientSearch] = useState('')
-  const debouncedRecipientSearch = useDebouncedValue(recipientSearch, 250)
+  const [debouncedRecipientSearch] = useDebouncedValue(recipientSearch, {wait: 250})
   const [page, setPage] = usePersistedState(`messageDetail.${id}.page`, 1)
   const pageSize = 25
 

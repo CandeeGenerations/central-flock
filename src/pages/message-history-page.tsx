@@ -10,7 +10,6 @@ import {SearchInput} from '@/components/ui/search-input'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {useSetToggle} from '@/hooks/use-set-toggle'
 import {
   createTemplate,
@@ -27,6 +26,7 @@ import {draftsQueries} from '@/lib/queries/drafts'
 import {messagesQueries} from '@/lib/queries/messages'
 import {peopleQueries} from '@/lib/queries/people'
 import {queryKeys} from '@/lib/query-keys'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
 import {AlertCircle, Copy, FileText, Pencil, Plus, RotateCcw, Trash2} from 'lucide-react'
@@ -119,7 +119,7 @@ export function MessageHistoryPage() {
   const setActiveTab = (tab: 'sent' | 'scheduled' | 'drafts' | 'upcoming') =>
     navigate({search: tab === 'sent' ? {} : {tab}, replace: true})
   const [search, setSearch] = useState('')
-  const debouncedSearch = useDebouncedValue(search, 250)
+  const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const pageSize = 25
   const [sentPage, setSentPage] = useState(1)
   const [scheduledPage, setScheduledPage] = useState(1)

@@ -14,7 +14,6 @@ import {SearchableSelect} from '@/components/ui/searchable-select'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {useServiceTimes} from '@/hooks/use-service-times'
 import {useProgressOperation} from '@/hooks/use-sse'
@@ -22,6 +21,7 @@ import {sermonsQueries} from '@/lib/queries/sermons'
 import {queryKeys} from '@/lib/query-keys'
 import {type SermonListItem, createSermon, deleteSermon} from '@/lib/sermons-api'
 import {cn} from '@/lib/utils'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {useNavigate} from '@tanstack/react-router'
 import {FileText, Plus, Trash2, Upload, X} from 'lucide-react'
@@ -65,7 +65,7 @@ export function SermonsPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [search, setSearch] = usePersistedState('sermons.q', '')
-  const debouncedSearch = useDebouncedValue(search, 250)
+  const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const [page, setPage] = usePersistedState('sermons.page', 1)
   const [pendingDelete, setPendingDelete] = useState<SermonListItem | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)

@@ -306,7 +306,14 @@ hand-written `keydown` listeners (app shell, Cmd+K, calendar print undo/redo, th
 booth focus mode) are `useHotkey` calls and `use-keyboard-shortcuts` is gone. Lint fails a key
 listener on `window`/`document` (`lint/hotkey-rules.js`), which guards more than the planned
 import ban. Conventions: [hotkeys.md](../docs/conventions/hotkeys.md),
-[devtools.md](../docs/conventions/devtools.md). Pacer is next.
+[devtools.md](../docs/conventions/devtools.md).
+
+**Phase 5 done 2026-12-10.** Pacer replaced `use-debounced-value` (34 calls in 29 files, now
+`useDebouncedValue(value, {wait})` from Pacer) and the debounce timers in `AutosaveQueue` and
+`useUnsentAutosave` (a plain `Debouncer`, so Compose still never re-renders while typing). The retry
+backoff stays a `setTimeout`. No lint rule: the hook is deleted, so an import fails the type check,
+and `setTimeout` has other uses. Convention: [pacer.md](../docs/conventions/pacer.md). Phase 6
+(Table) is next.
 
 ### After the migration
 

@@ -14,7 +14,6 @@ import {SearchableSelect} from '@/components/ui/searchable-select'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {Separator} from '@/components/ui/separator'
 import {Textarea} from '@/components/ui/textarea'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {usePrayerRequest} from '@/hooks/use-prayer-request'
 import {useSetToggle} from '@/hooks/use-set-toggle'
 import {useUnsentAutosave} from '@/hooks/use-unsent-message'
@@ -33,6 +32,7 @@ import {queryKeys} from '@/lib/query-keys'
 import {addRsvpEntries, checkMissingRsvpEntries} from '@/lib/rsvp-api'
 import {clearUnsent, readUnsent, unsentKey} from '@/lib/unsent-message'
 import {cn} from '@/lib/utils'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQueries, useQuery, useQueryClient} from '@tanstack/react-query'
 import {getRouteApi, useLocation, useNavigate, useRouter} from '@tanstack/react-router'
 import {format} from 'date-fns'
@@ -170,7 +170,7 @@ function MessageComposePage() {
   const [messageTab, setMessageTab] = useState<'edit' | 'preview'>('edit')
   const [excludeIds, setExcludeIds] = useState<Set<number>>(() => new Set(dupState?.excludeIds || []))
   const [excludeSearch, setExcludeSearch] = useState('')
-  const debouncedExcludeSearch = useDebouncedValue(excludeSearch, 250)
+  const [debouncedExcludeSearch] = useDebouncedValue(excludeSearch, {wait: 250})
   const [excludeHighlight, setExcludeHighlight] = useState(-1)
   const excludeSearchRef = useRef<HTMLInputElement>(null)
   const [batchSize] = useState<number>(BATCH_DEFAULTS.batchSize)
@@ -185,7 +185,7 @@ function MessageComposePage() {
   const [sendTimeMode, setSendTimeMode] = useState<'now' | 'schedule'>('now')
   const [currentDraftId, setCurrentDraftId] = useState<number | null>(draftIdParam)
   const [individualSearch, setIndividualSearch] = useState('')
-  const debouncedIndividualSearch = useDebouncedValue(individualSearch, 250)
+  const [debouncedIndividualSearch] = useDebouncedValue(individualSearch, {wait: 250})
   const [individualHighlight, setIndividualHighlight] = useState(-1)
   const individualSearchRef = useRef<HTMLInputElement>(null)
   const [selectedIndividualIds, setSelectedIndividualIds] = useState<Set<number>>(() => {

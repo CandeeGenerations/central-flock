@@ -9,11 +9,11 @@ import {SearchInput} from '@/components/ui/search-input'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import type {NurserySchedule} from '@/lib/nursery-api'
 import {deleteNurserySchedule, generateNurserySchedule} from '@/lib/nursery-api'
 import {nurseryKeys} from '@/lib/nursery-query-keys'
 import {nurseryQueries} from '@/lib/queries/nursery'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {Plus, Trash2} from 'lucide-react'
@@ -50,7 +50,7 @@ export function NurserySchedulesPage() {
   const queryClient = useQueryClient()
   const [deleteTarget, setDeleteTarget] = useState<NurserySchedule | null>(null)
   const [search, setSearch] = useState('')
-  const debouncedSearch = useDebouncedValue(search, 250)
+  const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const [page, setPage] = useState(1)
   const [generateOpenManual, setGenerateOpenManual] = useState(false)
   // The command palette lands here with ?new=1; derived so the dialog opens on the first render.

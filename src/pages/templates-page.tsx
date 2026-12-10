@@ -9,7 +9,6 @@ import {SearchInput} from '@/components/ui/search-input'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {PRAYER_REQUEST_TEMPLATE_WARNING, usePrayerRequest} from '@/hooks/use-prayer-request'
 import {useSetToggle} from '@/hooks/use-set-toggle'
 import {
@@ -24,6 +23,7 @@ import {formatDateTime} from '@/lib/date'
 import {globalVariablesQueries} from '@/lib/queries/global-variables'
 import {templatesQueries} from '@/lib/queries/templates'
 import {queryKeys} from '@/lib/query-keys'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, useNavigate} from '@tanstack/react-router'
 import {ArrowDown, ArrowUp, ArrowUpDown, Calendar, Check, Copy, Pencil, Plus, Trash2, Type, X} from 'lucide-react'
@@ -36,7 +36,7 @@ export function TemplatesPage() {
   const navigate = useNavigate()
   const [activeTab, setActiveTab] = useState<'templates' | 'variables'>('templates')
   const [search, setSearch] = useState('')
-  const debouncedSearch = useDebouncedValue(search, 250)
+  const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [sort, setSort] = useState<'name' | 'updatedAt'>('name')
@@ -368,7 +368,7 @@ export function TemplatesPage() {
 function VariablesTab() {
   const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
-  const debouncedSearch = useDebouncedValue(search, 250)
+  const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [newName, setNewName] = useState('')

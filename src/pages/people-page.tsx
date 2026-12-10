@@ -13,7 +13,6 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/c
 import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {readPersistedState, usePersistedState} from '@/hooks/use-persisted-state'
 import {type Person, createPerson, deletePerson, exportPeopleCSV, togglePersonStatus} from '@/lib/api'
 import {formatDate} from '@/lib/date'
@@ -21,6 +20,7 @@ import {groupsQueries} from '@/lib/queries/groups'
 import {type PeopleListParams, peopleQueries} from '@/lib/queries/people'
 import {queryKeys} from '@/lib/query-keys'
 import {cn, maskPhoneDisplay, phoneToE164} from '@/lib/utils'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {keepPreviousData, useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
 import {
@@ -80,7 +80,7 @@ export function PeoplePage() {
   const navigate = useNavigate({from: '/people/'})
   const queryClient = useQueryClient()
   const [search, setSearch] = usePersistedState('people.search', '')
-  const debouncedSearch = useDebouncedValue(search, 250)
+  const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const [statusFilter, setStatusFilter] = usePersistedState('people.statusFilter', 'all')
   const [page, setPage] = usePersistedState('people.page', 1)
   const addFromParam = routeApi.useSearch().add === 1
@@ -101,7 +101,7 @@ export function PeoplePage() {
   const [sortDir, setSortDir] = usePersistedState<SortDir>('people.sortDir', 'desc')
   const [selectedGroupIds, setSelectedGroupIds] = useState<Set<number>>(new Set())
   const [groupSearch, setGroupSearch] = useState('')
-  const debouncedGroupSearch = useDebouncedValue(groupSearch, 200)
+  const [debouncedGroupSearch] = useDebouncedValue(groupSearch, {wait: 200})
   const [groupHighlight, setGroupHighlight] = useState(-1)
   const groupSearchRef = useRef<HTMLInputElement>(null)
   const [newPerson, setNewPerson] = useState({

@@ -7,12 +7,12 @@ import {Pagination} from '@/components/ui/pagination'
 import {SearchInput} from '@/components/ui/search-input'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import type {NurseryWorker} from '@/lib/nursery-api'
 import {createNurseryWorker, deleteNurseryWorker, updateNurseryWorker, updateWorkerServices} from '@/lib/nursery-api'
 import {nurseryKeys} from '@/lib/nursery-query-keys'
 import {nurseryQueries} from '@/lib/queries/nursery'
 import {cn} from '@/lib/utils'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Pencil, Plus, Trash2} from 'lucide-react'
 import {useMemo, useState} from 'react'
@@ -40,7 +40,7 @@ export function NurseryWorkersPane() {
   const [editingWorker, setEditingWorker] = useState<NurseryWorker | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<NurseryWorker | null>(null)
   const [search, setSearch] = useState('')
-  const debouncedSearch = useDebouncedValue(search, 250)
+  const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const [page, setPage] = useState(1)
 
   const {data: workers, isLoading} = useQuery(nurseryQueries.workers())

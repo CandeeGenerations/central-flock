@@ -1,7 +1,7 @@
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {peopleQueries} from '@/lib/queries/people'
 import {cn} from '@/lib/utils'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useQuery} from '@tanstack/react-query'
 import {ChevronDownIcon, X} from 'lucide-react'
 import {useCallback, useRef, useState} from 'react'
@@ -29,7 +29,7 @@ export function PersonPicker({
 }: PersonPickerProps) {
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
-  const debouncedSearch = useDebouncedValue(search, 200)
+  const [debouncedSearch] = useDebouncedValue(search, {wait: 200})
   const inputRef = useRef<HTMLInputElement>(null)
 
   const {data: selected} = useQuery({

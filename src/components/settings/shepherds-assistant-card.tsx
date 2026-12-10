@@ -31,9 +31,9 @@ export function ShepherdsAssistantCard() {
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-xs text-muted-foreground">
-          Outside AI assistants signed in to Central Flock, such as the Grok devotion bot. They can only read what you
-          approved, and never send texts or messages. Connect one from its own app with{' '}
-          <code className="rounded bg-muted px-1">
+          Outside AI assistants, such as Claude, ChatGPT or Cursor, signed in to Central Flock. They can only use the
+          Areas you approved, and never send texts or messages. Connect one from its own app with{' '}
+          <code className="rounded bg-muted px-1 break-all">
             {typeof window === 'undefined' ? '' : window.location.origin}/mcp
           </code>
           .
@@ -60,29 +60,32 @@ function when(iso: string | null): string {
 function BotRow({bot, busy, onSwitchOff}: {bot: BotSummary; busy: boolean; onSwitchOff: () => void}) {
   const on = !bot.switchedOffAt
   return (
-    <div className="flex flex-col gap-2 rounded-md border p-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="min-w-0 space-y-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium">{bot.name}</span>
+    <div className="space-y-3 rounded-md border p-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className="font-medium break-words">{bot.name}</span>
           <Badge variant={on ? 'default' : 'secondary'}>{on ? 'On' : 'Switched off'}</Badge>
         </div>
-        <div className="flex flex-wrap gap-1">
-          {bot.areas.map((area) => (
-            <Badge key={area.id} variant="outline" title={area.description}>
-              {area.label}: {area.description.toLowerCase()}
-            </Badge>
-          ))}
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Approved {when(bot.approvedAt)} · last used {when(bot.lastUsedAt)}
-          {bot.switchedOffAt && ` · switched off ${when(bot.switchedOffAt)}`}
-        </p>
+        {on && (
+          <Button variant="outline" size="sm" className="shrink-0" onClick={onSwitchOff} disabled={busy}>
+            Switch off
+          </Button>
+        )}
       </div>
-      {on && (
-        <Button variant="outline" size="sm" className="shrink-0" onClick={onSwitchOff} disabled={busy}>
-          Switch off
-        </Button>
+      {bot.areas.length > 0 && (
+        <ul className="space-y-1.5">
+          {bot.areas.map((area) => (
+            <li key={area.id} className="flex flex-col gap-x-2 text-sm sm:flex-row">
+              <span className="shrink-0 font-medium sm:w-24">{area.label}</span>
+              <span className="text-muted-foreground">{area.description}</span>
+            </li>
+          ))}
+        </ul>
       )}
+      <p className="text-xs text-muted-foreground">
+        Approved {when(bot.approvedAt)} · last used {when(bot.lastUsedAt)}
+        {bot.switchedOffAt && ` · switched off ${when(bot.switchedOffAt)}`}
+      </p>
     </div>
   )
 }

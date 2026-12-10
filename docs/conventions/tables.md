@@ -29,7 +29,12 @@ desc: false})`, then `sort` / `onSortChange`. `allowUnsorted` adds a third click
 - **Server-side lists** (People): pass the page's rows as `data`, the full count as `paging.total`, and
   `manualSorting`; the query key carries the sort and page.
 - **Search and filters stay with the page.** It filters the rows and passes what matches.
-- `meta`: `headerClassName`, `cellClassName`, `align`. `onRowClick`, `rowClassName`, `emptyMessage`;
+- **Cells are plain functions.** DataTable calls `header` and `cell` instead of mounting them, so columns
+  built in the page body (closing over state, like an inline edit) don't remount their inputs. A cell that
+  needs a hook renders a small component (`<RecordedToggle passage={row.original} />`).
+- **Row clicks:** `onRowClick(row, event)`. A checkbox or action column sets `meta.stopRowClick`.
+- **Hidden columns:** `columnVisibility={{subcode: false}}`; the page owns and persists the choice.
+- `meta`: `headerClassName`, `cellClassName`, `align`, `stopRowClick`. Also `rowClassName`, `emptyMessage`;
   `containerClassName` / `footerClassName` fit it into a Card.
 
 ## Don't

@@ -1,10 +1,9 @@
 import {Badge} from '@/components/ui/badge'
 import {Card, CardContent} from '@/components/ui/card'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
-import {Pagination} from '@/components/ui/pagination'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {type ScriptureMatch, youtubeSearchUrl} from '@/lib/devotion-api'
 import {devotionsQueries} from '@/lib/queries/devotions'
 import {useDebouncedValue} from '@tanstack/react-pacer'
@@ -27,6 +26,23 @@ const TYPE_LABELS: Record<string, string> = {
   revisit: 'Revisit',
 }
 
+const column = dataTableColumns<ScriptureMatch>()
+
+const scriptureColumns = column.columns([
+  column.display({
+    id: 'reference',
+    header: 'Reference',
+    meta: {cellClassName: 'font-medium'},
+    cell: ({row}) => row.original.reference,
+  }),
+  column.display({
+    id: 'count',
+    header: 'Times Used',
+    meta: {headerClassName: 'text-right', cellClassName: 'text-right'},
+    cell: ({row}) => <Badge variant={row.original.count > 2 ? 'destructive' : 'secondary'}>{row.original.count}</Badge>,
+  }),
+])
+
 export function DevotionScripturesPage() {
   const [search, setSearch] = useState('')
   const [debouncedSearch] = useDebouncedValue(search, {wait: 300})
@@ -45,11 +61,6 @@ export function DevotionScripturesPage() {
   const isSearching = debouncedSearch.length >= 2
   const allData = isSearching ? searchResults : duplicates
   const loading = isSearching ? searchLoading : dupsLoading
-
-  const totalItems = allData?.length || 0
-  const totalPages = Math.ceil(totalItems / perPage)
-  const safePage = Math.min(page, Math.max(1, totalPages))
-  const showData = allData?.slice((safePage - 1) * perPage, safePage * perPage)
 
   return (
     <div className="p-4 md:p-6 space-y-4 md:space-y-5">
@@ -80,48 +91,22 @@ export function DevotionScripturesPage() {
           <CardContent>
             <PageSpinner />
           </CardContent>
-        ) : !showData?.length ? (
+        ) : !allData?.length ? (
           <CardContent>
             <p className="text-center text-muted-foreground py-8">
               {isSearching ? 'No matches found.' : 'No duplicate references found.'}
             </p>
           </CardContent>
         ) : (
-          <>
-            <div className="overflow-x-auto border-t">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Reference</TableHead>
-                    <TableHead className="text-right">Times Used</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {showData?.map((group) => (
-                    <TableRow
-                      key={group.reference}
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => setSelected(group)}
-                    >
-                      <TableCell className="font-medium">{group.reference}</TableCell>
-                      <TableCell className="text-right">
-                        <Badge variant={group.count > 2 ? 'destructive' : 'secondary'}>{group.count}</Badge>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-            <CardContent>
-              <Pagination
-                page={safePage}
-                pageSize={perPage}
-                total={totalItems}
-                onPageChange={setPage}
-                noun="scriptures"
-              />
-            </CardContent>
-          </>
+          <DataTable
+            data={allData}
+            columns={scriptureColumns}
+            getRowId={(group) => group.reference}
+            paging={{page, onPageChange: setPage, pageSize: perPage, noun: 'scriptures'}}
+            onRowClick={setSelected}
+            containerClassName="overflow-x-auto border-t"
+            footerClassName="px-4"
+          />
         )}
       </Card>
 

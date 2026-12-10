@@ -1,23 +1,99 @@
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
-import {Pagination} from '@/components/ui/pagination'
+import {DataTable, type TableSort, dataTableColumns} from '@/components/ui/data-table'
 import {SearchInput} from '@/components/ui/search-input'
 import {SearchableSelect} from '@/components/ui/searchable-select'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {quotesQueries} from '@/lib/queries/quotes'
+import type {Quote} from '@/lib/quotes-api'
 import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useQuery} from '@tanstack/react-query'
 import {getRouteApi, useNavigate} from '@tanstack/react-router'
-import {ArrowDown, ArrowUp, ArrowUpDown, Plus, X} from 'lucide-react'
+import {Plus, X} from 'lucide-react'
 import {useState} from 'react'
 
 import {QuoteFormDialog} from './quote-form-dialog'
 
 const routeApi = getRouteApi('/_app/sermons/quotes/')
+
+const column = dataTableColumns<Quote>()
+
+const quoteColumns = column.columns([
+  column.display({
+    id: 'summary',
+    header: 'Summary',
+    meta: {cellClassName: 'max-w-xs text-sm'},
+    cell: ({row}) => (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <div className="truncate cursor-default">{row.original.summary.slice(0, 120)}</div>
+        </TooltipTrigger>
+        <TooltipContent side="bottom" align="start" className="max-w-sm">
+          {row.original.summary}
+        </TooltipContent>
+      </Tooltip>
+    ),
+  }),
+  column.display({
+    id: 'author',
+    header: 'Author',
+    meta: {cellClassName: 'text-sm'},
+    cell: ({row}) => row.original.author,
+  }),
+  column.accessor('capturedAt', {
+    header: 'Quote Date',
+    sortDescFirst: true,
+    meta: {headerClassName: 'whitespace-nowrap', cellClassName: 'text-sm text-muted-foreground whitespace-nowrap'},
+    cell: ({row}) => row.original.dateDisplay,
+  }),
+  column.accessor('createdAt', {
+    header: 'Date Added',
+    sortDescFirst: true,
+    meta: {headerClassName: 'whitespace-nowrap', cellClassName: 'text-sm text-muted-foreground whitespace-nowrap'},
+    cell: ({getValue}) => {
+      const createdAt = getValue()
+      return createdAt
+        ? new Date(createdAt).toLocaleString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+          })
+        : '—'
+    },
+  }),
+  column.display({
+    id: 'tags',
+    header: 'Tags',
+    cell: ({row}) => {
+      const tags = row.original.tags
+      if (tags.length === 0) return null
+      return (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <div className="flex flex-wrap gap-1 cursor-default">
+              {tags.slice(0, 2).map((tag) => (
+                <Badge key={tag} variant="secondary" className="text-xs">
+                  {tag}
+                </Badge>
+              ))}
+              {tags.length > 2 && (
+                <Badge variant="outline" className="text-xs">
+                  +{tags.length - 2}
+                </Badge>
+              )}
+            </div>
+          </TooltipTrigger>
+          <TooltipContent>{tags.join(', ')}</TooltipContent>
+        </Tooltip>
+      )
+    },
+  }),
+])
 
 export function QuotesPage() {
   const navigate = useNavigate({from: '/sermons/quotes/'})
@@ -30,19 +106,12 @@ export function QuotesPage() {
   const [sortField, setSortField] = usePersistedState<'capturedAt' | 'createdAt'>('quotes.sort', 'capturedAt')
   const [sortDir, setSortDir] = usePersistedState<'asc' | 'desc'>('quotes.dir', 'desc')
 
-  const toggleSort = (field: 'capturedAt' | 'createdAt') => {
-    if (sortField === field) {
-      setSortDir(sortDir === 'desc' ? 'asc' : 'desc')
-    } else {
-      setSortField(field)
-      setSortDir('desc')
-    }
+  const tableSort: TableSort = {id: sortField, desc: sortDir === 'desc'}
+  const onSortChange = (next: TableSort) => {
+    if (!next) return
+    setSortField(next.id as 'capturedAt' | 'createdAt')
+    setSortDir(next.desc ? 'desc' : 'asc')
     setPage(1)
-  }
-
-  const sortIcon = (field: 'capturedAt' | 'createdAt') => {
-    if (sortField !== field) return <ArrowUpDown className="h-3 w-3 ml-1 opacity-40" />
-    return sortDir === 'desc' ? <ArrowDown className="h-3 w-3 ml-1" /> : <ArrowUp className="h-3 w-3 ml-1" />
   }
 
   const [addOpenManual, setAddOpenManual] = useState(false)
@@ -116,110 +185,35 @@ export function QuotesPage() {
               )}
             </div>
           </CardContent>
-          <div className="overflow-x-auto border-t">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Summary</TableHead>
-                  <TableHead>Author</TableHead>
-                  <TableHead
-                    className="cursor-pointer select-none whitespace-nowrap"
-                    onClick={() => toggleSort('capturedAt')}
-                  >
-                    <span className="flex items-center">Quote Date {sortIcon('capturedAt')}</span>
-                  </TableHead>
-                  <TableHead
-                    className="cursor-pointer select-none whitespace-nowrap"
-                    onClick={() => toggleSort('createdAt')}
-                  >
-                    <span className="flex items-center">Date Added {sortIcon('createdAt')}</span>
-                  </TableHead>
-                  <TableHead>Tags</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data?.quotes.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={5} className="text-center text-muted-foreground py-12">
-                      {hasFilters ? (
-                        <>
-                          No quotes match.{' '}
-                          <button onClick={clearFilters} className="underline">
-                            Clear filters
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          No quotes yet.{' '}
-                          <button onClick={() => setAddOpen(true)} className="underline">
-                            Add one
-                          </button>
-                        </>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  (data?.quotes ?? []).map((q) => (
-                    <TableRow
-                      key={q.id}
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => navigate({to: '/sermons/quotes/$id', params: {id: String(q.id)}})}
-                    >
-                      <TableCell className="max-w-xs text-sm">
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <div className="truncate cursor-default">{q.summary.slice(0, 120)}</div>
-                          </TooltipTrigger>
-                          <TooltipContent side="bottom" align="start" className="max-w-sm">
-                            {q.summary}
-                          </TooltipContent>
-                        </Tooltip>
-                      </TableCell>
-                      <TableCell className="text-sm">{q.author}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground whitespace-nowrap">{q.dateDisplay}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
-                        {q.createdAt
-                          ? new Date(q.createdAt).toLocaleString('en-US', {
-                              month: 'short',
-                              day: 'numeric',
-                              year: 'numeric',
-                              hour: 'numeric',
-                              minute: '2-digit',
-                            })
-                          : '—'}
-                      </TableCell>
-                      <TableCell>
-                        {q.tags.length === 0 ? null : (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <div className="flex flex-wrap gap-1 cursor-default">
-                                {q.tags.slice(0, 2).map((tag) => (
-                                  <Badge key={tag} variant="secondary" className="text-xs">
-                                    {tag}
-                                  </Badge>
-                                ))}
-                                {q.tags.length > 2 && (
-                                  <Badge variant="outline" className="text-xs">
-                                    +{q.tags.length - 2}
-                                  </Badge>
-                                )}
-                              </div>
-                            </TooltipTrigger>
-                            <TooltipContent>{q.tags.join(', ')}</TooltipContent>
-                          </Tooltip>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
-          {data && data.total > pageSize && (
-            <CardContent>
-              <Pagination page={page} pageSize={pageSize} total={data.total} onPageChange={setPage} noun="quotes" />
-            </CardContent>
-          )}
+          <DataTable
+            data={data?.quotes ?? []}
+            columns={quoteColumns}
+            getRowId={(q) => String(q.id)}
+            sort={tableSort}
+            onSortChange={onSortChange}
+            manualSorting
+            paging={{page, onPageChange: setPage, pageSize, total: data?.total ?? 0, noun: 'quotes'}}
+            onRowClick={(q) => navigate({to: '/sermons/quotes/$id', params: {id: String(q.id)}})}
+            emptyMessage={
+              hasFilters ? (
+                <>
+                  No quotes match.{' '}
+                  <button onClick={clearFilters} className="underline">
+                    Clear filters
+                  </button>
+                </>
+              ) : (
+                <>
+                  No quotes yet.{' '}
+                  <button onClick={() => setAddOpen(true)} className="underline">
+                    Add one
+                  </button>
+                </>
+              )
+            }
+            containerClassName="overflow-x-auto border-t"
+            footerClassName="px-4"
+          />
         </Card>
 
         <QuoteFormDialog open={addOpen} onOpenChange={setAddOpen} />

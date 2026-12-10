@@ -4,12 +4,11 @@ import {PageHeader} from '@/components/page-header'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
+import {DataTable, type TableSort, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
-import {Pagination} from '@/components/ui/pagination'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {useProgressOperation} from '@/hooks/use-sse'
 import {
@@ -22,7 +21,7 @@ import {devotionsQueries} from '@/lib/queries/devotions'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {useNavigate} from '@tanstack/react-router'
-import {ArrowDown, ArrowUp, Check, ChevronsUpDown, Loader2, Sparkles, Trash2, X} from 'lucide-react'
+import {Check, Loader2, Sparkles, Trash2, X} from 'lucide-react'
 import type React from 'react'
 import {useState} from 'react'
 import {toast} from 'sonner'
@@ -85,28 +84,14 @@ export function DevotionPassagesPage() {
     void handleGenerate()
   }
 
-  // Optional sort by assigned devotion number; unassigned always sink to the bottom.
-  const sortedPassages =
-    devoSort === 'none'
-      ? passages
-      : [...passages].sort((a, b) => {
-          const an = a.assignedDevotion?.number ?? null
-          const bn = b.assignedDevotion?.number ?? null
-          if (an === null && bn === null) return 0
-          if (an === null) return 1
-          if (bn === null) return -1
-          return devoSort === 'asc' ? an - bn : bn - an
-        })
-
-  const availableCount = allPassages.filter((p) => !p.used).length
-  const totalCount = sortedPassages.length
-
-  const paginatedPassages = sortedPassages.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
-
-  const toggleDevoSort = () => {
-    setDevoSort((s) => (s === 'none' ? 'asc' : s === 'asc' ? 'desc' : 'none'))
+  // Optional sort by assigned devotion number (the column's sortUndefined keeps unassigned at the bottom).
+  const tableSort: TableSort = devoSort === 'none' ? null : {id: 'assignedDevotion', desc: devoSort === 'desc'}
+  const onSortChange = (next: TableSort) => {
+    setDevoSort(next ? (next.desc ? 'desc' : 'asc') : 'none')
     setPage(1)
   }
+
+  const availableCount = allPassages.filter((p) => !p.used).length
 
   // Flushes the un-recorded end of the pool so generation starts from a clean
   // slate. Recorded and used passages are never touched.
@@ -239,111 +224,113 @@ export function DevotionPassagesPage() {
           ) : passages.length === 0 ? (
             <p className="text-muted-foreground text-center py-8">No passages in pool. Generate some above.</p>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Title</TableHead>
-                  <TableHead>Reference</TableHead>
-                  <TableHead>Subcode</TableHead>
-                  <TableHead className="text-center">Recorded</TableHead>
-                  <TableHead className="text-center">Used In</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>
-                    <button
-                      className="flex items-center gap-1 hover:text-foreground cursor-pointer"
-                      onClick={toggleDevoSort}
-                    >
-                      Assigned Devo
-                      {devoSort === 'asc' ? (
-                        <ArrowUp className="h-3.5 w-3.5" />
-                      ) : devoSort === 'desc' ? (
-                        <ArrowDown className="h-3.5 w-3.5" />
-                      ) : (
-                        <ChevronsUpDown className="h-3.5 w-3.5 opacity-50" />
-                      )}
-                    </button>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {paginatedPassages.map((p) => (
-                  <PassageRow
-                    key={p.id}
-                    passage={p}
-                    onClick={() => navigate({to: '/devotions/passages/$id', params: {id: String(p.id)}})}
-                  />
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable
+              data={passages}
+              columns={passageColumns}
+              getRowId={(p) => String(p.id)}
+              sort={tableSort}
+              onSortChange={onSortChange}
+              allowUnsorted
+              paging={{page, onPageChange: setPage, pageSize: PAGE_SIZE, noun: 'passages'}}
+              onRowClick={(p) => navigate({to: '/devotions/passages/$id', params: {id: String(p.id)}})}
+              footerClassName="px-4"
+            />
           )}
         </div>
-
-        {totalCount > 0 && (
-          <CardContent>
-            <Pagination page={page} pageSize={PAGE_SIZE} total={totalCount} onPageChange={setPage} noun="passages" />
-          </CardContent>
-        )}
       </Card>
     </div>
   )
 }
 
-function PassageRow({passage, onClick}: {passage: PoolPassage; onClick: () => void}) {
-  const navigate = useNavigate()
+function RecordedToggle({passage}: {passage: PoolPassage}) {
   const queryClient = useQueryClient()
   const toggleRecorded = useMutation({
     mutationFn: () => setPoolPassageRecorded(passage.id, !passage.recorded),
     onSuccess: () => queryClient.invalidateQueries({queryKey: queryKeys.passagesPool()}),
     onError: (err: Error) => toast.error(err.message),
   })
-
   return (
-    <TableRow className="cursor-pointer hover:bg-muted/50" onClick={onClick}>
-      <TableCell className="font-medium max-w-48">
-        {passage.title}
-        {passage.notes && <div className="text-xs text-muted-foreground font-normal">{passage.notes}</div>}
-      </TableCell>
-      <TableCell>{passage.bibleReference}</TableCell>
-      <TableCell className="font-mono text-xs text-muted-foreground">{passage.subcode || '—'}</TableCell>
-      <TableCell className="text-center">
-        <div
-          className="flex items-center justify-center cursor-pointer h-7 w-7 rounded-lg border border-border hover:bg-muted/50 mx-auto"
-          onClick={(e) => {
-            e.stopPropagation()
-            toggleRecorded.mutate()
-          }}
-        >
-          {passage.recorded ? <Check className="h-4 w-4 text-green-600" /> : <X className="h-4 w-4 text-red-500" />}
-        </div>
-      </TableCell>
-      <TableCell className="text-center">
-        {passage.scriptureUsageCount > 0 ? (
-          <Badge variant={passage.scriptureUsageCount > 2 ? 'destructive' : 'secondary'}>
-            {passage.scriptureUsageCount}
-          </Badge>
-        ) : (
-          <span className="text-muted-foreground">0</span>
-        )}
-      </TableCell>
-      <TableCell>
-        {passage.used ? <Badge variant="secondary">Used</Badge> : <Badge variant="default">Available</Badge>}
-      </TableCell>
-      <TableCell className="max-w-40">
-        {passage.assignedDevotion ? (
-          <button
-            className="text-left text-primary hover:underline cursor-pointer truncate max-w-full"
-            onClick={(e) => {
-              e.stopPropagation()
-              navigate({to: '/devotions/$id', params: {id: String(passage.assignedDevotion!.id)}})
-            }}
-          >
-            #{passage.assignedDevotion.number}
-            {passage.assignedDevotion.title ? ` · ${passage.assignedDevotion.title}` : ''}
-          </button>
-        ) : (
-          <span className="text-muted-foreground">—</span>
-        )}
-      </TableCell>
-    </TableRow>
+    <div
+      className="flex items-center justify-center cursor-pointer h-7 w-7 rounded-lg border border-border hover:bg-muted/50 mx-auto"
+      onClick={() => toggleRecorded.mutate()}
+    >
+      {passage.recorded ? <Check className="h-4 w-4 text-green-600" /> : <X className="h-4 w-4 text-red-500" />}
+    </div>
   )
 }
+
+function AssignedDevotion({devotion}: {devotion: NonNullable<PoolPassage['assignedDevotion']>}) {
+  const navigate = useNavigate()
+  return (
+    <button
+      className="text-left text-primary hover:underline cursor-pointer truncate max-w-full"
+      onClick={() => navigate({to: '/devotions/$id', params: {id: String(devotion.id)}})}
+    >
+      #{devotion.number}
+      {devotion.title ? ` · ${devotion.title}` : ''}
+    </button>
+  )
+}
+
+const column = dataTableColumns<PoolPassage>()
+
+const passageColumns = column.columns([
+  column.display({
+    id: 'title',
+    header: 'Title',
+    meta: {cellClassName: 'font-medium max-w-48'},
+    cell: ({row}) => (
+      <>
+        {row.original.title}
+        {row.original.notes && <div className="text-xs text-muted-foreground font-normal">{row.original.notes}</div>}
+      </>
+    ),
+  }),
+  column.display({id: 'reference', header: 'Reference', cell: ({row}) => row.original.bibleReference}),
+  column.display({
+    id: 'subcode',
+    header: 'Subcode',
+    meta: {cellClassName: 'font-mono text-xs text-muted-foreground'},
+    cell: ({row}) => row.original.subcode || '—',
+  }),
+  column.display({
+    id: 'recorded',
+    header: 'Recorded',
+    meta: {headerClassName: 'text-center', cellClassName: 'text-center', stopRowClick: true},
+    cell: ({row}) => <RecordedToggle passage={row.original} />,
+  }),
+  column.display({
+    id: 'usedIn',
+    header: 'Used In',
+    meta: {headerClassName: 'text-center', cellClassName: 'text-center'},
+    cell: ({row}) => {
+      const usage = row.original.scriptureUsageCount
+      return usage > 0 ? (
+        <Badge variant={usage > 2 ? 'destructive' : 'secondary'}>{usage}</Badge>
+      ) : (
+        <span className="text-muted-foreground">0</span>
+      )
+    },
+  }),
+  column.display({
+    id: 'status',
+    header: 'Status',
+    cell: ({row}) =>
+      row.original.used ? <Badge variant="secondary">Used</Badge> : <Badge variant="default">Available</Badge>,
+  }),
+  column.accessor((p) => p.assignedDevotion?.number ?? undefined, {
+    id: 'assignedDevotion',
+    header: 'Assigned Devo',
+    sortFn: 'basic',
+    sortUndefined: 'last',
+    meta: {cellClassName: 'max-w-40'},
+    cell: ({row}) =>
+      row.original.assignedDevotion ? (
+        <span onClick={(e) => e.stopPropagation()}>
+          <AssignedDevotion devotion={row.original.assignedDevotion} />
+        </span>
+      ) : (
+        <span className="text-muted-foreground">—</span>
+      ),
+  }),
+])

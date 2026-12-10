@@ -190,6 +190,10 @@ calendar.
     - **Replace:** one cell gets new content.
     A resulting **Double Booking** is returned as a warning, never a refusal.
 
+23. **A Bot edits a Final Special Music Schedule in place** (decided 2026-12-10). It stays Final; no
+    reopen. The tool's reply lists whose dates changed and links the schedule
+    (`/special-music/<id>`) so Tyler re-sends their **Recipient Copies** himself.
+
 ## Open
 
 - Expansion questions in progress (see above).

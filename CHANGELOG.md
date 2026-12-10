@@ -4,6 +4,24 @@ Each release lists the `feat`, `fix`, `perf` and `revert` commits that reached `
 before. The Release workflow (`.github/workflows/release.yaml`) writes these entries; see
 RUNBOOK.md → Releasing.
 
+## [1.4.0](https://github.com/CandeeGenerations/central-flock/compare/v1.3.0...v1.4.0) (2026-12-10)
+
+### Features
+
+* add the TanStack Devtools panel in dev and move keyboard shortcuts to TanStack Hotkeys ([#125](https://github.com/CandeeGenerations/central-flock/issues/125)) ([34d92cf](https://github.com/CandeeGenerations/central-flock/commit/34d92cfd97e0d4c34fa79804a23135570839f4a3))
+* copy production before new migrations and load staging with real data nightly ([#131](https://github.com/CandeeGenerations/central-flock/issues/131)) ([6dfc82e](https://github.com/CandeeGenerations/central-flock/commit/6dfc82ee3f9d46608c137fa04830e2f076401fea))
+* let Bots read the printed church calendar and add, edit or delete its Events ([#128](https://github.com/CandeeGenerations/central-flock/issues/128)) ([0a09fb8](https://github.com/CandeeGenerations/central-flock/commit/0a09fb87b8f6b9f12f3b5c9258cf8ead92e26fd5))
+* let Bots start and edit prayer chain Drafts, and list the ones waiting ([#133](https://github.com/CandeeGenerations/central-flock/issues/133)) ([7960230](https://github.com/CandeeGenerations/central-flock/commit/796023017d4ea53a5431906f974d5045d6ced3db))
+* let the Shepherd's Assistant show each Bot's changes, and page the History slide-over ([#127](https://github.com/CandeeGenerations/central-flock/issues/127)) ([81ee669](https://github.com/CandeeGenerations/central-flock/commit/81ee669d2416eeea4aa9cc68022be64d5799b268))
+* **tables:** add shared DataTable on TanStack Table and convert Groups ([#129](https://github.com/CandeeGenerations/central-flock/issues/129)) ([36a174e](https://github.com/CandeeGenerations/central-flock/commit/36a174ee1ad72ab27cd992f6a5d0ad59c68f5779))
+* use the music schedule song picker on the worker's notes months ([#121](https://github.com/CandeeGenerations/central-flock/issues/121)) ([400971a](https://github.com/CandeeGenerations/central-flock/commit/400971a831f11e9c51efb7f4897bb50be21a147d))
+
+### Bug Fixes
+
+* lay out the Shepherd's Assistant card so long Areas wrap and Switch off has its own spot ([#120](https://github.com/CandeeGenerations/central-flock/issues/120)) ([3e46bb3](https://github.com/CandeeGenerations/central-flock/commit/3e46bb38f22638928968116dd9dfe00d4085ffd8))
+* let deleting a recorder clear its records, and report sign-in errors to Sentry ([#122](https://github.com/CandeeGenerations/central-flock/issues/122)) ([1e42df0](https://github.com/CandeeGenerations/central-flock/commit/1e42df0fb8a4c8317c4a84dd300228331d8c909f))
+* start the first Workers' Notes edition at lesson 1 ([#124](https://github.com/CandeeGenerations/central-flock/issues/124)) ([41a375b](https://github.com/CandeeGenerations/central-flock/commit/41a375bbd67465cfeef85f573d85a9a3ea60639d))
+
 ## [1.3.0](https://github.com/CandeeGenerations/central-flock/compare/v1.2.0...v1.3.0) (2026-12-10)
 
 ### Features

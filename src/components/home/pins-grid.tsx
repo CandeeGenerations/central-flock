@@ -115,7 +115,7 @@ export function PinsGrid() {
       ) : (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
           <SortableContext items={pins.map((p) => p.id)} strategy={rectSortingStrategy}>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2">
               {pins.map((pin, i) => (
                 <PinTile
                   key={pin.id}
@@ -173,19 +173,21 @@ function PinTile({
       <Link
         to={pathname as LinkProps['to']}
         search={search as LinkProps['search']}
-        className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5"
+        className="flex min-w-0 flex-1 items-center gap-2 px-2 py-2 sm:gap-3 sm:px-3 sm:py-2.5"
       >
-        <span className="rounded-md bg-primary/10 p-1.5 shrink-0">
+        <span className="rounded-md bg-primary/10 p-1 sm:p-1.5 shrink-0">
           {createElement(pinIcon(pin.path), {className: 'h-4 w-4 text-primary'})}
         </span>
-        <span className="truncate text-sm font-medium">{pin.label}</span>
+        <span className="line-clamp-2 text-sm font-medium leading-tight sm:truncate sm:leading-normal">
+          {pin.label}
+        </span>
       </Link>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
             type="button"
             aria-label={`Options for ${pin.label}`}
-            className="mr-1.5 rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="mr-1 rounded p-1 sm:mr-1.5 sm:p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
             // Keep a click on the menu from starting a drag.
             onPointerDown={(e) => e.stopPropagation()}
           >

@@ -187,6 +187,7 @@ staging need, in Railway → Variables:
 | `JWT_SECRET`     | Signs sessions, challenges and code hashes. Changing it signs everyone out.         |
 | `RESEND_API_KEY` | Sends the codes (resend.com → API Keys, "Sending access").                          |
 | `RESEND_FROM`    | Optional. Default `Central Flock <flock@candeegenerations.com>`; a verified sender. |
+| `EMAIL_REPLY_TO` | Optional. Where replies go; defaults to `OWNER_EMAIL`.                              |
 
 - **Fails closed.** Outside a sandbox the app won't start without the first three: the process
   exits, the health check (`railway.json` → `/api/auth/status`) fails, and Railway keeps the

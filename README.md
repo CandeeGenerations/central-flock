@@ -109,6 +109,7 @@ OWNER_EMAIL=you@example.com         # where Sign-in Codes go
 JWT_SECRET=a-random-secret-string-at-least-32-chars
 RESEND_API_KEY=re_...               # sends the codes
 RESEND_FROM="Central Flock <flock@candeegenerations.com>"   # optional; must be a verified Resend sender
+EMAIL_REPLY_TO=office@example.org   # optional; where replies go, defaults to OWNER_EMAIL
 JWT_EXPIRY=7d                       # optional, defaults to 7d
 ```
 

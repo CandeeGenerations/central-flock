@@ -225,7 +225,7 @@ export function WorkersNotesListPage() {
             <div className="space-y-1.5">
               <Label className="text-sm font-medium">Starting lesson number</Label>
               <p className="text-muted-foreground text-xs">
-                Leave blank to continue from the previous edition. Required only for the very first one.
+                Leave blank to continue from the previous edition, or to start at 1 if there isn't one.
               </p>
               <Input
                 value={startOverride}

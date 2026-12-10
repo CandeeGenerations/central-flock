@@ -38,11 +38,13 @@ function failure(fn: () => unknown) {
 }
 
 describe('editions', () => {
-  it('needs a starting lesson number for the first edition, then continues the sequence', () => {
-    expect(failure(() => notes.createWorkersNotesEdition({year: 2027, term: 1}))).toMatchObject({
-      status: 400,
-      message: 'No previous edition to continue from — startingLessonNumber is required',
-    })
+  it('starts the first edition at lesson 1 when no starting number is given', () => {
+    expect(notes.createWorkersNotesEdition({year: 2027, term: 1}).startingLessonNumber).toBe(1)
+    // An earlier term created later still has nothing before it, so it starts at 1 too.
+    expect(notes.createWorkersNotesEdition({year: 2026, term: 3}).startingLessonNumber).toBe(1)
+  })
+
+  it('takes a starting lesson number for the first edition, then continues the sequence', () => {
     const first = notes.createWorkersNotesEdition({year: 2027, term: 1, startingLessonNumber: 10})
     expect(first).toMatchObject({year: 2027, term: 1, startingLessonNumber: 10, status: 'draft'})
 

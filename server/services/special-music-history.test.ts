@@ -1,4 +1,4 @@
-import {eq} from 'drizzle-orm'
+import {eq, sql} from 'drizzle-orm'
 import {beforeAll, beforeEach, describe, expect, it, vi} from 'vitest'
 
 import {type MemoryDb, openMemoryDb, schemaDdl} from '../test/memory-db.js'
@@ -108,6 +108,15 @@ describe('Special Music History', () => {
 
     specials.undoSpecialMusic()
     expect(one(s.id).status).toBe('needs_review')
+  })
+
+  it('keeps a Special dated today will-perform after an undo, as the roll-over does', () => {
+    const s = add()
+    const today = db.get<{d: string}>(sql`SELECT date('now', 'localtime') AS d`).d
+    db.update(schema.specialMusic).set({date: today}).run()
+    specials.updateSpecial(s.id, {songTitle: 'Changed'})
+    specials.undoSpecialMusic()
+    expect(one(s.id).status).toBe('will_perform')
   })
 
   it('skips a performer deleted since, rather than failing', () => {

@@ -15,7 +15,7 @@
 //   there.
 // - Things deleted since (a person, a hymn, a service time) are skipped when a row is put back rather
 //   than failing; a Special whose service time is gone comes back as a one-off "Removed service".
-import {asc, desc, eq, inArray, lt} from 'drizzle-orm'
+import {asc, desc, eq, inArray, lt, sql} from 'drizzle-orm'
 import fs from 'fs'
 import {gunzipSync, gzipSync} from 'node:zlib'
 
@@ -80,13 +80,18 @@ function contentKey(s: StoredSpecial | null): string {
 const encode = (rows: TouchedSpecial[]) => gzipSync(JSON.stringify(rows))
 const decode = (b: Buffer) => JSON.parse(gunzipSync(b).toString('utf8')) as TouchedSpecial[]
 
-function today(): string {
-  return new Date().toISOString().slice(0, 10)
+/** Today as the roll-over sees it: SQLite's local date, so both agree on which day has passed. */
+function localToday(): string {
+  return db.get<{today: string}>(sql`SELECT date('now', 'localtime') AS today`).today
 }
 
-/** Status after a put-back: a will-perform Special whose date has passed needs review, as the roll-over does. */
+/**
+ * Status after a put-back, as the nightly roll-over would leave it: a will-perform Special dated before
+ * today (local time, like the roll-over's `date('now', 'localtime')`) needs review; one dated today or
+ * later will perform.
+ */
 function rederive(row: SpecialRow): SpecialRow['status'] {
-  if (row.date > today()) return row.status === 'needs_review' ? 'will_perform' : row.status
+  if (row.date >= localToday()) return row.status === 'needs_review' ? 'will_perform' : row.status
   return row.status === 'will_perform' ? 'needs_review' : row.status
 }
 

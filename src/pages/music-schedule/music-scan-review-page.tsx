@@ -1,7 +1,7 @@
 import {FitWidth} from '@/components/music-schedule/editor/preview-panel'
 import {ScanPhotoViewer} from '@/components/music-schedule/scan-photo-viewer'
 import {BoothServiceBlock, MusicServiceBlock} from '@/components/music-schedule/service-block'
-import {SongInput} from '@/components/music-schedule/song-input'
+import {SongInput, type SongValue} from '@/components/songs/song-input'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
@@ -28,8 +28,6 @@ import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {AlertTriangle, ArrowLeft, Check, Images, StickyNote} from 'lucide-react'
 import {useState} from 'react'
 import {toast} from 'sonner'
-
-import type {SongValue} from './song-picker'
 
 const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 

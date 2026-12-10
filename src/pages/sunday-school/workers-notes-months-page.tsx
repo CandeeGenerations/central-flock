@@ -1,14 +1,14 @@
+import {SongInput} from '@/components/songs/song-input'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {PageSpinner} from '@/components/ui/spinner'
 import {workersNotesQueries} from '@/lib/queries/workers-notes'
-import {type HymnOption, saveWorkersNotesMonths, workersNotesKeys} from '@/lib/workers-notes-api'
+import {saveWorkersNotesMonths, workersNotesKeys} from '@/lib/workers-notes-api'
 import {MONTH_NAMES, hymnRefLabel} from '@/lib/workers-notes-core'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {getRouteApi} from '@tanstack/react-router'
-import {X} from 'lucide-react'
 import {useState} from 'react'
 import {toast} from 'sonner'
 
@@ -110,18 +110,23 @@ function MonthsForm({
           <CardContent className="space-y-4">
             <div className="space-y-1.5">
               <Label className="text-sm font-medium">Song</Label>
-              <HymnPicker
-                selected={
-                  m.hymnId != null && m.hymnBook && m.hymnNumber != null
-                    ? {id: m.hymnId, book: m.hymnBook, number: m.hymnNumber, title: m.hymnTitle ?? ''}
-                    : null
-                }
-                onPick={(h) =>
+              <SongInput
+                className="w-full"
+                inputClassName="h-9"
+                value={{
+                  hymnId: m.hymnId,
+                  hymnBook: m.hymnBook,
+                  hymnNumber: m.hymnNumber,
+                  hymnTitle: m.hymnTitle,
+                  freeSongTitle: null,
+                  text: '',
+                }}
+                onCommit={(next) =>
                   update(m.month, {
-                    hymnId: h?.id ?? null,
-                    hymnBook: h?.book ?? null,
-                    hymnNumber: h?.number ?? null,
-                    hymnTitle: h?.title ?? null,
+                    hymnId: next.hymnId ?? null,
+                    hymnBook: next.hymnBook ?? null,
+                    hymnNumber: next.hymnNumber ?? null,
+                    hymnTitle: next.hymnTitle ?? null,
                   })
                 }
               />
@@ -163,57 +168,6 @@ function MonthsForm({
       <Button onClick={() => onSave(months)} disabled={saving}>
         Save months
       </Button>
-    </div>
-  )
-}
-
-function HymnPicker({selected, onPick}: {selected: HymnOption | null; onPick: (h: HymnOption | null) => void}) {
-  const [q, setQ] = useState('')
-  const [open, setOpen] = useState(false)
-  const {data: results} = useQuery({
-    ...workersNotesQueries.hymns(q),
-    enabled: open,
-  })
-
-  if (selected) {
-    return (
-      <div className="flex items-center gap-2">
-        <span className="bg-muted rounded px-2 py-1 text-sm">
-          {selected.title} {hymnRefLabel(selected.book, selected.number)}
-        </span>
-        <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => onPick(null)}>
-          <X className="h-4 w-4" />
-        </Button>
-      </div>
-    )
-  }
-
-  return (
-    <div className="space-y-1">
-      <Input
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        onFocus={() => setOpen(true)}
-        placeholder="Search the hymnal by title or number…"
-      />
-      {open && results?.length ? (
-        <div className="max-h-48 overflow-y-auto rounded-md border">
-          {results.map((h) => (
-            <button
-              key={h.id}
-              type="button"
-              className="hover:bg-muted/60 block w-full px-3 py-1.5 text-left text-sm"
-              onClick={() => {
-                onPick(h)
-                setOpen(false)
-                setQ('')
-              }}
-            >
-              {h.title} <span className="text-muted-foreground">{hymnRefLabel(h.book, h.number)}</span>
-            </button>
-          ))}
-        </div>
-      ) : null}
     </div>
   )
 }

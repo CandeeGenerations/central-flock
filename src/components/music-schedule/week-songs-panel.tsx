@@ -1,9 +1,8 @@
-import {SongInput} from '@/components/music-schedule/song-input'
+import {SongInput, type SongValue} from '@/components/songs/song-input'
 import {Input} from '@/components/ui/input'
 import {useAutosave} from '@/hooks/use-autosave'
 import {type LineInput, type MusicService, saveMusicLines} from '@/lib/music-schedule-api'
 import {type OrderLine, ROLE_LABELS} from '@/lib/music-schedule-core'
-import type {SongValue} from '@/pages/music-schedule/song-picker'
 import {useEffect, useRef, useState} from 'react'
 
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error'

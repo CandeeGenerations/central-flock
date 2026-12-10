@@ -19,7 +19,6 @@ describe('workersNotesQueries', () => {
       workersNotesQueries.detail(2),
       workersNotesQueries.themes(),
       workersNotesQueries.stories(),
-      workersNotesQueries.hymns('x'),
     ]) {
       startsWith(q.queryKey, workersNotesKeys.all)
     }

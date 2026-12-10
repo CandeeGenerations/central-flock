@@ -33,16 +33,7 @@ import {queryKeys} from '@/lib/query-keys'
 import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, useNavigate} from '@tanstack/react-router'
-import {
-  AlertTriangle,
-  ArrowRightLeft,
-  Camera,
-  Check,
-  EllipsisVertical,
-  Flag,
-  Plus,
-  X,
-} from 'lucide-react'
+import {AlertTriangle, ArrowRightLeft, Camera, Check, EllipsisVertical, Flag, Plus, X} from 'lucide-react'
 import {useState} from 'react'
 import {toast} from 'sonner'
 

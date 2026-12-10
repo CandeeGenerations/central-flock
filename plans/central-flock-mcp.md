@@ -182,6 +182,14 @@ calendar.
     in Central Flock (`/messages/compose?draftId=<id>`), where Tyler reviews and presses Send. The
     "no tool sends texts or messages" rule stands.
 
+22. **Switches happen on the Special Music Schedule** (decided 2026-12-10). The Bot names a
+    schedule (e.g. "1st Quarter - 2027") and its cells, never loose specials; each cell is still its
+    `special_music` row (ADR 0006), so weekly alerts and every other reader stay right. Two writes:
+    - **Switch:** two cells trade everything (kind, people, guest names, song); dates and
+      AM/PM stay put. Works across AM and PM.
+    - **Replace:** one cell gets new content.
+    A resulting **Double Booking** is returned as a warning, never a refusal.
+
 ## Open
 
 - Expansion questions in progress (see above).

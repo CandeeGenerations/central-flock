@@ -321,6 +321,13 @@ names both the `schedules` row and the sheet.
 _Avoid_: Special Music Sheet, Music Schedule (that is the week's service planning — a different
 feature entirely).
 
+**Special**:
+One cell of a **Special Music Schedule** — a date and **Service Time**, its kind (Solo, Duet, Men's
+Group…), the people or **Guest Performers**, and an optional song. Stored as one `special_music`
+row, so the schedule, the weekly alerts and **Double Booking** all read the same thing. Two Specials
+can be **switched** (they trade everything but their date and Service Time) or one **replaced**.
+_Avoid_: Slot (a Fair Booth term), Cell (in docs), Booking.
+
 **Footer Block**:
 One item in the ordered list printed below the table on a **Nursery Schedule** or **Special Music
 Schedule** — kind `quote` (centred, serif italic, the scripture), `note` (a bulleted paragraph with

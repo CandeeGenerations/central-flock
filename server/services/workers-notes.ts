@@ -1,4 +1,4 @@
-import {and, asc, eq, like, or, sql} from 'drizzle-orm'
+import {and, asc, eq} from 'drizzle-orm'
 
 import {
   type LessonRowInput,
@@ -20,7 +20,6 @@ import {HttpError, badRequest, notFound} from '../lib/http-error.js'
 // CONTEXT.md → Workers' Notes.
 
 type Body = Record<string, unknown>
-type Query = Record<string, unknown>
 
 type BlockKind = (typeof schema.workersNotesBlockKinds)[number]
 type LessonKind = (typeof schema.workersNotesLessonKinds)[number]
@@ -160,28 +159,6 @@ export function saveBettyLukensStory(number: number, body: Body) {
 /** DELETE /stories/:number (204). */
 export function deleteBettyLukensStory(number: number): void {
   db.delete(schema.bettyLukensStories).where(eq(schema.bettyLukensStories.number, number)).run()
-}
-
-// ── Hymn picker ─────────────────────────────────────────────────────────
-// A thin list for the month Song picker. Lives here rather than on the hymns
-// router because it exists to serve this one control.
-
-export function searchWorkersNotesHymns(query: Query) {
-  const q = String(query.q ?? '').trim()
-  const base = db
-    .select({id: schema.hymns.id, book: schema.hymns.book, number: schema.hymns.number, title: schema.hymns.title})
-    .from(schema.hymns)
-  return q
-    ? base
-        .where(
-          or(
-            like(sql`lower(${schema.hymns.title})`, `%${q.toLowerCase()}%`),
-            eq(schema.hymns.number, Number.isFinite(Number(q)) ? Number(q) : -1),
-          ),
-        )
-        .limit(50)
-        .all()
-    : base.orderBy(asc(schema.hymns.book), asc(schema.hymns.number)).limit(50).all()
 }
 
 // ── Editions ────────────────────────────────────────────────────────────

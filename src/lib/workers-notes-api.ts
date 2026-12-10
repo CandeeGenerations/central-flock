@@ -13,7 +13,6 @@ import {
   saveWorkersNotesLessonsFn,
   saveWorkersNotesMonthsFn,
   saveYearlyThemeFn,
-  searchWorkersNotesHymnsFn,
   updateWorkersNotesEditionFn,
 } from '@/lib/server-fns/workers-notes.functions'
 
@@ -94,7 +93,6 @@ export const workersNotesKeys = {
   themes: ['workers-notes', 'themes'] as const,
   theme: (year: number | string) => ['workers-notes', 'themes', Number(year)] as const,
   stories: ['workers-notes', 'stories'] as const,
-  hymns: (q: string) => ['workers-notes', 'hymns', q] as const,
 }
 
 // Each call is a server function (src/lib/server-fns/workers-notes.functions.ts).
@@ -124,15 +122,6 @@ export const saveWorkersNotesMonths = (
 
 export const saveWorkersNotesLessons = (id: number, rows: LessonRowPayload[]) =>
   saveWorkersNotesLessonsFn({data: {id, body: {rows}}})
-
-export interface HymnOption {
-  id: number
-  book: 'burgundy' | 'silver'
-  number: number
-  title: string
-}
-
-export const searchHymns = (q: string) => searchWorkersNotesHymnsFn({data: {q}})
 
 export const fetchYearlyThemes = () => getYearlyThemesFn()
 

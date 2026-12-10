@@ -186,7 +186,7 @@ export function listWorkersNotesEditions() {
  * `regular` lesson row per Sunday, and a Notes Block list copied forward from
  * the previous edition — falling back to the settings defaults when there is
  * none. The starting lesson number continues the previous edition unless the
- * caller supplies one.
+ * caller supplies one, and starts at 1 when there is no previous edition.
  */
 export function createWorkersNotesEdition(body: Body) {
   const b = body as {year?: number; term?: number; startingLessonNumber?: number}
@@ -210,8 +210,7 @@ export function createWorkersNotesEdition(body: Body) {
     .pop()
   let startingLessonNumber = Number(b.startingLessonNumber)
   if (!Number.isInteger(startingLessonNumber) || startingLessonNumber < 1) {
-    if (!prior) throw badRequest('No previous edition to continue from — startingLessonNumber is required')
-    startingLessonNumber = nextStartingLessonNumber(lessonRowsFor(prior.id), prior.startingLessonNumber)
+    startingLessonNumber = prior ? nextStartingLessonNumber(lessonRowsFor(prior.id), prior.startingLessonNumber) : 1
   }
 
   const {scopeStart, scopeEnd} = scopeBounds(year, term as WorkersNotesTerm)

@@ -504,6 +504,8 @@ export interface Draft {
   scheduledAt: string | null
   templateState: string | null
   rsvpListId: number | null
+  /** The Bot that last started or edited it ("from Grok"); null when you did. */
+  botName: string | null
   recipientCount?: number
   renderedPreview?: string | null
   extraNames?: string[]

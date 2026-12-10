@@ -17,6 +17,14 @@ export const BOT_AREAS = {
     label: 'Calendar — change',
     description: 'Add, edit and delete Events on the printed church calendar (each one undoable in History)',
   },
+  'prayer:read': {
+    label: 'Prayer chains',
+    description: 'See the prayer chain Drafts waiting to be sent',
+  },
+  'prayer:write': {
+    label: 'Prayer chains — draft',
+    description: 'Start and edit prayer chain Drafts; nothing is sent until you press Send',
+  },
 } as const satisfies Record<string, {label: string; description: string}>
 
 export type BotArea = keyof typeof BOT_AREAS

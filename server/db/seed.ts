@@ -151,7 +151,11 @@ export function seedDatabase(db: Db, today = new Date()): void {
     // --- Templates and global variables -------------------------------------------------------
     const prayerChain = tx
       .insert(schema.templates)
-      .values({name: 'Prayer Chain', content: 'Prayer Warriors, please pray for {{need}}. Thank you, {{firstName}}!'})
+      .values({
+        name: 'Prayer Chain',
+        content: 'Prayer Warriors, please pray for {{need}}. Thank you, {{firstName}}!',
+        customVariables: JSON.stringify([{name: 'need', type: 'text'}]),
+      })
       .returning()
       .get()
     tx.insert(schema.templates)
@@ -232,6 +236,23 @@ export function seedDatabase(db: Db, today = new Date()): void {
       .returning()
       .get()
     tx.insert(schema.draftGroups).values({draftId: draft.id, groupId: groups[3].id}).run()
+    // A prayer chain Draft a Bot started (plans/central-flock-mcp.md decision 21): "from Grok" in Drafts.
+    const botDraft = tx
+      .insert(schema.drafts)
+      .values({
+        content: 'Prayer Warriors, please pray for {{need}}. Thank you, {{firstName}}!',
+        templateState: JSON.stringify({
+          templateId: prayerChain.id,
+          customVarValues: {need: 'the Whitfield family as they travel this weekend'},
+          dateValues: {},
+          dateFormats: {},
+        }),
+        botName: 'Grok',
+        createdAt: sqlDateTime(new Date(today.getTime() - 86400_000)),
+      })
+      .returning()
+      .get()
+    tx.insert(schema.draftGroups).values({draftId: botDraft.id, groupId: prayer.id}).run()
     tx.insert(schema.settings)
       .values([
         {key: 'prayerRequest.groupId', value: String(prayer.id)},

@@ -1,0 +1,63 @@
+# Forms (TanStack Form + Zod)
+
+Form state lives in **TanStack Form** (`@tanstack/react-form`, pinned to an exact version), validated
+with **Zod** schemas through Standard Schema. It replaces one `useState` per field. Phase 7 of
+[plans/tanstack-migration.md](../../plans/tanstack-migration.md) moves the forms over section by
+section; the hook layer (autosave, unsaved changes, Unsent Message) moved first.
+
+## Use
+
+- **`useAppForm`** from `@/components/form/app-form`, never `useForm` directly. It carries the shared
+  field components (`TextField`, `TextareaField`) and `SubmitButton`, which show a field's first error
+  once it has been left or a submit was tried.
+
+  ```tsx
+  // src/components/rsvp/rsvp-entry-edit-modal.tsx
+  const form = useAppForm({
+    defaultValues: {headcount: entry.headcount?.toString() ?? '', note: entry.note ?? ''},
+    validators: {onChange: entrySchema},
+    onSubmit: ({value}) => updateMutation.mutateAsync(value).catch(() => {}),
+  })
+  // …
+  <form.AppField name="headcount">{(field) => <field.TextField label="Headcount" />}</form.AppField>
+  <form.AppForm><form.SubmitButton>Save</form.SubmitButton></form.AppForm>
+  ```
+
+- **Validation:** a Zod schema in `validators` (`onChange`, `onBlur` or `onSubmit`). Keep values in the
+  shape the inputs hold (strings for number boxes) and convert in `onSubmit`.
+- **Submitting:** a real `<form>` whose `onSubmit` calls `e.preventDefault()` and `form.handleSubmit()`,
+  so Enter submits. The mutation toasts its own error; catch the rejection in `onSubmit`.
+- **Seeding from the server:** the query data goes in `defaultValues`. To pick up a refetch, call
+  `form.reset(serverCopy)` in an effect on the query data (it leaves the form untouched). Render the
+  form only once the data is there: split the editor into its own component, as
+  `src/pages/sunday-school-roll/roll-view-page.tsx` does.
+- **Reading values to render** (a preview that follows typing): `useSelector(form.store, (s) => …)`,
+  selecting only what the component needs.
+- **Array fields:** `form.pushFieldValue`, `removeFieldValue`, `swapFieldValues`, or
+  `setFieldValue(name, (prev) => …)`.
+
+## The hook layer
+
+| Need                                      | Hook                                                          |
+| ----------------------------------------- | ------------------------------------------------------------- |
+| Hold the page while edits are unsaved     | `useFormUnsavedChanges(form, savedCopy)` → `{dirty, blocker}` |
+| Save as you type (one in flight, retries) | `useFormAutosave(form, {save})` → the `useAutosave` API       |
+| Keep an Unsent Message (ADR 0035)         | `useFormUnsentMessage(form, {key, baseline})`                 |
+
+- They watch the form's store outside React, so typing doesn't re-render the page. `form.reset(...)` is
+  never an edit: it isn't autosaved or buffered.
+- `useFormUnsavedChanges` compares with the copy you pass, built from the query data in the same shape
+  as the values. Don't read `form.options.defaultValues`: the object `useAppForm` returns copies its
+  options once, so they go stale after a reset.
+- With autosave, a committed pick that should save now: `setFieldValue`, then `autosave.flush()`.
+- Render `<UnsavedChangesDialog blocker={blocker} onSave={…}>` as before.
+
+The devtools panel ([devtools.md](./devtools.md)) has a Form tab.
+
+## Don't
+
+- A `useState` per field, or a hand-rolled `dirty` comparison, in a new or changed form.
+- `useForm` from `@tanstack/react-form`; use `useAppForm` (lint-enforced).
+- Hand-written validation messages in `onClick`; put the rule in the schema.
+- The old `useAutosave`, `useUnsavedChanges` or `useUnsentAutosave` in a new form: they remain only
+  for pages not converted yet.

@@ -1,3 +1,4 @@
+import {useAppForm} from '@/components/form/app-form'
 import {ScaledPage} from '@/components/print/scaled-page'
 import {DocumentHeader, SettingsAction} from '@/components/schedule/document-header'
 import {RollRowOverlay} from '@/components/sunday-school-roll/roll-row-overlay'
@@ -7,12 +8,14 @@ import {Card, CardContent} from '@/components/ui/card'
 import {Input} from '@/components/ui/input'
 import {PageSpinner} from '@/components/ui/spinner'
 import {UnsavedChangesDialog} from '@/components/unsaved-changes-dialog'
-import {useUnsavedChanges} from '@/hooks/use-unsaved-changes'
+import {useFormUnsavedChanges} from '@/hooks/use-form-unsaved-changes'
 import {exportFixedPagePdf} from '@/lib/fixed-page-pdf'
 import {schedulesQueries} from '@/lib/queries/schedules'
 import {sundaySchoolRollQueries} from '@/lib/queries/sunday-school'
+import type {SchedulesSettings} from '@/lib/schedules-api'
 import {
   type RollSheet,
+  type SundaySchoolRoll,
   deleteSundaySchoolRoll,
   saveRollSheets,
   sundaySchoolRollKeys,
@@ -29,6 +32,7 @@ import {
   sortScholars,
   sundaysInQuarter,
 } from '@/lib/sunday-school-roll-core'
+import {useSelector} from '@tanstack/react-form'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {AlertTriangle, ArrowDown, ArrowUp, ArrowUpAZ, Plus, Save, Trash2} from 'lucide-react'
@@ -64,13 +68,6 @@ const routeApi = getRouteApi('/_app/schedules/sunday-school-rolls/$id')
 export function RollViewPage() {
   const {id} = routeApi.useParams()
   const rollId = Number(id)
-  const navigate = useNavigate()
-  const queryClient = useQueryClient()
-  const [exporting, setExporting] = useState(false)
-  const [drafts, setDrafts] = useState<SheetDraft[] | null>(null)
-  const [focus, setFocus] = useState<{sheet: number; row: number} | null>(null)
-  // One ref per printed page, in PDF order. Rebuilt every render.
-  const pageRefs = useRef<(HTMLDivElement | null)[]>([])
 
   const {data: roll, isLoading} = useQuery({
     ...sundaySchoolRollQueries.detail(rollId),
@@ -78,10 +75,28 @@ export function RollViewPage() {
   })
   const {data: settings} = useQuery(schedulesQueries.settings())
 
-  // Reseed the working copy whenever the server row changes. Same pattern as
-  // the Music Schedule service editor.
-  // oxlint-disable-next-line react/set-state-in-effect
-  useEffect(() => setDrafts(roll ? toDraft(roll.sheets) : null), [roll])
+  if (isLoading || !roll || !settings) return <PageSpinner />
+  return <RollEditor rollId={rollId} roll={roll} settings={settings} />
+}
+
+function RollEditor({rollId, roll, settings}: {rollId: number; roll: SundaySchoolRoll; settings: SchedulesSettings}) {
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const [exporting, setExporting] = useState(false)
+  const [focus, setFocus] = useState<{sheet: number; row: number} | null>(null)
+  // One ref per printed page, in PDF order. Rebuilt every render.
+  const pageRefs = useRef<(HTMLDivElement | null)[]>([])
+
+  // The working copy. Its defaults are the server copy, so the page counts as unsaved while they differ.
+  const form = useAppForm({defaultValues: {sheets: toDraft(roll.sheets)}})
+  // The previews and the PDF follow every keystroke, so this page re-renders with the sheets.
+  const drafts = useSelector(form.store, (s) => s.values.sheets)
+
+  // Reseed whenever the server row changes (after a save, or a change made elsewhere). Same pattern
+  // as the Music Schedule service editor.
+  useEffect(() => {
+    form.reset({sheets: toDraft(roll.sheets)})
+  }, [form, roll])
 
   const save = useMutation({
     mutationFn: (sheets: SheetDraft[]) => saveRollSheets(rollId, sheets),
@@ -107,10 +122,7 @@ export function RollViewPage() {
     onError: (e) => toast.error(e instanceof Error ? e.message : 'Failed to delete'),
   })
 
-  const dirty = !!roll && !!drafts && JSON.stringify(drafts) !== JSON.stringify(toDraft(roll.sheets))
-  const blocker = useUnsavedChanges(dirty)
-
-  if (isLoading || !roll || !settings || !drafts) return <PageSpinner />
+  const {dirty, blocker} = useFormUnsavedChanges(form, {sheets: toDraft(roll.sheets)})
 
   const quarter = roll.quarter as Quarter
   const dates = sundaysInQuarter(roll.year, quarter)
@@ -119,16 +131,12 @@ export function RollViewPage() {
   const label = quarterTitleLabel(roll.year, quarter)
 
   const patchSheet = (i: number, next: Partial<SheetDraft>) =>
-    setDrafts((prev) => prev!.map((s, j) => (j === i ? {...s, ...next} : s)))
+    form.setFieldValue('sheets', (prev) => prev.map((s, j) => (j === i ? {...s, ...next} : s)))
 
-  const moveSheet = (i: number, delta: number) =>
-    setDrafts((prev) => {
-      const next = [...prev!]
-      const target = i + delta
-      if (target < 0 || target >= next.length) return prev
-      ;[next[i], next[target]] = [next[target], next[i]]
-      return next
-    })
+  const moveSheet = (i: number, delta: number) => {
+    const target = i + delta
+    if (target >= 0 && target < drafts.length) form.swapFieldValues('sheets', i, target)
+  }
 
   // Flat list of every printed page, in PDF order. A sheet contributes more
   // than one only when its roster outgrows the grid.
@@ -208,11 +216,7 @@ export function RollViewPage() {
           {printedPages.length} page{printedPages.length === 1 ? '' : 's'} · {dates.length} Sundays
         </span>
         {!locked && (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setDrafts((prev) => [...prev!, {label: '', scholars: ''}])}
-          >
+          <Button size="sm" variant="outline" onClick={() => form.pushFieldValue('sheets', {label: '', scholars: ''})}>
             <Plus className="mr-1 h-4 w-4" />
             Add sheet
           </Button>
@@ -277,7 +281,7 @@ export function RollViewPage() {
                     variant="ghost"
                     onClick={() => {
                       if (confirm(`Remove the "${sheet.label || 'untitled'}" sheet from this roll?`))
-                        setDrafts((prev) => prev!.filter((_, j) => j !== sheetIndex))
+                        form.removeFieldValue('sheets', sheetIndex)
                     }}
                   >
                     <Trash2 className="h-4 w-4" />

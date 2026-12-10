@@ -1,0 +1,54 @@
+name: Do Not Merge
+
+# Every newly opened PR gets the existing "do not merge" label, whoever opens it, and the PR's head
+# commit gets a "Do not merge label" commit status that fails while the label is on. With that status
+# required in the branch ruleset, a PR can't merge until Tyler takes the label off (which re-runs this).
+# It's a commit status, not a failing job, because Railway skips the PR environment's deploy when any
+# Actions workflow on the commit fails; it ignores statuses, so labeled PRs still get a preview.
+# The release PR (staging → main, opened by cgen-release-bot) is never labeled: merging it is
+# already the deliberate release step, and it is reopened after every release.
+# Labeling and checking share one job because a label added with the workflow token fires no
+# `labeled` event, so a separate check could pass before the label lands.
+# PRs from forks get a read-only token, which can neither label nor post the status.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, unlabeled]
+
+permissions:
+  issues: write
+  pull-requests: write
+  statuses: write
+
+# The latest label change wins.
+concurrency:
+  group: do-not-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  do-not-merge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Label a new PR
+        if: >-
+          github.event.action == 'opened' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          !(github.event.pull_request.base.ref == 'main' && github.event.pull_request.head.ref == 'staging')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/labels" -f 'labels[]=do not merge' --silent
+      - name: Set the status from the label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/labels" --jq '.[].name' | grep -qx 'do not merge'; then
+            state=failure description='Remove the "do not merge" label to allow merging'
+          else
+            state=success description='No "do not merge" label'
+          fi
+          echo "$description"
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" -f state="$state" -f context='Do not merge label' \
+            -f description="$description" --silent

@@ -29,6 +29,9 @@ vi.mock('./services/calendar-print-year-copy.js', () => ({
 }))
 vi.mock('./services/calendar-sync.js', () => ({startCalendarSyncScheduler: record('startCalendarSyncScheduler')}))
 vi.mock('./services/db-snapshot.js', () => ({startSnapshotScheduler: record('startSnapshotScheduler')}))
+vi.mock('./services/migration-guard-alert.js', () => ({
+  announcePreMigrationReports: record('announcePreMigrationReports'),
+}))
 vi.mock('./services/events-story/run.js', () => ({
   recoverInterruptedRuns: () => {
     calls.push('recoverInterruptedRuns')
@@ -98,11 +101,12 @@ describe('runStartup', () => {
     expect(calls).toEqual([])
   })
 
-  it('starts the snapshot scheduler only when SNAPSHOT_DIR is set', () => {
+  it('starts the snapshot scheduler and announces the pre-migration report only when SNAPSHOT_DIR is set', () => {
     vi.stubEnv('CENTRAL_FLOCK_SANDBOX', '')
     vi.stubEnv('RAILWAY_ENVIRONMENT_NAME', '')
     vi.stubEnv('SNAPSHOT_DIR', '/data/backups')
     runStartup()
     expect(calls).toContain('startSnapshotScheduler')
+    expect(calls).toContain('announcePreMigrationReports')
   })
 })

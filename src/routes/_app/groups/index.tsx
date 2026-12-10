@@ -5,6 +5,7 @@ import {createFileRoute} from '@tanstack/react-router'
 import {z} from 'zod'
 
 export const Route = createFileRoute('/_app/groups/')({
+  staticData: {pageName: 'Groups'},
   validateSearch: z.object({
     /** ?add=1 opens the Create Group dialog (the mobile FAB links here). */
     add: z.literal(1).optional().catch(undefined),

@@ -6,6 +6,7 @@ export const queryKeys = {
   usage: ['usage'] as const,
   usageRecents: ['usage', 'recents'] as const,
   usageSections: ['usage', 'sections'] as const,
+  usagePageEntity: (path: string) => ['usage', 'page-entity', path] as const,
   stats: ['stats'] as const,
   /** Every stats-over-time range; with no range, the prefix of them all. */
   statsOverTime: ['stats-over-time'] as const,

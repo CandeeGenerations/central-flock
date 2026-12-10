@@ -11,6 +11,7 @@ import {z} from 'zod'
 const recordId = () => z.coerce.number<number>().int().positive().optional().catch(undefined)
 
 export const Route = createFileRoute('/_app/messages/compose')({
+  staticData: {pageName: 'Compose'},
   validateSearch: z.object({
     /** Open a saved draft. */
     draftId: recordId(),

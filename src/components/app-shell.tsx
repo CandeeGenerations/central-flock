@@ -13,6 +13,7 @@ import {logout} from '@/lib/api'
 import {appVersionInfo} from '@/lib/app-version'
 import {findActiveGroup, isChildActive, navGroups} from '@/lib/nav-config'
 import {type AppPath, useNavigateHref} from '@/lib/navigate-href'
+import {usePageName} from '@/lib/page-name'
 import {authQueries} from '@/lib/queries/auth'
 import {queryKeys} from '@/lib/query-keys'
 import {useTheme} from '@/lib/theme-context'
@@ -36,7 +37,7 @@ import {
 } from 'lucide-react'
 import {type ReactNode, useState} from 'react'
 
-// The app's shell: the login gate, the sidebar, the mobile header, tab bar and FAB, and the
+// The app's shell: the login gate, the sidebar, the top bar, the mobile tab bar and FAB, and the
 // Cmd+K palette. The _app layout route (src/routes/_app.tsx) renders it around every page.
 
 export function AuthGate({children}: {children: ReactNode}) {
@@ -300,6 +301,53 @@ function MobileSearchButton() {
   )
 }
 
+// The bar above every page, on the phone and the computer: the page's name (CONTEXT.md → Pin; the route's
+// pageName, or the record it shows) and search. On the phone it also carries Prayer Request, which the
+// computer has in the sidebar. The page's own title row and buttons stay below it.
+function TopBar() {
+  const {name, context} = usePageName()
+  const {setOpen} = useCommandPalette()
+  return (
+    <>
+      {/* Phone. A 3-column grid, not absolutely positioned side buttons: the top padding carries
+          the status-bar inset, and `top-1/2` would centre the icons against that padding
+          instead of against the title. Fixed side columns keep the title centred whether or
+          not the Prayer Request button is showing. */}
+      <header className="md:hidden grid grid-cols-[2rem_1fr_2rem] items-center gap-2 border-b px-4 pb-3 pt-[calc(max(0.75rem,var(--safe-top))+1.25rem)] bg-background shrink-0">
+        <div className="flex items-center justify-start">
+          <PrayerRequestButton
+            className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+            iconClassName="h-5 w-5"
+          />
+        </div>
+        <p className="truncate text-center text-base font-semibold">{name}</p>
+        <div className="flex items-center justify-end">
+          <MobileSearchButton />
+        </div>
+      </header>
+      {/* Computer */}
+      <header className="hidden md:flex h-12 items-center gap-3 border-b px-6 bg-background shrink-0">
+        {/* Not an h1: the page's own title row keeps that. */}
+        <p className="min-w-0 flex-1 truncate text-sm">
+          {context && <span className="text-muted-foreground">{context} / </span>}
+          <span className="font-semibold">{name}</span>
+        </p>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="flex h-8 items-center gap-2 rounded-md border px-2.5 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
+        >
+          <Search className="h-4 w-4" />
+          <span>Search</span>
+          <kbd className="rounded border bg-muted px-1.5 text-[11px] font-medium">
+            <HotkeyLabel hotkey="Mod+K" />
+          </kbd>
+        </button>
+      </header>
+    </>
+  )
+}
+
 function MobileFab() {
   const pathname = useLocation({select: (l) => l.pathname})
   const navigateHref = useNavigateHref()
@@ -460,26 +508,7 @@ function AppLayoutInner({
         </aside>
 
         <div className="flex-1 flex flex-col overflow-hidden">
-          {/* Mobile top bar */}
-          {/* A 3-column grid, not absolutely positioned side buttons: the top padding carries
-              the status-bar inset, and `top-1/2` would centre the icons against that padding
-              instead of against the logo. Fixed side columns keep the logo centred whether or
-              not the Prayer Request button is showing. */}
-          <header className="md:hidden grid grid-cols-[2rem_1fr_2rem] items-center gap-2 border-b px-4 pb-3 pt-[calc(max(0.75rem,var(--safe-top))+1.25rem)] bg-background shrink-0">
-            <div className="flex items-center justify-start">
-              <PrayerRequestButton
-                className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-                iconClassName="h-5 w-5"
-              />
-            </div>
-            <Link to="/" className="flex items-center justify-center">
-              <img src="/logos/default-monochrome.svg" alt="Central Flock" className="h-5 dark:hidden" />
-              <img src="/logos/default-monochrome-white.svg" alt="Central Flock" className="h-5 hidden dark:block" />
-            </Link>
-            <div className="flex items-center justify-end">
-              <MobileSearchButton />
-            </div>
-          </header>
+          <TopBar />
 
           {/* Main content: the matched route. When adding/removing routes, keep the Cmd+K command
               palette in sync: sidebar routes derive from src/lib/nav-config.ts; non-sidebar routes

@@ -22,3 +22,15 @@ export const getRecentsFn = createServerFn({method: 'GET'}).handler(async () => 
   const {recentEntities} = await import('../../../server/services/usage')
   return recentEntities()
 })
+
+// The name of the record the page at this path shows ("Pastor Smith"), or null: the top bar's title.
+export const getPageEntityFn = createServerFn({method: 'GET'})
+  .validator((data: {path: string}) => {
+    const {path} = inputObject(data)
+    if (typeof path !== 'string') throw new Error('Invalid input: path')
+    return {path}
+  })
+  .handler(async ({data}) => {
+    const {resolvePageEntity} = await import('../../../server/services/usage-entity-resolver')
+    return resolvePageEntity(data.path)
+  })

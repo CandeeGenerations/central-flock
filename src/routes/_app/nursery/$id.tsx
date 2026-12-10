@@ -5,6 +5,7 @@ import {NurseryScheduleViewPage} from '@/pages/nursery/nursery-schedule-view-pag
 import {createFileRoute} from '@tanstack/react-router'
 
 export const Route = createFileRoute('/_app/nursery/$id')({
+  staticData: {pageName: 'Nursery Schedule'},
   // The schedule and the settings its preview prints with.
   loader: ({context, params}) =>
     Promise.all([

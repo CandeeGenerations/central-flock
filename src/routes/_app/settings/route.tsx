@@ -5,6 +5,7 @@ import {createFileRoute} from '@tanstack/react-router'
 
 // Settings: a rail of sections, each its own child route, laid out like Document Settings.
 export const Route = createFileRoute('/_app/settings')({
+  staticData: {pageName: 'Settings'},
   // Daily core: kept in the main chunk (ADR 0036).
   codeSplitGroupings: [],
   // The layout waits for the settings every section reads.

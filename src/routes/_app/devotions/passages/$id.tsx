@@ -4,6 +4,7 @@ import {DevotionPassageDetailPage} from '@/pages/devotions/devotion-passage-deta
 import {createFileRoute} from '@tanstack/react-router'
 
 export const Route = createFileRoute('/_app/devotions/passages/$id')({
+  staticData: {pageName: 'Passage'},
   // The page finds its passage in the whole pool.
   loader: ({context}) => preloadQuery(context, devotionsQueries.passagesPool('all')),
   component: DevotionPassageDetailPage,

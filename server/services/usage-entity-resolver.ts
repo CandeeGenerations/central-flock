@@ -341,3 +341,12 @@ export function resolveEntity(section: string, id: number): ResolvedEntity | nul
   const typeLabel = humanizeSection(section)
   return {entityType: section, typeLabel, label: `${typeLabel} #${id}`}
 }
+
+// The name of the record a page shows, for the shell's top bar (and a Pin's default label): only a
+// path with an id in a section that has a resolver. Anything else, or a deleted record, answers null
+// and the bar falls back to the route's own pageName.
+export function resolvePageEntity(path: string): ResolvedEntity | null {
+  const {section, entityId} = parsePath(path)
+  if (entityId == null || !hasResolver(section)) return null
+  return resolveEntity(section, entityId)
+}

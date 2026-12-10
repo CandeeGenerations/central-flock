@@ -7,6 +7,7 @@ import {createFileRoute} from '@tanstack/react-router'
 // An index route, not $id.tsx: theme, blocks, months and lessons are sibling pages, not rendered
 // inside the edition.
 export const Route = createFileRoute('/_app/schedules/sunday-school/$id/')({
+  staticData: {pageName: 'Workers’ Notes'},
   // The edition and the schedules settings its sheets are drawn with.
   loader: ({context, params}) =>
     Promise.all([

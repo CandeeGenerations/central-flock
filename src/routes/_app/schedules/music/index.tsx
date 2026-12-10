@@ -6,6 +6,7 @@ import {createFileRoute} from '@tanstack/react-router'
 import {z} from 'zod'
 
 export const Route = createFileRoute('/_app/schedules/music/')({
+  staticData: {pageName: 'Music Schedules'},
   validateSearch: z.object({
     /** ?new=1 opens New Week on arrival (the command palette's "New Music Schedule Week"). */
     new: z.literal(1).optional().catch(undefined),

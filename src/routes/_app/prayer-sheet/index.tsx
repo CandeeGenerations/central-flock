@@ -5,6 +5,7 @@ import {createFileRoute} from '@tanstack/react-router'
 import {z} from 'zod'
 
 export const Route = createFileRoute('/_app/prayer-sheet/')({
+  staticData: {pageName: 'Prayer Sheets'},
   validateSearch: z.object({
     /** ?new=1 opens New Edition on arrival (the command palette's "New Prayer Sheet Edition"). */
     new: z.literal(1).optional().catch(undefined),

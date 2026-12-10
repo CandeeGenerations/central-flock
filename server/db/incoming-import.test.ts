@@ -87,8 +87,10 @@ describe('importIncomingCopy', () => {
     conn.exec(`
       CREATE TABLE bots (id TEXT PRIMARY KEY, name TEXT);
       CREATE TABLE bot_tokens (hash TEXT PRIMARY KEY, bot_id TEXT);
+      CREATE TABLE bot_activity (id INTEGER PRIMARY KEY, bot_id TEXT);
       INSERT INTO bots VALUES ('grok', 'Grok');
       INSERT INTO bot_tokens VALUES ('h', 'grok');
+      INSERT INTO bot_activity VALUES (1, 'grok');
     `)
     conn.close()
 
@@ -99,6 +101,7 @@ describe('importIncomingCopy', () => {
     try {
       expect(result.prepare('SELECT COUNT(*) AS n FROM bots').get()).toEqual({n: 0})
       expect(result.prepare('SELECT COUNT(*) AS n FROM bot_tokens').get()).toEqual({n: 0})
+      expect(result.prepare('SELECT COUNT(*) AS n FROM bot_activity').get()).toEqual({n: 0})
     } finally {
       result.close()
     }

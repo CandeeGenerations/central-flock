@@ -1,5 +1,7 @@
 import {createServerFn} from '@tanstack/react-start'
 
+import {pageInput} from './validate'
+
 // Calendar Print's server functions (docs/conventions/server-functions.md): the same data and errors
 // as /api/calendar-print under Express. Server code is imported inside each validator and handler,
 // which the client build drops. The print views render in the browser from these reads; there is no
@@ -83,9 +85,9 @@ export const deleteCalendarPrintDayOverrideFn = createServerFn({method: 'POST'})
 
 // --- History (docs/adr/0041) --------------------------------------------------------------------
 
-export const getCalendarPrintHistoryFn = createServerFn({method: 'GET'}).handler(async () =>
-  (await service()).getCalendarPrintHistory(),
-)
+export const getCalendarPrintHistoryFn = createServerFn({method: 'GET'})
+  .validator(pageInput)
+  .handler(async ({data}) => (await service()).getCalendarPrintHistory(data))
 
 export const undoCalendarPrintFn = createServerFn({method: 'POST'}).handler(async () =>
   (await service()).undoCalendarPrint(),

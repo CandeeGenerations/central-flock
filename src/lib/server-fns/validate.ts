@@ -46,3 +46,12 @@ export function stringField<K extends string>(data: unknown, key: K): Record<K, 
   if (typeof value !== 'string') throw new Error(`Invalid input: ${key}`)
   return {[key]: value} as Record<K, string>
 }
+
+/** An optional `{cursor, limit}` for a newest-first paged list (server/lib/paged.ts). */
+export function pageInput(data: unknown): {cursor?: number; limit?: number} {
+  if (data === undefined || data === null) return {}
+  const {cursor, limit} = inputObject(data)
+  if (cursor !== undefined && cursor !== null && typeof cursor !== 'number') throw new Error('Invalid input: cursor')
+  if (limit !== undefined && limit !== null && typeof limit !== 'number') throw new Error('Invalid input: limit')
+  return {cursor: cursor ?? undefined, limit: limit ?? undefined}
+}

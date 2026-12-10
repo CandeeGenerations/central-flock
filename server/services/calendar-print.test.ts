@@ -72,6 +72,33 @@ describe('calendar print', () => {
     expect(print.getCalendarPrintHistory().canRedo).toBe(true)
   })
 
+  it('reads the History a page at a time, newest first, with undo state and the current Change on every page', () => {
+    for (let i = 1; i <= 5; i++) {
+      print.createCalendarPrintEvent(2027, 1, {date: `2027-01-0${i}`, title: `Event ${i}`, style: 'regular'})
+    }
+    print.undoCalendarPrint() // "Added Event 5" is undone; "Added Event 4" is current
+
+    // Baseline + 5 Changes = 6 entries, read 4 then 2.
+    const first = print.getCalendarPrintHistory({limit: 4})
+    expect(first.entries.map((e) => e.description)).toEqual([
+      expect.stringMatching(/Event 5/),
+      expect.stringMatching(/Event 4/),
+      expect.stringMatching(/Event 3/),
+      expect.stringMatching(/Event 2/),
+    ])
+    expect(first.entries[0].undone).toBe(true)
+    expect(first.currentId).toBe(first.entries[1].id)
+    expect(first).toMatchObject({canUndo: true, canRedo: true})
+    expect(first.nextCursor).toBe(first.entries[3].id)
+
+    const second = print.getCalendarPrintHistory({cursor: first.nextCursor, limit: 4})
+    expect(second.entries).toHaveLength(2)
+    expect(second.entries[1].isBaseline).toBe(true)
+    expect(second.nextCursor).toBeNull()
+    // The undo state and current Change are the same whichever page you read.
+    expect(second).toMatchObject({canUndo: true, canRedo: true, currentId: first.currentId})
+  })
+
   it('creates a Day Override once, then updates it', () => {
     const first = print.upsertCalendarPrintDayOverride(2027, 1, {
       date: '2027-01-03',

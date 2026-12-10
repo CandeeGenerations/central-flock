@@ -49,3 +49,26 @@ export const botTokens = sqliteTable(
   },
   (t) => [index('bot_tokens_bot_id_idx').on(t.botId)],
 )
+
+// A Bot's activity list (plans/central-flock-mcp.md decision 29): one row per change a Bot made through
+// an MCP tool, in plain words with a link to what it changed. Reads are not recorded. Shown per Bot on
+// Settings → the Shepherd's Assistant, newest first.
+export const botActivity = sqliteTable(
+  'bot_activity',
+  {
+    id: integer('id').primaryKey({autoIncrement: true}),
+    botId: text('bot_id')
+      .notNull()
+      .references(() => bots.id, {onDelete: 'cascade'}),
+    // The MCP tool that made the change, e.g. "update_calendar_event".
+    tool: text('tool').notNull(),
+    // What changed, in plain words: "Moved Youth Saturation from Sat Jan 16 to Sat Jan 9".
+    description: text('description').notNull(),
+    // An app path to what changed ("/special-music/62"), or null when there is nothing to open.
+    link: text('link'),
+    createdAt: text('created_at')
+      .default(sql`(datetime('now'))`)
+      .notNull(),
+  },
+  (t) => [index('bot_activity_bot_id_idx').on(t.botId, t.id)],
+)

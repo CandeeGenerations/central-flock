@@ -1,3 +1,4 @@
+import {PinsGrid} from '@/components/home/pins-grid'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
@@ -103,6 +104,9 @@ export function HomePage() {
       {/* Today's RSVPs */}
       <TodaysRsvps />
 
+      {/* Pins */}
+      <PinsGrid />
+
       {/* Jump back in */}
       <JumpBackIn recents={recents ?? []} />
 
@@ -169,50 +173,6 @@ export function HomePage() {
           </CardContent>
         </Card>
       </div>
-
-      {/* Tools */}
-      <section>
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">Tools</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <Link to="/dashboard">
-            <ToolCard icon={MessageSquare} title="Messaging">
-              <p className="text-sm text-muted-foreground">
-                {stats.people.toLocaleString()} people &middot; {stats.groups.toLocaleString()} groups
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {stats.messagesSentThisMonth.toLocaleString()} sent this month
-              </p>
-            </ToolCard>
-          </Link>
-          <Link to="/devotions/stats">
-            <ToolCard icon={BookOpen} title="Devotions">
-              <p className="text-sm text-muted-foreground">
-                {stats.devotionsTotal.toLocaleString()} total &middot; Latest #
-                {stats.devotionsLatestNumber.toLocaleString()}
-              </p>
-              <p className="text-sm text-muted-foreground">{stats.devotionsCompletionRate}% pipeline completion</p>
-            </ToolCard>
-          </Link>
-          <Link to="/nursery">
-            <ToolCard icon={Baby} title="Nursery Schedule">
-              <p className="text-sm text-muted-foreground">Generate and manage monthly nursery schedules</p>
-            </ToolCard>
-          </Link>
-          <Link to="/sermons/research">
-            <ToolCard icon={ScrollText} title="Sermon Prep">
-              <p className="text-sm text-muted-foreground">{stats.quotesTotal.toLocaleString()} quotes</p>
-              <p className="text-sm text-muted-foreground">AI-powered topic research</p>
-            </ToolCard>
-          </Link>
-          <Link to="/calendar">
-            <ToolCard icon={Calendar} title="Calendar">
-              <p className="text-sm text-muted-foreground">
-                {stats.upcomingChurchEventsTotal.toLocaleString()} events in next 30 days
-              </p>
-            </ToolCard>
-          </Link>
-        </div>
-      </section>
 
       {/* Stats footer */}
       <StatsFooter stats={stats} />
@@ -597,25 +557,6 @@ function UpcomingCard({
               </Link>
             ),
           )}
-        </div>
-      </CardContent>
-    </Card>
-  )
-}
-
-// --- Tools -----------------------------------------------------------------
-
-// Its caller wraps it in the link to the tool.
-function ToolCard({icon: Icon, title, children}: {icon: LucideIcon; title: string; children: ReactNode}) {
-  return (
-    <Card className="hover:bg-muted/50 transition-colors cursor-pointer h-full">
-      <CardContent className="flex items-start gap-4 p-5">
-        <div className="rounded-lg bg-primary/10 p-3 shrink-0">
-          <Icon className="h-6 w-6 text-primary" />
-        </div>
-        <div className="space-y-1">
-          <h3 className="font-semibold">{title}</h3>
-          {children}
         </div>
       </CardContent>
     </Card>

@@ -3,7 +3,7 @@ import {and, eq, gte, inArray, lte, or, sql} from 'drizzle-orm'
 import {db, schema, sqlite} from '../db/index.js'
 import {getSetting} from '../services/settings.js'
 
-// The Home page summary: upcoming dates, counts, attention items, scheduled messages and pins.
+// The Home page summary: upcoming dates, counts, attention items, and scheduled messages.
 // Served by the getHome server function (src/lib/server-fns/home.functions.ts).
 
 function getUpcomingDate(month: number, day: number): {daysUntil: number; year: number} {
@@ -211,51 +211,6 @@ export function getHomeSummary() {
     // Never break the home page if anything goes wrong
   }
 
-  // Pinned items
-  const pins = db.select().from(schema.pinnedItems).orderBy(schema.pinnedItems.position).all()
-
-  const pinnedItems = pins
-    .map((pin) => {
-      if (pin.type === 'person') {
-        const person = db.select().from(schema.people).where(eq(schema.people.id, pin.itemId)).get()
-        if (!person) return null
-        return {
-          id: pin.id,
-          type: pin.type,
-          itemId: pin.itemId,
-          name: formatName(person),
-          subtitle: person.phoneDisplay || '',
-        }
-      } else if (pin.type === 'group') {
-        const group = db.select().from(schema.groups).where(eq(schema.groups.id, pin.itemId)).get()
-        if (!group) return null
-        const count = db
-          .select({total: sql<number>`count(*)`})
-          .from(schema.peopleGroups)
-          .where(eq(schema.peopleGroups.groupId, pin.itemId))
-          .get()!.total
-        return {
-          id: pin.id,
-          type: pin.type,
-          itemId: pin.itemId,
-          name: group.name,
-          subtitle: `${count} member${count !== 1 ? 's' : ''}`,
-        }
-      } else if (pin.type === 'template') {
-        const template = db.select().from(schema.templates).where(eq(schema.templates.id, pin.itemId)).get()
-        if (!template) return null
-        return {
-          id: pin.id,
-          type: pin.type,
-          itemId: pin.itemId,
-          name: template.name,
-          subtitle: template.content.substring(0, 60) + (template.content.length > 60 ? '...' : ''),
-        }
-      }
-      return null
-    })
-    .filter((item) => item !== null)
-
   // --- Needs attention feeds (each shows only when count > 0) ---
 
   // Unsent drafts older than 2 days (don't flag what's being composed now)
@@ -384,6 +339,5 @@ export function getHomeSummary() {
       devotionsIncomplete,
     },
     scheduledMessages,
-    pinnedItems,
   }
 }

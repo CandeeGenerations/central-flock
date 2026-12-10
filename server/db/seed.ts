@@ -520,5 +520,16 @@ export function seedDatabase(db: Db, today = new Date()): void {
         })),
       )
       .run()
+
+    // Pins (Home): migration 0070 adds the five starting ones; add a record and a filtered list, so
+    // Home shows the kinds of page a Pin can be.
+    const pinCount = tx.select().from(schema.pins).all().length
+    tx.insert(schema.pins)
+      .values([
+        {path: `/groups/${groups[0].id}`, label: groups[0].name, position: pinCount},
+        {path: '/messages?tab=drafts', label: 'Message Drafts', position: pinCount + 1},
+      ])
+      .onConflictDoNothing()
+      .run()
   })
 }

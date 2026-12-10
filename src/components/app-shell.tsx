@@ -6,6 +6,7 @@ import {Toaster} from '@/components/ui/sonner'
 import {Spinner} from '@/components/ui/spinner'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {useCommandPalette} from '@/hooks/use-command-palette'
+import {usePagePin} from '@/hooks/use-page-pin'
 import {usePrayerRequest} from '@/hooks/use-prayer-request'
 import {useRouteVisitLogger} from '@/hooks/use-route-visit-logger'
 import {useSidebarCollapsed} from '@/hooks/use-sidebar-collapsed'
@@ -30,6 +31,7 @@ import {
   MoreHorizontal,
   PanelLeftClose,
   PanelLeftOpen,
+  Pin,
   Plus,
   Search,
   Settings,
@@ -302,7 +304,7 @@ function MobileSearchButton() {
 }
 
 // The bar above every page, on the phone and the computer: the page's name (CONTEXT.md → Pin; the route's
-// pageName, or the record it shows) and search. On the phone it also carries Prayer Request, which the
+// pageName, or the record it shows), its pin toggle and search. On the phone it also carries Prayer Request, which the
 // computer has in the sidebar. The page's own title row and buttons stay below it.
 function TopBar() {
   const {name, context} = usePageName()
@@ -313,7 +315,7 @@ function TopBar() {
           the status-bar inset, and `top-1/2` would centre the icons against that padding
           instead of against the title. Fixed side columns keep the title centred whether or
           not the Prayer Request button is showing. */}
-      <header className="md:hidden grid grid-cols-[2rem_1fr_2rem] items-center gap-2 border-b px-4 pb-3 pt-[calc(max(0.75rem,var(--safe-top))+1.25rem)] bg-background shrink-0">
+      <header className="md:hidden grid grid-cols-[4.5rem_1fr_4.5rem] items-center gap-2 border-b px-4 pb-3 pt-[calc(max(0.75rem,var(--safe-top))+1.25rem)] bg-background shrink-0">
         <div className="flex items-center justify-start">
           <PrayerRequestButton
             className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground"
@@ -321,7 +323,8 @@ function TopBar() {
           />
         </div>
         <p className="truncate text-center text-base font-semibold">{name}</p>
-        <div className="flex items-center justify-end">
+        <div className="flex items-center justify-end gap-1">
+          <PinButton className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground" />
           <MobileSearchButton />
         </div>
       </header>
@@ -332,6 +335,10 @@ function TopBar() {
           {context && <span className="text-muted-foreground">{context} / </span>}
           <span className="font-semibold">{name}</span>
         </p>
+        <PinButton
+          withTooltip
+          className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
+        />
         <button
           type="button"
           onClick={() => setOpen(true)}
@@ -345,6 +352,26 @@ function TopBar() {
         </button>
       </header>
     </>
+  )
+}
+
+// Pins or unpins the page you're on (CONTEXT.md → Pin). Hidden on Home and the not-found page.
+function PinButton({className, withTooltip}: {className: string; withTooltip?: boolean}) {
+  const {canPin, pinned, toggle} = usePagePin()
+  if (!canPin) return null
+  const label = pinned ? 'Unpin from Home' : 'Pin to Home'
+  const button = (
+    <button type="button" onClick={toggle} aria-label={label} aria-pressed={pinned} className={className}>
+      {/* Filled when pinned, the way a toggle shows it is on. */}
+      <Pin className={cn('h-[18px] w-[18px]', pinned && 'fill-current text-primary')} />
+    </button>
+  )
+  if (!withTooltip) return button
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{button}</TooltipTrigger>
+      <TooltipContent side="bottom">{label}</TooltipContent>
+    </Tooltip>
   )
 }
 

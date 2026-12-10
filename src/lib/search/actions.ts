@@ -17,6 +17,7 @@ import {
   Megaphone,
   Moon,
   Music,
+  Pin,
   Quote,
   ScanLine,
   SearchX,
@@ -272,6 +273,21 @@ export function buildCommandActions(ctx: ActionsBuildContext): SearchItem[] {
         close()
       },
     },
+    ...(ctx.pagePin.canPin
+      ? [
+          {
+            id: 'cmd-toggle-pin',
+            label: ctx.pagePin.pinned ? 'Unpin this page' : 'Pin this page',
+            group: 'Commands',
+            icon: Pin,
+            keywords: ['pin', 'unpin', 'home', 'favorite', 'bookmark'],
+            action: ({close}) => {
+              ctx.pagePin.toggle()
+              close()
+            },
+          } satisfies SearchItem,
+        ]
+      : []),
   ]
 }
 

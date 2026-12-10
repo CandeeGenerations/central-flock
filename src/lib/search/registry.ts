@@ -56,4 +56,6 @@ export interface ActionsBuildContext {
   toggleDark: () => void
   /** The Prayer Request shortcut, absent from the palette until it is configured. */
   prayerRequest: {ready: boolean; href: string}
+  /** The current page's Pin (CONTEXT.md → Pin); no command when the page can't be pinned. */
+  pagePin: {canPin: boolean; pinned: boolean; toggle: () => void}
 }

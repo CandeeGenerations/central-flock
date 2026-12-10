@@ -1,3 +1,4 @@
+import {usePagePin} from '@/hooks/use-page-pin'
 import {usePrayerRequest} from '@/hooks/use-prayer-request'
 import {usageQueries} from '@/lib/queries/usage'
 import {buildAllActions} from '@/lib/search/actions'
@@ -53,9 +54,15 @@ export function useSearchIndex(enabled: boolean): SearchIndex {
     })),
   })
 
+  const {canPin, pinned, toggle: togglePin} = usePagePin()
   const actions = useMemo(
-    () => buildAllActions({toggleDark, prayerRequest: {ready: prayerReady, href: prayerHref}}),
-    [toggleDark, prayerReady, prayerHref],
+    () =>
+      buildAllActions({
+        toggleDark,
+        prayerRequest: {ready: prayerReady, href: prayerHref},
+        pagePin: {canPin, pinned, toggle: togglePin},
+      }),
+    [toggleDark, prayerReady, prayerHref, canPin, pinned, togglePin],
   )
 
   // Frecency scores per section reorder the Navigation group (empty-state).

@@ -10,6 +10,7 @@ import {cleanupOrphanedScanImages} from './services/devotion-scan.js'
 import {recoverInterruptedRuns} from './services/events-story/run.js'
 import {startFairBoothReminderScheduler} from './services/fair-booth-reminders.js'
 import {processSendJob} from './services/messages.js'
+import {announcePreMigrationReports} from './services/migration-guard-alert.js'
 import {startMusicScanCleanup} from './services/music-scan-cleanup.js'
 import {startScheduler} from './services/scheduler.js'
 import {startSpecialsScheduler} from './services/specials-scheduler.js'
@@ -102,6 +103,9 @@ function startBackgroundJobs(): void {
   startSpecialsScheduler()
   cleanupOrphanedScanImages()
   startMusicScanCleanup()
-  if (process.env.SNAPSHOT_DIR) startSnapshotScheduler(sqlite, process.env.SNAPSHOT_DIR, UPLOADS_DIR)
+  if (process.env.SNAPSHOT_DIR) {
+    startSnapshotScheduler(sqlite, process.env.SNAPSHOT_DIR, UPLOADS_DIR)
+    announcePreMigrationReports(process.env.SNAPSHOT_DIR)
+  }
   recoverUngeneratedSermons().catch((err) => console.error('[sermons-webhook] boot recovery failed:', err))
 }

@@ -14,6 +14,7 @@ vi.mock('../db/index.js', async () => ({
 
 const {schema} = await import('../db/index.js')
 const bots = await import('./prayer-chain-bots.js')
+const drafts = await import('./drafts.js')
 
 const ORIGIN = 'https://flock.example'
 let db: MemoryDb
@@ -159,5 +160,17 @@ describe('prayer chain Drafts for Bots', () => {
         .all()
         .find((d) => d.id === choir)!.content,
     ).toBe('Hand-written')
+  })
+
+  it('drops the "from <Bot>" badge once Tyler saves the Draft himself', () => {
+    setUp([{name: 'need', type: 'text'}], 'Pray for {{need}}')
+    const draft = bots.createPrayerChainDraft(ORIGIN, 'Grok', {blanks: {need: 'rain'}})
+    const row = db.select().from(schema.drafts).all()[0]
+    drafts.updateDraft(draft.id, {
+      content: 'Pray for {{need}}',
+      groupIds: [prayerGroup],
+      templateState: row.templateState,
+    })
+    expect(bots.listPrayerChainDrafts(ORIGIN).drafts[0].from).toBeNull()
   })
 })

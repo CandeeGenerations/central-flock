@@ -249,6 +249,10 @@ calendar.
     (`deriveStatusFromDate`) after an undo or restore. Not per schedule: schedules can overlap the
     same Specials.
 
+32. **No History for message Drafts** (decided 2026-12-10), an exception to decision 30: Tyler
+    reviews every Bot Draft before pressing Send, and the activity list and "from <Bot>" badge show
+    what a Bot did.
+
 ## Open
 
 - Expansion questions in progress (see above).

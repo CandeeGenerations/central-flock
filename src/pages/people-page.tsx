@@ -3,16 +3,15 @@ import {HotkeyLabel} from '@/components/hotkey-label'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
+import {DataTable, type TableSort, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
-import {Pagination} from '@/components/ui/pagination'
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover'
 import {SearchInput} from '@/components/ui/search-input'
 import {SearchableSelect} from '@/components/ui/searchable-select'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {readPersistedState, usePersistedState} from '@/hooks/use-persisted-state'
 import {type Person, createPerson, deletePerson, exportPeopleCSV, togglePersonStatus} from '@/lib/api'
@@ -25,9 +24,6 @@ import {useDebouncedValue} from '@tanstack/react-pacer'
 import {keepPreviousData, useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
 import {
-  ArrowDown,
-  ArrowUp,
-  ArrowUpDown,
   Ban,
   BookUser,
   Download,
@@ -48,6 +44,207 @@ const PAGE_SIZE = 50
 
 type PeopleSort = 'createdAt' | 'firstName' | 'lastName'
 type SortDir = 'asc' | 'desc'
+
+const column = dataTableColumns<Person>()
+
+function statusVariant(status: Person['status']) {
+  return status === 'active' ? 'default' : status === 'do_not_contact' ? 'destructive' : 'secondary'
+}
+
+function monthDay(month: number | null, day: number | null, year: number | null) {
+  if (!month || !day) return '—'
+  const name = new Date(2000, month - 1).toLocaleString('default', {month: 'short'})
+  return `${name} ${day}${year ? `, ${year}` : ''}`
+}
+
+function ageOf(person: Person) {
+  if (!person.birthMonth || !person.birthDay || !person.birthYear) return '—'
+  const today = new Date()
+  let age = today.getFullYear() - person.birthYear
+  const hadBirthday =
+    today.getMonth() + 1 > person.birthMonth ||
+    (today.getMonth() + 1 === person.birthMonth && today.getDate() >= person.birthDay)
+  if (!hadBirthday) age--
+  return age
+}
+
+function GroupBadges({person}: {person: Person}) {
+  const sortedGroups = [...(person.groups ?? [])].sort((a, b) => a.name.localeCompare(b.name))
+  const overflow = sortedGroups.slice(3)
+  return (
+    <div className="flex flex-wrap gap-1">
+      {sortedGroups.slice(0, 3).map((g) => (
+        <Badge key={g.id} variant="outline" className="text-xs">
+          {g.name}
+        </Badge>
+      ))}
+      {overflow.length > 0 && (
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Badge variant="outline" className="text-xs cursor-default">
+                +{overflow.length}
+              </Badge>
+            </TooltipTrigger>
+            <TooltipContent>
+              <ul className="text-xs space-y-0.5">
+                {overflow.map((g) => (
+                  <li key={g.id}>{g.name}</li>
+                ))}
+              </ul>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      )}
+    </div>
+  )
+}
+
+const DATE_CELL = 'text-sm text-muted-foreground whitespace-nowrap'
+
+/** The server sorts by these columns (the ids are its sort keys); the rest are display columns. */
+function peopleColumns({onToggle, onDelete}: {onToggle: (person: Person) => void; onDelete: (person: Person) => void}) {
+  return column.columns([
+    column.accessor('firstName', {
+      header: 'First Name',
+      meta: {cellClassName: 'font-medium'},
+      cell: ({getValue}) => getValue() || <em className="text-muted-foreground">—</em>,
+    }),
+    column.accessor('lastName', {
+      header: 'Last Name',
+      meta: {cellClassName: 'font-medium'},
+      cell: ({getValue}) => getValue() || <em className="text-muted-foreground">—</em>,
+    }),
+    column.display({
+      id: 'phone',
+      header: 'Phone',
+      meta: {cellClassName: 'text-muted-foreground'},
+      cell: ({row}) => row.original.phoneDisplay || row.original.phoneNumber || <em>No phone</em>,
+    }),
+    column.display({
+      id: 'status',
+      header: 'Status',
+      cell: ({row}) => (
+        <Badge variant={statusVariant(row.original.status)}>
+          {row.original.status === 'do_not_contact' ? 'do not contact' : row.original.status}
+        </Badge>
+      ),
+    }),
+    column.display({id: 'groups', header: 'Groups', cell: ({row}) => <GroupBadges person={row.original} />}),
+    column.display({
+      id: 'birthday',
+      header: 'Birthday',
+      meta: {cellClassName: DATE_CELL},
+      cell: ({row}) => monthDay(row.original.birthMonth, row.original.birthDay, row.original.birthYear),
+    }),
+    column.display({id: 'age', header: 'Age', meta: {cellClassName: DATE_CELL}, cell: ({row}) => ageOf(row.original)}),
+    column.display({
+      id: 'anniversary',
+      header: 'Anniversary',
+      meta: {cellClassName: DATE_CELL},
+      cell: ({row}) =>
+        monthDay(row.original.anniversaryMonth, row.original.anniversaryDay, row.original.anniversaryYear),
+    }),
+    column.accessor('createdAt', {
+      header: 'Date Added',
+      sortDescFirst: true,
+      meta: {cellClassName: DATE_CELL},
+      cell: ({getValue}) => formatDate(getValue()),
+    }),
+    column.display({
+      id: 'actions',
+      header: 'Actions',
+      meta: {headerClassName: 'w-24'},
+      cell: ({row}) => {
+        const person = row.original
+        return (
+          <div className="flex gap-1">
+            {person.status === 'do_not_contact' ? (
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button variant="ghost" size="icon" disabled>
+                      <Ban className="h-4 w-4 text-destructive" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Do Not Contact</TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            ) : (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onToggle(person)
+                }}
+                title={person.status === 'active' ? 'Deactivate' : 'Activate'}
+              >
+                {person.status === 'active' ? <ToggleRight className="h-4 w-4" /> : <ToggleLeft className="h-4 w-4" />}
+              </Button>
+            )}
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={(e) => {
+                e.stopPropagation()
+                onDelete(person)
+              }}
+            >
+              <Trash2 className="h-4 w-4 text-destructive" />
+            </Button>
+          </div>
+        )
+      },
+    }),
+  ])
+}
+
+/** A duplicate group's people, in the Find Duplicates dialog. */
+function duplicateColumns({withName, onView}: {withName: boolean; onView: () => void}) {
+  return column.columns([
+    ...(withName
+      ? [
+          column.display({
+            id: 'name',
+            header: 'Name',
+            meta: {cellClassName: 'font-medium'},
+            cell: ({row}) => [row.original.firstName, row.original.lastName].filter(Boolean).join(' ') || '—',
+          }),
+        ]
+      : []),
+    column.display({
+      id: 'phone',
+      header: 'Phone',
+      meta: {cellClassName: 'text-muted-foreground'},
+      cell: ({row}) => row.original.phoneDisplay || row.original.phoneNumber,
+    }),
+    column.display({
+      id: 'status',
+      header: 'Status',
+      cell: ({row}) => (
+        <Badge variant={statusVariant(row.original.status)}>
+          {row.original.status === 'do_not_contact' ? 'DNC' : row.original.status}
+        </Badge>
+      ),
+    }),
+    column.display({
+      id: 'view',
+      header: '',
+      meta: {headerClassName: 'w-16'},
+      cell: ({row}) => (
+        <Link
+          to="/people/$id"
+          params={{id: String(row.original.id)}}
+          className="text-sm text-primary hover:underline"
+          onClick={onView}
+        >
+          View
+        </Link>
+      ),
+    }),
+  ])
+}
 
 function peopleListParams(filters: {
   search: string
@@ -197,6 +394,21 @@ export function PeoplePage() {
     },
   })
 
+  const toggle = toggleMutation.mutate
+  const columns = useMemo(
+    () => peopleColumns({onToggle: (person) => toggle(person.id), onDelete: (person) => setDeleteTarget(person.id)}),
+    [toggle, setDeleteTarget],
+  )
+  const tableSort: TableSort = {id: sort, desc: sortDir === 'desc'}
+  const nameDuplicateColumns = useMemo(
+    () => duplicateColumns({withName: false, onView: () => setDuplicatesOpen(false)}),
+    [setDuplicatesOpen],
+  )
+  const phoneDuplicateColumns = useMemo(
+    () => duplicateColumns({withName: true, onView: () => setDuplicatesOpen(false)}),
+    [setDuplicatesOpen],
+  )
+
   const handlePhoneDisplayChange = (value: string) => {
     const masked = maskPhoneDisplay(value)
     setNewPerson((p) => ({
@@ -307,47 +519,11 @@ export function PeoplePage() {
                       {duplicatesData.nameDuplicates.map((group, i) => (
                         <div key={i} className="border rounded-lg p-3 space-y-2">
                           <p className="font-medium">{group.name}</p>
-                          <Table>
-                            <TableHeader>
-                              <TableRow>
-                                <TableHead>Phone</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead className="w-16" />
-                              </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                              {group.people.map((p) => (
-                                <TableRow key={p.id}>
-                                  <TableCell className="text-muted-foreground">
-                                    {p.phoneDisplay || p.phoneNumber}
-                                  </TableCell>
-                                  <TableCell>
-                                    <Badge
-                                      variant={
-                                        p.status === 'active'
-                                          ? 'default'
-                                          : p.status === 'do_not_contact'
-                                            ? 'destructive'
-                                            : 'secondary'
-                                      }
-                                    >
-                                      {p.status === 'do_not_contact' ? 'DNC' : p.status}
-                                    </Badge>
-                                  </TableCell>
-                                  <TableCell>
-                                    <Link
-                                      to="/people/$id"
-                                      params={{id: String(p.id)}}
-                                      className="text-sm text-primary hover:underline"
-                                      onClick={() => setDuplicatesOpen(false)}
-                                    >
-                                      View
-                                    </Link>
-                                  </TableCell>
-                                </TableRow>
-                              ))}
-                            </TableBody>
-                          </Table>
+                          <DataTable
+                            data={group.people}
+                            columns={nameDuplicateColumns}
+                            getRowId={(p) => String(p.id)}
+                          />
                         </div>
                       ))}
                     </div>
@@ -359,51 +535,11 @@ export function PeoplePage() {
                       </h3>
                       {duplicatesData.phoneDuplicates.map((group, i) => (
                         <div key={i} className="border rounded-lg p-3">
-                          <Table>
-                            <TableHeader>
-                              <TableRow>
-                                <TableHead>Name</TableHead>
-                                <TableHead>Phone</TableHead>
-                                <TableHead>Status</TableHead>
-                                <TableHead className="w-16" />
-                              </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                              {group.people.map((p) => (
-                                <TableRow key={p.id}>
-                                  <TableCell className="font-medium">
-                                    {[p.firstName, p.lastName].filter(Boolean).join(' ') || '—'}
-                                  </TableCell>
-                                  <TableCell className="text-muted-foreground">
-                                    {p.phoneDisplay || p.phoneNumber}
-                                  </TableCell>
-                                  <TableCell>
-                                    <Badge
-                                      variant={
-                                        p.status === 'active'
-                                          ? 'default'
-                                          : p.status === 'do_not_contact'
-                                            ? 'destructive'
-                                            : 'secondary'
-                                      }
-                                    >
-                                      {p.status === 'do_not_contact' ? 'DNC' : p.status}
-                                    </Badge>
-                                  </TableCell>
-                                  <TableCell>
-                                    <Link
-                                      to="/people/$id"
-                                      params={{id: String(p.id)}}
-                                      className="text-sm text-primary hover:underline"
-                                      onClick={() => setDuplicatesOpen(false)}
-                                    >
-                                      View
-                                    </Link>
-                                  </TableCell>
-                                </TableRow>
-                              ))}
-                            </TableBody>
-                          </Table>
+                          <DataTable
+                            data={group.people}
+                            columns={phoneDuplicateColumns}
+                            getRowId={(p) => String(p.id)}
+                          />
                         </div>
                       ))}
                     </div>
@@ -665,239 +801,23 @@ export function PeoplePage() {
                 </Select>
               </div>
             </CardContent>
-            <div className="overflow-x-auto border-t">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>
-                      <button
-                        className="flex items-center gap-1 font-bold hover:text-foreground cursor-pointer"
-                        onClick={() => {
-                          if (sort === 'firstName') setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))
-                          else {
-                            setSort('firstName')
-                            setSortDir('asc')
-                          }
-                        }}
-                      >
-                        First Name
-                        {sort === 'firstName' ? (
-                          sortDir === 'asc' ? (
-                            <ArrowUp className="h-3 w-3" />
-                          ) : (
-                            <ArrowDown className="h-3 w-3" />
-                          )
-                        ) : (
-                          <ArrowUpDown className="h-3 w-3 opacity-50" />
-                        )}
-                      </button>
-                    </TableHead>
-                    <TableHead>
-                      <button
-                        className="flex items-center gap-1 font-bold hover:text-foreground cursor-pointer"
-                        onClick={() => {
-                          if (sort === 'lastName') setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))
-                          else {
-                            setSort('lastName')
-                            setSortDir('asc')
-                          }
-                        }}
-                      >
-                        Last Name
-                        {sort === 'lastName' ? (
-                          sortDir === 'asc' ? (
-                            <ArrowUp className="h-3 w-3" />
-                          ) : (
-                            <ArrowDown className="h-3 w-3" />
-                          )
-                        ) : (
-                          <ArrowUpDown className="h-3 w-3 opacity-50" />
-                        )}
-                      </button>
-                    </TableHead>
-                    <TableHead>Phone</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Groups</TableHead>
-                    <TableHead>Birthday</TableHead>
-                    <TableHead>Age</TableHead>
-                    <TableHead>Anniversary</TableHead>
-                    <TableHead>
-                      <button
-                        className="flex items-center gap-1 font-bold hover:text-foreground cursor-pointer"
-                        onClick={() => {
-                          if (sort === 'createdAt') setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))
-                          else {
-                            setSort('createdAt')
-                            setSortDir('desc')
-                          }
-                        }}
-                      >
-                        Date Added
-                        {sort === 'createdAt' ? (
-                          sortDir === 'asc' ? (
-                            <ArrowUp className="h-3 w-3" />
-                          ) : (
-                            <ArrowDown className="h-3 w-3" />
-                          )
-                        ) : (
-                          <ArrowUpDown className="h-3 w-3 opacity-50" />
-                        )}
-                      </button>
-                    </TableHead>
-                    <TableHead className="w-24">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {data?.data.map((person) => (
-                    <TableRow
-                      key={person.id}
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => navigate({to: '/people/$id', params: {id: String(person.id)}})}
-                    >
-                      <TableCell className="font-medium">
-                        {person.firstName || <em className="text-muted-foreground">—</em>}
-                      </TableCell>
-                      <TableCell className="font-medium">
-                        {person.lastName || <em className="text-muted-foreground">—</em>}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {person.phoneDisplay || person.phoneNumber || <em>No phone</em>}
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={
-                            person.status === 'active'
-                              ? 'default'
-                              : person.status === 'do_not_contact'
-                                ? 'destructive'
-                                : 'secondary'
-                          }
-                        >
-                          {person.status === 'do_not_contact' ? 'do not contact' : person.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        {(() => {
-                          const sortedGroups = [...(person.groups ?? [])].sort((a, b) => a.name.localeCompare(b.name))
-                          const overflow = sortedGroups.slice(3)
-                          return (
-                            <div className="flex flex-wrap gap-1">
-                              {sortedGroups.slice(0, 3).map((g) => (
-                                <Badge key={g.id} variant="outline" className="text-xs">
-                                  {g.name}
-                                </Badge>
-                              ))}
-                              {overflow.length > 0 && (
-                                <TooltipProvider>
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
-                                      <Badge variant="outline" className="text-xs cursor-default">
-                                        +{overflow.length}
-                                      </Badge>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                      <ul className="text-xs space-y-0.5">
-                                        {overflow.map((g) => (
-                                          <li key={g.id}>{g.name}</li>
-                                        ))}
-                                      </ul>
-                                    </TooltipContent>
-                                  </Tooltip>
-                                </TooltipProvider>
-                              )}
-                            </div>
-                          )
-                        })()}
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
-                        {person.birthMonth && person.birthDay
-                          ? `${new Date(2000, person.birthMonth - 1).toLocaleString('default', {month: 'short'})} ${person.birthDay}${person.birthYear ? `, ${person.birthYear}` : ''}`
-                          : '—'}
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
-                        {person.birthMonth && person.birthDay && person.birthYear
-                          ? (() => {
-                              const today = new Date()
-                              let age = today.getFullYear() - person.birthYear
-                              const hadBirthday =
-                                today.getMonth() + 1 > person.birthMonth ||
-                                (today.getMonth() + 1 === person.birthMonth && today.getDate() >= person.birthDay)
-                              if (!hadBirthday) age--
-                              return age
-                            })()
-                          : '—'}
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
-                        {person.anniversaryMonth && person.anniversaryDay
-                          ? `${new Date(2000, person.anniversaryMonth - 1).toLocaleString('default', {month: 'short'})} ${person.anniversaryDay}${person.anniversaryYear ? `, ${person.anniversaryYear}` : ''}`
-                          : '—'}
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
-                        {formatDate(person.createdAt)}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex gap-1">
-                          {person.status === 'do_not_contact' ? (
-                            <TooltipProvider>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Button variant="ghost" size="icon" disabled>
-                                    <Ban className="h-4 w-4 text-destructive" />
-                                  </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>Do Not Contact</TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                          ) : (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                toggleMutation.mutate(person.id)
-                              }}
-                              title={person.status === 'active' ? 'Deactivate' : 'Activate'}
-                            >
-                              {person.status === 'active' ? (
-                                <ToggleRight className="h-4 w-4" />
-                              ) : (
-                                <ToggleLeft className="h-4 w-4" />
-                              )}
-                            </Button>
-                          )}
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              setDeleteTarget(person.id)
-                            }}
-                          >
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                  {data?.data.length === 0 && (
-                    <TableRow>
-                      <TableCell colSpan={10} className="text-center text-muted-foreground py-8">
-                        No people found. Try importing from CSV or adding one manually.
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-            <CardContent>
-              <Pagination
-                page={page}
-                pageSize={PAGE_SIZE}
-                total={data?.total || 0}
-                onPageChange={setPage}
-                noun="people"
-              />
-            </CardContent>
+            <DataTable
+              data={data?.data ?? []}
+              columns={columns}
+              getRowId={(p) => String(p.id)}
+              sort={tableSort}
+              onSortChange={(next) => {
+                if (!next) return
+                setSort(next.id as PeopleSort)
+                setSortDir(next.desc ? 'desc' : 'asc')
+              }}
+              manualSorting
+              paging={{page, onPageChange: setPage, pageSize: PAGE_SIZE, total: data?.total ?? 0, noun: 'people'}}
+              onRowClick={(person) => navigate({to: '/people/$id', params: {id: String(person.id)}})}
+              emptyMessage="No people found. Try importing from CSV or adding one manually."
+              containerClassName="overflow-x-auto border-t"
+              footerClassName="px-4"
+            />
           </Card>
         </>
       )}

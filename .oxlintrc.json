@@ -113,7 +113,6 @@
         "src/pages/attendance-settings/recorders-section.tsx",
         "src/pages/attendance-settings/service-times-section.tsx",
         "src/pages/attendance/attendance-dashboard-page.tsx",
-        "src/pages/contacts-import-page.tsx",
         "src/pages/devotions/devotion-list-page.tsx",
         "src/pages/devotions/devotion-passages-page.tsx",
         "src/pages/devotions/devotion-scan-page.tsx",
@@ -124,16 +123,10 @@
         "src/pages/fill-america/campaign-list-page.tsx",
         "src/pages/fill-america/campaign-view-page.tsx",
         "src/pages/fill-america/households-section.tsx",
-        "src/pages/group-detail-page.tsx",
-        "src/pages/import-page.tsx",
-        "src/pages/message-detail-page.tsx",
-        "src/pages/message-history-page.tsx",
         "src/pages/music-schedule/music-schedules-list-page.tsx",
         "src/pages/music/hymn-searches-page.tsx",
         "src/pages/music/specials-list-page.tsx",
         "src/pages/nursery/nursery-schedules-page.tsx",
-        "src/pages/people-page.tsx",
-        "src/pages/person-detail-page.tsx",
         "src/pages/prayer-sheet/prayer-sheet-list-page.tsx",
         "src/pages/rsvp/rsvp-detail-page.tsx",
         "src/pages/rsvp/rsvp-list-page.tsx",
@@ -148,8 +141,7 @@
         "src/pages/sunday-school-stats/departments-section.tsx",
         "src/pages/sunday-school-stats/stats-page.tsx",
         "src/pages/sunday-school/workers-notes-lessons-page.tsx",
-        "src/pages/sunday-school/workers-notes-list-page.tsx",
-        "src/pages/templates-page.tsx"
+        "src/pages/sunday-school/workers-notes-list-page.tsx"
       ],
       "rules": {
         "central-flock-tables/use-data-table": "off"

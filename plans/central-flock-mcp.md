@@ -232,6 +232,14 @@ calendar.
     re-guesses the **Repeat Rule** as the form does. Page details, **Day Overrides** and **Year
     Copy** are out of reach.
 
+29. **Each Bot has an activity list** (decided 2026-12-10) on the Shepherd's Assistant settings
+    page: every change it made (time, plain-words description, link); reads are not listed. Drafts
+    a Bot created or edited carry a "from <Bot>" badge in the Drafts list.
+30. **Everything a Bot can change gets a History like Calendar Print's** (decided 2026-12-10):
+    plain-words **Changes**, undo, redo and Restore to here. The History slide-over becomes one
+    shared component that loads more as you scroll (or pages) instead of rendering every Change, and
+    Calendar Print moves onto it.
+
 ## Open
 
 - Expansion questions in progress (see above).

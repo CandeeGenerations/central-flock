@@ -213,6 +213,14 @@ calendar.
       and lags by up to an hour. Event ids survive edits, undo and restore; only **Year Copy**
       replaces them, which the stamp compare handles as remove-and-add.
 
+26. **Prayer chain Drafts are scoped to the Prayer Request group and template** (decided
+    2026-12-10). Both come from the Prayer Request settings (`prayerRequest.groupId`,
+    `prayerRequest.templateId`). Two Areas:
+    - **Prayer chains — read:** waiting Drafts addressed to that group (text, suggested send time,
+      link), including ones Tyler started.
+    - **Prayer chains — write drafts:** create a Draft with that group and template, or edit a
+      waiting one. Never delete a Draft, never touch a Draft for any other group or person.
+
 ## Open
 
 - Expansion questions in progress (see above).

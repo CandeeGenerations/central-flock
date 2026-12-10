@@ -132,7 +132,6 @@
         "src/pages/music/hymn-searches-page.tsx",
         "src/pages/music/specials-list-page.tsx",
         "src/pages/nursery/nursery-schedules-page.tsx",
-        "src/pages/people-page.tsx",
         "src/pages/person-detail-page.tsx",
         "src/pages/prayer-sheet/prayer-sheet-list-page.tsx",
         "src/pages/rsvp/rsvp-detail-page.tsx",

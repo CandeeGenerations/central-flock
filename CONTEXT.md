@@ -911,6 +911,15 @@ they get back in after losing every device, and in both cases they are then offe
 Passkey. There is no password.
 _Avoid_: OTP, Magic link, Password, Verification code.
 
+### Home
+
+**Pin**:
+A page of the app the **Owner** chose to keep on Home: its exact address (filters and tabs
+included, so it reopens what was pinned) and a label they can rename. Any page can be pinned;
+outside websites cannot. A Pin points at an address, not at a record, so deleting what it shows
+leaves the Pin in place, opening a "not found" page until it is removed.
+_Avoid_: Favorite (a **Social Quote** term), Bookmark, Shortcut.
+
 ## Relationships
 
 - A fair day has one or two **Slots**; a **Signup** is created against exactly one **Slot**

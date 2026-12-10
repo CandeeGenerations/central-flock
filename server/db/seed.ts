@@ -10,7 +10,8 @@ import * as schema from './schema.js'
 // this stops compiling. A new table or feature should add rows here in the same change.
 //
 // Not seeded yet (pages open empty): hymns, music schedules, quotes, prayer sheets, Sunday School
-// rolls and stats, workers' notes, fair booth, calendar print, events story, sermons.
+// rolls and stats, workers' notes, fair booth, events story, sermons. Calendar Print has a few Events
+// this month and next, no page details.
 
 type Db = BetterSQLite3Database<typeof schema>
 
@@ -150,7 +151,11 @@ export function seedDatabase(db: Db, today = new Date()): void {
     // --- Templates and global variables -------------------------------------------------------
     const prayerChain = tx
       .insert(schema.templates)
-      .values({name: 'Prayer Chain', content: 'Prayer Warriors, please pray for {{need}}. Thank you, {{firstName}}!'})
+      .values({
+        name: 'Prayer Chain',
+        content: 'Prayer Warriors, please pray for {{need}}. Thank you, {{firstName}}!',
+        customVariables: JSON.stringify([{name: 'need', type: 'text'}]),
+      })
       .returning()
       .get()
     tx.insert(schema.templates)
@@ -231,6 +236,23 @@ export function seedDatabase(db: Db, today = new Date()): void {
       .returning()
       .get()
     tx.insert(schema.draftGroups).values({draftId: draft.id, groupId: groups[3].id}).run()
+    // A prayer chain Draft a Bot started (plans/central-flock-mcp.md decision 21): "from Grok" in Drafts.
+    const botDraft = tx
+      .insert(schema.drafts)
+      .values({
+        content: 'Prayer Warriors, please pray for {{need}}. Thank you, {{firstName}}!',
+        templateState: JSON.stringify({
+          templateId: prayerChain.id,
+          customVarValues: {need: 'the Whitfield family as they travel this weekend'},
+          dateValues: {},
+          dateFormats: {},
+        }),
+        botName: 'Grok',
+        createdAt: sqlDateTime(new Date(today.getTime() - 86400_000)),
+      })
+      .returning()
+      .get()
+    tx.insert(schema.draftGroups).values({draftId: botDraft.id, groupId: prayer.id}).run()
     tx.insert(schema.settings)
       .values([
         {key: 'prayerRequest.groupId', value: String(prayer.id)},
@@ -419,11 +441,53 @@ export function seedDatabase(db: Db, today = new Date()): void {
         id: 'seed-bot',
         name: 'Grok',
         redirectUris: JSON.stringify(['https://example.com/oauth/callback']),
-        areas: JSON.stringify(['nursery:read']),
+        areas: JSON.stringify(['devotions:read', 'nursery:read']),
         createdAt: new Date(today.getTime() - 7 * 86400_000).toISOString(),
         approvedAt: new Date(today.getTime() - 7 * 86400_000).toISOString(),
         lastUsedAt: new Date(today.getTime() - 86400_000).toISOString(),
       })
+      .run()
+
+    // A few Calendar Print Events this month and next, timed, all-day, bold and Unconfirmed, so the
+    // printed calendar and the Bots' calendar tools have something to show.
+    const printEvents: {offset: number; title: string; style: 'bold' | 'regular'}[] = [
+      {offset: 3, title: 'Fellowship Dinner\n\n6 pm', style: 'bold'},
+      {offset: 8, title: 'Ladies’ Bible Study / 10:30 am', style: 'regular'},
+      {offset: 12, title: '* Youth Saturation\n\n10 am - 2 pm', style: 'regular'},
+      {offset: 20, title: 'Church Workday', style: 'regular'},
+      {offset: 34, title: 'Missions Conference\n\n7 pm', style: 'bold'},
+    ]
+    const pageIds = new Map<string, number>()
+    for (const e of printEvents) {
+      const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + e.offset)
+      const key = `${d.getFullYear()}-${d.getMonth() + 1}`
+      let pageId = pageIds.get(key)
+      if (pageId === undefined) {
+        pageId = tx
+          .insert(schema.calendarPrintPages)
+          .values({year: d.getFullYear(), month: d.getMonth() + 1})
+          .returning({id: schema.calendarPrintPages.id})
+          .get().id
+        pageIds.set(key, pageId)
+      }
+      tx.insert(schema.calendarPrintEvents)
+        .values({pageId, date: isoDate(d), title: e.title, style: e.style, repeatRule: JSON.stringify({kind: 'none'})})
+        .run()
+    }
+
+    // Its activity list (Settings → the Shepherd's Assistant → Activity): enough changes to need a
+    // second page, so loading more as you scroll can be tried.
+    const sqlTime = (d: Date) => d.toISOString().slice(0, 19).replace('T', ' ')
+    tx.insert(schema.botActivity)
+      .values(
+        Array.from({length: 60}, (_, i) => ({
+          botId: 'seed-bot',
+          tool: 'add_passages',
+          description: `Added Passage “Seed passage ${i + 1}” to the Passage Pool`,
+          link: '/devotions/passages',
+          createdAt: sqlTime(new Date(today.getTime() - (60 - i) * 3600_000)),
+        })),
+      )
       .run()
   })
 }

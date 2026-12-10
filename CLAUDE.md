@@ -41,7 +41,7 @@ Production runs on Railway at `https://flock.cgen.cc`; a merge to `main` deploys
 
 ## Database
 
-Schema is in `server/db/schema.ts` using Drizzle ORM. Tables: `people`, `groups`, `people_groups` (junction), `messages`, `message_recipients`, `drafts`, `templates`, `global_variables`. SQLite with WAL mode and foreign keys enabled (`server/db/index.ts`). After schema changes, run `pnpm db:generate` and commit the migration; Railway applies pending migrations at start-up (`pnpm start` runs `db:migrate`).
+Schema is in `server/db/schema.ts` using Drizzle ORM. Tables: `people`, `groups`, `people_groups` (junction), `messages`, `message_recipients`, `drafts`, `templates`, `global_variables`. SQLite with WAL mode and foreign keys enabled (`server/db/index.ts`). After schema changes, run `pnpm db:generate` and commit the migration; Railway applies pending migrations at start-up (`pnpm start` runs `db:migrate` through `server/scripts/migrate-guarded.ts`, which copies the database first).
 
 ## Key Patterns
 
@@ -54,6 +54,10 @@ Schema is in `server/db/schema.ts` using Drizzle ORM. Tables: `people`, `groups`
 - Data loading: every TanStack Query read goes through a `queryOptions` factory in `src/lib/queries/<section>.ts` with keys from `queryKeys`; no inline query keys — see `docs/conventions/data-loading.md`.
 - Server functions (Start): `createServerFn` in `src/lib/server-fns/<section>.functions.ts`, server code imported inside the handler, called from the section's `src/lib/*-api.ts` function; login and errors come from the global middleware in `src/start.ts`; anything called by URL from outside is a server route — see `docs/conventions/server-functions.md`.
 - Routes (TanStack Router): pages are file routes under `src/routes/_app/` with Zod-validated search params and loaders that call `preloadQuery`; links use TanStack Router's typed `Link`/`navigate` — see `docs/conventions/routes.md`.
+- Keyboard shortcuts: `useHotkey` from `@tanstack/react-hotkeys` in the component that owns the action; no `keydown` listeners on `window`/`document` (lint-enforced) — see `docs/conventions/hotkeys.md`.
+- Devtools: the TanStack Devtools panel (`src/components/dev-tools.tsx`) loads in `pnpm dev` only — see `docs/conventions/devtools.md`.
+- Debouncing: `useDebouncedValue` / `Debouncer` from `@tanstack/react-pacer`, no hand-written debounce timers; saves go through `useAutosave` — see `docs/conventions/pacer.md`.
+- Tables: a list page's table is `DataTable` (`src/components/ui/data-table.tsx`, TanStack Table) with columns from `dataTableColumns`; no raw `@/components/ui/table` in pages (lint-enforced) — see `docs/conventions/tables.md`.
 - API client with typed helpers in `src/lib/api.ts`
 - Server logic lives in `server/services/` (one module per section), called by the server functions and server routes
 - Claude models are configured only in `server/lib/ai-models.ts`; changing it (or the SDK version) triggers `pnpm test:ai` in pre-commit — see RUNBOOK.md → Upgrading Claude models. All Claude calls go through `createMessage` in `server/lib/anthropic-client.ts`; a new AI feature should too, and should get a case in `server/test/ai-smoke.ai.test.ts`.

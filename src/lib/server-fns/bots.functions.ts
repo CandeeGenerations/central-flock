@@ -1,6 +1,6 @@
 import {createServerFn} from '@tanstack/react-start'
 
-import {inputObject, stringField} from './validate'
+import {inputObject, pageInput, stringField} from './validate'
 
 // Bots' server functions (docs/conventions/server-functions.md): the consent page a Bot sends you to
 // when it signs in (src/routes/oauth.authorize.tsx), and Settings → the Shepherd's Assistant. Both
@@ -62,4 +62,12 @@ export const switchOffBotFn = createServerFn({method: 'POST'})
     const {switchOffBot} = await import('../../../server/services/bots')
     switchOffBot(data.id)
     return {ok: true}
+  })
+
+/** One page of a Bot's activity list, newest first (plans/central-flock-mcp.md decision 29). */
+export const getBotActivityFn = createServerFn({method: 'GET'})
+  .validator((data: {botId: string; cursor?: number}) => ({...stringField(data, 'botId'), ...pageInput(data)}))
+  .handler(async ({data}) => {
+    const {listBotActivity} = await import('../../../server/services/bot-activity')
+    return listBotActivity(data.botId, data)
   })

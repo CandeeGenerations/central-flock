@@ -9,6 +9,22 @@ export const BOT_AREAS = {
     description: 'Read the Scripture used in past devotions and the Passage Pool, and check new references',
   },
   'nursery:read': {label: 'Nursery', description: 'Read the nursery schedule'},
+  'calendar:read': {
+    label: 'Calendar',
+    description: 'Read the printed church calendar’s Events, to copy them to another calendar',
+  },
+  'calendar:write': {
+    label: 'Calendar — change',
+    description: 'Add, edit and delete Events on the printed church calendar (each one undoable in History)',
+  },
+  'prayer:read': {
+    label: 'Prayer chains',
+    description: 'See the prayer chain Drafts waiting to be sent',
+  },
+  'prayer:write': {
+    label: 'Prayer chains — draft',
+    description: 'Start and edit prayer chain Drafts; nothing is sent until you press Send',
+  },
 } as const satisfies Record<string, {label: string; description: string}>
 
 export type BotArea = keyof typeof BOT_AREAS

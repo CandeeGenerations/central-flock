@@ -106,6 +106,12 @@ Decisions 11, 12, 15, 16, 20–23 and ADR 0044. `main` takes fixes only from the
      `/api` error reaches `central-flock-server` tagged `staging` with the short-SHA release. Source
      maps can't be checked there, because staging doesn't get the sealed `SENTRY_AUTH_TOKEN`; check
      them on production after the merge (a web error shows `src/...tsx` frames).
+   - **Checked 2026-12-10:** staging's service has `SENTRY_DSN_SERVER` set, `preview-env.ts` turns its
+     inherited `SENTRY_ENVIRONMENT=production` into `staging`, and the release falls back to the
+     commit SHA. No server error has reached `central-flock-server` from staging yet. Staging's
+     reflect-metadata sign-in failure (#117) reached only the web project, because `/api/auth/*`
+     rethrew unexpected errors to Start, which reports nothing; they now go through `errorResponse`
+     like the other `/api` routes. The first real staging server error confirms the rest.
 
 2. `query-keys.ts` → `queryOptions` factories per domain.
    **Done 2026-12-02.** Pilot (People, Groups) in #48, then the other sections in parallel, one PR
@@ -162,8 +168,9 @@ Decisions 11, 12, 15, 16, 20–23 and ADR 0044. `main` takes fixes only from the
    bugs found while porting: a Fair booth reminder Run could be sent twice when the poller and
    "Send now" overlapped (now claimed with one conditional update), and deleting an attendance
    recorder who was still some record's latest recorder failed with a database error (migration
-   0034 left out the `ON DELETE SET NULL` the schema declares; the service now clears it, and a
-   migration fixing the constraint waits until after the merge, per decision 22).
+   0034 left out the `ON DELETE SET NULL` the schema declares; the service now clears it, and
+   migration 0066 fixed the constraint after the merge by rebuilding `service_records`, keeping the
+   attendance history in `service_record_edits` that the drop would otherwise cascade away).
    Still on Express only, for step 5: login, logout and the auth status check (`/api/auth`), the
    Connections OAuth callbacks (stay server routes), and the few endpoints nothing calls.
 
@@ -298,6 +305,36 @@ conventions file and adding its lint rule.
 | 6     | Table (shared data-table component)                                       | `react/forbid-elements` on raw `<table>` outside `components/ui`                    |
 | 7     | Form + Zod (hooks layer first: autosave, Unsent Message, unsaved changes) | ban ad-hoc form state patterns where detectable; conventions file is the main guard |
 | 8     | DB pilot on People and Groups, then go/no-go                              | — (decided after the pilot)                                                         |
+
+**Phase 5 started 2026-12-10.** Devtools and Hotkeys done: `@tanstack/react-hotkeys` 0.35.0 and
+`@tanstack/react-pacer` 0.24.1 pinned; the devtools packages are dev dependencies matched to the
+installed Query (5.104.0) and Router (1.170.46, so `react-router-devtools` 1.167.4). The five
+hand-written `keydown` listeners (app shell, Cmd+K, calendar print undo/redo, the presenter, fair
+booth focus mode) are `useHotkey` calls and `use-keyboard-shortcuts` is gone. Lint fails a key
+listener on `window`/`document` (`lint/hotkey-rules.js`), which guards more than the planned
+import ban. Conventions: [hotkeys.md](../docs/conventions/hotkeys.md),
+[devtools.md](../docs/conventions/devtools.md).
+
+**Phase 5 done 2026-12-10.** Pacer replaced `use-debounced-value` (34 calls in 29 files, now
+`useDebouncedValue(value, {wait})` from Pacer) and the debounce timers in `AutosaveQueue` and
+`useUnsentAutosave` (a plain `Debouncer`, so Compose still never re-renders while typing). The retry
+backoff stays a `setTimeout`. No lint rule: the hook is deleted, so an import fails the type check,
+and `setTimeout` has other uses. Convention: [pacer.md](../docs/conventions/pacer.md). Phase 6
+(Table) is next.
+
+**Phase 6 started 2026-12-10.** `@tanstack/react-table` 9.3.1 pinned. One shared `DataTable`
+(`src/components/ui/data-table.tsx`): sorting and paging through TanStack Table, markup from the
+shadcn primitives, the existing `Pagination` footer, client or server (manual) mode. Groups is the
+pilot. Instead of `react/forbid-elements` (pages render `<Table>`, not `<table>`), lint bans importing
+`ui/table` and `sortable-table-head` outside `components/ui` (`lint/table-rules.js`), with the 40
+unconverted files allow-listed; each section PR removes its files. Convention:
+[tables.md](../docs/conventions/tables.md).
+
+**Phase 6 done 2026-12-10.** Every list table is a `DataTable` (PRs 129, 130, 132 and the last batch),
+and `sortable-table-head` is deleted. The allowlist is gone: the rule is off only in `components/ui`,
+and the Sunday School quarter grid opts out on its import line with a reason. Along the way DataTable
+gained hidden columns, a totals footer, per-cell props for heatmaps, keyboard-openable rows, and calls
+cell renderers rather than mounting them, so inline edits keep focus. Phase 7 (Form + Zod) is next.
 
 ### After the migration
 

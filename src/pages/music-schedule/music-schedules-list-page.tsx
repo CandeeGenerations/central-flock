@@ -4,21 +4,20 @@ import {PageHeader} from '@/components/page-header'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {DatePicker} from '@/components/ui/date-time-picker'
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Label} from '@/components/ui/label'
-import {Pagination} from '@/components/ui/pagination'
 import {SearchInput} from '@/components/ui/search-input'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {Tooltip, TooltipContent, TooltipTrigger} from '@/components/ui/tooltip'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {discardMusicScan, musicScanKeys} from '@/lib/music-scan-api'
 import {type MusicWeekSummary, createMusicWeek, deleteMusicWeek, musicScheduleKeys} from '@/lib/music-schedule-api'
 import {addDays, toIso, weekLabel, weekStartFor} from '@/lib/music-schedule-core'
 import {musicScanQueries} from '@/lib/queries/music-scans'
 import {musicScheduleQueries} from '@/lib/queries/music-schedule'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {AlertTriangle, Camera, Plus, ScanLine, Trash2} from 'lucide-react'
@@ -49,7 +48,7 @@ export function MusicSchedulesListPage() {
   const [year, setYear] = useState(String(new Date().getFullYear()))
   const [newWeek, setNewWeek] = useState('')
   const [search, setSearch] = useState('')
-  const debouncedSearch = useDebouncedValue(search, 250)
+  const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const [page, setPage] = useState(1)
   const [deleteTarget, setDeleteTarget] = useState<MusicWeekSummary | null>(null)
   const urlSearch = routeApi.useSearch()
@@ -109,8 +108,6 @@ export function MusicSchedulesListPage() {
       `${w.episodeFirst ?? ''} ${w.episodeLast ?? ''}`.includes(q),
   )
 
-  const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
-
   // Arriving by link skips openDialog, so fall back to the same default it would have picked.
   const shownWeek = newWeek || (wantsNew && allWeeks ? nextFreeSunday(new Set(allWeeks.map((w) => w.weekStart))) : '')
 
@@ -118,6 +115,107 @@ export function MusicSchedulesListPage() {
     setNewWeek(nextFreeSunday(new Set((allWeeks ?? []).map((w) => w.weekStart))))
     setOpen(true)
   }
+
+  const column = dataTableColumns<(typeof filtered)[number]>()
+  const columns = column.columns([
+    column.display({
+      id: 'weekOf',
+      header: 'Week of',
+      meta: {cellClassName: 'font-medium'},
+      cell: ({row}) => {
+        const w = row.original
+        return (
+          <span className="flex items-center gap-1.5">
+            {w.label.replace('Week of ', '')}
+            {w.occasions.map((o) => (
+              <Badge key={o} variant="outline" className="font-normal">
+                {o}
+              </Badge>
+            ))}
+            {w.warningCount ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+                </TooltipTrigger>
+                <TooltipContent>
+                  {w.warningCount} thing{w.warningCount === 1 ? '' : 's'} to look at — open the week to see them
+                </TooltipContent>
+              </Tooltip>
+            ) : null}
+          </span>
+        )
+      },
+    }),
+    column.display({
+      id: 'note',
+      header: 'Note',
+      meta: {cellClassName: 'text-muted-foreground max-w-64 truncate'},
+      cell: ({row}) => {
+        const w = row.original
+        return w.note || '—'
+      },
+    }),
+    column.display({
+      id: 'services',
+      header: 'Services',
+      meta: {headerClassName: 'hidden sm:table-cell', cellClassName: 'text-muted-foreground hidden sm:table-cell'},
+      cell: ({row}) => {
+        const w = row.original
+        return (
+          <>
+            {w.serviceCount} service{w.serviceCount === 1 ? '' : 's'}
+          </>
+        )
+      },
+    }),
+    column.display({
+      id: 'episodes',
+      header: 'Episodes',
+      meta: {cellClassName: 'text-muted-foreground'},
+      cell: ({row}) => {
+        const w = row.original
+        return w.episodeFirst == null
+          ? '—'
+          : w.episodeFirst === w.episodeLast
+            ? `#${w.episodeFirst}`
+            : `#${w.episodeFirst}–${w.episodeLast}`
+      },
+    }),
+    column.display({
+      id: 'status',
+      header: 'Status',
+
+      cell: ({row}) => {
+        const w = row.original
+        return (
+          <Badge variant={w.status === 'final' ? 'default' : 'secondary'}>
+            {w.status === 'final' ? 'Final' : 'Draft'}
+          </Badge>
+        )
+      },
+    }),
+    column.display({
+      id: 'col5',
+      header: '',
+      meta: {headerClassName: 'w-16'},
+      cell: ({row}) => {
+        const w = row.original
+        return (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Delete week"
+            onClick={(e) => {
+              e.stopPropagation()
+              setDeleteTarget(w)
+            }}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        )
+      },
+    }),
+  ])
 
   return (
     <div className="space-y-4 p-4 md:p-6">
@@ -208,89 +306,18 @@ export function MusicSchedulesListPage() {
           </Select>
         </CardContent>
         <div className="overflow-x-auto border-t">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Week of</TableHead>
-                <TableHead>Note</TableHead>
-                <TableHead className="hidden sm:table-cell">Services</TableHead>
-                <TableHead>Episodes</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="w-16" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {paginated.map((w) => (
-                <TableRow
-                  key={w.id}
-                  className="hover:bg-muted/50 cursor-pointer"
-                  onClick={() => navigate({to: '/schedules/music/$id', params: {id: String(w.id)}})}
-                >
-                  <TableCell className="font-medium">
-                    <span className="flex items-center gap-1.5">
-                      {w.label.replace('Week of ', '')}
-                      {w.occasions.map((o) => (
-                        <Badge key={o} variant="outline" className="font-normal">
-                          {o}
-                        </Badge>
-                      ))}
-                      {w.warningCount ? (
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            {w.warningCount} thing{w.warningCount === 1 ? '' : 's'} to look at — open the week to see
-                            them
-                          </TooltipContent>
-                        </Tooltip>
-                      ) : null}
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground max-w-64 truncate">{w.note || '—'}</TableCell>
-                  <TableCell className="text-muted-foreground hidden sm:table-cell">
-                    {w.serviceCount} service{w.serviceCount === 1 ? '' : 's'}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {w.episodeFirst == null
-                      ? '—'
-                      : w.episodeFirst === w.episodeLast
-                        ? `#${w.episodeFirst}`
-                        : `#${w.episodeFirst}–${w.episodeLast}`}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={w.status === 'final' ? 'default' : 'secondary'}>
-                      {w.status === 'final' ? 'Final' : 'Draft'}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label="Delete week"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        setDeleteTarget(w)
-                      }}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {paginated.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-muted-foreground py-8 text-center">
-                    {weeks?.length ? 'No weeks match your search.' : 'No weeks yet. Click "New Week" to create one.'}
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
+          <DataTable
+            paging={{page: page, onPageChange: setPage, pageSize: PAGE_SIZE, noun: 'weeks'}}
+            footerClassName="px-4"
+            data={filtered}
+            columns={columns}
+            getRowId={(w) => String(w.id)}
+            onRowClick={(w) => navigate({to: '/schedules/music/$id', params: {id: String(w.id)}})}
+            emptyMessage={
+              weeks?.length ? 'No weeks match your search.' : 'No weeks yet. Click "New Week" to create one.'
+            }
+          />
         </div>
-        <CardContent>
-          <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} onPageChange={setPage} noun="weeks" />
-        </CardContent>
       </Card>
 
       <ConfirmDialog

@@ -2,15 +2,13 @@ import {ConfirmDialog} from '@/components/confirm-dialog'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
-import {Pagination} from '@/components/ui/pagination'
 import {SearchInput} from '@/components/ui/search-input'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {workersNotesQueries} from '@/lib/queries/workers-notes'
 import {
   type WorkersNotesEditionSummary,
@@ -19,6 +17,7 @@ import {
   workersNotesKeys,
 } from '@/lib/workers-notes-api'
 import {type WorkersNotesTerm, termLabel, termRangeLabel} from '@/lib/workers-notes-core'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {Plus, Trash2} from 'lucide-react'
@@ -51,7 +50,7 @@ export function WorkersNotesListPage() {
   const [term, setTerm] = useState<string>('1')
   const [startOverride, setStartOverride] = useState('')
   const [search, setSearch] = useState('')
-  const debouncedSearch = useDebouncedValue(search, 250)
+  const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const [page, setPage] = useState(1)
   const [deleteTarget, setDeleteTarget] = useState<WorkersNotesEditionSummary | null>(null)
 
@@ -89,7 +88,70 @@ export function WorkersNotesListPage() {
         .includes(q),
   )
 
-  const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+  const column = dataTableColumns<(typeof filtered)[number]>()
+  const columns = column.columns([
+    column.display({
+      id: 'term',
+      header: 'Term',
+      meta: {cellClassName: 'font-medium'},
+      cell: ({row}) => {
+        const e = row.original
+        return termRangeLabel(e.year, e.term as WorkersNotesTerm)
+      },
+    }),
+    column.display({
+      id: 'months',
+      header: 'Months',
+      meta: {headerClassName: 'hidden sm:table-cell', cellClassName: 'text-muted-foreground hidden sm:table-cell'},
+      cell: ({row}) => {
+        const e = row.original
+        return e.scopeLabel
+      },
+    }),
+    column.display({
+      id: 'lessons',
+      header: 'Lessons',
+      meta: {cellClassName: 'text-muted-foreground'},
+      cell: ({row}) => {
+        const e = row.original
+        return <>from #{e.startingLessonNumber}</>
+      },
+    }),
+    column.display({
+      id: 'status',
+      header: 'Status',
+
+      cell: ({row}) => {
+        const e = row.original
+        return (
+          <Badge variant={e.status === 'final' ? 'default' : 'secondary'}>
+            {e.status === 'final' ? 'Final' : 'Draft'}
+          </Badge>
+        )
+      },
+    }),
+    column.display({
+      id: 'col4',
+      header: '',
+      meta: {headerClassName: 'w-16'},
+      cell: ({row}) => {
+        const e = row.original
+        return (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Delete edition"
+            onClick={(ev) => {
+              ev.stopPropagation()
+              setDeleteTarget(e)
+            }}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        )
+      },
+    }),
+  ])
 
   return (
     <div className="space-y-4 p-4 md:p-6">
@@ -120,61 +182,20 @@ export function WorkersNotesListPage() {
           />
         </CardContent>
         <div className="overflow-x-auto border-t">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Term</TableHead>
-                <TableHead className="hidden sm:table-cell">Months</TableHead>
-                <TableHead>Lessons</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="w-16" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {paginated.map((e) => (
-                <TableRow
-                  key={e.id}
-                  className="hover:bg-muted/50 cursor-pointer"
-                  onClick={() => navigate({to: '/schedules/sunday-school/$id', params: {id: String(e.id)}})}
-                >
-                  <TableCell className="font-medium">{termRangeLabel(e.year, e.term as WorkersNotesTerm)}</TableCell>
-                  <TableCell className="text-muted-foreground hidden sm:table-cell">{e.scopeLabel}</TableCell>
-                  <TableCell className="text-muted-foreground">from #{e.startingLessonNumber}</TableCell>
-                  <TableCell>
-                    <Badge variant={e.status === 'final' ? 'default' : 'secondary'}>
-                      {e.status === 'final' ? 'Final' : 'Draft'}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label="Delete edition"
-                      onClick={(ev) => {
-                        ev.stopPropagation()
-                        setDeleteTarget(e)
-                      }}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {paginated.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-muted-foreground py-8 text-center">
-                    {editions?.length
-                      ? 'No editions match your search.'
-                      : 'No editions yet. Click "New Edition" to create one.'}
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
+          <DataTable
+            paging={{page: page, onPageChange: setPage, pageSize: PAGE_SIZE, noun: 'editions'}}
+            footerClassName="px-4"
+            data={filtered}
+            columns={columns}
+            getRowId={(e) => String(e.id)}
+            onRowClick={(e) => navigate({to: '/schedules/sunday-school/$id', params: {id: String(e.id)}})}
+            emptyMessage={
+              editions?.length
+                ? 'No editions match your search.'
+                : 'No editions yet. Click "New Edition" to create one.'
+            }
+          />
         </div>
-        <CardContent>
-          <Pagination page={page} pageSize={PAGE_SIZE} total={filtered.length} onPageChange={setPage} noun="editions" />
-        </CardContent>
       </Card>
 
       <ConfirmDialog
@@ -225,7 +246,7 @@ export function WorkersNotesListPage() {
             <div className="space-y-1.5">
               <Label className="text-sm font-medium">Starting lesson number</Label>
               <p className="text-muted-foreground text-xs">
-                Leave blank to continue from the previous edition. Required only for the very first one.
+                Leave blank to continue from the previous edition, or to start at 1 if there isn't one.
               </p>
               <Input
                 value={startOverride}

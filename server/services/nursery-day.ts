@@ -52,7 +52,7 @@ export function isIsoDate(value: string): boolean {
   return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d
 }
 
-function todayIn(now: Date, timeZone = TIME_ZONE): string {
+export function todayIn(now: Date, timeZone = TIME_ZONE): string {
   return new Intl.DateTimeFormat('en-CA', {timeZone, year: 'numeric', month: '2-digit', day: '2-digit'}).format(now)
 }
 

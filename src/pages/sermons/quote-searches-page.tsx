@@ -2,15 +2,14 @@ import {ConfirmDialog} from '@/components/confirm-dialog'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
-import {Pagination} from '@/components/ui/pagination'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {SearchInput} from '@/components/ui/search-input'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {quotesQueries} from '@/lib/queries/quotes'
 import {queryKeys} from '@/lib/query-keys'
 import {type QuoteSearch, deleteSearch} from '@/lib/quotes-api'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {useNavigate} from '@tanstack/react-router'
 import {Plus, Trash2} from 'lucide-react'
@@ -22,11 +21,13 @@ function fmtDate(iso: string | null): string {
   return new Date(iso).toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'})
 }
 
+const column = dataTableColumns<QuoteSearch>()
+
 export function QuoteSearchesPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [search, setSearch] = usePersistedState('qsearches.q', '')
-  const debouncedSearch = useDebouncedValue(search, 250)
+  const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const [page, setPage] = usePersistedState('qsearches.page', 1)
   const [pendingDelete, setPendingDelete] = useState<QuoteSearch | null>(null)
 
@@ -41,6 +42,61 @@ export function QuoteSearchesPage() {
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : 'Delete failed'),
   })
+
+  const columns = column.columns([
+    column.display({
+      id: 'topic',
+      header: 'Topic',
+      meta: {cellClassName: 'font-medium'},
+      cell: ({row}) => row.original.topic,
+    }),
+    column.display({
+      id: 'sources',
+      header: 'Sources',
+      cell: ({row}) => (
+        <div className="flex gap-1">
+          {row.original.hasQuotes && (
+            <Badge variant="secondary" className="text-xs">
+              Quotes
+            </Badge>
+          )}
+          {row.original.hasMusic && (
+            <Badge variant="secondary" className="text-xs">
+              Lyrics
+            </Badge>
+          )}
+        </div>
+      ),
+    }),
+    column.display({
+      id: 'date',
+      header: 'Date',
+      meta: {cellClassName: 'text-sm text-muted-foreground'},
+      cell: ({row}) => fmtDate(row.original.createdAt),
+    }),
+    column.display({
+      id: 'results',
+      header: 'Results',
+      meta: {cellClassName: 'text-sm'},
+      cell: ({row}) => row.original.resultCount,
+    }),
+    column.display({
+      id: 'model',
+      header: 'Model',
+      meta: {cellClassName: 'text-xs text-muted-foreground'},
+      cell: ({row}) => row.original.model,
+    }),
+    column.display({
+      id: 'delete',
+      header: '',
+      meta: {headerClassName: 'w-12', cellClassName: 'text-right', stopRowClick: true},
+      cell: ({row}) => (
+        <Button variant="ghost" size="icon" onClick={() => setPendingDelete(row.original)}>
+          <Trash2 className="h-4 w-4 text-muted-foreground" />
+        </Button>
+      ),
+    }),
+  ])
 
   if (isLoading && !data) return <PageSpinner />
 
@@ -65,73 +121,16 @@ export function QuoteSearchesPage() {
             onClear={() => setSearch('')}
           />
         </CardContent>
-        <div className="overflow-x-auto border-t">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Topic</TableHead>
-                <TableHead>Sources</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>Results</TableHead>
-                <TableHead>Model</TableHead>
-                <TableHead className="w-12"></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data?.searches.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center text-muted-foreground py-12">
-                    No searches yet.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                (data?.searches ?? []).map((s) => (
-                  <TableRow
-                    key={s.id}
-                    className="cursor-pointer hover:bg-muted/50"
-                    onClick={() => navigate({to: '/sermons/searches/$id', params: {id: String(s.id)}})}
-                  >
-                    <TableCell className="font-medium">{s.topic}</TableCell>
-                    <TableCell>
-                      <div className="flex gap-1">
-                        {s.hasQuotes && (
-                          <Badge variant="secondary" className="text-xs">
-                            Quotes
-                          </Badge>
-                        )}
-                        {s.hasMusic && (
-                          <Badge variant="secondary" className="text-xs">
-                            Lyrics
-                          </Badge>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{fmtDate(s.createdAt)}</TableCell>
-                    <TableCell className="text-sm">{s.resultCount}</TableCell>
-                    <TableCell className="text-xs text-muted-foreground">{s.model}</TableCell>
-                    <TableCell className="text-right">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          setPendingDelete(s)
-                        }}
-                      >
-                        <Trash2 className="h-4 w-4 text-muted-foreground" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </div>
-        {data && data.total > 20 && (
-          <CardContent>
-            <Pagination page={page} pageSize={20} total={data.total} onPageChange={setPage} noun="searches" />
-          </CardContent>
-        )}
+        <DataTable
+          data={data?.searches ?? []}
+          columns={columns}
+          getRowId={(s) => String(s.id)}
+          paging={{page, onPageChange: setPage, pageSize: 20, total: data?.total ?? 0, noun: 'searches'}}
+          onRowClick={(s) => navigate({to: '/sermons/searches/$id', params: {id: String(s.id)}})}
+          emptyMessage="No searches yet."
+          containerClassName="overflow-x-auto border-t"
+          footerClassName="px-4"
+        />
       </Card>
 
       <ConfirmDialog

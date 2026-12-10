@@ -1,4 +1,4 @@
-import {and, asc, eq, like, or, sql} from 'drizzle-orm'
+import {and, asc, eq} from 'drizzle-orm'
 
 import {
   type LessonRowInput,
@@ -20,7 +20,6 @@ import {HttpError, badRequest, notFound} from '../lib/http-error.js'
 // CONTEXT.md → Workers' Notes.
 
 type Body = Record<string, unknown>
-type Query = Record<string, unknown>
 
 type BlockKind = (typeof schema.workersNotesBlockKinds)[number]
 type LessonKind = (typeof schema.workersNotesLessonKinds)[number]
@@ -162,28 +161,6 @@ export function deleteBettyLukensStory(number: number): void {
   db.delete(schema.bettyLukensStories).where(eq(schema.bettyLukensStories.number, number)).run()
 }
 
-// ── Hymn picker ─────────────────────────────────────────────────────────
-// A thin list for the month Song picker. Lives here rather than on the hymns
-// router because it exists to serve this one control.
-
-export function searchWorkersNotesHymns(query: Query) {
-  const q = String(query.q ?? '').trim()
-  const base = db
-    .select({id: schema.hymns.id, book: schema.hymns.book, number: schema.hymns.number, title: schema.hymns.title})
-    .from(schema.hymns)
-  return q
-    ? base
-        .where(
-          or(
-            like(sql`lower(${schema.hymns.title})`, `%${q.toLowerCase()}%`),
-            eq(schema.hymns.number, Number.isFinite(Number(q)) ? Number(q) : -1),
-          ),
-        )
-        .limit(50)
-        .all()
-    : base.orderBy(asc(schema.hymns.book), asc(schema.hymns.number)).limit(50).all()
-}
-
 // ── Editions ────────────────────────────────────────────────────────────
 
 export function listWorkersNotesEditions() {
@@ -209,7 +186,7 @@ export function listWorkersNotesEditions() {
  * `regular` lesson row per Sunday, and a Notes Block list copied forward from
  * the previous edition — falling back to the settings defaults when there is
  * none. The starting lesson number continues the previous edition unless the
- * caller supplies one.
+ * caller supplies one, and starts at 1 when there is no previous edition.
  */
 export function createWorkersNotesEdition(body: Body) {
   const b = body as {year?: number; term?: number; startingLessonNumber?: number}
@@ -233,8 +210,7 @@ export function createWorkersNotesEdition(body: Body) {
     .pop()
   let startingLessonNumber = Number(b.startingLessonNumber)
   if (!Number.isInteger(startingLessonNumber) || startingLessonNumber < 1) {
-    if (!prior) throw badRequest('No previous edition to continue from — startingLessonNumber is required')
-    startingLessonNumber = nextStartingLessonNumber(lessonRowsFor(prior.id), prior.startingLessonNumber)
+    startingLessonNumber = prior ? nextStartingLessonNumber(lessonRowsFor(prior.id), prior.startingLessonNumber) : 1
   }
 
   const {scopeStart, scopeEnd} = scopeBounds(year, term as WorkersNotesTerm)

@@ -1,4 +1,5 @@
 import {DeferredChart} from '@/components/deferred-chart'
+import {HotkeyLabel} from '@/components/hotkey-label'
 import {Button} from '@/components/ui/button'
 import {Calendar} from '@/components/ui/calendar'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
@@ -26,8 +27,6 @@ import type {LucideIcon} from 'lucide-react'
 import {useEffect, useMemo, useState} from 'react'
 import type {DateRange} from 'react-day-picker'
 import {Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis} from 'recharts'
-
-const isMac = typeof navigator !== 'undefined' && navigator.platform.toUpperCase().includes('MAC')
 
 const DONUT_COLORS = {
   sent: '#22c55e',
@@ -180,7 +179,7 @@ export function DashboardPage() {
               <MessageSquare className="h-4 w-4 mr-2" />
               Compose
               <kbd className="ml-2 pointer-events-none text-[10px] font-medium opacity-60 border rounded px-1 py-0.5">
-                {isMac ? '⌘' : 'Ctrl+'}J
+                <HotkeyLabel hotkey="Mod+J" />
               </kbd>
             </Button>
           </Link>
@@ -189,7 +188,7 @@ export function DashboardPage() {
               <Plus className="h-4 w-4 mr-2" />
               Add Person
               <kbd className="ml-2 pointer-events-none text-[10px] font-medium opacity-60 border rounded px-1 py-0.5">
-                {isMac ? '⌘' : 'Ctrl+'}P
+                <HotkeyLabel hotkey="Mod+P" />
               </kbd>
             </Button>
           </Link>

@@ -1,10 +1,10 @@
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {workersNotesQueries} from '@/lib/queries/workers-notes'
 import {
   type LessonRowPayload,
@@ -114,6 +114,148 @@ function LessonsForm({
   const insertAfter = (i: number, row: LessonRowPayload) =>
     setRows((prev) => [...prev.slice(0, i + 1), row, ...prev.slice(i + 1)])
 
+  const column = dataTableColumns<(typeof rows)[number]>()
+  const columns = column.columns([
+    column.display({
+      id: 'date',
+      header: 'Date',
+      meta: {headerClassName: 'w-32', cellClassName: 'align-top text-sm whitespace-pre'},
+      cell: ({row: tableRow}) => {
+        const row = tableRow.original
+
+        return row.date ? lessonRowDateLabel(row.date) : '—'
+      },
+    }),
+    column.display({
+      id: 'kind',
+      header: 'Kind',
+      meta: {headerClassName: 'w-40', cellClassName: 'align-top'},
+      cell: ({row: tableRow}) => {
+        const row = tableRow.original
+        const i = tableRow.index
+
+        return (
+          <Select
+            value={row.kind}
+            onValueChange={(v) => update(i, {kind: v as LessonKind, ...(v === 'note' ? {date: null} : {})})}
+          >
+            <SelectTrigger className="h-8">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {(Object.keys(KIND_LABELS) as LessonKind[]).map((k) => (
+                <SelectItem key={k} value={k}>
+                  {KIND_LABELS[k]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )
+      },
+    }),
+    column.display({
+      id: 'lesson',
+      header: 'Lesson',
+      meta: {headerClassName: 'w-24', cellClassName: 'align-top'},
+      cell: ({row: tableRow}) => {
+        const row = tableRow.original
+        const i = tableRow.index
+
+        const r = resolved[i]
+        return row.kind === 'special' ? (
+          <Input
+            value={row.specialLesson}
+            onChange={(e) => update(i, {specialLesson: e.target.value})}
+            placeholder="151-153"
+            className="h-8 w-24"
+          />
+        ) : (
+          <span className="font-mono text-sm">{r.lessonLabel || '—'}</span>
+        )
+      },
+    }),
+    column.display({
+      id: 'pointsToEmphasizeLabel',
+      header: 'Points to Emphasize / label',
+      meta: {cellClassName: 'align-top'},
+      cell: ({row: tableRow}) => {
+        const row = tableRow.original
+        const i = tableRow.index
+
+        const r = resolved[i]
+        const story = r.storyNumber != null ? storyTitles.get(r.storyNumber) : null
+        return (
+          <>
+            <Input
+              value={row.text}
+              onChange={(e) => update(i, {text: e.target.value})}
+              className="h-8"
+              placeholder={
+                row.kind === 'combined'
+                  ? 'Combined service in the auditorium (Missions Sunday)'
+                  : row.kind === 'note'
+                    ? '(We return to our regular sequence of lessons.)'
+                    : 'God speaks to us in the Bible. (Psalm 119:24)'
+              }
+            />
+            {story ? (
+              <div className="text-muted-foreground mt-1 flex items-center gap-2 text-xs">
+                <span>
+                  #{r.storyNumber} — {story}
+                </span>
+                {!row.text && storyPoints.get(r.storyNumber!) ? (
+                  <button
+                    type="button"
+                    className="underline"
+                    onClick={() => update(i, {text: storyPoints.get(r.storyNumber!) ?? ''})}
+                  >
+                    use last points
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+          </>
+        )
+      },
+    }),
+    column.display({
+      id: 'col4',
+      header: '',
+      meta: {headerClassName: 'w-32', cellClassName: 'align-top'},
+      cell: ({row: tableRow}) => {
+        const i = tableRow.index
+
+        return (
+          <div className="flex gap-0.5">
+            <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => move(i, -1)}>
+              <ArrowUp className="h-3.5 w-3.5" />
+            </Button>
+            <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => move(i, 1)}>
+              <ArrowDown className="h-3.5 w-3.5" />
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-7 w-7"
+              title="Add a note line below"
+              onClick={() => insertAfter(i, {kind: 'note', date: null, specialLesson: '', text: ''})}
+            >
+              <Plus className="h-3.5 w-3.5" />
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-7 w-7"
+              onClick={() => setRows((prev) => prev.filter((_, idx) => idx !== i))}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+        )
+      },
+    }),
+  ])
+
   return (
     <div className="space-y-4">
       <Card className="max-w-md">
@@ -139,116 +281,7 @@ function LessonsForm({
 
       <Card>
         <CardContent className="p-4">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-32">Date</TableHead>
-                <TableHead className="w-40">Kind</TableHead>
-                <TableHead className="w-24">Lesson</TableHead>
-                <TableHead>Points to Emphasize / label</TableHead>
-                <TableHead className="w-32" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((row, i) => {
-                const r = resolved[i]
-                const story = r.storyNumber != null ? storyTitles.get(r.storyNumber) : null
-                return (
-                  <TableRow key={i}>
-                    <TableCell className="align-top text-sm whitespace-pre">
-                      {row.date ? lessonRowDateLabel(row.date) : '—'}
-                    </TableCell>
-                    <TableCell className="align-top">
-                      <Select
-                        value={row.kind}
-                        onValueChange={(v) => update(i, {kind: v as LessonKind, ...(v === 'note' ? {date: null} : {})})}
-                      >
-                        <SelectTrigger className="h-8">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {(Object.keys(KIND_LABELS) as LessonKind[]).map((k) => (
-                            <SelectItem key={k} value={k}>
-                              {KIND_LABELS[k]}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </TableCell>
-                    <TableCell className="align-top">
-                      {row.kind === 'special' ? (
-                        <Input
-                          value={row.specialLesson}
-                          onChange={(e) => update(i, {specialLesson: e.target.value})}
-                          placeholder="151-153"
-                          className="h-8 w-24"
-                        />
-                      ) : (
-                        <span className="font-mono text-sm">{r.lessonLabel || '—'}</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="align-top">
-                      <Input
-                        value={row.text}
-                        onChange={(e) => update(i, {text: e.target.value})}
-                        className="h-8"
-                        placeholder={
-                          row.kind === 'combined'
-                            ? 'Combined service in the auditorium (Missions Sunday)'
-                            : row.kind === 'note'
-                              ? '(We return to our regular sequence of lessons.)'
-                              : 'God speaks to us in the Bible. (Psalm 119:24)'
-                        }
-                      />
-                      {story ? (
-                        <div className="text-muted-foreground mt-1 flex items-center gap-2 text-xs">
-                          <span>
-                            #{r.storyNumber} — {story}
-                          </span>
-                          {!row.text && storyPoints.get(r.storyNumber!) ? (
-                            <button
-                              type="button"
-                              className="underline"
-                              onClick={() => update(i, {text: storyPoints.get(r.storyNumber!) ?? ''})}
-                            >
-                              use last points
-                            </button>
-                          ) : null}
-                        </div>
-                      ) : null}
-                    </TableCell>
-                    <TableCell className="align-top">
-                      <div className="flex gap-0.5">
-                        <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => move(i, -1)}>
-                          <ArrowUp className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => move(i, 1)}>
-                          <ArrowDown className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="h-7 w-7"
-                          title="Add a note line below"
-                          onClick={() => insertAfter(i, {kind: 'note', date: null, specialLesson: '', text: ''})}
-                        >
-                          <Plus className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="h-7 w-7"
-                          onClick={() => setRows((prev) => prev.filter((_, idx) => idx !== i))}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-            </TableBody>
-          </Table>
+          <DataTable data={rows} columns={columns} />
         </CardContent>
       </Card>
 

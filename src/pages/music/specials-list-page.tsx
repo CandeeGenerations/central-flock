@@ -1,11 +1,10 @@
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {MultiSelect} from '@/components/ui/multi-select'
 import {SearchInput} from '@/components/ui/search-input'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {useServiceTimes} from '@/hooks/use-service-times'
 import {formatDate} from '@/lib/date'
@@ -19,6 +18,7 @@ import {
   parseGuestPerformers,
   performerDisplayName,
 } from '@/lib/specials-api'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useQuery} from '@tanstack/react-query'
 import {Link, useNavigate} from '@tanstack/react-router'
 import {FileText, Music, Plus, Video} from 'lucide-react'
@@ -43,6 +43,8 @@ function formatPerformers(s: Special): string {
   return [...linked, ...guests.map((g) => `${g} (guest)`)].join(', ') || '—'
 }
 
+const column = dataTableColumns<Special>()
+
 export function SpecialsListPage() {
   const navigate = useNavigate()
   const serviceTimes = useServiceTimes()
@@ -52,7 +54,7 @@ export function SpecialsListPage() {
   const [services, setServices] = usePersistedState<string[]>('specials.filter.service', [])
   const [types, setTypes] = usePersistedState<SpecialType[]>('specials.filter.type', [])
   const [search, setSearch] = usePersistedState('specials.filter.q', '')
-  const debouncedSearch = useDebouncedValue(search, 200)
+  const [debouncedSearch] = useDebouncedValue(search, {wait: 200})
 
   const serviceTimeIds = services.map(Number).filter(Number.isInteger)
   const serviceOptions = serviceTimes.active.map((st) => ({value: String(st.id), label: st.name}))
@@ -67,6 +69,57 @@ export function SpecialsListPage() {
   )
 
   const rows = data ?? []
+
+  const columns = column.columns([
+    column.display({
+      id: 'date',
+      header: 'Date',
+      meta: {cellClassName: 'whitespace-nowrap'},
+      cell: ({row}) => formatDate(row.original.date),
+    }),
+    column.display({
+      id: 'service',
+      header: 'Service',
+      meta: {cellClassName: 'whitespace-nowrap'},
+      cell: ({row}) => serviceTimes.label(row.original.serviceTimeId, row.original.serviceLabel),
+    }),
+    column.display({
+      id: 'song',
+      header: 'Song',
+      cell: ({row}) => (
+        <Link to="/music/specials/$id" params={{id: String(row.original.id)}} className="hover:underline">
+          {row.original.songTitle}
+        </Link>
+      ),
+    }),
+    column.display({
+      id: 'performers',
+      header: 'Performers',
+      meta: {cellClassName: 'max-w-xs truncate'},
+      cell: ({row}) => {
+        const performers = formatPerformers(row.original)
+        return <span title={performers}>{performers}</span>
+      },
+    }),
+    column.display({id: 'type', header: 'Type', cell: ({row}) => SPECIAL_TYPE_LABELS[row.original.type]}),
+    column.display({
+      id: 'status',
+      header: 'Status',
+      cell: ({row}) => (
+        <Badge className={STATUS_STYLE[row.original.status]}>{SPECIAL_STATUS_LABELS[row.original.status]}</Badge>
+      ),
+    }),
+    column.display({
+      id: 'media',
+      header: 'Media',
+      cell: ({row}) => (
+        <div className="flex gap-2 text-muted-foreground">
+          {row.original.youtubeUrl ? <Video className="h-4 w-4 text-red-600" /> : null}
+          {row.original.sheetMusicPath ? <FileText className="h-4 w-4 text-blue-600" /> : null}
+        </div>
+      ),
+    }),
+  ])
 
   return (
     <div className="container mx-auto p-6 space-y-6 max-w-6xl">
@@ -122,51 +175,12 @@ export function SpecialsListPage() {
         </Card>
       ) : (
         <Card>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Date</TableHead>
-                <TableHead>Service</TableHead>
-                <TableHead>Song</TableHead>
-                <TableHead>Performers</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Media</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((s) => (
-                <TableRow
-                  key={s.id}
-                  className="cursor-pointer hover:bg-accent/40"
-                  onClick={() => navigate({to: '/music/specials/$id', params: {id: String(s.id)}})}
-                >
-                  <TableCell className="whitespace-nowrap">{formatDate(s.date)}</TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    {serviceTimes.label(s.serviceTimeId, s.serviceLabel)}
-                  </TableCell>
-                  <TableCell>
-                    <Link to="/music/specials/$id" params={{id: String(s.id)}} className="hover:underline">
-                      {s.songTitle}
-                    </Link>
-                  </TableCell>
-                  <TableCell className="max-w-xs truncate" title={formatPerformers(s)}>
-                    {formatPerformers(s)}
-                  </TableCell>
-                  <TableCell>{SPECIAL_TYPE_LABELS[s.type]}</TableCell>
-                  <TableCell>
-                    <Badge className={STATUS_STYLE[s.status]}>{SPECIAL_STATUS_LABELS[s.status]}</Badge>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex gap-2 text-muted-foreground">
-                      {s.youtubeUrl ? <Video className="h-4 w-4 text-red-600" /> : null}
-                      {s.sheetMusicPath ? <FileText className="h-4 w-4 text-blue-600" /> : null}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <DataTable
+            data={rows}
+            columns={columns}
+            getRowId={(s) => String(s.id)}
+            onRowClick={(s) => navigate({to: '/music/specials/$id', params: {id: String(s.id)}})}
+          />
         </Card>
       )}
     </div>

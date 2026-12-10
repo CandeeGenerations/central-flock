@@ -4,22 +4,22 @@ import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {SearchInput} from '@/components/ui/search-input'
 import {SearchableSelect} from '@/components/ui/searchable-select'
 import {InlineSpinner} from '@/components/ui/spinner'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {Textarea} from '@/components/ui/textarea'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {type Person, addGroupMembers, createMacContact, deletePerson, removeGroupMembers, updatePerson} from '@/lib/api'
 import {formatFullName} from '@/lib/format'
 import {groupsQueries} from '@/lib/queries/groups'
 import {peopleQueries} from '@/lib/queries/people'
 import {queryKeys} from '@/lib/query-keys'
 import {cn, maskPhoneDisplay, phoneToE164} from '@/lib/utils'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
 import {ArrowLeft, Contact, MessageSquare, Save, Trash2, UserMinus, UserPlus, X} from 'lucide-react'
@@ -27,6 +27,39 @@ import {useMemo, useRef, useState} from 'react'
 import {toast} from 'sonner'
 
 const routeApi = getRouteApi('/_app/people/$id')
+
+type PersonGroup = {id: number; name: string}
+
+const column = dataTableColumns<PersonGroup>()
+
+function groupColumns(onRemove: (group: PersonGroup) => void) {
+  return column.columns([
+    column.display({
+      id: 'name',
+      header: 'Name',
+      meta: {cellClassName: 'font-medium'},
+      cell: ({row}) => row.original.name,
+    }),
+    column.display({
+      id: 'actions',
+      header: 'Actions',
+      meta: {headerClassName: 'w-16'},
+      cell: ({row}) => (
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={(e) => {
+            e.stopPropagation()
+            onRemove(row.original)
+          }}
+          title={`Remove from ${row.original.name}`}
+        >
+          <Trash2 className="h-4 w-4 text-destructive" />
+        </Button>
+      ),
+    }),
+  ])
+}
 
 export function PersonDetailPage() {
   const {id} = routeApi.useParams()
@@ -38,7 +71,7 @@ export function PersonDetailPage() {
   const [addGroupOpen, setAddGroupOpen] = useState(false)
   const [selectedGroupIds, setSelectedGroupIds] = useState<Set<number>>(new Set())
   const [groupSearch, setGroupSearch] = useState('')
-  const debouncedGroupSearch = useDebouncedValue(groupSearch, 200)
+  const [debouncedGroupSearch] = useDebouncedValue(groupSearch, {wait: 200})
   const [groupHighlight, setGroupHighlight] = useState(-1)
   const groupSearchRef = useRef<HTMLInputElement>(null)
   const [removeAllConfirmOpen, setRemoveAllConfirmOpen] = useState(false)
@@ -129,6 +162,9 @@ export function PersonDetailPage() {
       toast.success('Removed from group')
     },
   })
+
+  const removeGroup = removeGroupMutation.mutate
+  const columns = useMemo(() => groupColumns((group) => removeGroup(group.id)), [removeGroup])
 
   const startEditing = () => {
     if (person) {
@@ -522,39 +558,13 @@ export function PersonDetailPage() {
           </div>
         </CardHeader>
         {person.groups && person.groups.length > 0 ? (
-          <div className="overflow-x-auto border-t">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead className="w-16">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {[...person.groups]
-                  .sort((a, b) => a.name.localeCompare(b.name))
-                  .map((g) => (
-                    <TableRow
-                      key={g.id}
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => navigate({to: '/groups/$id', params: {id: String(g.id)}})}
-                    >
-                      <TableCell className="font-medium">{g.name}</TableCell>
-                      <TableCell onClick={(e) => e.stopPropagation()}>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => removeGroupMutation.mutate(g.id)}
-                          title={`Remove from ${g.name}`}
-                        >
-                          <Trash2 className="h-4 w-4 text-destructive" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-              </TableBody>
-            </Table>
-          </div>
+          <DataTable
+            data={[...person.groups].sort((a, b) => a.name.localeCompare(b.name))}
+            columns={columns}
+            getRowId={(g) => String(g.id)}
+            onRowClick={(g) => navigate({to: '/groups/$id', params: {id: String(g.id)}})}
+            containerClassName="overflow-x-auto border-t"
+          />
         ) : (
           <CardContent>
             <p className="text-muted-foreground text-sm">Not a member of any groups</p>

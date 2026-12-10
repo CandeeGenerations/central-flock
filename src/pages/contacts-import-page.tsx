@@ -2,10 +2,17 @@ import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Input} from '@/components/ui/input'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
-import {type MacContactMatch, dismissContacts, importMacContacts, undismissContact, updatePerson} from '@/lib/api'
+import {
+  type DismissedContact,
+  type MacContactMatch,
+  dismissContacts,
+  importMacContacts,
+  undismissContact,
+  updatePerson,
+} from '@/lib/api'
 import {contactsQueries} from '@/lib/queries/contacts'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
@@ -25,6 +32,9 @@ import {
 } from 'lucide-react'
 import {useMemo, useState} from 'react'
 import {toast} from 'sonner'
+
+const contactColumn = dataTableColumns<MacContactMatch>()
+const dismissedColumn = dataTableColumns<DismissedContact>()
 
 export function ContactsImportPage() {
   const queryClient = useQueryClient()
@@ -159,6 +169,180 @@ export function ContactsImportPage() {
       return next
     })
   }
+
+  const contactColumns = contactColumn.columns([
+    contactColumn.display({
+      id: 'select',
+      header: () => (
+        <Checkbox
+          checked={selectableContacts.length > 0 && selected.size === selectableContacts.length}
+          onCheckedChange={toggleAll}
+        />
+      ),
+      meta: {headerClassName: 'w-10'},
+      cell: ({row}) =>
+        row.original.matchStatus !== 'exists' && (
+          <Checkbox checked={selected.has(row.original.id)} onCheckedChange={() => toggleOne(row.original.id)} />
+        ),
+    }),
+    contactColumn.display({
+      id: 'name',
+      header: 'Name',
+      cell: ({row}) => {
+        const contact = row.original
+        return (
+          <div>
+            {contact.existingPersonId ? (
+              <Link
+                to="/people/$id"
+                params={{id: String(contact.existingPersonId)}}
+                className="font-medium text-primary hover:underline inline-flex items-center gap-1"
+              >
+                {contact.firstName} {contact.lastName}
+                <ExternalLink className="h-3 w-3" />
+              </Link>
+            ) : (
+              <span className="font-medium">
+                {contact.firstName} {contact.lastName}
+              </span>
+            )}
+            {contact.differences && (
+              <div className="text-xs mt-1 space-y-0.5">
+                {contact.differences.map((diff) => (
+                  <div key={diff.field} className="text-orange-600 dark:text-orange-400">
+                    <span className="font-medium">{diff.field === 'firstName' ? 'First' : 'Last'}:</span>{' '}
+                    <span className="line-through opacity-60">{diff.existing}</span> <span>&rarr; {diff.contact}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )
+      },
+    }),
+    contactColumn.display({
+      id: 'phone',
+      header: 'Phone',
+      cell: ({row}) => (
+        <div className="space-y-0.5">
+          {row.original.phones.map((p, i) => (
+            <div key={i} className="flex items-center gap-1.5 text-sm">
+              <Phone className="h-3 w-3 text-muted-foreground" />
+              <span>{p.value}</span>
+              <span className="text-xs text-muted-foreground">({p.label})</span>
+            </div>
+          ))}
+        </div>
+      ),
+    }),
+    contactColumn.display({
+      id: 'status',
+      header: 'Status',
+      cell: ({row}) => {
+        const status = row.original.matchStatus
+        if (status === 'exists')
+          return (
+            <Badge variant="outline" className="border-green-500 text-green-600">
+              Imported
+            </Badge>
+          )
+        if (status === 'differs')
+          return (
+            <Badge variant="outline" className="border-orange-500 text-orange-600">
+              Differs
+            </Badge>
+          )
+        return (
+          <Badge variant="outline" className="border-blue-500 text-blue-600">
+            New
+          </Badge>
+        )
+      },
+    }),
+    contactColumn.display({
+      id: 'actions',
+      header: '',
+      meta: {headerClassName: 'w-10'},
+      cell: ({row}) => {
+        const contact = row.original
+        return (
+          <div className="flex items-center gap-1">
+            {contact.matchStatus === 'differs' && (
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 hover:bg-blue-100 dark:hover:bg-blue-950/30"
+                      onClick={() => updateMutation.mutate(contact)}
+                      disabled={updateMutation.isPending}
+                    >
+                      <RefreshCw className="h-4 w-4 text-blue-600" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Update contact in Central Flock</TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )}
+            {contact.matchStatus !== 'exists' && (
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="group/dismiss h-8 w-8 hover:bg-destructive"
+                      onClick={() => dismissMutation.mutate([contact])}
+                    >
+                      <Trash2 className="h-4 w-4 text-muted-foreground group-hover/dismiss:text-white" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Dismiss contact</TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )}
+          </div>
+        )
+      },
+    }),
+  ])
+
+  const dismissedColumns = dismissedColumn.columns([
+    dismissedColumn.display({
+      id: 'name',
+      header: 'Name',
+      cell: ({row}) => `${row.original.firstName ?? ''} ${row.original.lastName ?? ''}`,
+    }),
+    dismissedColumn.display({
+      id: 'dismissedAt',
+      header: 'Dismissed',
+      meta: {cellClassName: 'text-sm text-muted-foreground'},
+      cell: ({row}) => new Date(row.original.dismissedAt).toLocaleDateString(),
+    }),
+    dismissedColumn.display({
+      id: 'restore',
+      header: '',
+      meta: {headerClassName: 'w-10'},
+      cell: ({row}) => (
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                onClick={() => undismissMutation.mutate(row.original.contactId)}
+              >
+                <RotateCcw className="h-4 w-4 text-muted-foreground" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Restore contact</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      ),
+    }),
+  ])
 
   if (isLoading) {
     return (
@@ -319,145 +503,19 @@ export function ContactsImportPage() {
 
       {/* Contacts table */}
       <div className="border rounded-lg overflow-auto max-h-[60vh] bg-card">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-10">
-                <Checkbox
-                  checked={selectableContacts.length > 0 && selected.size === selectableContacts.length}
-                  onCheckedChange={toggleAll}
-                />
-              </TableHead>
-              <TableHead>Name</TableHead>
-              <TableHead>Phone</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="w-10" />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filtered.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
-                  {search ? 'No contacts match your search' : 'No contacts found'}
-                </TableCell>
-              </TableRow>
-            )}
-            {filtered.map((contact) => (
-              <TableRow
-                key={contact.id}
-                className={
-                  contact.matchStatus === 'exists'
-                    ? 'bg-green-50 dark:bg-green-950/10'
-                    : contact.matchStatus === 'differs'
-                      ? 'bg-orange-50 dark:bg-orange-950/20'
-                      : ''
-                }
-              >
-                <TableCell>
-                  {contact.matchStatus !== 'exists' && (
-                    <Checkbox checked={selected.has(contact.id)} onCheckedChange={() => toggleOne(contact.id)} />
-                  )}
-                </TableCell>
-                <TableCell>
-                  <div>
-                    {contact.existingPersonId ? (
-                      <Link
-                        to="/people/$id"
-                        params={{id: String(contact.existingPersonId)}}
-                        className="font-medium text-primary hover:underline inline-flex items-center gap-1"
-                      >
-                        {contact.firstName} {contact.lastName}
-                        <ExternalLink className="h-3 w-3" />
-                      </Link>
-                    ) : (
-                      <span className="font-medium">
-                        {contact.firstName} {contact.lastName}
-                      </span>
-                    )}
-                    {contact.differences && (
-                      <div className="text-xs mt-1 space-y-0.5">
-                        {contact.differences.map((diff) => (
-                          <div key={diff.field} className="text-orange-600 dark:text-orange-400">
-                            <span className="font-medium">{diff.field === 'firstName' ? 'First' : 'Last'}:</span>{' '}
-                            <span className="line-through opacity-60">{diff.existing}</span>{' '}
-                            <span>&rarr; {diff.contact}</span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <div className="space-y-0.5">
-                    {contact.phones.map((p, i) => (
-                      <div key={i} className="flex items-center gap-1.5 text-sm">
-                        <Phone className="h-3 w-3 text-muted-foreground" />
-                        <span>{p.value}</span>
-                        <span className="text-xs text-muted-foreground">({p.label})</span>
-                      </div>
-                    ))}
-                  </div>
-                </TableCell>
-                <TableCell>
-                  {contact.matchStatus === 'exists' && (
-                    <Badge variant="outline" className="border-green-500 text-green-600">
-                      Imported
-                    </Badge>
-                  )}
-                  {contact.matchStatus === 'differs' && (
-                    <Badge variant="outline" className="border-orange-500 text-orange-600">
-                      Differs
-                    </Badge>
-                  )}
-                  {contact.matchStatus === 'new' && (
-                    <Badge variant="outline" className="border-blue-500 text-blue-600">
-                      New
-                    </Badge>
-                  )}
-                </TableCell>
-                <TableCell>
-                  <div className="flex items-center gap-1">
-                    {contact.matchStatus === 'differs' && (
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 hover:bg-blue-100 dark:hover:bg-blue-950/30"
-                              onClick={() => updateMutation.mutate(contact)}
-                              disabled={updateMutation.isPending}
-                            >
-                              <RefreshCw className="h-4 w-4 text-blue-600" />
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>Update contact in Central Flock</TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    )}
-                    {contact.matchStatus !== 'exists' && (
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="group/dismiss h-8 w-8 hover:bg-destructive"
-                              onClick={() => dismissMutation.mutate([contact])}
-                            >
-                              <Trash2 className="h-4 w-4 text-muted-foreground group-hover/dismiss:text-white" />
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>Dismiss contact</TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    )}
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <DataTable
+          data={filtered}
+          columns={contactColumns}
+          getRowId={(c) => c.id}
+          rowClassName={(row) =>
+            row.original.matchStatus === 'exists'
+              ? 'bg-green-50 dark:bg-green-950/10'
+              : row.original.matchStatus === 'differs'
+                ? 'bg-orange-50 dark:bg-orange-950/20'
+                : undefined
+          }
+          emptyMessage={search ? 'No contacts match your search' : 'No contacts found'}
+        />
       </div>
 
       {/* Dismissed contacts section */}
@@ -473,51 +531,12 @@ export function ContactsImportPage() {
 
         {showDismissed && dismissedData && (
           <div className="mt-3 border rounded-lg overflow-auto max-h-64 bg-card">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Dismissed</TableHead>
-                  <TableHead className="w-10" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {dismissedData.contacts.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={3} className="text-center text-muted-foreground py-4">
-                      No dismissed contacts
-                    </TableCell>
-                  </TableRow>
-                )}
-                {dismissedData.contacts.map((dc) => (
-                  <TableRow key={dc.id}>
-                    <TableCell>
-                      {dc.firstName} {dc.lastName}
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {new Date(dc.dismissedAt).toLocaleDateString()}
-                    </TableCell>
-                    <TableCell>
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8"
-                              onClick={() => undismissMutation.mutate(dc.contactId)}
-                            >
-                              <RotateCcw className="h-4 w-4 text-muted-foreground" />
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>Restore contact</TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable
+              data={dismissedData.contacts}
+              columns={dismissedColumns}
+              getRowId={(dc) => String(dc.id)}
+              emptyMessage="No dismissed contacts"
+            />
           </div>
         )}
       </div>

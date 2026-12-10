@@ -8,6 +8,18 @@ describe('toolsFor', () => {
   it('offers only the tools in the approved Areas', () => {
     expect(toolsFor(['nursery:read'])).toEqual(['get_nursery_day'])
     expect(toolsFor(['devotions:read'])).toEqual(['get_scripture_history', 'check_scripture_references'])
+    expect(toolsFor(['calendar:read'])).toEqual(['get_calendar_events', 'lookup_calendar_events'])
+    expect(toolsFor(['calendar:write'])).toEqual([
+      'create_calendar_event',
+      'update_calendar_event',
+      'delete_calendar_event',
+    ])
+    expect(toolsFor(['prayer:read'])).toEqual(['get_prayer_chain_drafts'])
+    expect(toolsFor(['prayer:write'])).toEqual([
+      'get_prayer_chain_template',
+      'create_prayer_chain_draft',
+      'update_prayer_chain_draft',
+    ])
     expect(toolsFor([])).toEqual([])
   })
 

@@ -1,11 +1,16 @@
 import {McpServer} from '@modelcontextprotocol/sdk/server/mcp.js'
 import {WebStandardStreamableHTTPServerTransport} from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
-import type {CallToolResult} from '@modelcontextprotocol/sdk/types.js'
 import {z} from 'zod'
 
 import type {BotArea} from '../lib/bot-areas.js'
+import type {BotGrant} from '../services/bots.js'
 import {isIsoDate, loadNurseryDay, nextSunday} from '../services/nursery-day.js'
 import {MAX_CHECK_REFERENCES, checkScriptureReferences, scriptureHistory} from '../services/scripture-history.js'
+import {CALENDAR_TOOLS} from './calendar-tools.js'
+import {PRAYER_TOOLS} from './prayer-tools.js'
+import {type Tool, compactJson, json, toolContext} from './tool.js'
+
+export {toolContext} from './tool.js'
 
 // Central Flock's MCP server (plans/central-flock-mcp.md): one server at /mcp, its tools grouped by
 // Area. A request carries a Bot's access token (server/start/oauth.ts checks it), and the server built
@@ -13,23 +18,6 @@ import {MAX_CHECK_REFERENCES, checkScriptureReferences, scriptureHistory} from '
 //
 // Stateless: every request gets a fresh server and transport, answered as plain JSON, so nothing is
 // kept between requests and the one-replica rule (docs/conventions/schedulers.md) doesn't come into it.
-
-interface Tool {
-  name: string
-  area: BotArea
-  register: (server: McpServer) => void
-}
-
-const json = (value: unknown): CallToolResult => ({
-  content: [{type: 'text', text: JSON.stringify(value, null, 2)}],
-  structuredContent: value as Record<string, unknown>,
-})
-
-// Compact JSON for the long history: whitespace would roughly double it.
-const compactJson = (value: unknown): CallToolResult => ({
-  content: [{type: 'text', text: JSON.stringify(value)}],
-  structuredContent: value as Record<string, unknown>,
-})
 
 const isoDate = z.string().refine(isIsoDate, 'Use YYYY-MM-DD').optional()
 
@@ -116,6 +104,8 @@ const TOOLS: Tool[] = [
         },
       ),
   },
+  ...CALENDAR_TOOLS,
+  ...PRAYER_TOOLS,
 ]
 
 /** The tool names a token with these Areas is offered. */
@@ -123,7 +113,7 @@ export function toolsFor(areas: BotArea[]): string[] {
   return TOOLS.filter((t) => areas.includes(t.area)).map((t) => t.name)
 }
 
-export function buildMcpServer(areas: BotArea[]): McpServer {
+export function buildMcpServer(grant: BotGrant, origin = ''): McpServer {
   const server = new McpServer(
     {
       name: 'central-flock',
@@ -132,17 +122,20 @@ export function buildMcpServer(areas: BotArea[]): McpServer {
     },
     {
       instructions:
-        'Central Flock is a church management app. These tools read its data; they never send texts or ' +
-        'messages. You see only the areas you were approved for.',
+        'Central Flock is a church management app. These tools read its data, and some change it; none ' +
+        'sends texts or messages. You see only the areas you were approved for. Every change you make ' +
+        'is listed in your activity in Central Flock, and calendar changes can be undone in its History. ' +
+        'Prayer chains are only ever Drafts: hand Tyler the link so he can review one and press Send.',
     },
   )
-  for (const tool of TOOLS) if (areas.includes(tool.area)) tool.register(server)
+  const context = toolContext(grant, origin)
+  for (const tool of TOOLS) if (grant.areas.includes(tool.area)) tool.register(server, context)
   return server
 }
 
-/** Answers one MCP request for a Bot with these Areas. */
-export async function handleMcpRequest(request: Request, areas: BotArea[]): Promise<Response> {
-  const server = buildMcpServer(areas)
+/** Answers one MCP request for a Bot, with the tools its token's Areas allow. */
+export async function handleMcpRequest(request: Request, grant: BotGrant, origin = ''): Promise<Response> {
+  const server = buildMcpServer(grant, origin)
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

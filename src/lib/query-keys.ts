@@ -50,6 +50,8 @@ export const queryKeys = {
   availableCalendars: ['available-calendars'] as const,
   connections: ['connections'] as const,
   bots: ['bots'] as const,
+  /** One Bot's activity list (under the bots prefix, so refreshing the Bots refreshes it too). */
+  botActivity: (botId: string) => ['bots', 'activity', botId] as const,
   /** Settings → Sign-in: whether sign-in is on, and the Owner's Passkeys. */
   signIn: ['sign-in'] as const,
   consentRequest: (params: Record<string, string | undefined>) => ['consent-request', params] as const,

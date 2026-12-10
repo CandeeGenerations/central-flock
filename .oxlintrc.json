@@ -51,7 +51,7 @@
     {
       "files": [
         "server/lib/mac-bridge.ts",
-        "server/services/notify-me.ts",
+        "server/lib/alert-delivery.ts",
         "server/services/settings.ts",
         "server/services/youtube-extract.ts",
         "server/services/events-story/run.ts",
@@ -68,6 +68,7 @@
         "central-flock/no-inline-query-key": "error",
         "central-flock/no-query-fn-outside-factories": "error",
         "central-flock-server/no-static-server-import": "error",
+        "central-flock-hotkeys/no-global-key-listener": "error",
         "no-restricted-imports": [
           "error",
           {
@@ -82,7 +83,8 @@
               }
             ]
           }
-        ]
+        ],
+        "central-flock-tables/use-data-table": "error"
       }
     },
     {
@@ -104,7 +106,13 @@
         "central-flock/no-inline-query-key": "off",
         "central-flock/no-query-fn-outside-factories": "off"
       }
+    },
+    {
+      "files": ["src/components/ui/**"],
+      "rules": {
+        "central-flock-tables/use-data-table": "off"
+      }
     }
   ],
-  "jsPlugins": ["./lint/query-rules.js", "./lint/server-fn-rules.js"]
+  "jsPlugins": ["./lint/query-rules.js", "./lint/server-fn-rules.js", "./lint/hotkey-rules.js", "./lint/table-rules.js"]
 }

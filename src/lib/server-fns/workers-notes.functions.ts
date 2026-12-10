@@ -66,15 +66,6 @@ export const saveWorkersNotesLessonsFn = createServerFn({method: 'POST'})
   .validator((data: {id: number; body: {rows: object[]}}) => idWithBody(data))
   .handler(async ({data}) => (await service()).saveWorkersNotesLessons(data.id, data.body))
 
-// --- Hymn picker --------------------------------------------------------------------------------
-
-export const searchWorkersNotesHymnsFn = createServerFn({method: 'GET'})
-  .validator(async (data: {q?: string}) => {
-    const {queryInput} = await import('../../../server/start/server-fn-input')
-    return queryInput(data)
-  })
-  .handler(async ({data}) => (await service()).searchWorkersNotesHymns(data))
-
 // --- Yearly Themes ------------------------------------------------------------------------------
 
 export const getYearlyThemesFn = createServerFn({method: 'GET'}).handler(async () =>

@@ -4,6 +4,7 @@ import {type DateRange, DateRangePicker} from '@/components/ui/date-range-picker
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
+// oxlint-disable-next-line central-flock-tables/use-data-table -- a quarter grid, not a list: grouped headers (rowSpan/colSpan) and a four-cell inline editor per department. See docs/conventions/tables.md.
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {linreg, trendDelta} from '@/lib/chart-math'
 import {sundaySchoolStatsQueries} from '@/lib/queries/sunday-school'

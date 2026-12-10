@@ -337,8 +337,16 @@ export function revokeToken(form: URLSearchParams, authorization: string | null)
     .run()
 }
 
+/** The Bot behind an MCP request's bearer token, or null. */
+export interface BotGrant {
+  botId: string
+  /** The Bot's own name, e.g. "Grok", for activity and History wording. */
+  botName: string
+  areas: BotArea[]
+}
+
 /** The Bot and Areas behind an MCP request's bearer token, or null. Records the Bot's last use. */
-export function verifyAccessToken(token: string, now = Date.now()): {botId: string; areas: BotArea[]} | null {
+export function verifyAccessToken(token: string, now = Date.now()): BotGrant | null {
   const row = db
     .select()
     .from(schema.botTokens)
@@ -352,7 +360,7 @@ export function verifyAccessToken(token: string, now = Date.now()): {botId: stri
     .where(eq(schema.bots.id, bot.id))
     .run()
   const current = parseAreas(bot.areas)
-  return {botId: bot.id, areas: parseAreas(row.areas).filter((a) => current.includes(a))}
+  return {botId: bot.id, botName: bot.name, areas: parseAreas(row.areas).filter((a) => current.includes(a))}
 }
 
 // ── Settings ─────────────────────────────────────────────────────────────────────────────────────

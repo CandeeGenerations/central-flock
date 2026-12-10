@@ -1,0 +1,28 @@
+// Local oxlint rule for docs/conventions/tables.md: a page's table is the shared DataTable
+// (src/components/ui/data-table.tsx, TanStack Table), never the raw shadcn Table primitives. Registered in
+// .oxlintrc.json (jsPlugins); off only inside src/components/ui. A grid that is not a list (grouped headers,
+// multi-cell editors) disables it on the import line with a reason.
+
+const SEE = 'See docs/conventions/tables.md.'
+const BANNED = new Map([
+  [
+    '@/components/ui/table',
+    'Build tables with DataTable from @/components/ui/data-table, not the raw Table primitives.',
+  ],
+])
+
+export default {
+  meta: {name: 'central-flock-tables'},
+  rules: {
+    'use-data-table': {
+      create(context) {
+        return {
+          ImportDeclaration(node) {
+            const message = BANNED.get(node.source.value)
+            if (message) context.report({node, message: `${message} ${SEE}`})
+          },
+        }
+      },
+    },
+  },
+}

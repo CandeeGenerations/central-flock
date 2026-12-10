@@ -2,9 +2,9 @@ import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Input} from '@/components/ui/input'
 import {SearchInput} from '@/components/ui/search-input'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {peopleQueries} from '@/lib/queries/people'
 import {cn} from '@/lib/utils'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useQueries, useQuery} from '@tanstack/react-query'
 import {X} from 'lucide-react'
 import {useRef, useState} from 'react'
@@ -35,7 +35,7 @@ export function PerformerMultiPicker({
 }: PerformerMultiPickerProps) {
   const [search, setSearch] = useState('')
   const [highlight, setHighlight] = useState(-1)
-  const debounced = useDebouncedValue(search, 200)
+  const [debounced] = useDebouncedValue(search, {wait: 200})
   const [guestInput, setGuestInput] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
 

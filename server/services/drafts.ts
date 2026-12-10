@@ -222,7 +222,7 @@ export function createDraft(input: DraftInput) {
   return draft
 }
 
-/** PUT /api/drafts/:id: replaces every field; groups only when `groupIds` is given. */
+/** PUT /api/drafts/:id: replaces every field (and clears the Bot badge); groups only when `groupIds` is given. */
 export function updateDraft(id: number, input: DraftInput) {
   const {
     name,
@@ -251,6 +251,8 @@ export function updateDraft(id: number, input: DraftInput) {
       scheduledAt: scheduledAt ?? null,
       templateState: templateState ?? null,
       rsvpListId: rsvpListId ?? null,
+      // Saved by you, so no longer "from <Bot>" (plans/central-flock-mcp.md decision 29).
+      botName: null,
       updatedAt: sql`datetime('now')`,
     })
     .where(eq(schema.drafts.id, id))

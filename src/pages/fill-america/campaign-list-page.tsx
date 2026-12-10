@@ -1,15 +1,15 @@
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {DateRangePicker} from '@/components/ui/date-range-picker'
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
-import {type PageSize, Pagination, resolvePageSize} from '@/components/ui/pagination'
+import type {PageSize} from '@/components/ui/pagination'
 import {SearchInput} from '@/components/ui/search-input'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {type CampaignSummary, createCampaign} from '@/lib/fill-america-api'
 import {
   SEASONS,
@@ -139,8 +139,90 @@ export function FillAmericaCampaignListPage() {
   const heatTracts = heatScale(all.map((c) => c.tracts))
   const heatHangers = heatScale(all.map((c) => c.doorHangers))
 
-  const pageSize = resolvePageSize(size, filtered.length)
-  const rows = filtered.slice((page - 1) * pageSize, page * pageSize)
+  const column = dataTableColumns<(typeof filtered)[number]>()
+  const columns = column.columns([
+    column.display({
+      id: 'campaign',
+      header: 'Campaign',
+      meta: {cellClassName: 'font-medium'},
+      cell: ({row}) => {
+        const c = row.original
+        return c.title
+      },
+    }),
+    column.display({
+      id: 'season',
+      header: 'Season',
+
+      cell: ({row}) => {
+        const c = row.original
+        return <Badge variant="secondary">{SEASON_LABELS[c.season]}</Badge>
+      },
+    }),
+    column.display({
+      id: 'weeks',
+      header: 'Weeks',
+      meta: {headerClassName: 'text-center', cellClassName: 'text-center tabular-nums'},
+      cell: ({row}) => {
+        const c = row.original
+        return c.weekCount
+      },
+    }),
+    column.display({
+      id: 'households',
+      header: 'Households',
+      meta: {headerClassName: 'text-center', cellClassName: 'text-center tabular-nums'},
+      cell: ({row}) => {
+        const c = row.original
+        return c.householdCount
+      },
+    }),
+    column.display({
+      id: 'participants',
+      header: 'Participants',
+      meta: {headerClassName: 'text-right', cellClassName: 'text-right tabular-nums'},
+      cell: ({row}) => {
+        const c = row.original
+        return c.uniqueParticipants.toLocaleString()
+      },
+    }),
+    column.display({
+      id: 'hangerGoal',
+      header: 'Hanger Goal',
+      meta: {headerClassName: 'text-right', cellClassName: 'text-muted-foreground text-right tabular-nums'},
+      cell: ({row}) => {
+        const c = row.original
+        return c.doorHangerGoal ? c.doorHangerGoal.toLocaleString() : '—'
+      },
+    }),
+    column.display({
+      id: 'tractGoal',
+      header: 'Tract Goal',
+      meta: {headerClassName: 'text-right', cellClassName: 'text-muted-foreground text-right tabular-nums'},
+      cell: ({row}) => {
+        const c = row.original
+        return c.rosterGoal ? c.rosterGoal.toLocaleString() : '—'
+      },
+    }),
+    column.display({
+      id: 'tracts',
+      header: 'Tracts',
+      meta: {headerClassName: 'text-right', cellClassName: 'text-right tabular-nums'},
+      cell: ({row}) => {
+        const c = row.original
+        return c.tracts.toLocaleString()
+      },
+    }),
+    column.display({
+      id: 'doorHangers',
+      header: 'Door Hangers',
+      meta: {headerClassName: 'text-right', cellClassName: 'text-right tabular-nums'},
+      cell: ({row}) => {
+        const c = row.original
+        return c.doorHangers.toLocaleString()
+      },
+    }),
+  ])
 
   return (
     <div className="space-y-4 p-4 md:p-6">
@@ -161,82 +243,31 @@ export function FillAmericaCampaignListPage() {
         <CardContent className="space-y-3 p-4">
           <SearchInput value={search} onChange={setSearch} placeholder="Search campaigns…" />
           <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Campaign</TableHead>
-                  <TableHead>Season</TableHead>
-                  <TableHead className="text-center">Weeks</TableHead>
-                  <TableHead className="text-center">Households</TableHead>
-                  <TableHead className="text-right">Participants</TableHead>
-                  <TableHead className="text-right">Hanger Goal</TableHead>
-                  <TableHead className="text-right">Tract Goal</TableHead>
-                  <TableHead className="text-right">Tracts</TableHead>
-                  <TableHead className="text-right">Door Hangers</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((c) => (
-                  <TableRow
-                    key={c.id}
-                    className="cursor-pointer"
-                    onClick={() => navigate({to: '/fill-america/$id', params: {id: String(c.id)}})}
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') navigate({to: '/fill-america/$id', params: {id: String(c.id)}})
-                    }}
-                  >
-                    <TableCell className="font-medium">{c.title}</TableCell>
-                    <TableCell>
-                      <Badge variant="secondary">{SEASON_LABELS[c.season]}</Badge>
-                    </TableCell>
-                    <TableCell className="text-center tabular-nums">{c.weekCount}</TableCell>
-                    <TableCell className="text-center tabular-nums">{c.householdCount}</TableCell>
-                    <TableCell className="text-right tabular-nums" style={heatParticipants(c.uniqueParticipants)}>
-                      {c.uniqueParticipants.toLocaleString()}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground text-right tabular-nums">
-                      {c.doorHangerGoal ? c.doorHangerGoal.toLocaleString() : '—'}
-                    </TableCell>
-                    {/* Muted and unshaded like Hanger Goal: these are targets,
-                        not results, so they stay out of the heatmap that
-                        compares campaigns to each other. */}
-                    <TableCell className="text-muted-foreground text-right tabular-nums">
-                      {c.rosterGoal ? c.rosterGoal.toLocaleString() : '—'}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums" style={heatTracts(c.tracts)}>
-                      {c.tracts.toLocaleString()}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums" style={heatHangers(c.doorHangers)}>
-                      {c.doorHangers.toLocaleString()}
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {filtered.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={9} className="text-muted-foreground py-8 text-center">
-                      {q ? 'No campaigns match that search.' : 'No campaigns yet. Create one to get started.'}
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </div>
-          {filtered.length > 0 && (
-            <Pagination
-              page={page}
-              pageSize={pageSize}
-              total={filtered.length}
-              onPageChange={setPage}
-              noun="campaigns"
-              size={size}
-              sizeOptions={CAMPAIGNS_PAGE_SIZES}
-              onSizeChange={(next) => {
-                setSize(next)
-                setPage(1)
+            <DataTable
+              data={filtered}
+              paging={{
+                page,
+                onPageChange: setPage,
+                pageSize: size,
+                noun: 'campaigns',
+                sizeOptions: CAMPAIGNS_PAGE_SIZES,
+                onPageSizeChange: (next) => {
+                  setSize(next)
+                  setPage(1)
+                },
               }}
+              getCellProps={(cell) => {
+                const c = cell.row.original
+                if (cell.column.id === 'participants') return {style: heatParticipants(c.uniqueParticipants)}
+                if (cell.column.id === 'tracts') return {style: heatTracts(c.tracts)}
+                if (cell.column.id === 'doorHangers') return {style: heatHangers(c.doorHangers)}
+              }}
+              columns={columns}
+              getRowId={(c) => String(c.id)}
+              onRowClick={(c) => navigate({to: '/fill-america/$id', params: {id: String(c.id)}})}
+              emptyMessage={q ? 'No campaigns match that search.' : 'No campaigns yet. Create one to get started.'}
             />
-          )}
+          </div>
         </CardContent>
       </Card>
 

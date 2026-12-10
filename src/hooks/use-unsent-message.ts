@@ -1,5 +1,6 @@
 import {clearUnsent, writeUnsent} from '@/lib/unsent-message'
-import {useCallback, useEffect, useRef} from 'react'
+import {Debouncer} from '@tanstack/react-pacer'
+import {useCallback, useEffect, useRef, useState} from 'react'
 
 const DEBOUNCE_MS = 500
 
@@ -17,9 +18,9 @@ type Options<T> = {
 /**
  * Writes the compose form to localStorage as an Unsent Message.
  *
- * Deliberately holds no state: the snapshot lives in a ref and the debounce is a bare
- * setTimeout, so typing never causes a re-render of the compose page. `useDebouncedValue`
- * cannot be used here — it re-renders on every debounce tick.
+ * Deliberately holds no state: the snapshot lives in a ref and the debounce is a plain Pacer
+ * `Debouncer` (not a hook), so typing never causes a re-render of the compose page.
+ * `useDebouncedValue` cannot be used here — it re-renders on every debounce tick.
  *
  * Also flushes synchronously on pagehide/visibilitychange, which is the case that
  * actually matters: iOS freezes a backgrounded standalone app, so a pending debounce
@@ -39,14 +40,25 @@ export function useUnsentAutosave<T>({key, snapshot, baseline, enabled}: Options
     else writeUnsent(current.key, current.snapshot)
   }, [])
 
-  // No dependency array: this runs after every commit, so each keystroke resets the
-  // timer. That is the debounce, and it costs no state and no extra render.
+  // A non-reactive Debouncer: created once, it never touches React state.
+  // flush reads the ref only when the debounce fires, never during render.
+  // oxlint-disable-next-line react-hooks/refs
+  const [debouncer] = useState(() => new Debouncer(flush, {wait: DEBOUNCE_MS}))
+
+  // No dependency array: this runs after every commit, so each keystroke restarts the
+  // debounce. It costs no state and no extra render.
   useEffect(() => {
     latest.current = {key, snapshot, baseline, enabled}
-    if (!enabled || baseline === null) return
-    const timer = setTimeout(flush, DEBOUNCE_MS)
-    return () => clearTimeout(timer)
+    if (!enabled || baseline === null) {
+      debouncer.cancel()
+      return
+    }
+    debouncer.maybeExecute()
   })
+
+  // Leaving the page cancels a pending write, as the old per-commit timer's cleanup did; the
+  // pagehide and visibilitychange flushes below are what save on the way out.
+  useEffect(() => () => debouncer.cancel(), [debouncer])
 
   useEffect(() => {
     const onVisibilityChange = () => {

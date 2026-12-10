@@ -1,10 +1,10 @@
 import {Button} from '@/components/ui/button'
 import {Card} from '@/components/ui/card'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {
   type Household,
   createHousehold,
@@ -78,6 +78,92 @@ export function FillAmericaHouseholdsSection() {
   if (isLoading) return <PageSpinner />
   const list = departments ?? []
 
+  const column = dataTableColumns<(typeof list)[number]>()
+  const columns = column.columns([
+    column.display({
+      id: 'order',
+      header: 'Order',
+      meta: {headerClassName: 'w-20'},
+      cell: ({row}) => {
+        const i = row.index
+        return (
+          <div className="flex gap-0.5">
+            <Button variant="ghost" size="icon" disabled={i === 0} onClick={() => move(i, -1)}>
+              <ArrowUp className="h-4 w-4" />
+            </Button>
+            <Button variant="ghost" size="icon" disabled={i === list.length - 1} onClick={() => move(i, 1)}>
+              <ArrowDown className="h-4 w-4" />
+            </Button>
+          </div>
+        )
+      },
+    }),
+    column.display({
+      id: 'name',
+      header: 'Name',
+      meta: {cellClassName: 'font-medium'},
+      cell: ({row}) => {
+        const d = row.original
+        return d.name
+      },
+    }),
+    column.display({
+      id: 'campaigns',
+      header: 'Campaigns',
+      meta: {headerClassName: 'text-center', cellClassName: 'text-muted-foreground text-center tabular-nums'},
+      cell: ({row}) => {
+        const d = row.original
+        return d.campaignCount
+      },
+    }),
+    column.display({
+      id: 'totalTracts',
+      header: 'Total tracts',
+      meta: {headerClassName: 'text-right', cellClassName: 'text-muted-foreground text-right tabular-nums'},
+      cell: ({row}) => {
+        const d = row.original
+        return d.totalTracts.toLocaleString()
+      },
+    }),
+    column.display({
+      id: 'active',
+      header: 'Active',
+      meta: {headerClassName: 'text-center', cellClassName: 'text-center'},
+      cell: ({row}) => {
+        const d = row.original
+        return (
+          <Button variant="ghost" size="sm" onClick={() => toggleMutation.mutate({id: d.id, active: !d.active})}>
+            {d.active ? 'Active' : 'Retired'}
+          </Button>
+        )
+      },
+    }),
+    column.display({
+      id: 'col5',
+      header: '',
+      meta: {headerClassName: 'w-24'},
+      cell: ({row}) => {
+        const d = row.original
+        return (
+          <div className="flex gap-1">
+            <Button variant="ghost" size="icon" onClick={() => setEditing(d)}>
+              <Pencil className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              disabled={d.campaignCount > 0}
+              title={d.campaignCount > 0 ? 'Retire instead — it is on a campaign roster' : 'Delete'}
+              onClick={() => deleteMutation.mutate(d.id)}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
+        )
+      },
+    }),
+  ])
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -94,71 +180,16 @@ export function FillAmericaHouseholdsSection() {
 
       <Card size="sm">
         <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-20">Order</TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead className="text-center">Campaigns</TableHead>
-                <TableHead className="text-right">Total tracts</TableHead>
-                <TableHead className="text-center">Active</TableHead>
-                <TableHead className="w-24" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {list.map((d, i) => (
-                <TableRow key={d.id} className={d.active ? '' : 'opacity-50'}>
-                  <TableCell>
-                    <div className="flex gap-0.5">
-                      <Button variant="ghost" size="icon" disabled={i === 0} onClick={() => move(i, -1)}>
-                        <ArrowUp className="h-4 w-4" />
-                      </Button>
-                      <Button variant="ghost" size="icon" disabled={i === list.length - 1} onClick={() => move(i, 1)}>
-                        <ArrowDown className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                  <TableCell className="font-medium">{d.name}</TableCell>
-                  <TableCell className="text-muted-foreground text-center tabular-nums">{d.campaignCount}</TableCell>
-                  <TableCell className="text-muted-foreground text-right tabular-nums">
-                    {d.totalTracts.toLocaleString()}
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => toggleMutation.mutate({id: d.id, active: !d.active})}
-                    >
-                      {d.active ? 'Active' : 'Retired'}
-                    </Button>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex gap-1">
-                      <Button variant="ghost" size="icon" onClick={() => setEditing(d)}>
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        disabled={d.campaignCount > 0}
-                        title={d.campaignCount > 0 ? 'Retire instead — it is on a campaign roster' : 'Delete'}
-                        onClick={() => deleteMutation.mutate(d.id)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {list.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-muted-foreground py-8 text-center">
-                    No households yet. Add one to get started.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
+          <DataTable
+            data={list}
+            columns={columns}
+            getRowId={(d) => String(d.id)}
+            rowClassName={(tableRow) => {
+              const d = tableRow.original
+              return d.active ? '' : 'opacity-50'
+            }}
+            emptyMessage="No households yet. Add one to get started."
+          />
         </div>
       </Card>
 

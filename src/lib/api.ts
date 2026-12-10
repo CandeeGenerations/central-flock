@@ -1,7 +1,13 @@
 import type {RepeatRule} from '@/lib/repeat-rules'
 import {saveExportedFile} from '@/lib/save-exported-file'
 import {isGatewayStatus} from '@/lib/server-fn'
-import {decideConsentFn, getBotsFn, getConsentRequestFn, switchOffBotFn} from '@/lib/server-fns/bots.functions'
+import {
+  decideConsentFn,
+  getBotActivityFn,
+  getBotsFn,
+  getConsentRequestFn,
+  switchOffBotFn,
+} from '@/lib/server-fns/bots.functions'
 import {
   applyCalendarPrintDayOverrideFn,
   createCalendarPrintEventFn,
@@ -498,6 +504,8 @@ export interface Draft {
   scheduledAt: string | null
   templateState: string | null
   rsvpListId: number | null
+  /** The Bot that last started or edited it ("from Grok"); null when you did. */
+  botName: string | null
   recipientCount?: number
   renderedPreview?: string | null
   extraNames?: string[]
@@ -759,6 +767,29 @@ export function disconnectConnection(provider: ConnectionProvider): Promise<{ok:
   return disconnectConnectionFn({data: {provider}})
 }
 
+// Newest-first lists read a page at a time (server/lib/paged.ts): pass `nextCursor` for the next page.
+export interface Paged<T> {
+  entries: T[]
+  nextCursor: number | null
+}
+
+// One Change in a History (CONTEXT.md → History, Change), shown by the shared History slide-over
+// (src/components/history/history-controls.tsx).
+export interface HistoryEntry {
+  id: number
+  description: string
+  createdAt: string // UTC 'YYYY-MM-DD HH:MM:SS'
+  undone: boolean
+  isBaseline: boolean
+}
+
+/** One page of a History, with the undo/redo state and the current Change, which every page carries. */
+export interface HistoryPage extends Paged<HistoryEntry> {
+  canUndo: boolean
+  canRedo: boolean
+  currentId: number | null
+}
+
 // Bots: outside AIs signed in through MCP, shown as the Shepherd's Assistant (server/services/bots.ts)
 export interface BotAreaSummary {
   id: string
@@ -808,6 +839,20 @@ export function fetchBots(): Promise<BotSummary[]> {
 
 export function switchOffBot(id: string): Promise<{ok: boolean}> {
   return switchOffBotFn({data: {id}})
+}
+
+/** One change a Bot made through MCP (plans/central-flock-mcp.md decision 29). */
+export interface BotActivityEntry {
+  id: number
+  tool: string
+  description: string
+  /** An app path to what changed, or null. */
+  link: string | null
+  createdAt: string // UTC 'YYYY-MM-DD HH:MM:SS'
+}
+
+export function fetchBotActivity(botId: string, cursor?: number): Promise<Paged<BotActivityEntry>> {
+  return getBotActivityFn({data: {botId, cursor}})
 }
 
 // Events Story (weekly "Upcoming events" Instagram/Facebook Story — server/services/events-story)
@@ -1315,23 +1360,9 @@ export function applyCalendarPrintDayOverride(
   return applyCalendarPrintDayOverrideFn({data: {year, month, body: data}})
 }
 
-// Calendar Print History (docs/adr/0041)
-export interface CalendarPrintHistoryEntry {
-  id: number
-  description: string
-  createdAt: string // UTC 'YYYY-MM-DD HH:MM:SS'
-  undone: boolean
-  isBaseline: boolean
-}
-
-export interface CalendarPrintHistory {
-  entries: CalendarPrintHistoryEntry[]
-  canUndo: boolean
-  canRedo: boolean
-}
-
-export function fetchCalendarPrintHistory() {
-  return getCalendarPrintHistoryFn()
+// Calendar Print History (docs/adr/0041), read a page at a time through the shared History slide-over
+export function fetchCalendarPrintHistory(cursor?: number): Promise<HistoryPage> {
+  return getCalendarPrintHistoryFn({data: {cursor}})
 }
 
 export function undoCalendarPrint() {

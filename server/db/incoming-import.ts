@@ -37,12 +37,14 @@ function migrateCopy(dbPath: string): void {
 }
 
 // Bots signed in to production must never work against a copy (plans/central-flock-mcp.md decision
-// 13): drop every Bot and token from the copy, so Grok is only ever connected to production.
+// 13): drop every Bot, token and activity row from the copy, so Grok is only ever connected to production.
 function clearBots(dbPath: string): void {
   const conn = new Database(dbPath)
   try {
     const has = conn.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'bots'").get()
     if (!has) return
+    const hasActivity = conn.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'bot_activity'").get()
+    if (hasActivity) conn.exec('DELETE FROM bot_activity;')
     conn.exec('DELETE FROM bot_tokens; DELETE FROM bots;')
   } finally {
     conn.close()

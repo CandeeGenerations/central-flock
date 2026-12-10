@@ -1,11 +1,11 @@
 import {CollapsibleNavGroup, NavPopoverProvider} from '@/components/collapsible-nav-group'
 import {CommandPaletteProvider} from '@/components/command-palette-provider'
+import {HotkeyLabel} from '@/components/hotkey-label'
 import {Sheet, SheetContent, SheetTitle, SheetTrigger} from '@/components/ui/sheet'
 import {Toaster} from '@/components/ui/sonner'
 import {Spinner} from '@/components/ui/spinner'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {useCommandPalette} from '@/hooks/use-command-palette'
-import {useKeyboardShortcuts} from '@/hooks/use-keyboard-shortcuts'
 import {usePrayerRequest} from '@/hooks/use-prayer-request'
 import {useRouteVisitLogger} from '@/hooks/use-route-visit-logger'
 import {useSidebarCollapsed} from '@/hooks/use-sidebar-collapsed'
@@ -18,6 +18,7 @@ import {queryKeys} from '@/lib/query-keys'
 import {useTheme} from '@/lib/theme-context'
 import {cn} from '@/lib/utils'
 import {LoginPage} from '@/pages/login-page'
+import {useHotkey} from '@tanstack/react-hotkeys'
 import {useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, useLocation, useNavigate} from '@tanstack/react-router'
 import {
@@ -37,9 +38,6 @@ import {type ReactNode, useState} from 'react'
 
 // The app's shell: the login gate, the sidebar, the mobile header, tab bar and FAB, and the
 // Cmd+K palette. The _app layout route (src/routes/_app.tsx) renders it around every page.
-
-const isMac = typeof navigator !== 'undefined' && navigator.platform.toUpperCase().includes('MAC')
-const mod = isMac ? '⌘' : 'Ctrl+'
 
 export function AuthGate({children}: {children: ReactNode}) {
   const {data, isLoading} = useQuery(authQueries.status())
@@ -171,7 +169,9 @@ function SidebarFooter({onNavClick, collapsed}: {onNavClick?: () => void; collap
       >
         <Settings className="h-5 w-5 md:h-4 md:w-4" />
         <span className="flex-1 text-left">Settings</span>
-        <kbd className="text-[10px] font-mono text-sidebar-foreground/50 hidden md:inline">{mod},</kbd>
+        <kbd className="text-[10px] font-mono text-sidebar-foreground/50 hidden md:inline">
+          <HotkeyLabel hotkey="Mod+," />
+        </kbd>
       </button>
       <PrayerRequestButton
         className="flex items-center gap-3 md:gap-2 px-3 py-3 md:py-2 rounded-md text-base md:text-sm hover:bg-sidebar-accent/50 border border-transparent hover:border-border hover:shadow-sm dark:hover:border-transparent dark:hover:shadow-none w-full transition-colors cursor-pointer"
@@ -185,7 +185,9 @@ function SidebarFooter({onNavClick, collapsed}: {onNavClick?: () => void; collap
       >
         {isDark ? <Sun className="h-5 w-5 md:h-4 md:w-4" /> : <Moon className="h-5 w-5 md:h-4 md:w-4" />}
         <span className="flex-1 text-left">{isDark ? 'Light Mode' : 'Dark Mode'}</span>
-        <kbd className="text-[10px] font-mono text-sidebar-foreground/50 hidden md:inline">{mod}D</kbd>
+        <kbd className="text-[10px] font-mono text-sidebar-foreground/50 hidden md:inline">
+          <HotkeyLabel hotkey="Mod+D" />
+        </kbd>
       </button>
       {authStatus?.authRequired && (
         <button
@@ -388,7 +390,14 @@ function tabClass(active: boolean) {
 
 function AppLayout({children}: {children: ReactNode}) {
   const {toggleDark} = useTheme()
-  useKeyboardShortcuts(toggleDark)
+  const navigate = useNavigate()
+  // App-wide shortcuts (docs/conventions/hotkeys.md). They fire in text fields too, as Mod chords do by default.
+  useHotkey('Mod+D', toggleDark, {requireReset: true, meta: {name: 'Toggle dark mode'}})
+  useHotkey('Mod+,', () => navigate({to: '/settings'}), {meta: {name: 'Open Settings'}})
+  // The Compose and Add Person buttons have advertised these since before the hotkeys move, but nothing
+  // handled them, so the browser's own Downloads (⌘J) and Print (⌘P) ran instead.
+  useHotkey('Mod+J', () => navigate({to: '/messages/compose'}), {meta: {name: 'Compose a message'}})
+  useHotkey('Mod+P', () => navigate({to: '/people', search: {add: 1}}), {meta: {name: 'Add a person'}})
   const [collapsed, setCollapsed] = useSidebarCollapsed()
 
   return (

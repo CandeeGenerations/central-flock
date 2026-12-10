@@ -2,6 +2,7 @@ import {DevotionSwapDialog} from '@/components/devotions/devotion-swap-dialog'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
+import {DataTable, type TableSort, dataTableColumns} from '@/components/ui/data-table'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,12 +12,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import {MultiSelect} from '@/components/ui/multi-select'
-import {Pagination} from '@/components/ui/pagination'
 import {SearchInput} from '@/components/ui/search-input'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {formatDate} from '@/lib/date'
 import {
@@ -32,21 +30,10 @@ import {
 } from '@/lib/devotion-api'
 import {devotionsQueries} from '@/lib/queries/devotions'
 import {queryKeys} from '@/lib/query-keys'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, useNavigate} from '@tanstack/react-router'
-import {
-  AlertTriangle,
-  ArrowDown,
-  ArrowRightLeft,
-  ArrowUp,
-  ArrowUpDown,
-  Camera,
-  Check,
-  EllipsisVertical,
-  Flag,
-  Plus,
-  X,
-} from 'lucide-react'
+import {AlertTriangle, ArrowRightLeft, Camera, Check, EllipsisVertical, Flag, Plus, X} from 'lucide-react'
 import {useState} from 'react'
 import {toast} from 'sonner'
 
@@ -195,11 +182,13 @@ const COLUMNS: {key: ColumnKey; label: string; defaultHidden?: boolean}[] = [
 
 const DEFAULT_HIDDEN = COLUMNS.filter((c) => c.defaultHidden).map((c) => c.key)
 
+const column = dataTableColumns<Devotion>()
+
 export function DevotionListPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [search, setSearch] = usePersistedState('devotions.search', '')
-  const debouncedSearch = useDebouncedValue(search, 250)
+  const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const [typeFilters, setTypeFilters] = usePersistedState<string[]>('devotions.typeFilters', [])
   const [statusFilter, setStatusFilter] = usePersistedState('devotions.statusFilter', 'all')
   const [pipelineFilters, setPipelineFilters] = usePersistedState<string[]>('devotions.pipelineFilters', [])
@@ -208,7 +197,7 @@ export function DevotionListPage() {
   const [page, setPage] = usePersistedState('devotions.page', 1)
   const [hiddenColumns, setHiddenColumns] = usePersistedState<ColumnKey[]>('devotions.hiddenColumns', DEFAULT_HIDDEN)
   const isVisible = (key: ColumnKey) => ALWAYS_VISIBLE.includes(key) || !hiddenColumns.includes(key)
-  const visibleColSpan = ALWAYS_VISIBLE.length + COLUMNS.filter((c) => isVisible(c.key)).length + 2 // +flag +menu
+  const columnVisibility = Object.fromEntries(COLUMNS.map((c) => [c.key, isVisible(c.key)]))
 
   const {data: draftCount = 0} = useQuery({...devotionsQueries.scanDrafts(), select: (drafts) => drafts.length})
 
@@ -244,19 +233,73 @@ export function DevotionListPage() {
     onError: (err: Error) => toast.error(err.message),
   })
 
-  const handleSort = (column: 'date' | 'number') => {
-    if (sort === column) {
-      setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))
-    } else {
-      setSort(column)
-      setSortDir(column === 'date' ? 'desc' : 'asc')
-    }
+  const tableSort: TableSort = {id: sort, desc: sortDir === 'desc'}
+  const onSortChange = (next: TableSort) => {
+    if (!next) return
+    setSort(next.id as 'date' | 'number')
+    setSortDir(next.desc ? 'desc' : 'asc')
   }
 
-  const sortIcon = (column: 'date' | 'number') => {
-    if (sort !== column) return <ArrowUpDown className="h-3 w-3 opacity-50" />
-    return sortDir === 'asc' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />
+  const toggle = (devotion: Devotion, field: string) => (e: React.MouseEvent) => {
+    e.stopPropagation()
+    toggleMutation.mutate({id: devotion.id, field})
   }
+  const checkboxColumn = (key: 'produced' | 'rendered' | 'youtube' | 'facebookInstagram' | 'podcast', header: string) =>
+    column.display({
+      id: key,
+      header,
+      meta: {headerClassName: 'text-center', cellClassName: 'text-center'},
+      cell: ({row}) => <CheckboxCell checked={row.original[key]} onClick={toggle(row.original, key)} />,
+    })
+  const columns = column.columns([
+    column.display({
+      id: 'flagged',
+      header: () => <Flag className="h-3.5 w-3.5 text-muted-foreground mx-auto" />,
+      meta: {headerClassName: 'w-10 text-center', cellClassName: 'text-center'},
+      cell: ({row}) => <FlagCell flagged={row.original.flagged} onClick={toggle(row.original, 'flagged')} />,
+    }),
+    column.accessor('date', {
+      header: 'Date',
+      sortDescFirst: true,
+      meta: {cellClassName: 'text-sm text-muted-foreground whitespace-nowrap'},
+      cell: ({getValue}) => formatDate(getValue()),
+    }),
+    column.accessor('number', {
+      header: '#',
+      meta: {cellClassName: 'font-medium tabular-nums'},
+      cell: ({getValue}) => `#${String(getValue()).padStart(3, '0')}`,
+    }),
+    column.display({id: 'type', header: 'Type', cell: ({row}) => <TypeBadge devotion={row.original} />}),
+    column.display({
+      id: 'subcode',
+      header: 'Subcode',
+      meta: {cellClassName: 'font-mono text-xs text-muted-foreground whitespace-nowrap'},
+      cell: ({row}) => row.original.subcode || '—',
+    }),
+    column.display({
+      id: 'reference',
+      header: 'Reference',
+      meta: {cellClassName: 'max-w-48 truncate'},
+      cell: ({row}) => row.original.bibleReference || '—',
+    }),
+    column.display({
+      id: 'song',
+      header: 'Song',
+      meta: {cellClassName: 'max-w-48 truncate text-muted-foreground'},
+      cell: ({row}) => row.original.songName || '—',
+    }),
+    checkboxColumn('produced', 'Produced'),
+    checkboxColumn('rendered', 'R/V'),
+    checkboxColumn('youtube', 'YouTube'),
+    checkboxColumn('facebookInstagram', 'FB/IG'),
+    checkboxColumn('podcast', 'Podcast'),
+    column.display({
+      id: 'menu',
+      header: '',
+      meta: {headerClassName: 'w-10', stopRowClick: true},
+      cell: ({row}) => <CopyMenu devotion={row.original} />,
+    }),
+  ])
 
   return (
     <div className="p-4 md:p-6 space-y-4">
@@ -394,163 +437,20 @@ export function DevotionListPage() {
           </CardContent>
         ) : (
           <>
-            <div className="overflow-x-auto border-t">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-10 text-center">
-                      <Flag className="h-3.5 w-3.5 text-muted-foreground mx-auto" />
-                    </TableHead>
-                    {isVisible('date') && (
-                      <TableHead>
-                        <button
-                          className="flex items-center gap-1 font-bold hover:text-foreground cursor-pointer"
-                          onClick={() => handleSort('date')}
-                        >
-                          Date
-                          {sortIcon('date')}
-                        </button>
-                      </TableHead>
-                    )}
-                    {isVisible('number') && (
-                      <TableHead>
-                        <button
-                          className="flex items-center gap-1 font-bold hover:text-foreground cursor-pointer"
-                          onClick={() => handleSort('number')}
-                        >
-                          #{sortIcon('number')}
-                        </button>
-                      </TableHead>
-                    )}
-                    {isVisible('type') && <TableHead>Type</TableHead>}
-                    {isVisible('subcode') && <TableHead>Subcode</TableHead>}
-                    {isVisible('reference') && <TableHead>Reference</TableHead>}
-                    {isVisible('song') && <TableHead>Song</TableHead>}
-                    {isVisible('produced') && <TableHead className="text-center">Produced</TableHead>}
-                    {isVisible('rendered') && <TableHead className="text-center">R/V</TableHead>}
-                    {isVisible('youtube') && <TableHead className="text-center">YouTube</TableHead>}
-                    {isVisible('facebookInstagram') && <TableHead className="text-center">FB/IG</TableHead>}
-                    {isVisible('podcast') && <TableHead className="text-center">Podcast</TableHead>}
-                    <TableHead className="w-10" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {data?.data.map((devotion) => (
-                    <TableRow
-                      key={devotion.id}
-                      className="cursor-pointer hover:bg-muted"
-                      onClick={() => navigate({to: '/devotions/$id', params: {id: String(devotion.id)}})}
-                    >
-                      <TableCell className="text-center">
-                        <FlagCell
-                          flagged={devotion.flagged}
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            toggleMutation.mutate({id: devotion.id, field: 'flagged'})
-                          }}
-                        />
-                      </TableCell>
-                      {isVisible('date') && (
-                        <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
-                          {formatDate(devotion.date)}
-                        </TableCell>
-                      )}
-                      {isVisible('number') && (
-                        <TableCell className="font-medium tabular-nums">
-                          #{String(devotion.number).padStart(3, '0')}
-                        </TableCell>
-                      )}
-                      {isVisible('type') && (
-                        <TableCell>
-                          <TypeBadge devotion={devotion} />
-                        </TableCell>
-                      )}
-                      {isVisible('subcode') && (
-                        <TableCell className="font-mono text-xs text-muted-foreground whitespace-nowrap">
-                          {devotion.subcode || '—'}
-                        </TableCell>
-                      )}
-                      {isVisible('reference') && (
-                        <TableCell className="max-w-48 truncate">{devotion.bibleReference || '—'}</TableCell>
-                      )}
-                      {isVisible('song') && (
-                        <TableCell className="max-w-48 truncate text-muted-foreground">
-                          {devotion.songName || '—'}
-                        </TableCell>
-                      )}
-                      {isVisible('produced') && (
-                        <TableCell className="text-center">
-                          <CheckboxCell
-                            checked={devotion.produced}
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              toggleMutation.mutate({id: devotion.id, field: 'produced'})
-                            }}
-                          />
-                        </TableCell>
-                      )}
-                      {isVisible('rendered') && (
-                        <TableCell className="text-center">
-                          <CheckboxCell
-                            checked={devotion.rendered}
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              toggleMutation.mutate({id: devotion.id, field: 'rendered'})
-                            }}
-                          />
-                        </TableCell>
-                      )}
-                      {isVisible('youtube') && (
-                        <TableCell className="text-center">
-                          <CheckboxCell
-                            checked={devotion.youtube}
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              toggleMutation.mutate({id: devotion.id, field: 'youtube'})
-                            }}
-                          />
-                        </TableCell>
-                      )}
-                      {isVisible('facebookInstagram') && (
-                        <TableCell className="text-center">
-                          <CheckboxCell
-                            checked={devotion.facebookInstagram}
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              toggleMutation.mutate({id: devotion.id, field: 'facebookInstagram'})
-                            }}
-                          />
-                        </TableCell>
-                      )}
-                      {isVisible('podcast') && (
-                        <TableCell className="text-center">
-                          <CheckboxCell
-                            checked={devotion.podcast}
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              toggleMutation.mutate({id: devotion.id, field: 'podcast'})
-                            }}
-                          />
-                        </TableCell>
-                      )}
-                      <TableCell>
-                        <CopyMenu devotion={devotion} />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                  {data?.data.length === 0 && (
-                    <TableRow>
-                      <TableCell colSpan={visibleColSpan} className="text-center text-muted-foreground py-8">
-                        No devotions found.
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-            <CardContent>
-              <Pagination page={page} pageSize={50} total={data?.total || 0} onPageChange={setPage} noun="devotions" />
-            </CardContent>
+            <DataTable
+              data={data?.data ?? []}
+              columns={columns}
+              getRowId={(d) => String(d.id)}
+              columnVisibility={columnVisibility}
+              sort={tableSort}
+              onSortChange={onSortChange}
+              manualSorting
+              paging={{page, onPageChange: setPage, pageSize: 50, total: data?.total ?? 0, noun: 'devotions'}}
+              onRowClick={(d) => navigate({to: '/devotions/$id', params: {id: String(d.id)}})}
+              emptyMessage="No devotions found."
+              containerClassName="overflow-x-auto border-t"
+              footerClassName="px-4"
+            />
           </>
         )}
       </Card>

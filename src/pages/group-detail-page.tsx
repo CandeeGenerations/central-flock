@@ -3,21 +3,20 @@ import {RsvpListCreateDialog} from '@/components/rsvp/rsvp-list-create-dialog'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
-import {Pagination} from '@/components/ui/pagination'
 import {SearchInput} from '@/components/ui/search-input'
 import {InlineSpinner} from '@/components/ui/spinner'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {PRAYER_REQUEST_GROUP_WARNING, usePrayerRequest} from '@/hooks/use-prayer-request'
 import {type Person, addGroupMembers, deleteGroup, exportGroupCSV, removeGroupMembers, updateGroup} from '@/lib/api'
 import {formatFullName} from '@/lib/format'
 import {groupsQueries} from '@/lib/queries/groups'
 import {queryKeys} from '@/lib/query-keys'
 import {cn} from '@/lib/utils'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useInfiniteQuery, useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
 import {
@@ -37,6 +36,61 @@ import {toast} from 'sonner'
 
 const routeApi = getRouteApi('/_app/groups/$id')
 
+const column = dataTableColumns<Person>()
+
+function memberColumns(onRemove: (member: Person) => void) {
+  return column.columns([
+    column.display({
+      id: 'name',
+      header: 'Name',
+      meta: {cellClassName: 'font-medium'},
+      cell: ({row}) => formatFullName(row.original),
+    }),
+    column.display({
+      id: 'phone',
+      header: 'Phone',
+      meta: {cellClassName: 'text-muted-foreground'},
+      cell: ({row}) => row.original.phoneDisplay || row.original.phoneNumber,
+    }),
+    column.display({
+      id: 'status',
+      header: 'Status',
+      cell: ({row}) => {
+        const status = row.original.status
+        return (
+          <Badge variant={status === 'active' ? 'default' : status === 'do_not_contact' ? 'destructive' : 'secondary'}>
+            {status === 'do_not_contact' ? 'do not contact' : status}
+          </Badge>
+        )
+      },
+    }),
+    column.display({
+      id: 'remove',
+      header: '',
+      meta: {headerClassName: 'w-16'},
+      cell: ({row}) => (
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onRemove(row.original)
+                }}
+              >
+                <UserMinus className="h-4 w-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Remove from group</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      ),
+    }),
+  ])
+}
+
 export function GroupDetailPage() {
   const {id} = routeApi.useParams()
   const prayerRequest = usePrayerRequest()
@@ -55,7 +109,7 @@ export function GroupDetailPage() {
   const [rsvpCreateOpen, setRsvpCreateOpen] = useState(false)
   const [membersPage, setMembersPage] = useState(1)
   const [membersSearch, setMembersSearch] = useState('')
-  const debouncedMembersSearch = useDebouncedValue(membersSearch, 250)
+  const [debouncedMembersSearch] = useDebouncedValue(membersSearch, {wait: 250})
   const membersPageSize = 25
 
   const {data: group, isLoading} = useQuery({
@@ -63,7 +117,7 @@ export function GroupDetailPage() {
     enabled: !!id,
   })
 
-  const debouncedMemberSearch = useDebouncedValue(memberSearch, 250)
+  const [debouncedMemberSearch] = useDebouncedValue(memberSearch, {wait: 250})
 
   const {
     data: nonMembersData,
@@ -166,6 +220,9 @@ export function GroupDetailPage() {
       toast.success('Member removed')
     },
   })
+
+  const removeMember = removeMemberMutation.mutate
+  const columns = useMemo(() => memberColumns((member) => removeMember(member.id)), [removeMember])
 
   const inactiveMembers = group?.members.filter((m: Person) => m.status !== 'active') || []
 
@@ -316,80 +373,16 @@ export function GroupDetailPage() {
             : group.members
           return (
             <>
-              <div className="overflow-x-auto border-t">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Name</TableHead>
-                      <TableHead>Phone</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead className="w-16"></TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filteredMembers
-                      .slice((membersPage - 1) * membersPageSize, membersPage * membersPageSize)
-                      .map((m: Person) => (
-                        <TableRow
-                          key={m.id}
-                          className="cursor-pointer hover:bg-muted/50"
-                          onClick={() => navigate({to: '/people/$id', params: {id: String(m.id)}})}
-                        >
-                          <TableCell className="font-medium">{formatFullName(m)}</TableCell>
-                          <TableCell className="text-muted-foreground">{m.phoneDisplay || m.phoneNumber}</TableCell>
-                          <TableCell>
-                            <Badge
-                              variant={
-                                m.status === 'active'
-                                  ? 'default'
-                                  : m.status === 'do_not_contact'
-                                    ? 'destructive'
-                                    : 'secondary'
-                              }
-                            >
-                              {m.status === 'do_not_contact' ? 'do not contact' : m.status}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>
-                            <TooltipProvider>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    onClick={(e) => {
-                                      e.stopPropagation()
-                                      removeMemberMutation.mutate(m.id)
-                                    }}
-                                  >
-                                    <UserMinus className="h-4 w-4" />
-                                  </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>Remove from group</TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    {filteredMembers.length === 0 && (
-                      <TableRow>
-                        <TableCell colSpan={4} className="text-center text-muted-foreground py-6">
-                          {group.members.length === 0 ? 'No members' : 'No members match your search.'}
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-              <CardContent>
-                <Pagination
-                  page={membersPage}
-                  pageSize={membersPageSize}
-                  total={filteredMembers.length}
-                  onPageChange={setMembersPage}
-                  noun="members"
-                />
-              </CardContent>
+              <DataTable
+                data={filteredMembers}
+                columns={columns}
+                getRowId={(m) => String(m.id)}
+                paging={{page: membersPage, onPageChange: setMembersPage, pageSize: membersPageSize, noun: 'members'}}
+                onRowClick={(m) => navigate({to: '/people/$id', params: {id: String(m.id)}})}
+                emptyMessage={group.members.length === 0 ? 'No members' : 'No members match your search.'}
+                containerClassName="overflow-x-auto border-t"
+                footerClassName="px-6"
+              />
             </>
           )
         })()}

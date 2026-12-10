@@ -1,29 +1,110 @@
 import {ConfirmDialog} from '@/components/confirm-dialog'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
+import {DataTable, type TableSort, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
-import {Pagination} from '@/components/ui/pagination'
 import {SearchInput} from '@/components/ui/search-input'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {PRAYER_REQUEST_GROUP_WARNING, usePrayerRequest} from '@/hooks/use-prayer-request'
-import {createGroup, deleteGroup, duplicateGroup} from '@/lib/api'
+import {type Group, createGroup, deleteGroup, duplicateGroup} from '@/lib/api'
 import {formatDate} from '@/lib/date'
 import {groupsQueries} from '@/lib/queries/groups'
 import {queryKeys} from '@/lib/query-keys'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
-import {ArrowDown, ArrowUp, ArrowUpDown, Copy, MessageSquare, Plus, Trash2} from 'lucide-react'
+import {Copy, MessageSquare, Plus, Trash2} from 'lucide-react'
 import {useMemo, useState} from 'react'
 import {toast} from 'sonner'
 
-type SortKey = 'name' | 'memberCount' | 'createdAt'
-type SortDir = 'asc' | 'desc'
+const column = dataTableColumns<Group>()
+
+interface GroupActions {
+  onDuplicate: (group: Group) => void
+  duplicating: boolean
+  onDelete: (group: Group) => void
+}
+
+function groupColumns({onDuplicate, duplicating, onDelete}: GroupActions) {
+  return column.columns([
+    column.accessor('name', {
+      header: 'Name',
+      sortFn: 'text',
+      meta: {cellClassName: 'font-medium'},
+      cell: ({row}) => (
+        <>
+          {row.original.name}
+          {row.original.description && (
+            <span className="text-muted-foreground font-normal"> ({row.original.description})</span>
+          )}
+        </>
+      ),
+    }),
+    column.accessor((g) => g.memberCount ?? 0, {id: 'memberCount', header: 'Members', sortFn: 'basic'}),
+    column.accessor('createdAt', {
+      header: 'Created',
+      sortFn: 'basic',
+      meta: {cellClassName: 'text-muted-foreground text-sm whitespace-nowrap'},
+      cell: ({getValue}) => formatDate(getValue()),
+    }),
+    column.display({
+      id: 'actions',
+      header: 'Actions',
+      meta: {headerClassName: 'w-32'},
+      cell: ({row}) => {
+        const group = row.original
+        return (
+          <div className="flex gap-1">
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Link to="/messages/compose" search={{groupId: group.id}} onClick={(e) => e.stopPropagation()}>
+                    <Button variant="ghost" size="icon">
+                      <MessageSquare className="h-4 w-4" />
+                    </Button>
+                  </Link>
+                </TooltipTrigger>
+                <TooltipContent>Send message to group</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    disabled={duplicating}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      onDuplicate(group)
+                    }}
+                  >
+                    <Copy className="h-4 w-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Duplicate group</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={(e) => {
+                e.stopPropagation()
+                onDelete(group)
+              }}
+            >
+              <Trash2 className="h-4 w-4 text-destructive" />
+            </Button>
+          </div>
+        )
+      },
+    }),
+  ])
+}
 
 const routeApi = getRouteApi('/_app/groups/')
 
@@ -40,11 +121,10 @@ export function GroupsPage() {
   }
   const [newGroup, setNewGroup] = useState({name: '', description: ''})
   const [search, setSearch] = useState('')
-  const debouncedSearch = useDebouncedValue(search, 250)
+  const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const [page, setPage] = usePersistedState('groups.page', 1)
   const pageSize = 25
-  const [sortKey, setSortKey] = usePersistedState<SortKey>('groups.sortKey', 'name')
-  const [sortDir, setSortDir] = usePersistedState<SortDir>('groups.sortDir', 'asc')
+  const [sort, setSort] = usePersistedState<TableSort>('groups.sort', {id: 'name', desc: false})
   const [deleteTarget, setDeleteTarget] = useState<{
     id: number
     name: string
@@ -54,34 +134,10 @@ export function GroupsPage() {
 
   const filteredGroups = useMemo(() => {
     if (!groups) return []
-    let result = groups
-    if (debouncedSearch) {
-      const q = debouncedSearch.toLowerCase()
-      result = result.filter((g) => g.name.toLowerCase().includes(q) || (g.description || '').toLowerCase().includes(q))
-    }
-    result = [...result].sort((a, b) => {
-      let cmp = 0
-      if (sortKey === 'name') cmp = a.name.localeCompare(b.name)
-      else if (sortKey === 'memberCount') cmp = (a.memberCount || 0) - (b.memberCount || 0)
-      else if (sortKey === 'createdAt') cmp = a.createdAt.localeCompare(b.createdAt)
-      return sortDir === 'desc' ? -cmp : cmp
-    })
-    return result
-  }, [groups, debouncedSearch, sortKey, sortDir])
-
-  const toggleSort = (key: SortKey) => {
-    if (sortKey === key) {
-      setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))
-    } else {
-      setSortKey(key)
-      setSortDir('asc')
-    }
-  }
-
-  const sortIcon = (column: SortKey) => {
-    if (sortKey !== column) return <ArrowUpDown className="h-3 w-3 ml-1 opacity-50" />
-    return sortDir === 'asc' ? <ArrowUp className="h-3 w-3 ml-1" /> : <ArrowDown className="h-3 w-3 ml-1" />
-  }
+    if (!debouncedSearch) return groups
+    const q = debouncedSearch.toLowerCase()
+    return groups.filter((g) => g.name.toLowerCase().includes(q) || (g.description || '').toLowerCase().includes(q))
+  }, [groups, debouncedSearch])
 
   const createMutation = useMutation({
     mutationFn: () =>
@@ -117,7 +173,16 @@ export function GroupsPage() {
     onError: (err: Error) => toast.error(err.message),
   })
 
-  const paginatedGroups = filteredGroups.slice((page - 1) * pageSize, page * pageSize)
+  const duplicate = duplicateMutation.mutate
+  const columns = useMemo(
+    () =>
+      groupColumns({
+        onDuplicate: (group) => duplicate(group.id),
+        duplicating: duplicateMutation.isPending,
+        onDelete: (group) => setDeleteTarget({id: group.id, name: group.name}),
+      }),
+    [duplicate, duplicateMutation.isPending],
+  )
 
   return (
     <div className="p-4 md:p-6 space-y-4">
@@ -183,122 +248,20 @@ export function GroupsPage() {
               containerClassName="sm:max-w-sm"
             />
           </CardContent>
-          <div className="overflow-x-auto border-t">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>
-                    <button className="flex items-center font-bold cursor-pointer" onClick={() => toggleSort('name')}>
-                      Name {sortIcon('name')}
-                    </button>
-                  </TableHead>
-                  <TableHead>
-                    <button
-                      className="flex items-center font-bold cursor-pointer"
-                      onClick={() => toggleSort('memberCount')}
-                    >
-                      Members {sortIcon('memberCount')}
-                    </button>
-                  </TableHead>
-                  <TableHead>
-                    <button
-                      className="flex items-center font-bold cursor-pointer"
-                      onClick={() => toggleSort('createdAt')}
-                    >
-                      Created {sortIcon('createdAt')}
-                    </button>
-                  </TableHead>
-                  <TableHead className="w-32">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {paginatedGroups.map((group) => (
-                  <TableRow
-                    key={group.id}
-                    className="cursor-pointer hover:bg-muted/50"
-                    onClick={() => navigate({to: '/groups/$id', params: {id: String(group.id)}})}
-                  >
-                    <TableCell className="font-medium">
-                      {group.name}
-                      {group.description && (
-                        <span className="text-muted-foreground font-normal"> ({group.description})</span>
-                      )}
-                    </TableCell>
-                    <TableCell>{group.memberCount}</TableCell>
-                    <TableCell className="text-muted-foreground text-sm whitespace-nowrap">
-                      {formatDate(group.createdAt)}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex gap-1">
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Link
-                                to="/messages/compose"
-                                search={{groupId: group.id}}
-                                onClick={(e) => e.stopPropagation()}
-                              >
-                                <Button variant="ghost" size="icon">
-                                  <MessageSquare className="h-4 w-4" />
-                                </Button>
-                              </Link>
-                            </TooltipTrigger>
-                            <TooltipContent>Send message to group</TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                disabled={duplicateMutation.isPending}
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  duplicateMutation.mutate(group.id)
-                                }}
-                              >
-                                <Copy className="h-4 w-4" />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>Duplicate group</TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            setDeleteTarget({id: group.id, name: group.name})
-                          }}
-                        >
-                          <Trash2 className="h-4 w-4 text-destructive" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {filteredGroups.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={4} className="text-center text-muted-foreground py-8">
-                      {groups?.length === 0
-                        ? 'No groups yet. Create one or import from CSV.'
-                        : 'No groups match your search.'}
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </div>
-          <CardContent>
-            <Pagination
-              page={page}
-              pageSize={pageSize}
-              total={filteredGroups.length}
-              onPageChange={setPage}
-              noun="groups"
-            />
-          </CardContent>
+          <DataTable
+            data={filteredGroups}
+            columns={columns}
+            getRowId={(g) => String(g.id)}
+            sort={sort}
+            onSortChange={setSort}
+            paging={{page, onPageChange: setPage, pageSize, noun: 'groups'}}
+            onRowClick={(group) => navigate({to: '/groups/$id', params: {id: String(group.id)}})}
+            emptyMessage={
+              groups?.length === 0 ? 'No groups yet. Create one or import from CSV.' : 'No groups match your search.'
+            }
+            containerClassName="overflow-x-auto border-t"
+            footerClassName="px-4"
+          />
         </Card>
       )}
       <ConfirmDialog

@@ -2,6 +2,7 @@ import {ConfirmDialog} from '@/components/confirm-dialog'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,12 +11,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import {type PageSize, Pagination, resolvePageSize} from '@/components/ui/pagination'
+import {type PageSize, resolvePageSize} from '@/components/ui/pagination'
 import {SearchInput} from '@/components/ui/search-input'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {formatDate} from '@/lib/date'
 import {
@@ -27,6 +26,7 @@ import {
 } from '@/lib/gwendolyn-devotion-api'
 import {gwendolynDevotionsQueries} from '@/lib/queries/gwendolyn-devotions'
 import {queryKeys} from '@/lib/query-keys'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {keepPreviousData, useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, useNavigate} from '@tanstack/react-router'
 import {EllipsisVertical, Plus, Trash2} from 'lucide-react'
@@ -82,6 +82,64 @@ function CopyMenu({devotional}: {devotional: GwendolynDevotional}) {
   )
 }
 
+const column = dataTableColumns<GwendolynDevotional>()
+
+function devotionalColumns(onDelete: (devotional: GwendolynDevotional) => void) {
+  return column.columns([
+    column.display({
+      id: 'date',
+      header: 'Date',
+      meta: {cellClassName: 'text-sm'},
+      cell: ({row}) => formatDate(row.original.date),
+    }),
+    column.display({
+      id: 'title',
+      header: 'Title',
+      meta: {cellClassName: 'font-medium'},
+      cell: ({row}) => {
+        const d = row.original
+        return (
+          <>
+            {d.title}
+            {!!d.openFindings && (
+              <Badge
+                variant="outline"
+                className="ml-2 bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200"
+                title={`${d.openFindings} open scripture ${d.openFindings === 1 ? 'finding' : 'findings'}`}
+              >
+                ⚠️ {d.openFindings}
+              </Badge>
+            )}
+          </>
+        )
+      },
+    }),
+    column.display({id: 'status', header: 'Status', cell: ({row}) => <StatusBadge status={row.original.status} />}),
+    column.display({
+      id: 'created',
+      header: 'Created',
+      meta: {cellClassName: 'text-sm text-muted-foreground'},
+      cell: ({row}) => formatDate(row.original.createdAt),
+    }),
+    column.display({
+      id: 'actions',
+      header: '',
+      meta: {headerClassName: 'w-16', stopRowClick: true},
+      cell: ({row}) => (
+        <div className="flex items-center gap-1">
+          <CopyMenu devotional={row.original} />
+          <button
+            className="p-1 rounded hover:bg-destructive/10 text-destructive cursor-pointer"
+            onClick={() => onDelete(row.original)}
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </div>
+      ),
+    }),
+  ])
+}
+
 export function GwendolynListPage() {
   const navigate = useNavigate()
   const qc = useQueryClient()
@@ -91,7 +149,7 @@ export function GwendolynListPage() {
   const [size, setSize] = usePersistedState<PageSize>('gwend-list-size', 25)
   const [deleteId, setDeleteId] = useState<number | null>(null)
 
-  const debouncedSearch = useDebouncedValue(search, 300)
+  const [debouncedSearch] = useDebouncedValue(search, {wait: 300})
 
   const {data, isLoading} = useQuery({
     ...gwendolynDevotionsQueries.list({search: debouncedSearch, status: statusFilter, page, size}),
@@ -118,6 +176,8 @@ export function GwendolynListPage() {
   useEffect(() => {
     if (data && page > lastPage) setPage(lastPage)
   }, [data, page, lastPage, setPage])
+
+  const columns = devotionalColumns((d) => setDeleteId(d.id))
 
   return (
     <div className="p-4 md:p-6 max-w-6xl space-y-4">
@@ -168,82 +228,27 @@ export function GwendolynListPage() {
                 </Select>
               </div>
             </CardContent>
-            <div className="overflow-x-auto border-t">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Title</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Created</TableHead>
-                    <TableHead className="w-16" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {devotionals.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
-                        No devotionals found
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    devotionals.map((d) => (
-                      <TableRow
-                        key={d.id}
-                        className="cursor-pointer hover:bg-muted/50"
-                        onClick={() => navigate({to: '/devotions/gwendolyn/$id', params: {id: String(d.id)}})}
-                      >
-                        <TableCell className="text-sm">{formatDate(d.date)}</TableCell>
-                        <TableCell className="font-medium">
-                          {d.title}
-                          {!!d.openFindings && (
-                            <Badge
-                              variant="outline"
-                              className="ml-2 bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200"
-                              title={`${d.openFindings} open scripture ${d.openFindings === 1 ? 'finding' : 'findings'}`}
-                            >
-                              ⚠️ {d.openFindings}
-                            </Badge>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <StatusBadge status={d.status} />
-                        </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">{formatDate(d.createdAt)}</TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                            <CopyMenu devotional={d} />
-                            <button
-                              className="p-1 rounded hover:bg-destructive/10 text-destructive cursor-pointer"
-                              onClick={() => setDeleteId(d.id)}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-            {total > 0 && (
-              <CardContent>
-                <Pagination
-                  page={page}
-                  pageSize={pageSize}
-                  total={total}
-                  onPageChange={setPage}
-                  noun="devotionals"
-                  size={size}
-                  sizeOptions={PAGE_SIZES}
-                  onSizeChange={(s) => {
-                    setSize(s)
-                    setPage(1)
-                  }}
-                />
-              </CardContent>
-            )}
+            <DataTable
+              data={devotionals}
+              columns={columns}
+              getRowId={(d) => String(d.id)}
+              paging={{
+                page,
+                onPageChange: setPage,
+                pageSize: size,
+                total,
+                noun: 'devotionals',
+                sizeOptions: PAGE_SIZES,
+                onPageSizeChange: (s) => {
+                  setSize(s)
+                  setPage(1)
+                },
+              }}
+              onRowClick={(d) => navigate({to: '/devotions/gwendolyn/$id', params: {id: String(d.id)}})}
+              emptyMessage="No devotionals found"
+              containerClassName="overflow-x-auto border-t"
+              footerClassName="px-4"
+            />
           </Card>
         </>
       )}

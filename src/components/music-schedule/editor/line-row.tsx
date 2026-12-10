@@ -1,4 +1,4 @@
-import {SongInput} from '@/components/music-schedule/song-input'
+import {SongInput} from '@/components/songs/song-input'
 import {Button} from '@/components/ui/button'
 import {Checkbox} from '@/components/ui/checkbox'
 import {Input} from '@/components/ui/input'

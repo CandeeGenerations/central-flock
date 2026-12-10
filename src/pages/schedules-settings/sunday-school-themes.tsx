@@ -1,9 +1,9 @@
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {Textarea} from '@/components/ui/textarea'
 import {workersNotesQueries} from '@/lib/queries/workers-notes'
 import {type YearlyTheme, deleteYearlyTheme, saveYearlyTheme, workersNotesKeys} from '@/lib/workers-notes-api'
@@ -114,6 +114,39 @@ export function SundaySchoolThemesPane() {
     )
   }
 
+  const sortedThemes = [...(themes ?? [])].sort((a, b) => b.year - a.year)
+
+  const column = dataTableColumns<(typeof sortedThemes)[number]>()
+  const columns = column.columns([
+    column.display({
+      id: 'year',
+      header: 'Year',
+      meta: {headerClassName: 'w-20', cellClassName: 'font-medium'},
+      cell: ({row}) => {
+        const t = row.original
+        return t.year
+      },
+    }),
+    column.display({
+      id: 'themeSong',
+      header: 'Theme song',
+
+      cell: ({row}) => {
+        const t = row.original
+        return t.songTitle || <span className="text-muted-foreground">—</span>
+      },
+    }),
+    column.display({
+      id: 'verse',
+      header: 'Verse',
+      meta: {headerClassName: 'hidden sm:table-cell', cellClassName: 'text-muted-foreground hidden sm:table-cell'},
+      cell: ({row}) => {
+        const t = row.original
+        return t.verseRef || '—'
+      },
+    }),
+  ])
+
   return (
     <div className="space-y-4">
       <Card>
@@ -131,32 +164,12 @@ export function SundaySchoolThemesPane() {
           </p>
           {themes?.length ? (
             <div className="rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-20">Year</TableHead>
-                    <TableHead>Theme song</TableHead>
-                    <TableHead className="hidden sm:table-cell">Verse</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {[...themes]
-                    .sort((a, b) => b.year - a.year)
-                    .map((t) => (
-                      <TableRow
-                        key={t.year}
-                        className="hover:bg-muted/50 cursor-pointer"
-                        onClick={() => setPickedYear(t.year)}
-                      >
-                        <TableCell className="font-medium">{t.year}</TableCell>
-                        <TableCell>{t.songTitle || <span className="text-muted-foreground">—</span>}</TableCell>
-                        <TableCell className="text-muted-foreground hidden sm:table-cell">
-                          {t.verseRef || '—'}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                </TableBody>
-              </Table>
+              <DataTable
+                data={sortedThemes}
+                columns={columns}
+                getRowId={(t) => String(t.year)}
+                onRowClick={(t) => setPickedYear(t.year)}
+              />
             </div>
           ) : (
             <p className="text-muted-foreground text-sm">No themes yet. Add a year to get started.</p>

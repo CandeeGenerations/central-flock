@@ -9,10 +9,12 @@
 // Snapshots keep row ids, so a restore re-inserts rows under their original ids and every
 // reference between them (Day Override → schedule line ids, page-scoped lines → page id) holds.
 // AUTOINCREMENT never reuses ids, so a restored row can't collide with one created later.
-import {asc, desc, eq} from 'drizzle-orm'
+import {asc, desc, eq, lt} from 'drizzle-orm'
+import {AsyncLocalStorage} from 'node:async_hooks'
 import {gunzipSync, gzipSync} from 'node:zlib'
 
 import {db, schema} from '../db/index.js'
+import {type Page, type PageRequest, pageLimit, toPage} from '../lib/paged.js'
 
 interface Snapshot {
   pages: (typeof schema.calendarPrintPages.$inferSelect)[]
@@ -98,6 +100,15 @@ function insertChange(description: string, snapshot: Snapshot) {
     .run()
 }
 
+// Who is making the Changes recorded inside `byBot` (plans/central-flock-mcp.md decision 24): a Bot's
+// Changes end "(by Grok)", so History says which edits a Bot made. Your own Changes carry no suffix.
+const changeAuthor = new AsyncLocalStorage<string>()
+
+/** Runs `fn` with every Change it records worded as the named Bot's. */
+export function byBot<T>(botName: string, fn: () => T): T {
+  return changeAuthor.run(botName, fn)
+}
+
 // Run `fn` (a Calendar Print write) as one Change. `description` may depend on fn's result.
 // Returns fn's result. If the write left everything as it was, nothing is recorded.
 export function recordChange<T>(description: string | ((result: T) => string), fn: () => T): T {
@@ -114,7 +125,9 @@ export function recordChange<T>(description: string | ((result: T) => string), f
     if (contentKey(after) === contentKey(latest)) return result
     // A new Change ends the redo trail.
     db.delete(schema.calendarPrintChanges).where(eq(schema.calendarPrintChanges.undone, true)).run()
-    insertChange(typeof description === 'function' ? description(result) : description, after)
+    const text = typeof description === 'function' ? description(result) : description
+    const author = changeAuthor.getStore()
+    insertChange(author ? `${text} (by ${author})` : text, after)
     return result
   })
 }
@@ -164,7 +177,15 @@ export function restoreTo(id: number): {description: string} | null {
   return {description}
 }
 
-export function listHistory(limit = 200): {entries: HistoryEntry[]; canUndo: boolean; canRedo: boolean} {
+/**
+ * One page of the History, newest first (the slide-over loads more as you scroll). Every page also
+ * says whether undo and redo are possible and which Change is current, since an undone Change can be
+ * newer than the current one and the current one may sit on a later page.
+ */
+export function listHistory(
+  request: PageRequest = {},
+): Page<HistoryEntry> & {canUndo: boolean; canRedo: boolean; currentId: number | null} {
+  const limit = pageLimit(request.limit)
   const rows = db
     .select({
       id: schema.calendarPrintChanges.id,
@@ -173,8 +194,9 @@ export function listHistory(limit = 200): {entries: HistoryEntry[]; canUndo: boo
       undone: schema.calendarPrintChanges.undone,
     })
     .from(schema.calendarPrintChanges)
+    .where(request.cursor ? lt(schema.calendarPrintChanges.id, request.cursor) : undefined)
     .orderBy(desc(schema.calendarPrintChanges.id))
-    .limit(limit)
+    .limit(limit + 1)
     .all()
   const first = db
     .select({id: schema.calendarPrintChanges.id})
@@ -182,9 +204,19 @@ export function listHistory(limit = 200): {entries: HistoryEntry[]; canUndo: boo
     .orderBy(asc(schema.calendarPrintChanges.id))
     .limit(1)
     .get()
+  const redoable = db
+    .select({id: schema.calendarPrintChanges.id})
+    .from(schema.calendarPrintChanges)
+    .where(eq(schema.calendarPrintChanges.undone, true))
+    .limit(1)
+    .get()
+  const active = activeRows()
+  const page = toPage(rows, limit)
   return {
-    entries: rows.map((r) => ({...r, isBaseline: r.id === first?.id})),
-    canUndo: activeRows().length >= 2,
-    canRedo: rows.some((r) => r.undone),
+    entries: page.entries.map((r) => ({...r, isBaseline: r.id === first?.id})),
+    nextCursor: page.nextCursor,
+    canUndo: active.length >= 2,
+    canRedo: !!redoable,
+    currentId: active.at(-1)?.id ?? null,
   }
 }

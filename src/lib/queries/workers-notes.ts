@@ -3,7 +3,6 @@ import {
   fetchWorkersNotesEdition,
   fetchWorkersNotesEditions,
   fetchYearlyThemes,
-  searchHymns,
   workersNotesKeys,
 } from '@/lib/workers-notes-api'
 import {queryOptions} from '@tanstack/react-query'
@@ -37,12 +36,5 @@ export const workersNotesQueries = {
     queryOptions({
       queryKey: workersNotesKeys.stories,
       queryFn: fetchBettyLukensStories,
-    }),
-
-  /** Hymn search for the month editor. */
-  hymns: (q: string) =>
-    queryOptions({
-      queryKey: workersNotesKeys.hymns(q),
-      queryFn: () => searchHymns(q),
     }),
 }

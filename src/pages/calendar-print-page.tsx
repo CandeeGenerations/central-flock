@@ -10,7 +10,7 @@ import {
 } from '@/components/calendar-print/calendar-grid'
 import {CalendarGridEditor} from '@/components/calendar-print/calendar-grid-editor'
 import {DayEditorDialog} from '@/components/calendar-print/day-editor-dialog'
-import {HistoryControls, invalidateCalendarPrint} from '@/components/calendar-print/history-controls'
+import {CalendarPrintHistoryControls, invalidateCalendarPrint} from '@/components/calendar-print/history-controls'
 import {ScheduleEditorDialog} from '@/components/calendar-print/schedule-editor-dialog'
 import {YearCopyDialog} from '@/components/calendar-print/year-copy-dialog'
 import {ConfirmDialog} from '@/components/confirm-dialog'
@@ -346,7 +346,7 @@ export function CalendarPrintPage() {
           </Button>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <HistoryControls />
+          <CalendarPrintHistoryControls />
           <Button variant="outline" size="sm" onClick={() => setYearCopyOpen(true)}>
             <CalendarPlus className="h-4 w-4 mr-1.5" /> Copy {year - 1} into {year}…
           </Button>

@@ -1,16 +1,15 @@
 import {ConfirmDialog} from '@/components/confirm-dialog'
+import {HotkeyLabel} from '@/components/hotkey-label'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
-import {Pagination} from '@/components/ui/pagination'
 import {SearchInput} from '@/components/ui/search-input'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
-import {useDebouncedValue} from '@/hooks/use-debounced-value'
 import {useSetToggle} from '@/hooks/use-set-toggle'
 import {
   createTemplate,
@@ -27,9 +26,10 @@ import {draftsQueries} from '@/lib/queries/drafts'
 import {messagesQueries} from '@/lib/queries/messages'
 import {peopleQueries} from '@/lib/queries/people'
 import {queryKeys} from '@/lib/query-keys'
+import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
-import {AlertCircle, Copy, FileText, Pencil, Plus, RotateCcw, Trash2} from 'lucide-react'
+import {AlertCircle, Bot, Copy, FileText, Pencil, Plus, RotateCcw, Trash2} from 'lucide-react'
 import {useEffect, useMemo, useState} from 'react'
 import {toast} from 'sonner'
 
@@ -112,6 +112,44 @@ function MessageRecipientsCell({msg}: {msg: Message}) {
 
 const routeApi = getRouteApi('/_app/messages/')
 
+type UpcomingEvent = {
+  person: Person
+  type: 'birthday' | 'anniversary'
+  month: number
+  day: number
+  year: number | null
+  nextYear: number
+  daysUntil: number
+  age: number | null
+}
+
+const messageColumn = dataTableColumns<Message>()
+const draftColumn = dataTableColumns<Draft>()
+const upcomingColumn = dataTableColumns<UpcomingEvent>()
+
+/** The message text, cut to 80 characters, with the whole text in a tooltip. */
+function MessagePreview({text, label}: {text: string; label?: React.ReactNode}) {
+  return (
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span className="truncate block">
+            {label || (
+              <>
+                {text.substring(0, 80)}
+                {text.length > 80 ? '...' : ''}
+              </>
+            )}
+          </span>
+        </TooltipTrigger>
+        <TooltipContent side="bottom" className="max-w-sm whitespace-pre-wrap">
+          {text}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  )
+}
+
 export function MessageHistoryPage() {
   const queryClient = useQueryClient()
   const navigate = useNavigate({from: '/messages/'})
@@ -119,7 +157,7 @@ export function MessageHistoryPage() {
   const setActiveTab = (tab: 'sent' | 'scheduled' | 'drafts' | 'upcoming') =>
     navigate({search: tab === 'sent' ? {} : {tab}, replace: true})
   const [search, setSearch] = useState('')
-  const debouncedSearch = useDebouncedValue(search, 250)
+  const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const pageSize = 25
   const [sentPage, setSentPage] = useState(1)
   const [scheduledPage, setScheduledPage] = useState(1)
@@ -183,16 +221,7 @@ export function MessageHistoryPage() {
     const thisYear = today.getFullYear()
     const todayDate = new Date(thisYear, todayMonth - 1, todayDay)
 
-    const events: {
-      person: Person
-      type: 'birthday' | 'anniversary'
-      month: number
-      day: number
-      year: number | null
-      nextYear: number
-      daysUntil: number
-      age: number | null
-    }[] = []
+    const events: UpcomingEvent[] = []
 
     for (const p of upcomingPeople.data) {
       if (p.birthMonth != null && p.birthDay != null) {
@@ -428,6 +457,292 @@ export function MessageHistoryPage() {
     return {label: 'Incomplete', variant: 'outline'}
   }
 
+  const selectColumn = (visible: Message[] | undefined) =>
+    messageColumn.display({
+      id: 'select',
+      header: () => (
+        <Checkbox
+          checked={visible && visible.length > 0 && selectedIds.size === visible.length}
+          onCheckedChange={toggleAll}
+        />
+      ),
+      meta: {headerClassName: 'w-10', stopRowClick: true},
+      cell: ({row}) => (
+        <Checkbox checked={selectedIds.has(row.original.id)} onCheckedChange={() => toggleSelect(row.original.id)} />
+      ),
+    })
+  const previewColumn = messageColumn.display({
+    id: 'message',
+    header: 'Message',
+    meta: {cellClassName: 'max-w-xs truncate'},
+    cell: ({row}) => <MessagePreview text={row.original.renderedPreview || row.original.content} />,
+  })
+  const recipientsListColumn = messageColumn.display({
+    id: 'recipientList',
+    header: 'Recipients',
+    meta: {cellClassName: 'text-muted-foreground'},
+    cell: ({row}) => <MessageRecipientsCell msg={row.original} />,
+  })
+  const duplicateButton = (msg: Message) => (
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button variant="ghost" size="icon" onClick={() => duplicateMessageMutation.mutate(msg.id)}>
+            <Copy className="h-4 w-4" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>Duplicate as draft</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  )
+
+  const sentColumns = messageColumn.columns([
+    selectColumn(visibleSentMessages),
+    messageColumn.display({
+      id: 'sentAt',
+      header: 'Date Sent',
+      meta: {cellClassName: 'text-sm text-muted-foreground whitespace-nowrap'},
+      cell: ({row}) => formatDateTime(row.original.completedAt || row.original.createdAt),
+    }),
+    previewColumn,
+    messageColumn.display({
+      id: 'counts',
+      header: 'Recipients',
+      cell: ({row}) => {
+        const msg = row.original
+        return (
+          <>
+            <span className="text-green-600">{msg.sentCount}</span>
+            {msg.failedCount > 0 && <span className="text-red-500 ml-1">/ {msg.failedCount} failed</span>}
+            <span className="text-muted-foreground"> of {msg.totalRecipients}</span>
+          </>
+        )
+      },
+    }),
+    messageColumn.display({
+      id: 'status',
+      header: 'Status',
+      cell: ({row}) => <Badge variant={statusColors[row.original.status] || 'outline'}>{row.original.status}</Badge>,
+    }),
+    recipientsListColumn,
+    messageColumn.display({
+      id: 'actions',
+      header: 'Actions',
+      meta: {headerClassName: 'w-16', stopRowClick: true},
+      cell: ({row}) => {
+        const msg = row.original
+        return (
+          <div className="flex">
+            {msg.failedCount > 0 && (msg.status === 'completed' || msg.status === 'cancelled') && (
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      disabled={resendFailedMutation.isPending}
+                      onClick={() => resendFailedMutation.mutate(msg.id)}
+                    >
+                      <RotateCcw className="h-4 w-4 text-red-500" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Resend to {msg.failedCount} failed</TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )}
+            {duplicateButton(msg)}
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="ghost" size="icon" onClick={() => setSaveTemplateMsg(msg)}>
+                    <FileText className="h-4 w-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Save as template</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </div>
+        )
+      },
+    }),
+  ])
+
+  const scheduledColumns = messageColumn.columns([
+    selectColumn(scheduledMessages),
+    messageColumn.display({
+      id: 'scheduledAt',
+      header: 'Scheduled For',
+      meta: {cellClassName: 'text-sm whitespace-nowrap'},
+      cell: ({row}) =>
+        row.original.status === 'past_due' ? (
+          <span className="text-destructive">Past Due: {formatDateTime(row.original.scheduledAt!)}</span>
+        ) : (
+          <span className="text-muted-foreground">{formatDateTime(row.original.scheduledAt!)}</span>
+        ),
+    }),
+    previewColumn,
+    messageColumn.display({
+      id: 'total',
+      header: 'Recipients',
+      cell: ({row}) => <span className="text-muted-foreground">{row.original.totalRecipients}</span>,
+    }),
+    messageColumn.display({
+      id: 'status',
+      header: 'Status',
+      cell: ({row}) => (
+        <Badge variant={statusColors[row.original.status] || 'outline'}>
+          {row.original.status === 'past_due' ? 'past due' : row.original.status}
+        </Badge>
+      ),
+    }),
+    recipientsListColumn,
+    messageColumn.display({
+      id: 'actions',
+      header: 'Actions',
+      meta: {headerClassName: 'w-16', stopRowClick: true},
+      cell: ({row}) => (
+        <div className="flex gap-1">
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => navigate({to: '/messages/compose', search: {editMessageId: row.original.id}})}
+                >
+                  <Pencil className="h-4 w-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Edit scheduled message</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+          {duplicateButton(row.original)}
+        </div>
+      ),
+    }),
+  ])
+
+  const draftColumns = draftColumn.columns([
+    draftColumn.display({
+      id: 'select',
+      header: () => (
+        <Checkbox
+          checked={drafts && drafts.length > 0 && selectedDraftIds.size === drafts.length}
+          onCheckedChange={toggleAllDrafts}
+        />
+      ),
+      meta: {headerClassName: 'w-10', stopRowClick: true},
+      cell: ({row}) => (
+        <Checkbox
+          checked={selectedDraftIds.has(row.original.id)}
+          onCheckedChange={() => toggleDraftSelect(row.original.id)}
+        />
+      ),
+    }),
+    draftColumn.display({
+      id: 'scheduledAt',
+      header: 'Scheduled',
+      meta: {cellClassName: 'text-sm text-muted-foreground whitespace-nowrap'},
+      cell: ({row}) => (row.original.scheduledAt ? formatDateTime(row.original.scheduledAt) : '—'),
+    }),
+    draftColumn.display({
+      id: 'message',
+      header: 'Message',
+      meta: {cellClassName: 'max-w-xs truncate'},
+      cell: ({row}) => {
+        const draft = row.original
+        if (!draft.content) return draft.name || <span className="text-muted-foreground italic">Empty draft</span>
+        return <MessagePreview text={draft.renderedPreview || draft.content} label={draft.name} />
+      },
+    }),
+    draftColumn.display({
+      id: 'recipients',
+      header: 'Recipients',
+      meta: {cellClassName: 'text-muted-foreground'},
+      cell: ({row}) => getDraftRecipientInfo(row.original),
+    }),
+    draftColumn.display({
+      id: 'status',
+      header: 'Status',
+      cell: ({row}) => {
+        const status = getDraftStatus(row.original)
+        return (
+          <div className="flex flex-wrap items-center gap-1">
+            <Badge variant={status.variant}>{status.label}</Badge>
+            {row.original.botName && (
+              <Badge variant="outline" className="gap-1 whitespace-nowrap">
+                <Bot className="h-3 w-3" />
+                from {row.original.botName}
+              </Badge>
+            )}
+          </div>
+        )
+      },
+    }),
+    draftColumn.display({
+      id: 'actions',
+      header: 'Actions',
+      meta: {headerClassName: 'w-16', stopRowClick: true},
+      cell: ({row}) => (
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon" onClick={() => duplicateDraftMutation.mutate(row.original.id)}>
+                <Copy className="h-4 w-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Duplicate draft</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      ),
+    }),
+  ])
+
+  const upcomingColumns = upcomingColumn.columns([
+    upcomingColumn.display({
+      id: 'name',
+      header: 'Name',
+      meta: {cellClassName: 'font-medium'},
+      cell: ({row}) => formatFullName(row.original.person),
+    }),
+    upcomingColumn.display({
+      id: 'type',
+      header: 'Type',
+      cell: ({row}) => (
+        <Badge variant={row.original.type === 'birthday' ? 'default' : 'secondary'}>
+          {row.original.type === 'birthday' ? 'Birthday' : 'Anniversary'}
+        </Badge>
+      ),
+    }),
+    upcomingColumn.display({
+      id: 'date',
+      header: 'Date',
+      cell: ({row}) => {
+        const event = row.original
+        return `${new Date(2000, event.month - 1).toLocaleString('default', {month: 'long'})} ${event.day}, ${event.nextYear}`
+      },
+    }),
+    upcomingColumn.display({
+      id: 'age',
+      header: 'Age / Years',
+      cell: ({row}) => (row.original.age != null ? row.original.age : '—'),
+    }),
+    upcomingColumn.display({
+      id: 'daysUntil',
+      header: 'Days Until',
+      cell: ({row}) => {
+        const days = row.original.daysUntil
+        return days === 0 ? (
+          <Badge variant="default">Today!</Badge>
+        ) : (
+          <span>
+            {days} day{days !== 1 ? 's' : ''}
+          </span>
+        )
+      },
+    }),
+  ])
+
   return (
     <div className="p-4 md:p-6 space-y-4">
       <div className="flex items-center justify-between gap-3">
@@ -450,7 +765,7 @@ export function MessageHistoryPage() {
               <Plus className="h-4 w-4 mr-2" />
               Compose
               <kbd className="ml-2 pointer-events-none text-[10px] font-medium opacity-60 border rounded px-1 py-0.5 hidden md:inline">
-                {typeof navigator !== 'undefined' && navigator.platform.toUpperCase().includes('MAC') ? '⌘' : 'Ctrl+'}J
+                <HotkeyLabel hotkey="Mod+J" />
               </kbd>
             </Button>
           </Link>
@@ -566,145 +881,27 @@ export function MessageHistoryPage() {
               </CardContent>
             ) : (
               <>
-                <div className="overflow-x-auto border-t">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-10">
-                          <Checkbox
-                            checked={
-                              visibleSentMessages &&
-                              visibleSentMessages.length > 0 &&
-                              selectedIds.size === visibleSentMessages.length
-                            }
-                            onCheckedChange={toggleAll}
-                          />
-                        </TableHead>
-                        <TableHead>Date Sent</TableHead>
-                        <TableHead>Message</TableHead>
-                        <TableHead>Recipients</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Recipients</TableHead>
-                        <TableHead className="w-16">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {visibleSentMessages?.slice((sentPage - 1) * pageSize, sentPage * pageSize).map((msg) => (
-                        <TableRow
-                          key={msg.id}
-                          className="cursor-pointer hover:bg-muted/50"
-                          onClick={() => navigate({to: '/messages/$id', params: {id: String(msg.id)}})}
-                        >
-                          <TableCell onClick={(e) => e.stopPropagation()}>
-                            <Checkbox checked={selectedIds.has(msg.id)} onCheckedChange={() => toggleSelect(msg.id)} />
-                          </TableCell>
-                          <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
-                            {formatDateTime(msg.completedAt || msg.createdAt)}
-                          </TableCell>
-                          <TableCell className="max-w-xs truncate">
-                            <TooltipProvider>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <span className="truncate block">
-                                    {(msg.renderedPreview || msg.content).substring(0, 80)}
-                                    {(msg.renderedPreview || msg.content).length > 80 ? '...' : ''}
-                                  </span>
-                                </TooltipTrigger>
-                                <TooltipContent side="bottom" className="max-w-sm whitespace-pre-wrap">
-                                  {msg.renderedPreview || msg.content}
-                                </TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                          </TableCell>
-                          <TableCell>
-                            <span className="text-green-600">{msg.sentCount}</span>
-                            {msg.failedCount > 0 && (
-                              <span className="text-red-500 ml-1">/ {msg.failedCount} failed</span>
-                            )}
-                            <span className="text-muted-foreground"> of {msg.totalRecipients}</span>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant={statusColors[msg.status] || 'outline'}>{msg.status}</Badge>
-                          </TableCell>
-                          <TableCell className="text-muted-foreground">
-                            <MessageRecipientsCell msg={msg} />
-                          </TableCell>
-                          <TableCell onClick={(e) => e.stopPropagation()}>
-                            <div className="flex">
-                              {msg.failedCount > 0 && (msg.status === 'completed' || msg.status === 'cancelled') && (
-                                <TooltipProvider>
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
-                                      <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        disabled={resendFailedMutation.isPending}
-                                        onClick={() => resendFailedMutation.mutate(msg.id)}
-                                      >
-                                        <RotateCcw className="h-4 w-4 text-red-500" />
-                                      </Button>
-                                    </TooltipTrigger>
-                                    <TooltipContent>Resend to {msg.failedCount} failed</TooltipContent>
-                                  </Tooltip>
-                                </TooltipProvider>
-                              )}
-                              <TooltipProvider>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      onClick={() => duplicateMessageMutation.mutate(msg.id)}
-                                    >
-                                      <Copy className="h-4 w-4" />
-                                    </Button>
-                                  </TooltipTrigger>
-                                  <TooltipContent>Duplicate as draft</TooltipContent>
-                                </Tooltip>
-                              </TooltipProvider>
-                              <TooltipProvider>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="icon" onClick={() => setSaveTemplateMsg(msg)}>
-                                      <FileText className="h-4 w-4" />
-                                    </Button>
-                                  </TooltipTrigger>
-                                  <TooltipContent>Save as template</TooltipContent>
-                                </Tooltip>
-                              </TooltipProvider>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                      {failedOnly && visibleSentMessages?.length === 0 && (
-                        <TableRow>
-                          <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
-                            No messages with failed sends.
-                          </TableCell>
-                        </TableRow>
-                      )}
-                      {!failedOnly && sentMessages?.length === 0 && (
-                        <TableRow>
-                          <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
-                            No messages sent yet.{' '}
-                            <Link to="/messages/compose" className="underline">
-                              Compose one
-                            </Link>
-                          </TableCell>
-                        </TableRow>
-                      )}
-                    </TableBody>
-                  </Table>
-                </div>
-                <CardContent>
-                  <Pagination
-                    page={sentPage}
-                    pageSize={pageSize}
-                    total={visibleSentMessages?.length || 0}
-                    onPageChange={setSentPage}
-                    noun="messages"
-                  />
-                </CardContent>
+                <DataTable
+                  data={visibleSentMessages ?? []}
+                  columns={sentColumns}
+                  getRowId={(m) => String(m.id)}
+                  paging={{page: sentPage, onPageChange: setSentPage, pageSize, noun: 'messages'}}
+                  onRowClick={(msg) => navigate({to: '/messages/$id', params: {id: String(msg.id)}})}
+                  emptyMessage={
+                    failedOnly ? (
+                      'No messages with failed sends.'
+                    ) : (
+                      <>
+                        No messages sent yet.{' '}
+                        <Link to="/messages/compose" className="underline">
+                          Compose one
+                        </Link>
+                      </>
+                    )
+                  }
+                  containerClassName="overflow-x-auto border-t"
+                  footerClassName="px-4"
+                />
               </>
             )}
           </>
@@ -719,126 +916,16 @@ export function MessageHistoryPage() {
               </CardContent>
             ) : (
               <>
-                <div className="overflow-x-auto border-t">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-10">
-                          <Checkbox
-                            checked={
-                              scheduledMessages &&
-                              scheduledMessages.length > 0 &&
-                              selectedIds.size === scheduledMessages.length
-                            }
-                            onCheckedChange={toggleAll}
-                          />
-                        </TableHead>
-                        <TableHead>Scheduled For</TableHead>
-                        <TableHead>Message</TableHead>
-                        <TableHead>Recipients</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Recipients</TableHead>
-                        <TableHead className="w-16">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {scheduledMessages?.slice((scheduledPage - 1) * pageSize, scheduledPage * pageSize).map((msg) => (
-                        <TableRow
-                          key={msg.id}
-                          className="cursor-pointer hover:bg-muted/50"
-                          onClick={() => navigate({to: '/messages/$id', params: {id: String(msg.id)}})}
-                        >
-                          <TableCell onClick={(e) => e.stopPropagation()}>
-                            <Checkbox checked={selectedIds.has(msg.id)} onCheckedChange={() => toggleSelect(msg.id)} />
-                          </TableCell>
-                          <TableCell className="text-sm whitespace-nowrap">
-                            {msg.status === 'past_due' ? (
-                              <span className="text-destructive">Past Due: {formatDateTime(msg.scheduledAt!)}</span>
-                            ) : (
-                              <span className="text-muted-foreground">{formatDateTime(msg.scheduledAt!)}</span>
-                            )}
-                          </TableCell>
-                          <TableCell className="max-w-xs truncate">
-                            <TooltipProvider>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <span className="truncate block">
-                                    {(msg.renderedPreview || msg.content).substring(0, 80)}
-                                    {(msg.renderedPreview || msg.content).length > 80 ? '...' : ''}
-                                  </span>
-                                </TooltipTrigger>
-                                <TooltipContent side="bottom" className="max-w-sm whitespace-pre-wrap">
-                                  {msg.renderedPreview || msg.content}
-                                </TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                          </TableCell>
-                          <TableCell>
-                            <span className="text-muted-foreground">{msg.totalRecipients}</span>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant={statusColors[msg.status] || 'outline'}>
-                              {msg.status === 'past_due' ? 'past due' : msg.status}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="text-muted-foreground">
-                            <MessageRecipientsCell msg={msg} />
-                          </TableCell>
-                          <TableCell onClick={(e) => e.stopPropagation()}>
-                            <div className="flex gap-1">
-                              <TooltipProvider>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      onClick={() =>
-                                        navigate({to: '/messages/compose', search: {editMessageId: msg.id}})
-                                      }
-                                    >
-                                      <Pencil className="h-4 w-4" />
-                                    </Button>
-                                  </TooltipTrigger>
-                                  <TooltipContent>Edit scheduled message</TooltipContent>
-                                </Tooltip>
-                              </TooltipProvider>
-                              <TooltipProvider>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      onClick={() => duplicateMessageMutation.mutate(msg.id)}
-                                    >
-                                      <Copy className="h-4 w-4" />
-                                    </Button>
-                                  </TooltipTrigger>
-                                  <TooltipContent>Duplicate as draft</TooltipContent>
-                                </Tooltip>
-                              </TooltipProvider>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                      {scheduledMessages?.length === 0 && (
-                        <TableRow>
-                          <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
-                            No scheduled messages.
-                          </TableCell>
-                        </TableRow>
-                      )}
-                    </TableBody>
-                  </Table>
-                </div>
-                <CardContent>
-                  <Pagination
-                    page={scheduledPage}
-                    pageSize={pageSize}
-                    total={scheduledMessages?.length || 0}
-                    onPageChange={setScheduledPage}
-                    noun="messages"
-                  />
-                </CardContent>
+                <DataTable
+                  data={scheduledMessages ?? []}
+                  columns={scheduledColumns}
+                  getRowId={(m) => String(m.id)}
+                  paging={{page: scheduledPage, onPageChange: setScheduledPage, pageSize, noun: 'messages'}}
+                  onRowClick={(msg) => navigate({to: '/messages/$id', params: {id: String(msg.id)}})}
+                  emptyMessage="No scheduled messages."
+                  containerClassName="overflow-x-auto border-t"
+                  footerClassName="px-4"
+                />
               </>
             )}
           </>
@@ -853,110 +940,16 @@ export function MessageHistoryPage() {
               </CardContent>
             ) : (
               <>
-                <div className="overflow-x-auto border-t">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-10">
-                          <Checkbox
-                            checked={drafts && drafts.length > 0 && selectedDraftIds.size === drafts.length}
-                            onCheckedChange={toggleAllDrafts}
-                          />
-                        </TableHead>
-                        <TableHead>Scheduled</TableHead>
-                        <TableHead>Message</TableHead>
-                        <TableHead>Recipients</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead className="w-16">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {drafts?.slice((draftsPage - 1) * pageSize, draftsPage * pageSize).map((draft) => (
-                        <TableRow
-                          key={draft.id}
-                          className="cursor-pointer hover:bg-muted/50"
-                          onClick={(e) => {
-                            // Don't navigate when clicking checkbox
-                            if ((e.target as HTMLElement).closest('button')) return
-                            navigate({to: '/messages/compose', search: {draftId: draft.id}})
-                          }}
-                        >
-                          <TableCell>
-                            <Checkbox
-                              checked={selectedDraftIds.has(draft.id)}
-                              onCheckedChange={() => toggleDraftSelect(draft.id)}
-                            />
-                          </TableCell>
-                          <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
-                            {draft.scheduledAt ? formatDateTime(draft.scheduledAt) : '—'}
-                          </TableCell>
-                          <TableCell className="max-w-xs truncate">
-                            {draft.content ? (
-                              <TooltipProvider>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <span className="truncate block">
-                                      {draft.name || (
-                                        <>
-                                          {(draft.renderedPreview || draft.content).substring(0, 80)}
-                                          {(draft.renderedPreview || draft.content).length > 80 ? '...' : ''}
-                                        </>
-                                      )}
-                                    </span>
-                                  </TooltipTrigger>
-                                  <TooltipContent side="bottom" className="max-w-sm whitespace-pre-wrap">
-                                    {draft.renderedPreview || draft.content}
-                                  </TooltipContent>
-                                </Tooltip>
-                              </TooltipProvider>
-                            ) : (
-                              draft.name || <span className="text-muted-foreground italic">Empty draft</span>
-                            )}
-                          </TableCell>
-                          <TableCell className="text-muted-foreground">{getDraftRecipientInfo(draft)}</TableCell>
-                          <TableCell>
-                            <Badge variant={getDraftStatus(draft).variant}>{getDraftStatus(draft).label}</Badge>
-                          </TableCell>
-                          <TableCell>
-                            <TooltipProvider>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    onClick={(e) => {
-                                      e.stopPropagation()
-                                      duplicateDraftMutation.mutate(draft.id)
-                                    }}
-                                  >
-                                    <Copy className="h-4 w-4" />
-                                  </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>Duplicate draft</TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                      {drafts?.length === 0 && (
-                        <TableRow>
-                          <TableCell colSpan={7} className="text-center text-muted-foreground py-8">
-                            No drafts saved yet.
-                          </TableCell>
-                        </TableRow>
-                      )}
-                    </TableBody>
-                  </Table>
-                </div>
-                <CardContent>
-                  <Pagination
-                    page={draftsPage}
-                    pageSize={pageSize}
-                    total={drafts?.length || 0}
-                    onPageChange={setDraftsPage}
-                    noun="drafts"
-                  />
-                </CardContent>
+                <DataTable
+                  data={drafts ?? []}
+                  columns={draftColumns}
+                  getRowId={(d) => String(d.id)}
+                  paging={{page: draftsPage, onPageChange: setDraftsPage, pageSize, noun: 'drafts'}}
+                  onRowClick={(draft) => navigate({to: '/messages/compose', search: {draftId: draft.id}})}
+                  emptyMessage="No drafts saved yet."
+                  containerClassName="overflow-x-auto border-t"
+                  footerClassName="px-4"
+                />
               </>
             )}
           </>
@@ -965,67 +958,16 @@ export function MessageHistoryPage() {
         {/* Upcoming Tab */}
         {activeTab === 'upcoming' && (
           <>
-            <div className="overflow-x-auto border-t">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Age / Years</TableHead>
-                    <TableHead>Days Until</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {sortedUpcomingEvents
-                    .slice((upcomingPage - 1) * pageSize, upcomingPage * pageSize)
-                    .map((event, i) => (
-                      <TableRow
-                        key={`${event.person.id}-${event.type}-${i}`}
-                        className="cursor-pointer hover:bg-muted/50"
-                        onClick={() => navigate({to: '/people/$id', params: {id: String(event.person.id)}})}
-                      >
-                        <TableCell className="font-medium">{formatFullName(event.person)}</TableCell>
-                        <TableCell>
-                          <Badge variant={event.type === 'birthday' ? 'default' : 'secondary'}>
-                            {event.type === 'birthday' ? 'Birthday' : 'Anniversary'}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          {new Date(2000, event.month - 1).toLocaleString('default', {month: 'long'})} {event.day},{' '}
-                          {event.nextYear}
-                        </TableCell>
-                        <TableCell>{event.age != null ? event.age : '—'}</TableCell>
-                        <TableCell>
-                          {event.daysUntil === 0 ? (
-                            <Badge variant="default">Today!</Badge>
-                          ) : (
-                            <span>
-                              {event.daysUntil} day{event.daysUntil !== 1 ? 's' : ''}
-                            </span>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  {sortedUpcomingEvents.length === 0 && (
-                    <TableRow>
-                      <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
-                        No birthdays or anniversaries recorded. Add them on individual people pages.
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-            <CardContent>
-              <Pagination
-                page={upcomingPage}
-                pageSize={pageSize}
-                total={sortedUpcomingEvents.length}
-                onPageChange={setUpcomingPage}
-                noun="events"
-              />
-            </CardContent>
+            <DataTable
+              data={sortedUpcomingEvents}
+              columns={upcomingColumns}
+              getRowId={(e) => `${e.person.id}-${e.type}`}
+              paging={{page: upcomingPage, onPageChange: setUpcomingPage, pageSize, noun: 'events'}}
+              onRowClick={(event) => navigate({to: '/people/$id', params: {id: String(event.person.id)}})}
+              emptyMessage="No birthdays or anniversaries recorded. Add them on individual people pages."
+              containerClassName="overflow-x-auto border-t"
+              footerClassName="px-4"
+            />
           </>
         )}
       </Card>

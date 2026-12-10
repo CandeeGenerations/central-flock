@@ -4,14 +4,13 @@ import {PRAYER_SHEET_COLORS} from '@/components/prayer-sheet/color-swatches'
 import {PhotoImportDialog} from '@/components/prayer-sheet/photo-import-dialog'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {DatePicker} from '@/components/ui/date-time-picker'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Label} from '@/components/ui/label'
-import {Pagination} from '@/components/ui/pagination'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
-import {createPrayerSheetEdition, deletePrayerSheetEdition} from '@/lib/api'
+import {type PrayerSheetEditionSummary, createPrayerSheetEdition, deletePrayerSheetEdition} from '@/lib/api'
 import {prayerSheetQueries} from '@/lib/queries/prayer-sheet'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
@@ -39,6 +38,8 @@ function formatDate(dateStr: string | null): string {
   const d = new Date(dateStr + 'T12:00:00')
   return d.toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric'})
 }
+
+const column = dataTableColumns<PrayerSheetEditionSummary>()
 
 export function PrayerSheetListPage() {
   const navigate = useNavigate({from: '/prayer-sheet/'})
@@ -96,6 +97,76 @@ export function PrayerSheetListPage() {
 
   if (isLoading) return <PageSpinner />
 
+  const columns = column.columns([
+    column.display({
+      id: 'latestSunday',
+      header: 'Latest Sunday',
+      meta: {cellClassName: 'font-medium'},
+      cell: ({row}) => {
+        const edition = row.original
+        return formatDate(edition.latestDate)
+      },
+    }),
+    column.display({
+      id: 'color',
+      header: 'Color',
+
+      cell: ({row}) => {
+        const edition = row.original
+        return (
+          <>
+            <div className="flex items-center gap-2">
+              <div
+                className="h-4 w-4 shrink-0 rounded-sm border border-border"
+                style={{backgroundColor: edition.themeColor}}
+              />
+              <span className="text-muted-foreground">{colorName(edition.themeColor)}</span>
+            </div>
+          </>
+        )
+      },
+    }),
+    column.display({
+      id: 'sundays',
+      header: 'Sundays',
+      meta: {headerClassName: 'text-right', cellClassName: 'text-right'},
+      cell: ({row}) => {
+        const edition = row.original
+        return edition.sundayCount
+      },
+    }),
+    column.display({
+      id: 'entries',
+      header: 'Entries',
+      meta: {headerClassName: 'text-right', cellClassName: 'text-right'},
+      cell: ({row}) => {
+        const edition = row.original
+        return edition.entryCount
+      },
+    }),
+    column.display({
+      id: 'col4',
+      header: '',
+      meta: {headerClassName: 'w-16'},
+      cell: ({row}) => {
+        const edition = row.original
+        return (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Delete edition"
+            onClick={(e) => {
+              e.stopPropagation()
+              setDeleteTarget({id: edition.id, latestDate: edition.latestDate})
+            }}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        )
+      },
+    }),
+  ])
+
   return (
     <div className="space-y-4 p-4 md:p-6">
       <PageHeader
@@ -131,69 +202,22 @@ export function PrayerSheetListPage() {
           </Select>
         </CardContent>
         <div className="overflow-x-auto border-t">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Latest Sunday</TableHead>
-                <TableHead>Color</TableHead>
-                <TableHead className="text-right">Sundays</TableHead>
-                <TableHead className="text-right">Entries</TableHead>
-                <TableHead className="w-16" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {(data?.items ?? []).map((edition) => (
-                <TableRow
-                  key={edition.id}
-                  className="cursor-pointer hover:bg-muted/50"
-                  onClick={() => navigate({to: '/prayer-sheet/$id', params: {id: String(edition.id)}})}
-                >
-                  <TableCell className="font-medium">{formatDate(edition.latestDate)}</TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      <div
-                        className="h-4 w-4 shrink-0 rounded-sm border border-border"
-                        style={{backgroundColor: edition.themeColor}}
-                      />
-                      <span className="text-muted-foreground">{colorName(edition.themeColor)}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right">{edition.sundayCount}</TableCell>
-                  <TableCell className="text-right">{edition.entryCount}</TableCell>
-                  <TableCell>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label="Delete edition"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        setDeleteTarget({id: edition.id, latestDate: edition.latestDate})
-                      }}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {(data?.items ?? []).length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-muted-foreground py-8 text-center">
-                    No editions yet. Create one to get started.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
-        <CardContent>
-          <Pagination
-            page={page}
-            pageSize={data?.limit ?? 25}
-            total={data?.total ?? 0}
-            onPageChange={setPage}
-            noun="editions"
+          <DataTable
+            paging={{
+              page,
+              onPageChange: setPage,
+              pageSize: data?.limit ?? 25,
+              total: data?.total ?? 0,
+              noun: 'editions',
+            }}
+            footerClassName="px-4"
+            data={data?.items ?? []}
+            columns={columns}
+            getRowId={(edition) => String(edition.id)}
+            onRowClick={(edition) => navigate({to: '/prayer-sheet/$id', params: {id: String(edition.id)}})}
+            emptyMessage="No editions yet. Create one to get started."
           />
-        </CardContent>
+        </div>
       </Card>
 
       <PhotoImportDialog open={importOpen} onOpenChange={setImportOpen} />

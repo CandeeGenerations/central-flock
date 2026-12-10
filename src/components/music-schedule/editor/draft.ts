@@ -1,6 +1,6 @@
+import type {SongValue} from '@/components/songs/song-input'
 import type {LineInput} from '@/lib/music-schedule-api'
 import type {MusicLineRole, OrderLine} from '@/lib/music-schedule-core'
-import type {SongValue} from '@/pages/music-schedule/song-picker'
 
 /** An Order Line as the editor holds it — `key` is stable across saves and drags. */
 export type Draft = OrderLine & {key: string}

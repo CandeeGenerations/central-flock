@@ -23,3 +23,16 @@ describe('page names', () => {
     expect(readFileSync(file, 'utf8')).toMatch(/staticData: \{pageName: '[^']+'\}/)
   })
 })
+
+describe('isRecordPath', () => {
+  it("names a record's own page by the record, not the pages nested under it", async () => {
+    const {isRecordPath} = await import('./record-path')
+    expect(isRecordPath('/people/42')).toBe(true)
+    expect(isRecordPath('/schedules/music/7')).toBe(true)
+    expect(isRecordPath('/templates/5/edit')).toBe(false)
+    expect(isRecordPath('/schedules/sunday-school/5/lessons')).toBe(false)
+    expect(isRecordPath('/schedules/music/7/service/9')).toBe(false)
+    expect(isRecordPath('/schedules/fair-booth/3/day/2026-08-01')).toBe(false)
+    expect(isRecordPath('/people')).toBe(false)
+  })
+})

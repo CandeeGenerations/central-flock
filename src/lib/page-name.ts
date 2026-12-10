@@ -1,5 +1,6 @@
 import {findActiveGroup} from '@/lib/nav-config'
 import {usageQueries} from '@/lib/queries/usage'
+import {isRecordPath} from '@/lib/record-path'
 import {useQuery} from '@tanstack/react-query'
 import {useLocation, useMatches} from '@tanstack/react-router'
 
@@ -19,9 +20,6 @@ export interface PageName {
   context: string | null
 }
 
-// A path with a numeric segment (/people/42) shows a record, which the server can name.
-const ENTITY_PATH = /\/\d+(\/|$)/
-
 /** The current page's name for the top bar, from the deepest route that declares one. */
 export function usePageName(): PageName {
   const pathname = useLocation({select: (l) => l.pathname})
@@ -34,7 +32,8 @@ export function usePageName(): PageName {
       return null
     },
   })
-  const isEntityPath = ENTITY_PATH.test(pathname)
+  // A record's own page (/people/42) is named by the record; the server resolves its label.
+  const isEntityPath = isRecordPath(pathname)
   const {data: entity} = useQuery({...usageQueries.pageEntity(pathname), enabled: isEntityPath})
 
   return {

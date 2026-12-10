@@ -3,17 +3,16 @@ import {ConfirmDialog} from '@/components/confirm-dialog'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {DatePicker} from '@/components/ui/date-time-picker'
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
-import {Pagination} from '@/components/ui/pagination'
 import {PersonPicker} from '@/components/ui/person-picker'
 import {SearchInput} from '@/components/ui/search-input'
 import {SearchableSelect} from '@/components/ui/searchable-select'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {useServiceTimes} from '@/hooks/use-service-times'
 import {useProgressOperation} from '@/hooks/use-sse'
@@ -59,6 +58,67 @@ function lastOccurrenceIso(dayOfWeek: number): string {
   const d = new Date()
   d.setDate(d.getDate() - ((d.getDay() - dayOfWeek + 7) % 7))
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+const column = dataTableColumns<SermonListItem>()
+
+function sermonColumns(onDelete: (sermon: SermonListItem) => void) {
+  return column.columns([
+    column.display({
+      id: 'date',
+      header: 'Date',
+      meta: {cellClassName: 'whitespace-nowrap'},
+      cell: ({row}) => fmtDate(row.original.sermonDate),
+    }),
+    column.display({
+      id: 'service',
+      header: 'Service',
+      meta: {cellClassName: 'text-sm text-muted-foreground'},
+      cell: ({row}) => row.original.serviceTimeName,
+    }),
+    column.display({
+      id: 'title',
+      header: 'Title',
+      meta: {cellClassName: 'font-medium'},
+      cell: ({row}) => row.original.title || <span className="text-muted-foreground">—</span>,
+    }),
+    column.display({
+      id: 'speaker',
+      header: 'Speaker',
+      meta: {cellClassName: 'text-sm'},
+      cell: ({row}) => row.original.speaker,
+    }),
+    column.display({
+      id: 'series',
+      header: 'Series',
+      meta: {cellClassName: 'text-sm text-muted-foreground'},
+      cell: ({row}) => row.original.series || '—',
+    }),
+    column.display({
+      id: 'generated',
+      header: 'Generated',
+      cell: ({row}) => (
+        <div className="flex gap-1">
+          <Badge variant="secondary" className="text-xs">
+            {row.original.quoteCount} quotes
+          </Badge>
+          <Badge variant="secondary" className="text-xs">
+            {row.original.reflectionCount} posts
+          </Badge>
+        </div>
+      ),
+    }),
+    column.display({
+      id: 'delete',
+      header: '',
+      meta: {headerClassName: 'w-12', cellClassName: 'text-right', stopRowClick: true},
+      cell: ({row}) => (
+        <Button variant="ghost" size="icon" onClick={() => onDelete(row.original)}>
+          <Trash2 className="h-4 w-4 text-muted-foreground" />
+        </Button>
+      ),
+    }),
+  ])
 }
 
 export function SermonsPage() {
@@ -186,6 +246,8 @@ export function SermonsPage() {
 
   const canSubmit = serviceTimeId != null && speakerPersonId != null && sermonDate && transcript.trim().length > 0
 
+  const columns = sermonColumns(setPendingDelete)
+
   if (isLoading && !data) return <PageSpinner />
 
   return (
@@ -210,73 +272,16 @@ export function SermonsPage() {
             onClear={() => setSearch('')}
           />
         </CardContent>
-        <div className="overflow-x-auto border-t">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Date</TableHead>
-                <TableHead>Service</TableHead>
-                <TableHead>Title</TableHead>
-                <TableHead>Speaker</TableHead>
-                <TableHead>Series</TableHead>
-                <TableHead>Generated</TableHead>
-                <TableHead className="w-12"></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data?.data.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={7} className="text-center text-muted-foreground py-12">
-                    No sermons yet. Upload a transcript to get started.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                (data?.data ?? []).map((s) => (
-                  <TableRow
-                    key={s.id}
-                    className="cursor-pointer hover:bg-muted/50"
-                    onClick={() => navigate({to: '/sermons/social/$id', params: {id: String(s.id)}})}
-                  >
-                    <TableCell className="whitespace-nowrap">{fmtDate(s.sermonDate)}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{s.serviceTimeName}</TableCell>
-                    <TableCell className="font-medium">
-                      {s.title || <span className="text-muted-foreground">—</span>}
-                    </TableCell>
-                    <TableCell className="text-sm">{s.speaker}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{s.series || '—'}</TableCell>
-                    <TableCell>
-                      <div className="flex gap-1">
-                        <Badge variant="secondary" className="text-xs">
-                          {s.quoteCount} quotes
-                        </Badge>
-                        <Badge variant="secondary" className="text-xs">
-                          {s.reflectionCount} posts
-                        </Badge>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          setPendingDelete(s)
-                        }}
-                      >
-                        <Trash2 className="h-4 w-4 text-muted-foreground" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </div>
-        {data && data.total > PAGE_SIZE && (
-          <CardContent>
-            <Pagination page={page} pageSize={PAGE_SIZE} total={data.total} onPageChange={setPage} noun="sermons" />
-          </CardContent>
-        )}
+        <DataTable
+          data={data?.data ?? []}
+          columns={columns}
+          getRowId={(s) => String(s.id)}
+          paging={{page, onPageChange: setPage, pageSize: PAGE_SIZE, total: data?.total ?? 0, noun: 'sermons'}}
+          onRowClick={(s) => navigate({to: '/sermons/social/$id', params: {id: String(s.id)}})}
+          emptyMessage="No sermons yet. Upload a transcript to get started."
+          containerClassName="overflow-x-auto border-t"
+          footerClassName="px-4"
+        />
       </Card>
 
       <Dialog open={dialogOpen} onOpenChange={(open) => !createMutation.isPending && setDialogOpen(open)}>

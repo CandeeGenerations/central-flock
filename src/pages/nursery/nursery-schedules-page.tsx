@@ -2,13 +2,12 @@ import {ConfirmDialog} from '@/components/confirm-dialog'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Label} from '@/components/ui/label'
-import {Pagination} from '@/components/ui/pagination'
 import {SearchInput} from '@/components/ui/search-input'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import type {NurserySchedule} from '@/lib/nursery-api'
 import {deleteNurserySchedule, generateNurserySchedule} from '@/lib/nursery-api'
 import {nurseryKeys} from '@/lib/nursery-query-keys'
@@ -79,11 +78,6 @@ export function NurserySchedulesPage() {
     })
   }, [schedules, debouncedSearch])
 
-  const paginated = useMemo(() => {
-    const start = (page - 1) * PAGE_SIZE
-    return filtered.slice(start, start + PAGE_SIZE)
-  }, [filtered, page])
-
   const deleteMutation = useMutation({
     mutationFn: (id: number) => deleteNurserySchedule(id),
     onSuccess: () => {
@@ -110,6 +104,65 @@ export function NurserySchedulesPage() {
 
   if (isLoading) return <PageSpinner />
 
+  const column = dataTableColumns<(typeof filtered)[number]>()
+  const columns = column.columns([
+    column.display({
+      id: 'month',
+      header: 'Month',
+      meta: {cellClassName: 'font-medium'},
+      cell: ({row}) => {
+        const schedule = row.original
+        return (
+          <>
+            {MONTH_NAMES[schedule.month - 1]} {schedule.year}
+          </>
+        )
+      },
+    }),
+    column.display({
+      id: 'status',
+      header: 'Status',
+
+      cell: ({row}) => {
+        const schedule = row.original
+        return (
+          <Badge variant={schedule.status === 'final' ? 'default' : 'secondary'}>
+            {schedule.status === 'final' ? 'Final' : 'Draft'}
+          </Badge>
+        )
+      },
+    }),
+    column.display({
+      id: 'created',
+      header: 'Created',
+      meta: {cellClassName: 'text-muted-foreground'},
+      cell: ({row}) => {
+        const schedule = row.original
+        return new Date(schedule.createdAt).toLocaleDateString()
+      },
+    }),
+    column.display({
+      id: 'col3',
+      header: '',
+      meta: {headerClassName: 'w-16'},
+      cell: ({row}) => {
+        const schedule = row.original
+        return (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={(e) => {
+              e.stopPropagation()
+              setDeleteTarget(schedule)
+            }}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        )
+      },
+    }),
+  ])
+
   return (
     <div className="p-4 md:p-6 space-y-4">
       <div className="flex items-center justify-between">
@@ -134,68 +187,18 @@ export function NurserySchedulesPage() {
           />
         </CardContent>
         <div className="overflow-x-auto border-t">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Month</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Created</TableHead>
-                <TableHead className="w-16" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {paginated.map((schedule) => (
-                <TableRow
-                  key={schedule.id}
-                  className="cursor-pointer hover:bg-muted/50"
-                  onClick={() => navigate({to: '/nursery/$id', params: {id: String(schedule.id)}})}
-                >
-                  <TableCell className="font-medium">
-                    {MONTH_NAMES[schedule.month - 1]} {schedule.year}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={schedule.status === 'final' ? 'default' : 'secondary'}>
-                      {schedule.status === 'final' ? 'Final' : 'Draft'}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {new Date(schedule.createdAt).toLocaleDateString()}
-                  </TableCell>
-                  <TableCell>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        setDeleteTarget(schedule)
-                      }}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {paginated.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={4} className="text-center text-muted-foreground py-8">
-                    {debouncedSearch
-                      ? 'No schedules match your search.'
-                      : 'No schedules yet. Generate one to get started.'}
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
-        <CardContent>
-          <Pagination
-            page={page}
-            pageSize={PAGE_SIZE}
-            total={filtered.length}
-            onPageChange={setPage}
-            noun="schedules"
+          <DataTable
+            paging={{page: page, onPageChange: setPage, pageSize: PAGE_SIZE, noun: 'schedules'}}
+            footerClassName="px-4"
+            data={filtered}
+            columns={columns}
+            getRowId={(schedule) => String(schedule.id)}
+            onRowClick={(schedule) => navigate({to: '/nursery/$id', params: {id: String(schedule.id)}})}
+            emptyMessage={
+              debouncedSearch ? 'No schedules match your search.' : 'No schedules yet. Generate one to get started.'
+            }
           />
-        </CardContent>
+        </div>
       </Card>
 
       {/* Generate Schedule Dialog */}

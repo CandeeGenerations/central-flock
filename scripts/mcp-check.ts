@@ -3,7 +3,8 @@
  * decision 13): the MCP SDK's own client discovers the OAuth server, registers, signs in through the
  * consent page (clicked in a headless browser), lists its tools and calls each read tool. It runs
  * each write Area's tools in a round trip that leaves nothing behind (the calendar's: add, edit, look
- * up, delete). Then it refreshes its token, and checks that the old refresh token no longer works.
+ * up, delete), except one prayer chain Draft named "mcp-check", reused on later runs (a Bot can't
+ * delete Drafts). Then it refreshes its token, and checks that the old refresh token no longer works.
  *
  *   pnpm mcp:check                                   # the local dev server (pnpm dev)
  *   pnpm mcp:check https://<pr-environment>.up.railway.app
@@ -154,6 +155,26 @@ async function main() {
       const looked = await call('lookup_calendar_events', {ids: [id]})
       if (!(looked.results as {removed: boolean}[])[0].removed) throw new Error('deleted Event not reported removed')
     }
+  }
+  // Prayer chains — draft: a Bot can't delete a Draft, so reuse the one an earlier run left (named
+  // "mcp-check") rather than start another each time.
+  if (has('create_prayer_chain_draft')) {
+    const {template} = (await call('get_prayer_chain_template', {})) as {
+      template: {blanks: {name: string; type: 'text' | 'date'}[]}
+    }
+    const blanks = Object.fromEntries(
+      template.blanks.map((b) => [b.name, b.type === 'date' ? '2030-01-05' : 'mcp-check']),
+    )
+    const content = template.blanks.length ? {blanks} : {text: 'mcp-check'}
+    const waiting = has('get_prayer_chain_drafts')
+      ? ((await call('get_prayer_chain_drafts', {})).drafts as {id: number; name: string | null}[])
+      : []
+    const earlier = waiting.find((d) => d.name === 'mcp-check')
+    const draft = earlier
+      ? ((await call('update_prayer_chain_draft', {id: earlier.id, ...content})).draft as {id: number})
+      : await call('create_prayer_chain_draft', {name: 'mcp-check', ...content})
+    const moved = await call('update_prayer_chain_draft', {id: draft.id, sendAt: '2030-01-05T09:00'})
+    if ((moved.draft as {sendAt: string}).sendAt !== '2030-01-05T09:00') throw new Error('sendAt not saved')
   }
   await client.close()
 

@@ -3,10 +3,10 @@ import {RsvpMergeDialog} from '@/components/rsvp/rsvp-merge-dialog'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {SearchInput} from '@/components/ui/search-input'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {formatDate} from '@/lib/date'
 import {rsvpQueries} from '@/lib/queries/rsvp'
@@ -68,6 +68,109 @@ export function RsvpListPage() {
 
   const selectedLists = useMemo(() => (data || []).filter((l) => selectedIds.has(l.id)), [data, selectedIds])
 
+  const column = dataTableColumns<(typeof filtered)[number]>()
+  const columns = column.columns([
+    column.display({
+      id: 'col0',
+      header: () => (
+        <>
+          <Checkbox checked={allFilteredSelected} onCheckedChange={toggleSelectAll} />
+        </>
+      ),
+      meta: {headerClassName: 'w-10', stopRowClick: true},
+      cell: ({row}) => {
+        const l = row.original
+        return (
+          <Checkbox
+            checked={selectedIds.has(l.id)}
+            onCheckedChange={(checked) => {
+              setSelectedIds((prev) => {
+                const next = new Set(prev)
+                if (checked) next.add(l.id)
+                else next.delete(l.id)
+                return next
+              })
+            }}
+          />
+        )
+      },
+    }),
+    column.display({
+      id: 'name',
+      header: 'Name',
+      meta: {cellClassName: 'font-medium'},
+      cell: ({row}) => {
+        const l = row.original
+        return l.name
+      },
+    }),
+    column.display({
+      id: 'eventDate',
+      header: 'Event Date',
+      meta: {cellClassName: 'text-sm text-muted-foreground whitespace-nowrap'},
+      cell: ({row}) => {
+        const l = row.original
+        return l.effectiveDate ? formatDate(l.effectiveDate) : '—'
+      },
+    }),
+    column.display({
+      id: 'yes',
+      header: 'Yes',
+      meta: {headerClassName: 'text-center', cellClassName: 'text-center tabular-nums'},
+      cell: ({row}) => {
+        const l = row.original
+        return l.counts.yes
+      },
+    }),
+    column.display({
+      id: 'no',
+      header: 'No',
+      meta: {headerClassName: 'text-center', cellClassName: 'text-center tabular-nums'},
+      cell: ({row}) => {
+        const l = row.original
+        return l.counts.no
+      },
+    }),
+    column.display({
+      id: 'maybe',
+      header: 'Maybe',
+      meta: {headerClassName: 'text-center', cellClassName: 'text-center tabular-nums'},
+      cell: ({row}) => {
+        const l = row.original
+        return l.counts.maybe
+      },
+    }),
+    column.display({
+      id: 'noResponse',
+      header: 'No Response',
+      meta: {headerClassName: 'text-center', cellClassName: 'text-center tabular-nums'},
+      cell: ({row}) => {
+        const l = row.original
+        return l.counts.no_response
+      },
+    }),
+    column.display({
+      id: 'attend',
+      header: 'Attend %',
+      meta: {headerClassName: 'text-center', cellClassName: 'text-center tabular-nums font-medium'},
+      cell: ({row}) => {
+        const l = row.original
+        return <>{l.counts.total > 0 ? Math.round((l.counts.yes / l.counts.total) * 100) : 0}%</>
+      },
+    }),
+    column.display({
+      id: 'resp',
+      header: 'Resp %',
+      meta: {headerClassName: 'text-center', cellClassName: 'text-center tabular-nums'},
+      cell: ({row}) => {
+        const l = row.original
+        return (
+          <>{l.counts.total > 0 ? Math.round(((l.counts.total - l.counts.no_response) / l.counts.total) * 100) : 0}%</>
+        )
+      },
+    }),
+  ])
+
   return (
     <div className="p-4 md:p-6 space-y-4">
       <div className="flex items-center justify-between gap-3">
@@ -118,72 +221,15 @@ export function RsvpListPage() {
           </CardContent>
         ) : (
           <div className="overflow-x-auto border-t">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-10">
-                    <Checkbox checked={allFilteredSelected} onCheckedChange={toggleSelectAll} />
-                  </TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Event Date</TableHead>
-                  <TableHead className="text-center">Yes</TableHead>
-                  <TableHead className="text-center">No</TableHead>
-                  <TableHead className="text-center">Maybe</TableHead>
-                  <TableHead className="text-center">No Response</TableHead>
-                  <TableHead className="text-center">Attend %</TableHead>
-                  <TableHead className="text-center">Resp %</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filtered.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={9} className="text-center text-muted-foreground py-8">
-                      {showPast
-                        ? 'No RSVP lists yet.'
-                        : 'No active RSVP lists. Start one from the Calendar or a Group.'}
-                    </TableCell>
-                  </TableRow>
-                )}
-                {filtered.map((l) => (
-                  <TableRow
-                    key={l.id}
-                    className="cursor-pointer hover:bg-muted"
-                    onClick={() => navigate({to: '/rsvp/$id', params: {id: String(l.id)}})}
-                  >
-                    <TableCell onClick={(e) => e.stopPropagation()}>
-                      <Checkbox
-                        checked={selectedIds.has(l.id)}
-                        onCheckedChange={(checked) => {
-                          setSelectedIds((prev) => {
-                            const next = new Set(prev)
-                            if (checked) next.add(l.id)
-                            else next.delete(l.id)
-                            return next
-                          })
-                        }}
-                      />
-                    </TableCell>
-                    <TableCell className="font-medium">{l.name}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
-                      {l.effectiveDate ? formatDate(l.effectiveDate) : '—'}
-                    </TableCell>
-                    <TableCell className="text-center tabular-nums">{l.counts.yes}</TableCell>
-                    <TableCell className="text-center tabular-nums">{l.counts.no}</TableCell>
-                    <TableCell className="text-center tabular-nums">{l.counts.maybe}</TableCell>
-                    <TableCell className="text-center tabular-nums">{l.counts.no_response}</TableCell>
-                    <TableCell className="text-center tabular-nums font-medium">
-                      {l.counts.total > 0 ? Math.round((l.counts.yes / l.counts.total) * 100) : 0}%
-                    </TableCell>
-                    <TableCell className="text-center tabular-nums">
-                      {l.counts.total > 0
-                        ? Math.round(((l.counts.total - l.counts.no_response) / l.counts.total) * 100)
-                        : 0}
-                      %
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable
+              data={filtered}
+              columns={columns}
+              getRowId={(l) => String(l.id)}
+              onRowClick={(l) => navigate({to: '/rsvp/$id', params: {id: String(l.id)}})}
+              emptyMessage={
+                showPast ? 'No RSVP lists yet.' : 'No active RSVP lists. Start one from the Calendar or a Group.'
+              }
+            />
           </div>
         )}
       </Card>

@@ -221,12 +221,16 @@ calendar.
       link), including ones Tyler started.
     - **Prayer chains — write drafts:** create a Draft with that group and template, or edit a
       waiting one. Never delete a Draft, never touch a Draft for any other group or person.
+    - A prayer chain Draft is one addressed to that group alone: a Draft that also goes to another
+      group or to picked people is neither listed nor editable. The suggested send time is the
+      Draft's `scheduledAt`, Eastern `YYYY-MM-DDTHH:mm` as compose's picker saves it.
 
 27. **The Bot fills the template's blanks** (decided 2026-12-10). The create tool reads the Prayer
     Request template's custom variables at call time, asks for exactly those, and saves the Draft's
     template state the way compose does, so the link opens like a Prayer Request started by hand.
     The template's fixed wording is never rewritten. Only when the template has no blanks does the
-    tool take the message text itself.
+    tool take the message text itself. Blanks the Bot can't fill stay empty for Tyler (the reply lists
+    them as `unfilled`); `get_prayer_chain_template` tells the Bot which blanks to ask for.
 
 28. **On Calendar Print a Bot touches Events only** (decided 2026-12-10): create, update (move,
     retitle, bold, confirm by dropping `* `) and delete, each one undoable **Change**; a move

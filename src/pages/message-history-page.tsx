@@ -29,7 +29,7 @@ import {queryKeys} from '@/lib/query-keys'
 import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
-import {AlertCircle, Copy, FileText, Pencil, Plus, RotateCcw, Trash2} from 'lucide-react'
+import {AlertCircle, Bot, Copy, FileText, Pencil, Plus, RotateCcw, Trash2} from 'lucide-react'
 import {useEffect, useMemo, useState} from 'react'
 import {toast} from 'sonner'
 
@@ -666,7 +666,17 @@ export function MessageHistoryPage() {
       header: 'Status',
       cell: ({row}) => {
         const status = getDraftStatus(row.original)
-        return <Badge variant={status.variant}>{status.label}</Badge>
+        return (
+          <div className="flex flex-wrap items-center gap-1">
+            <Badge variant={status.variant}>{status.label}</Badge>
+            {row.original.botName && (
+              <Badge variant="outline" className="gap-1 whitespace-nowrap">
+                <Bot className="h-3 w-3" />
+                from {row.original.botName}
+              </Badge>
+            )}
+          </div>
+        )
       },
     }),
     draftColumn.display({

@@ -1,0 +1,1 @@
+ALTER TABLE `drafts` ADD `bot_name` text;

@@ -1,14 +1,13 @@
 import {ConfirmDialog} from '@/components/confirm-dialog'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {DatePicker} from '@/components/ui/date-time-picker'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
-import {Pagination} from '@/components/ui/pagination'
 import {SearchInput} from '@/components/ui/search-input'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {formatDate} from '@/lib/date'
 import {schedulesQueries} from '@/lib/queries/schedules'
 import {
@@ -74,11 +73,6 @@ export function FairBoothSchedulesPage() {
     return schedules.filter((s) => s.scopeLabel.toLowerCase().includes(q))
   }, [schedules, debouncedSearch])
 
-  const paginated = useMemo(() => {
-    const start = (page - 1) * PAGE_SIZE
-    return filtered.slice(start, start + PAGE_SIZE)
-  }, [filtered, page])
-
   const createMutation = useMutation({
     mutationFn: () => createFairBoothSchedule({scopeStart, scopeLabel: scopeLabel.trim() || undefined}),
     onSuccess: async (row) => {
@@ -101,6 +95,58 @@ export function FairBoothSchedulesPage() {
   })
 
   if (isLoading) return <PageSpinner />
+
+  const column = dataTableColumns<(typeof filtered)[number]>()
+  const columns = column.columns([
+    column.display({
+      id: 'scope',
+      header: 'Scope',
+      meta: {cellClassName: 'font-medium'},
+      cell: ({row}) => {
+        const s = row.original
+        return s.scopeLabel
+      },
+    }),
+    column.display({
+      id: 'signups',
+      header: 'Signups',
+
+      cell: ({row}) => {
+        const s = row.original
+        return s.signupCount
+      },
+    }),
+    column.display({
+      id: 'updated',
+      header: 'Updated',
+      meta: {cellClassName: 'text-muted-foreground'},
+      cell: ({row}) => {
+        const s = row.original
+        return formatDate(s.updatedAt)
+      },
+    }),
+    column.display({
+      id: 'col3',
+      header: '',
+      meta: {headerClassName: 'w-16'},
+      cell: ({row}) => {
+        const s = row.original
+        return (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Delete schedule"
+            onClick={(e) => {
+              e.stopPropagation()
+              setDeleteTarget(s)
+            }}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+        )
+      },
+    }),
+  ])
 
   return (
     <div className="p-4 md:p-6 space-y-4">
@@ -126,61 +172,20 @@ export function FairBoothSchedulesPage() {
           />
         </CardContent>
         <div className="overflow-x-auto border-t">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Scope</TableHead>
-                <TableHead>Signups</TableHead>
-                <TableHead>Updated</TableHead>
-                <TableHead className="w-16" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {paginated.map((s) => (
-                <TableRow
-                  key={s.id}
-                  className="cursor-pointer hover:bg-muted/50"
-                  onClick={() => navigate({to: '/schedules/fair-booth/$id', params: {id: String(s.id)}})}
-                >
-                  <TableCell className="font-medium">{s.scopeLabel}</TableCell>
-                  <TableCell>{s.signupCount}</TableCell>
-                  <TableCell className="text-muted-foreground">{formatDate(s.updatedAt)}</TableCell>
-                  <TableCell>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label="Delete schedule"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        setDeleteTarget(s)
-                      }}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {paginated.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={4} className="text-muted-foreground py-8 text-center">
-                    {debouncedSearch
-                      ? 'No schedules match your search.'
-                      : 'No fair booth schedules yet. Click "New Schedule" to create one.'}
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
-        <CardContent>
-          <Pagination
-            page={page}
-            pageSize={PAGE_SIZE}
-            total={filtered.length}
-            onPageChange={setPage}
-            noun="schedules"
+          <DataTable
+            paging={{page: page, onPageChange: setPage, pageSize: PAGE_SIZE, noun: 'schedules'}}
+            footerClassName="px-4"
+            data={filtered}
+            columns={columns}
+            getRowId={(s) => String(s.id)}
+            onRowClick={(s) => navigate({to: '/schedules/fair-booth/$id', params: {id: String(s.id)}})}
+            emptyMessage={
+              debouncedSearch
+                ? 'No schedules match your search.'
+                : 'No fair booth schedules yet. Click "New Schedule" to create one.'
+            }
           />
-        </CardContent>
+        </div>
       </Card>
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>

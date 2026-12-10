@@ -125,6 +125,9 @@ export const drafts = sqliteTable('drafts', {
   scheduledAt: text('scheduled_at'),
   templateState: text('template_state'),
   rsvpListId: integer('rsvp_list_id').references(() => rsvpLists.id, {onDelete: 'set null'}),
+  // The Bot that last started or edited this Draft (plans/central-flock-mcp.md decision 29), shown as a
+  // "from <Bot>" badge. A name, not a reference, so the badge outlives the Bot.
+  botName: text('bot_name'),
   createdAt: text('created_at')
     .default(sql`(datetime('now'))`)
     .notNull(),

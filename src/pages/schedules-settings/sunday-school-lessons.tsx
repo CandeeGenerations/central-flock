@@ -1,10 +1,10 @@
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {Textarea} from '@/components/ui/textarea'
 import {workersNotesQueries} from '@/lib/queries/workers-notes'
 import {type BettyLukensStory, saveBettyLukensStory, workersNotesKeys} from '@/lib/workers-notes-api'
@@ -51,6 +51,46 @@ export function SundaySchoolLessonsPane() {
     setDraft({title: s.title, page: s.page == null ? '' : String(s.page), lastPoints: s.lastPoints ?? ''})
   }
 
+  const column = dataTableColumns<(typeof filtered)[number]>()
+  const columns = column.columns([
+    column.display({
+      id: 'col0',
+      header: '#',
+      meta: {headerClassName: 'w-16', cellClassName: 'font-mono'},
+      cell: ({row}) => {
+        const s = row.original
+        return s.number
+      },
+    }),
+    column.display({
+      id: 'title',
+      header: 'Title',
+
+      cell: ({row}) => {
+        const s = row.original
+        return s.title
+      },
+    }),
+    column.display({
+      id: 'page',
+      header: 'Page',
+      meta: {headerClassName: 'w-20', cellClassName: 'text-muted-foreground'},
+      cell: ({row}) => {
+        const s = row.original
+        return s.page ?? '—'
+      },
+    }),
+    column.display({
+      id: 'lastPointsWritten',
+      header: 'Last points written',
+      meta: {cellClassName: 'text-muted-foreground text-xs'},
+      cell: ({row}) => {
+        const s = row.original
+        return s.lastPoints ?? '—'
+      },
+    }),
+  ])
+
   return (
     <div className="space-y-4">
       <Card>
@@ -72,26 +112,12 @@ export function SundaySchoolLessonsPane() {
           />
 
           <div className="rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-16">#</TableHead>
-                  <TableHead>Title</TableHead>
-                  <TableHead className="w-20">Page</TableHead>
-                  <TableHead>Last points written</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filtered.map((s) => (
-                  <TableRow key={s.number} className="hover:bg-muted/50 cursor-pointer" onClick={() => openEditor(s)}>
-                    <TableCell className="font-mono">{s.number}</TableCell>
-                    <TableCell>{s.title}</TableCell>
-                    <TableCell className="text-muted-foreground">{s.page ?? '—'}</TableCell>
-                    <TableCell className="text-muted-foreground text-xs">{s.lastPoints ?? '—'}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable
+              data={filtered}
+              columns={columns}
+              getRowId={(s) => String(s.number)}
+              onRowClick={(s) => openEditor(s)}
+            />
           </div>
         </CardContent>
       </Card>

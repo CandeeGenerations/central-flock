@@ -1,14 +1,13 @@
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
+import {DataTable, type TableSort, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {SearchInput} from '@/components/ui/search-input'
 import {SearchableSelect} from '@/components/ui/searchable-select'
-import {type SortState, SortableTableHead, compareValues, useTableSort} from '@/components/ui/sortable-table-head'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {
   type CampaignDetail,
   type RosterEntry,
@@ -147,6 +146,8 @@ export function FillAmericaCampaignViewPage() {
   )
 }
 
+const weekColumn = dataTableColumns<CampaignDetail['weeks'][number]>()
+
 function WeeksCard({
   weeks,
   totals,
@@ -156,6 +157,51 @@ function WeeksCard({
   totals: CampaignDetail['totals']
   onSaveHangers: (weekNo: number, v: number | null) => void
 }) {
+  const weekColumns = weekColumn.columns([
+    weekColumn.display({
+      id: 'date',
+      header: 'Date',
+      meta: {cellClassName: 'font-medium whitespace-nowrap'},
+      footer: () => 'Total',
+      cell: ({row}) => weekLabel(row.original.weekDate),
+    }),
+    weekColumn.display({
+      id: 'participants',
+      header: 'Unique Participants',
+      meta: {
+        headerClassName: 'text-right',
+        cellClassName: 'text-muted-foreground text-right tabular-nums',
+        footerClassName: 'text-right tabular-nums',
+      },
+      footer: () => totals.uniqueParticipants.toLocaleString(),
+      cell: ({row}) => row.original.uniqueParticipants.toLocaleString(),
+    }),
+    weekColumn.display({
+      id: 'tracts',
+      header: 'Tracts',
+      meta: {
+        headerClassName: 'text-right',
+        cellClassName: 'text-muted-foreground text-right tabular-nums',
+        footerClassName: 'text-right tabular-nums',
+      },
+      footer: () => totals.tracts.toLocaleString(),
+      cell: ({row}) => row.original.tracts.toLocaleString(),
+    }),
+    weekColumn.display({
+      id: 'doorHangers',
+      header: 'Door Hangers',
+      meta: {headerClassName: 'text-right', cellClassName: 'text-right', footerClassName: 'text-right tabular-nums'},
+      footer: () => totals.doorHangers.toLocaleString(),
+      cell: ({row}) => (
+        <NumberCell
+          value={row.original.doorHangers}
+          className="ml-auto w-20"
+          onCommit={(v) => onSaveHangers(row.original.weekNo, v)}
+        />
+      ),
+    }),
+  ])
+
   return (
     <Card>
       <CardHeader>
@@ -163,42 +209,7 @@ function WeeksCard({
       </CardHeader>
       <CardContent>
         <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Date</TableHead>
-                <TableHead className="text-right">Unique Participants</TableHead>
-                <TableHead className="text-right">Tracts</TableHead>
-                <TableHead className="text-right">Door Hangers</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {weeks.map((w) => (
-                <TableRow key={w.id}>
-                  <TableCell className="font-medium whitespace-nowrap">{weekLabel(w.weekDate)}</TableCell>
-                  <TableCell className="text-muted-foreground text-right tabular-nums">
-                    {w.uniqueParticipants.toLocaleString()}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground text-right tabular-nums">
-                    {w.tracts.toLocaleString()}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <NumberCell
-                      value={w.doorHangers}
-                      className="ml-auto w-20"
-                      onCommit={(v) => onSaveHangers(w.weekNo, v)}
-                    />
-                  </TableCell>
-                </TableRow>
-              ))}
-              <TableRow className="bg-muted/40 font-semibold">
-                <TableCell>Total</TableCell>
-                <TableCell className="text-right tabular-nums">{totals.uniqueParticipants.toLocaleString()}</TableCell>
-                <TableCell className="text-right tabular-nums">{totals.tracts.toLocaleString()}</TableCell>
-                <TableCell className="text-right tabular-nums">{totals.doorHangers.toLocaleString()}</TableCell>
-              </TableRow>
-            </TableBody>
-          </Table>
+          <DataTable data={weeks} columns={weekColumns} getRowId={(w) => String(w.id)} />
         </div>
         <p className="text-muted-foreground mt-3 text-xs">
           Participants and Tracts are derived from the roster and cannot be typed. A household counts as taking part in
@@ -211,14 +222,7 @@ function WeeksCard({
 }
 
 /** One roster row's value for a sort key: 'name' | 'size' | 'goal' | 'total' | 'week:<i>'. */
-function sortValue(r: RosterEntry, sort: SortState): string | number | null {
-  if (sort.key === 'name') return r.householdName.toLowerCase()
-  if (sort.key === 'size') return r.size
-  if (sort.key === 'goal') return r.goal
-  if (sort.key === 'total') return r.total
-  const week = sort.key.startsWith('week:') ? Number(sort.key.slice(5)) : NaN
-  return Number.isInteger(week) ? (r.tracts[week] ?? null) : null
-}
+const rosterColumn = dataTableColumns<RosterEntry>()
 
 function RosterCard({
   campaignId,
@@ -244,21 +248,17 @@ function RosterCard({
   const [search, setSearch] = useState('')
   // Unsorted means the hand-arranged roster order, which is how the sheet is
   // read aloud — so sorting is a view on top of it, never a replacement.
-  const {sort, toggle} = useTableSort()
+  const [sort, setSort] = useState<TableSort>(null)
 
   // Rosters are copied forward from the previous campaign, so a fresh campaign
   // starts full of households that may never report. "Empty" is the strict
   // sense the participant rule uses: not one week with tracts above zero.
   const empties = roster.filter((r) => !r.tracts.some((t) => t !== null && t > 0))
 
-  // Search first, then sort. Both are local to this table: the totals row and
+  // Search here, sort in the table. Both are local to this table: the totals row and
   // every campaign figure stay derived from the whole roster.
   const q = search.trim().toLowerCase()
-  const shown = useMemo(() => {
-    const matched = q ? roster.filter((r) => r.householdName.toLowerCase().includes(q)) : roster
-    if (!sort) return matched
-    return [...matched].sort((a, b) => compareValues(sortValue(a, sort), sortValue(b, sort), sort.dir))
-  }, [roster, q, sort])
+  const shown = q ? roster.filter((r) => r.householdName.toLowerCase().includes(q)) : roster
 
   const weekTotals = weeks.map((w) => w.tracts)
   const goalTotal = totals.rosterGoal
@@ -271,6 +271,113 @@ function RosterCard({
     {value: String(ownId), label: ownActive ? ownName : `${ownName} (retired)`},
     ...(households ?? []).filter((h) => !onRoster.has(h.id)).map((h) => ({value: String(h.id), label: h.name})),
   ]
+
+  // Unsorted (a third click) is the hand-arranged roster order; blanks sort last either way.
+  const rosterColumns = rosterColumn.columns([
+    rosterColumn.accessor((r) => r.householdName, {
+      id: 'name',
+      header: 'Household',
+      sortFn: 'text',
+      meta: {cellClassName: 'p-1'},
+      footer: () => 'Total',
+      cell: ({row}) => (
+        <SearchableSelect
+          value={String(row.original.householdId)}
+          onValueChange={(v) => onRepoint(row.original.householdId, Number(v))}
+          options={householdOptions(row.original.householdId, row.original.householdName, row.original.householdActive)}
+          className="w-52"
+        />
+      ),
+    }),
+    rosterColumn.accessor((r) => r.size, {
+      id: 'size',
+      header: 'Size',
+      sortFn: 'basic',
+      meta: {
+        headerClassName: 'w-20',
+        cellClassName: 'p-1',
+        align: 'center',
+        footerClassName: 'text-center tabular-nums',
+      },
+      footer: () => roster.reduce((a, r) => a + r.size, 0).toLocaleString(),
+      cell: ({row}) => (
+        <NumberCell
+          value={row.original.size}
+          className="mx-auto w-14"
+          onCommit={(v) => onSaveEntry(row.original.householdId, Math.max(1, v ?? 1), row.original.goal)}
+        />
+      ),
+    }),
+    rosterColumn.accessor((r) => r.goal ?? undefined, {
+      id: 'goal',
+      header: 'Goal',
+      sortFn: 'basic',
+      sortUndefined: 'last',
+      meta: {
+        headerClassName: 'w-24',
+        cellClassName: 'p-1',
+        align: 'center',
+        footerClassName: 'text-center tabular-nums',
+      },
+      footer: () => (goalTotal ? goalTotal.toLocaleString() : '—'),
+      cell: ({row}) => (
+        <NumberCell
+          value={row.original.goal}
+          className="mx-auto w-16"
+          onCommit={(v) => onSaveEntry(row.original.householdId, row.original.size, v)}
+        />
+      ),
+    }),
+    ...weeks.map((w, i) =>
+      rosterColumn.accessor((r) => r.tracts[i] ?? undefined, {
+        id: `week:${i}`,
+        header: weekLabel(w.weekDate),
+        sortFn: 'basic',
+        sortUndefined: 'last',
+        meta: {
+          headerClassName: 'w-24',
+          cellClassName: 'p-1',
+          align: 'center',
+          footerClassName: 'text-center tabular-nums',
+        },
+        footer: () => weekTotals[i].toLocaleString(),
+        cell: ({row}) => (
+          <NumberCell
+            value={row.original.tracts[i] ?? null}
+            className="mx-auto w-16"
+            onCommit={(v) => onSaveTracts(row.original.householdId, w.weekNo, v)}
+          />
+        ),
+      }),
+    ),
+    rosterColumn.accessor((r) => r.total, {
+      id: 'total',
+      header: 'Total',
+      sortFn: 'basic',
+      meta: {
+        align: 'right',
+        cellClassName: 'text-right font-semibold tabular-nums',
+        footerClassName: 'text-right tabular-nums',
+      },
+      footer: () => totals.tracts.toLocaleString(),
+      cell: ({getValue}) => getValue().toLocaleString(),
+    }),
+    rosterColumn.display({
+      id: 'remove',
+      header: '',
+      meta: {headerClassName: 'w-12'},
+      cell: ({row}) => (
+        <Button
+          variant="ghost"
+          size="icon"
+          title="Remove from this campaign"
+          onClick={() => onRemove(row.original.householdId)}
+        >
+          <Trash2 className="h-4 w-4" />
+        </Button>
+      ),
+    }),
+  ])
 
   return (
     <Card>
@@ -298,110 +405,16 @@ function RosterCard({
           containerClassName="sm:max-w-xs"
         />
         <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <SortableTableHead sortKey="name" sort={sort} onToggle={toggle}>
-                  Household
-                </SortableTableHead>
-                <SortableTableHead sortKey="size" sort={sort} onToggle={toggle} className="w-20" align="center">
-                  Size
-                </SortableTableHead>
-                <SortableTableHead sortKey="goal" sort={sort} onToggle={toggle} className="w-24" align="center">
-                  Goal
-                </SortableTableHead>
-                {weeks.map((w, i) => (
-                  <SortableTableHead
-                    key={w.id}
-                    sortKey={`week:${i}`}
-                    sort={sort}
-                    onToggle={toggle}
-                    className="w-24"
-                    align="center"
-                  >
-                    {weekLabel(w.weekDate)}
-                  </SortableTableHead>
-                ))}
-                <SortableTableHead sortKey="total" sort={sort} onToggle={toggle} align="right">
-                  Total
-                </SortableTableHead>
-                <TableHead className="w-12" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {shown.map((r) => (
-                <TableRow key={r.id} className={r.householdActive ? '' : 'opacity-60'}>
-                  <TableCell className="p-1">
-                    <SearchableSelect
-                      value={String(r.householdId)}
-                      onValueChange={(v) => onRepoint(r.householdId, Number(v))}
-                      options={householdOptions(r.householdId, r.householdName, r.householdActive)}
-                      className="w-52"
-                    />
-                  </TableCell>
-                  <TableCell className="p-1">
-                    <NumberCell
-                      value={r.size}
-                      className="mx-auto w-14"
-                      onCommit={(v) => onSaveEntry(r.householdId, Math.max(1, v ?? 1), r.goal)}
-                    />
-                  </TableCell>
-                  <TableCell className="p-1">
-                    <NumberCell
-                      value={r.goal}
-                      className="mx-auto w-16"
-                      onCommit={(v) => onSaveEntry(r.householdId, r.size, v)}
-                    />
-                  </TableCell>
-                  {weeks.map((w, i) => (
-                    <TableCell key={w.id} className="p-1">
-                      <NumberCell
-                        value={r.tracts[i] ?? null}
-                        className="mx-auto w-16"
-                        onCommit={(v) => onSaveTracts(r.householdId, w.weekNo, v)}
-                      />
-                    </TableCell>
-                  ))}
-                  <TableCell className="text-right font-semibold tabular-nums">{r.total.toLocaleString()}</TableCell>
-                  <TableCell>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      title="Remove from this campaign"
-                      onClick={() => onRemove(r.householdId)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {shown.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={5 + weeks.length} className="text-muted-foreground py-8 text-center">
-                    {q ? `No household matches “${search.trim()}”.` : 'No households on this campaign yet.'}
-                  </TableCell>
-                </TableRow>
-              )}
-              {shown.length > 0 && (
-                <TableRow className="bg-muted/40 font-semibold">
-                  <TableCell>Total</TableCell>
-                  <TableCell className="text-center tabular-nums">
-                    {roster.reduce((a, r) => a + r.size, 0).toLocaleString()}
-                  </TableCell>
-                  <TableCell className="text-center tabular-nums">
-                    {goalTotal ? goalTotal.toLocaleString() : '—'}
-                  </TableCell>
-                  {weekTotals.map((t, i) => (
-                    <TableCell key={i} className="text-center tabular-nums">
-                      {t.toLocaleString()}
-                    </TableCell>
-                  ))}
-                  <TableCell className="text-right tabular-nums">{totals.tracts.toLocaleString()}</TableCell>
-                  <TableCell />
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
+          <DataTable
+            data={shown}
+            columns={rosterColumns}
+            getRowId={(r) => String(r.id)}
+            sort={sort}
+            onSortChange={setSort}
+            allowUnsorted
+            rowClassName={(row) => (row.original.householdActive ? undefined : 'opacity-60')}
+            emptyMessage={q ? `No household matches “${search.trim()}”.` : 'No households on this campaign yet.'}
+          />
         </div>
         <p className="text-muted-foreground text-xs">
           Blank is not zero: leave a cell empty when a household reported nothing. Size is this campaign&rsquo;s
@@ -549,6 +562,46 @@ function TopEffortsCard({roster, weeks}: {roster: RosterEntry[]; weeks: Campaign
 
   if (top.length === 0) return null
 
+  const topColumn = dataTableColumns<(typeof top)[number]>()
+  const topColumns = topColumn.columns([
+    topColumn.display({
+      id: 'rank',
+      header: '#',
+      meta: {headerClassName: 'w-12', cellClassName: 'text-muted-foreground tabular-nums'},
+      cell: ({row}) => {
+        const i = row.index
+        return i + 1
+      },
+    }),
+    topColumn.display({
+      id: 'household',
+      header: 'Household',
+      meta: {cellClassName: 'font-medium'},
+      cell: ({row}) => {
+        const t = row.original
+        return t.name
+      },
+    }),
+    topColumn.display({
+      id: 'week',
+      header: 'Week',
+
+      cell: ({row}) => {
+        const t = row.original
+        return t.week
+      },
+    }),
+    topColumn.display({
+      id: 'tracts',
+      header: 'Tracts',
+      meta: {headerClassName: 'text-right', cellClassName: 'text-right font-semibold tabular-nums'},
+      cell: ({row}) => {
+        const t = row.original
+        return t.tracts.toLocaleString()
+      },
+    }),
+  ])
+
   return (
     <Card>
       <CardHeader>
@@ -556,26 +609,7 @@ function TopEffortsCard({roster, weeks}: {roster: RosterEntry[]; weeks: Campaign
       </CardHeader>
       <CardContent>
         <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-12">#</TableHead>
-                <TableHead>Household</TableHead>
-                <TableHead>Week</TableHead>
-                <TableHead className="text-right">Tracts</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {top.map((t, i) => (
-                <TableRow key={`${t.name}-${t.week}`}>
-                  <TableCell className="text-muted-foreground tabular-nums">{i + 1}</TableCell>
-                  <TableCell className="font-medium">{t.name}</TableCell>
-                  <TableCell>{t.week}</TableCell>
-                  <TableCell className="text-right font-semibold tabular-nums">{t.tracts.toLocaleString()}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+          <DataTable data={top} columns={topColumns} />
         </div>
       </CardContent>
     </Card>

@@ -1,17 +1,13 @@
 // Local oxlint rule for docs/conventions/tables.md: a page's table is the shared DataTable
-// (src/components/ui/data-table.tsx, TanStack Table), never the raw shadcn Table primitives or the old
-// hand-rolled sort header. Registered in .oxlintrc.json (jsPlugins). Pages not yet converted are listed in
-// the override that turns it off; the list shrinks as Phase 6 converts each section.
+// (src/components/ui/data-table.tsx, TanStack Table), never the raw shadcn Table primitives. Registered in
+// .oxlintrc.json (jsPlugins); off only inside src/components/ui. A grid that is not a list (grouped headers,
+// multi-cell editors) disables it on the import line with a reason.
 
 const SEE = 'See docs/conventions/tables.md.'
 const BANNED = new Map([
   [
     '@/components/ui/table',
     'Build tables with DataTable from @/components/ui/data-table, not the raw Table primitives.',
-  ],
-  [
-    '@/components/ui/sortable-table-head',
-    'Sorting is built into DataTable (@/components/ui/data-table): give the column an accessor and a sortFn.',
   ],
 ])
 

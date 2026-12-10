@@ -57,7 +57,7 @@ Schema is in `server/db/schema.ts` using Drizzle ORM. Tables: `people`, `groups`
 - Keyboard shortcuts: `useHotkey` from `@tanstack/react-hotkeys` in the component that owns the action; no `keydown` listeners on `window`/`document` (lint-enforced) — see `docs/conventions/hotkeys.md`.
 - Devtools: the TanStack Devtools panel (`src/components/dev-tools.tsx`) loads in `pnpm dev` only — see `docs/conventions/devtools.md`.
 - Debouncing: `useDebouncedValue` / `Debouncer` from `@tanstack/react-pacer`, no hand-written debounce timers; saves go through `useAutosave` — see `docs/conventions/pacer.md`.
-- Tables: a list page's table is `DataTable` (`src/components/ui/data-table.tsx`, TanStack Table) with columns from `dataTableColumns`; no raw `@/components/ui/table` in pages (lint-enforced, unconverted pages allow-listed) — see `docs/conventions/tables.md`.
+- Tables: a list page's table is `DataTable` (`src/components/ui/data-table.tsx`, TanStack Table) with columns from `dataTableColumns`; no raw `@/components/ui/table` in pages (lint-enforced) — see `docs/conventions/tables.md`.
 - API client with typed helpers in `src/lib/api.ts`
 - Server logic lives in `server/services/` (one module per section), called by the server functions and server routes
 - Claude models are configured only in `server/lib/ai-models.ts`; changing it (or the SDK version) triggers `pnpm test:ai` in pre-commit — see RUNBOOK.md → Upgrading Claude models. All Claude calls go through `createMessage` in `server/lib/anthropic-client.ts`; a new AI feature should too, and should get a case in `server/test/ai-smoke.ai.test.ts`.

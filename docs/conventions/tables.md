@@ -33,14 +33,18 @@ desc: false})`, then `sort` / `onSortChange`. `allowUnsorted` adds a third click
   built in the page body (closing over state, like an inline edit) don't remount their inputs. A cell that
   needs a hook renders a small component (`<RecordedToggle passage={row.original} />`).
 - **Row clicks:** `onRowClick(row, event)`. A checkbox or action column sets `meta.stopRowClick`.
+- **Totals row:** give columns a `footer` (and `meta.footerClassName`); the row shows when there are rows.
+- **Per-row cell styling** (a heatmap): `getCellProps={(cell) => ({style: ...})}`.
+- Clickable rows are focusable, and Enter opens them.
 - **Hidden columns:** `columnVisibility={{subcode: false}}`; the page owns and persists the choice.
 - `meta`: `headerClassName`, `cellClassName`, `align`, `stopRowClick`. Also `rowClassName`, `emptyMessage`;
   `containerClassName` / `footerClassName` fit it into a Card.
 
 ## Don't
 
-- Import `@/components/ui/table` or `sortable-table-head` in a page. Lint fails it
-  (`central-flock-tables/use-data-table`, `lint/table-rules.js`); pages not yet converted are listed in
-  the override that turns it off, and the list shrinks as each section moves.
+- Import `@/components/ui/table` in a page. Lint fails it (`central-flock-tables/use-data-table`,
+  `lint/table-rules.js`). The one exception is a grid that isn't a list, like the Sunday School quarter
+  grid (`stats-page.tsx`: grouped headers and a four-cell editor per department). It disables the rule on
+  its import line and gives the reason.
 - Sort or slice rows by hand in a `useMemo` for a table.
 - Install `@tanstack/table-core` directly; `@tanstack/react-table` re-exports it.

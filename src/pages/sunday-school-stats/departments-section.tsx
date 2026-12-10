@@ -1,10 +1,10 @@
 import {Button} from '@/components/ui/button'
 import {Card} from '@/components/ui/card'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {sundaySchoolStatsQueries} from '@/lib/queries/sunday-school'
 import {queryKeys} from '@/lib/query-keys'
 import {
@@ -80,6 +80,83 @@ export function SundaySchoolDepartmentsSection() {
   if (isLoading) return <PageSpinner />
   const list = departments ?? []
 
+  const column = dataTableColumns<(typeof list)[number]>()
+  const columns = column.columns([
+    column.display({
+      id: 'order',
+      header: 'Order',
+      meta: {headerClassName: 'w-20'},
+      cell: ({row}) => {
+        const i = row.index
+        return (
+          <div className="flex gap-0.5">
+            <Button variant="ghost" size="icon" disabled={i === 0} onClick={() => move(i, -1)}>
+              <ArrowUp className="h-4 w-4" />
+            </Button>
+            <Button variant="ghost" size="icon" disabled={i === list.length - 1} onClick={() => move(i, 1)}>
+              <ArrowDown className="h-4 w-4" />
+            </Button>
+          </div>
+        )
+      },
+    }),
+    column.display({
+      id: 'name',
+      header: 'Name',
+      meta: {cellClassName: 'font-medium'},
+      cell: ({row}) => {
+        const d = row.original
+        return d.name
+      },
+    }),
+    column.display({
+      id: 'weeksRecorded',
+      header: 'Weeks recorded',
+      meta: {headerClassName: 'text-center', cellClassName: 'text-muted-foreground text-center'},
+      cell: ({row}) => {
+        const d = row.original
+        return d.countCount
+      },
+    }),
+    column.display({
+      id: 'active',
+      header: 'Active',
+      meta: {headerClassName: 'text-center', cellClassName: 'text-center'},
+      cell: ({row}) => {
+        const d = row.original
+        return (
+          <Button variant="ghost" size="sm" onClick={() => toggleMutation.mutate({id: d.id, active: !d.active})}>
+            {d.active ? 'Active' : 'Retired'}
+          </Button>
+        )
+      },
+    }),
+    column.display({
+      id: 'col4',
+      header: '',
+      meta: {headerClassName: 'w-24'},
+      cell: ({row}) => {
+        const d = row.original
+        return (
+          <div className="flex gap-1">
+            <Button variant="ghost" size="icon" onClick={() => setEditing(d)}>
+              <Pencil className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              disabled={d.countCount > 0}
+              title={d.countCount > 0 ? 'Retire instead — it has recorded weeks' : 'Delete'}
+              onClick={() => deleteMutation.mutate(d.id)}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
+          </div>
+        )
+      },
+    }),
+  ])
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -95,67 +172,16 @@ export function SundaySchoolDepartmentsSection() {
 
       <Card size="sm">
         <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-20">Order</TableHead>
-                <TableHead>Name</TableHead>
-                <TableHead className="text-center">Weeks recorded</TableHead>
-                <TableHead className="text-center">Active</TableHead>
-                <TableHead className="w-24" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {list.map((d, i) => (
-                <TableRow key={d.id} className={d.active ? '' : 'opacity-50'}>
-                  <TableCell>
-                    <div className="flex gap-0.5">
-                      <Button variant="ghost" size="icon" disabled={i === 0} onClick={() => move(i, -1)}>
-                        <ArrowUp className="h-4 w-4" />
-                      </Button>
-                      <Button variant="ghost" size="icon" disabled={i === list.length - 1} onClick={() => move(i, 1)}>
-                        <ArrowDown className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                  <TableCell className="font-medium">{d.name}</TableCell>
-                  <TableCell className="text-muted-foreground text-center">{d.countCount}</TableCell>
-                  <TableCell className="text-center">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => toggleMutation.mutate({id: d.id, active: !d.active})}
-                    >
-                      {d.active ? 'Active' : 'Retired'}
-                    </Button>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex gap-1">
-                      <Button variant="ghost" size="icon" onClick={() => setEditing(d)}>
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        disabled={d.countCount > 0}
-                        title={d.countCount > 0 ? 'Retire instead — it has recorded weeks' : 'Delete'}
-                        onClick={() => deleteMutation.mutate(d.id)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {list.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-muted-foreground py-8 text-center">
-                    No departments yet. Add one to get started.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
+          <DataTable
+            data={list}
+            columns={columns}
+            getRowId={(d) => String(d.id)}
+            rowClassName={(tableRow) => {
+              const d = tableRow.original
+              return d.active ? '' : 'opacity-50'
+            }}
+            emptyMessage="No departments yet. Add one to get started."
+          />
         </div>
       </Card>
 

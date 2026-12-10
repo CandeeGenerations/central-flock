@@ -346,6 +346,10 @@ export function resolveEntity(section: string, id: number): ResolvedEntity | nul
 // path with an id in a section that has a resolver. Anything else, or a deleted record, answers null
 // and the bar falls back to the route's own pageName.
 export function resolvePageEntity(path: string): ResolvedEntity | null {
+  // Only a record's own page: its one numeric segment is the last (/templates/5/edit is not /templates/5),
+  // the same rule as isRecordPath in src/lib/record-path.ts.
+  const segments = path.split(/[?#]/)[0].split('/').filter(Boolean)
+  if (segments.filter((seg) => /^\d+$/.test(seg)).length !== 1 || !/^\d+$/.test(segments.at(-1) ?? '')) return null
   const {section, entityId} = parsePath(path)
   if (entityId == null || !hasResolver(section)) return null
   return resolveEntity(section, entityId)

@@ -1,0 +1,30 @@
+name: Label New PRs
+
+# Every newly opened PR gets the existing "do not merge" label, whoever opens it, so nothing merges
+# until Tyler takes the label off. The label is a signal only: no required check reads it.
+# The release PR (staging → main, opened by cgen-release-bot) is left alone: merging it is already
+# the deliberate release step, and it is reopened after every release.
+# pull_request_target runs from the base branch with a token that can label PRs from forks too; it
+# checks out no PR code. Takes effect for PRs into a branch once this file is on that branch.
+
+on:
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  label:
+    if: >-
+      !(github.event.pull_request.base.ref == 'main' &&
+        github.event.pull_request.head.ref == 'staging' &&
+        github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Add the do not merge label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/labels" -f 'labels[]=do not merge' --silent

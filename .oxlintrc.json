@@ -113,7 +113,6 @@
         "src/pages/attendance-settings/recorders-section.tsx",
         "src/pages/attendance-settings/service-times-section.tsx",
         "src/pages/attendance/attendance-dashboard-page.tsx",
-        "src/pages/devotions/devotion-list-page.tsx",
         "src/pages/devotions/devotion-scan-page.tsx",
         "src/pages/fair-booth/fair-booth-schedules-page.tsx",
         "src/pages/fill-america/campaign-dashboard.tsx",

@@ -30,7 +30,7 @@ import {queryKeys} from '@/lib/query-keys'
 import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
-import {AlertCircle, Copy, FileText, Pencil, Plus, RotateCcw, Trash2} from 'lucide-react'
+import {AlertCircle, Bot, Copy, FileText, Pencil, Plus, RotateCcw, Trash2} from 'lucide-react'
 import {useEffect, useMemo, useState} from 'react'
 import {toast} from 'sonner'
 
@@ -916,7 +916,15 @@ export function MessageHistoryPage() {
                           </TableCell>
                           <TableCell className="text-muted-foreground">{getDraftRecipientInfo(draft)}</TableCell>
                           <TableCell>
-                            <Badge variant={getDraftStatus(draft).variant}>{getDraftStatus(draft).label}</Badge>
+                            <div className="flex flex-wrap items-center gap-1">
+                              <Badge variant={getDraftStatus(draft).variant}>{getDraftStatus(draft).label}</Badge>
+                              {draft.botName && (
+                                <Badge variant="outline" className="gap-1 whitespace-nowrap">
+                                  <Bot className="h-3 w-3" />
+                                  from {draft.botName}
+                                </Badge>
+                              )}
+                            </div>
                           </TableCell>
                           <TableCell>
                             <TooltipProvider>

@@ -14,6 +14,12 @@ describe('toolsFor', () => {
       'update_calendar_event',
       'delete_calendar_event',
     ])
+    expect(toolsFor(['prayer:read'])).toEqual(['get_prayer_chain_drafts'])
+    expect(toolsFor(['prayer:write'])).toEqual([
+      'get_prayer_chain_template',
+      'create_prayer_chain_draft',
+      'update_prayer_chain_draft',
+    ])
     expect(toolsFor([])).toEqual([])
   })
 

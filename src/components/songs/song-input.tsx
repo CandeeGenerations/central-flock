@@ -47,6 +47,7 @@ export function SongInput({
   autoFocus,
   className,
   inputClassName,
+  fullWidth,
   'data-song-input': dataSongInput,
 }: {
   value: SongValue
@@ -58,6 +59,8 @@ export function SongInput({
   className?: string
   /** Extra classes for the text field, e.g. full height in a form. */
   inputClassName?: string
+  /** Keep the field full width while typing (forms), with the number's title shown inside it. */
+  fullWidth?: boolean
   'data-song-input'?: string
 }) {
   // null = not editing: the field shows the song as it reads.
@@ -133,7 +136,8 @@ export function SongInput({
         aria-label="Song"
         className={cn(
           'h-8 cursor-text pointer-coarse:h-10',
-          draft === null ? 'flex-1 truncate font-medium' : 'w-28 shrink-0',
+          draft === null || fullWidth ? 'flex-1 truncate' : 'w-28 shrink-0',
+          draft === null && 'font-medium',
           inputClassName,
         )}
         value={draft ?? displayFor(value)}
@@ -178,7 +182,13 @@ export function SongInput({
         }}
       />
       {hint ? (
-        <span className={cn('truncate text-sm', numberMatch ? 'text-foreground' : 'text-muted-foreground italic')}>
+        <span
+          className={cn(
+            'truncate text-sm',
+            fullWidth && 'pointer-events-none absolute top-1/2 right-4 max-w-[60%] -translate-y-1/2',
+            numberMatch ? 'text-foreground' : 'text-muted-foreground italic',
+          )}
+        >
           {hint}
         </span>
       ) : null}

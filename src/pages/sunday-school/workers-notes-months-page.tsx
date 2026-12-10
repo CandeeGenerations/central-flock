@@ -113,6 +113,7 @@ function MonthsForm({
               <SongInput
                 className="w-full"
                 inputClassName="h-9"
+                fullWidth
                 value={{
                   hymnId: m.hymnId,
                   hymnBook: m.hymnBook,

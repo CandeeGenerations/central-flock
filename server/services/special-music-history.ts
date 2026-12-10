@@ -81,7 +81,7 @@ const encode = (rows: TouchedSpecial[]) => gzipSync(JSON.stringify(rows))
 const decode = (b: Buffer) => JSON.parse(gunzipSync(b).toString('utf8')) as TouchedSpecial[]
 
 /** Today as the roll-over sees it: SQLite's local date, so both agree on which day has passed. */
-function localToday(): string {
+export function localToday(): string {
   return db.get<{today: string}>(sql`SELECT date('now', 'localtime') AS today`).today
 }
 

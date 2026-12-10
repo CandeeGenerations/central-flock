@@ -20,6 +20,8 @@ describe('toolsFor', () => {
       'create_prayer_chain_draft',
       'update_prayer_chain_draft',
     ])
+    expect(toolsFor(['special-music:read'])).toEqual(['get_special_music_schedules', 'get_special_music_schedule'])
+    expect(toolsFor(['special-music:write'])).toEqual(['switch_special_music', 'replace_special_music'])
     expect(toolsFor([])).toEqual([])
   })
 

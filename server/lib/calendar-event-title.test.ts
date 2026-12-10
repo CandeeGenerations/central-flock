@@ -30,6 +30,10 @@ describe('parseEventTitle', () => {
 
   it('takes am or pm from the end when the start has none, and handles noon and midnight', () => {
     expect(parseEventTitle('Prayer Breakfast\n10 - 11 am')).toMatchObject({start: '10:00', end: '11:00'})
+    // …unless that would start after it ends: a range across noon starts in the morning.
+    expect(parseEventTitle('Lunch\n11 - 1 pm')).toMatchObject({start: '11:00', end: '13:00'})
+    expect(parseEventTitle('Lunch\n11:30 - 12:30 pm')).toMatchObject({start: '11:30', end: '12:30'})
+    expect(parseEventTitle('Service\n6 - 7:30 pm')).toMatchObject({start: '18:00', end: '19:30'})
     expect(parseEventTitle('Picnic\n12 pm')).toMatchObject({start: '12:00'})
     expect(parseEventTitle('Watch Night\n12:00 a.m.')).toMatchObject({start: '00:00', timeText: '12:00 am'})
   })

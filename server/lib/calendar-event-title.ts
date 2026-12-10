@@ -37,9 +37,15 @@ export function parseTime(text: string): {timeText: string; start: string; end: 
   if (!m) return null
   const [, sh, sm, sHalf, eh, em, eHalf] = m
   const endHalf = meridiem(eHalf)
-  // "10 - 11 am" takes its am/pm from the end; a bare "10" is not a time.
-  const startHalf = meridiem(sHalf) ?? endHalf
-  if (!startHalf || Number(sh) > 12 || (eh && Number(eh) > 12)) return null
+  if (Number(sh) > 12 || (eh && Number(eh) > 12)) return null
+  let startHalf = meridiem(sHalf)
+  if (!startHalf) {
+    // A bare "10" is not a time. "10 - 11 am" takes its am/pm from the end, unless that would start
+    // after it ends: "11 - 1 pm" starts at 11 am.
+    if (!endHalf) return null
+    const flipped = endHalf === 'am' ? 'pm' : 'am'
+    startHalf = clock(sh, sm, endHalf) <= clock(eh!, em, endHalf) ? endHalf : flipped
+  }
   const timeText = text
     .trim()
     .toLowerCase()
@@ -48,7 +54,7 @@ export function parseTime(text: string): {timeText: string; start: string; end: 
     .replace(/\s*[-–]\s*/g, ' - ')
     .replace(/(\d)(am|pm)/g, '$1 $2')
     .replace(/\s+/g, ' ')
-  return {timeText, start: clock(sh, sm, startHalf), end: eh ? clock(eh, em, endHalf!) : null}
+  return {timeText, start: clock(sh, sm, startHalf), end: eh && endHalf ? clock(eh, em, endHalf) : null}
 }
 
 export function parseEventTitle(title: string): EventTitle {

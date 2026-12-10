@@ -20,7 +20,7 @@
     "prettier:ci": "pnpm exec prettier --check .",
     "release": "commit-and-tag-version",
     "snapshot:now": "tsx server/scripts/snapshot-now.ts",
-    "start": "pnpm db:migrate && pnpm db:seed && tsx --import reflect-metadata --import ./server/lib/sentry.ts .output/server/index.mjs",
+    "start": "tsx server/scripts/migrate-guarded.ts && pnpm db:seed && tsx --import reflect-metadata --import ./server/lib/sentry.ts .output/server/index.mjs",
     "test": "vitest run",
     "test:ai": "vitest run -c vitest.ai.config.ts"
   },

@@ -41,7 +41,7 @@ Production runs on Railway at `https://flock.cgen.cc`; a merge to `main` deploys
 
 ## Database
 
-Schema is in `server/db/schema.ts` using Drizzle ORM. Tables: `people`, `groups`, `people_groups` (junction), `messages`, `message_recipients`, `drafts`, `templates`, `global_variables`. SQLite with WAL mode and foreign keys enabled (`server/db/index.ts`). After schema changes, run `pnpm db:generate` and commit the migration; Railway applies pending migrations at start-up (`pnpm start` runs `db:migrate`).
+Schema is in `server/db/schema.ts` using Drizzle ORM. Tables: `people`, `groups`, `people_groups` (junction), `messages`, `message_recipients`, `drafts`, `templates`, `global_variables`. SQLite with WAL mode and foreign keys enabled (`server/db/index.ts`). After schema changes, run `pnpm db:generate` and commit the migration; Railway applies pending migrations at start-up (`pnpm start` runs `db:migrate` through `server/scripts/migrate-guarded.ts`, which copies the database first).
 
 ## Key Patterns
 

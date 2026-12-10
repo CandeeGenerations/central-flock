@@ -1,6 +1,6 @@
 # Central Flock MCP server
 
-Status: **Design settled 2026-11-24, revisited 2026-12-08 (decisions 15–20). Release 1: PR 1 (sign-in, Bots,
+Status: **Design settled 2026-11-24, revisited 2026-12-08 (decisions 15–20), expanded 2026-12-10 (decisions 21–35). Release 1: PR 1 (sign-in, Bots,
 `/mcp`, nursery tool) merged; PR 2 (reference resolver and overlap check) merged; PR 3 (devotion tools) built.**
 
 ## Goal
@@ -256,6 +256,21 @@ calendar.
 33. **No History for the Passage Pool** (decided 2026-12-10). Grok only adds Passages; each carries
     its `source` and warnings, appears in Grok's activity list, and a bad one is simply deleted.
 
+34. **New Areas** (decided 2026-12-10), each read separate from change:
+    `calendar:read` (Events for a range, stamp lookup), `calendar:write` (create, update, delete
+    Events), `prayer:read` (waiting prayer chain Drafts), `prayer:write` (create and edit them),
+    `special-music:read` (a schedule's Specials), `special-music:write` (switch, replace), and
+    release 2's Passage-adding Area.
+35. **Six PRs into `staging`, one release** (decided 2026-12-10), each checked with `pnpm mcp:check`
+    on its PR environment, then released together so Grok reconnects once:
+    1. Foundation: Bot activity list, the calling Bot passed to tools, the shared paged History
+       slide-over with Calendar Print moved onto it.
+    2. Calendar: `calendar:read` and `calendar:write` tools.
+    3. Prayer chains: `prayer:read` and `prayer:write` tools and the "from <Bot>" Draft badge.
+    4. Special Music History (decision 31), no Bot tools yet.
+    5. Special Music tools: read, switch, replace.
+    6. Release 2: Grok adds Passages (decisions 7–11, 15).
+
 ## Open
 
-- Expansion questions in progress (see above).
+Nothing open for the expansion. Ready to build PR 1.

@@ -3,11 +3,11 @@ import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {DatePicker} from '@/components/ui/date-time-picker'
 import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {Textarea} from '@/components/ui/textarea'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {ZoomableImage} from '@/components/zoomable-image'
@@ -17,6 +17,7 @@ import {
   type ParsedScanDevotion,
   type PoolPassage,
   type PreviousTylerDevotion,
+  type ScanDraft,
   checkExistingDevotions,
   createScanDraft,
   deleteScanDraft,
@@ -410,6 +411,9 @@ function RowStatusIcon({row, issues}: {row: RowState; issues: ScanIssue[]}) {
 }
 
 const routeApi = getRouteApi('/_app/devotions/scan')
+
+const rowColumn = dataTableColumns<RowState>()
+const draftColumn = dataTableColumns<ScanDraft>()
 
 export function DevotionScanPage() {
   const navigate = useNavigate()
@@ -971,6 +975,374 @@ export function DevotionScanPage() {
     (i) => i.severity === 'error' && (i.rowIndex === null || rows[i.rowIndex]?.selected),
   ).length
 
+  const rowColumns = rowColumn.columns([
+    rowColumn.display({
+      id: 'status',
+      header: '',
+      meta: {headerClassName: 'w-8', cellClassName: 'px-2'},
+      cell: ({row: tableRow}) => {
+        const i = tableRow.index
+        const row = tableRow.original
+        const rIssues = rowIssues(i)
+        return (
+          <>
+            <RowStatusIcon row={row} issues={rIssues} />
+          </>
+        )
+      },
+    }),
+    rowColumn.display({
+      id: 'select',
+      header: () => (
+        <Checkbox checked={selectedCount === rows.length} onCheckedChange={(checked) => toggleAll(!!checked)} />
+      ),
+      meta: {headerClassName: 'w-10'},
+      cell: ({row: tableRow}) => {
+        const i = tableRow.index
+        const row = tableRow.original
+        return (
+          <>
+            <Checkbox checked={row.selected} onCheckedChange={() => toggleRow(i)} />
+          </>
+        )
+      },
+    }),
+    rowColumn.display({
+      id: 'date',
+      header: 'Date',
+      meta: {cellClassName: '!align-top'},
+      cell: ({row: tableRow}) => {
+        const i = tableRow.index
+        const row = tableRow.original
+        const rIssues = rowIssues(i)
+        const dateIssues = rIssues.filter((x) => x.field === 'date' || x.field === 'dayOfWeek')
+        return (
+          <>
+            <div className="space-y-1">
+              <DatePicker value={row.devotion.date} onChange={(v) => updateRow(i, {date: v})} />
+              {dateIssues.map((issue, j) => (
+                <IssueNote key={j} issue={issue} onFix={(fix) => applyFix(i, fix)} />
+              ))}
+            </div>
+          </>
+        )
+      },
+    }),
+    rowColumn.display({
+      id: 'number',
+      header: '#',
+      meta: {cellClassName: '!align-top'},
+      cell: ({row: tableRow}) => {
+        const i = tableRow.index
+        const row = tableRow.original
+        const rIssues = rowIssues(i)
+        const numberIssues = rIssues.filter((x) => x.field === 'number')
+        const otherIssues = rIssues.filter((x) => x.field === 'type' || x.field === 'chain')
+        return (
+          <>
+            <div className="space-y-1">
+              <Input
+                type="number"
+                value={row.devotion.number}
+                onChange={(e) => updateRow(i, {number: Number(e.target.value)})}
+                className={`w-30 h-8 text-xs ${numberIssues.some((x) => x.severity === 'error') ? 'border-red-400' : ''}`}
+              />
+              {row.existing && <p className="text-[10px] text-amber-600">Duplicate #</p>}
+              {numberIssues.map((issue, j) => (
+                <IssueNote key={j} issue={issue} onFix={(fix) => applyFix(i, fix)} />
+              ))}
+              {otherIssues.map((issue, j) => (
+                <IssueNote key={`o${j}`} issue={issue} onFix={(fix) => applyFix(i, fix)} />
+              ))}
+            </div>
+          </>
+        )
+      },
+    }),
+    rowColumn.display({
+      id: 'type',
+      header: 'Type',
+      meta: {cellClassName: '!align-top'},
+      cell: ({row: tableRow}) => {
+        const i = tableRow.index
+        const row = tableRow.original
+        return (
+          <>
+            <Select
+              value={
+                row.devotion.devotionType === 'guest'
+                  ? `guest-${row.devotion.guestSpeaker || ''}`
+                  : row.devotion.devotionType
+              }
+              onValueChange={(v) => {
+                if (v.startsWith('guest-')) {
+                  updateRow(i, {devotionType: 'guest', guestSpeaker: v.replace('guest-', '')})
+                } else {
+                  updateRow(i, {devotionType: v as ParsedDevotion['devotionType'], guestSpeaker: null})
+                }
+              }}
+            >
+              <SelectTrigger className="w-36">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="original">Original</SelectItem>
+                <SelectItem value="favorite">Favorite</SelectItem>
+                <SelectItem value="revisit">Revisit</SelectItem>
+                <SelectItem value="guest-Tyler">Guest - Tyler</SelectItem>
+                <SelectItem value="guest-Gabe">Guest - Gabe</SelectItem>
+                <SelectItem value="guest-Ed">Guest - Ed</SelectItem>
+              </SelectContent>
+            </Select>
+            {row.devotion.devotionType === 'guest' && row.devotion.guestSpeaker === 'Tyler' && (
+              <div className="mt-1 space-y-0.5">
+                {row.devotion.reusedFromNumber ? (
+                  <button
+                    className="flex items-center gap-1 text-xs text-sky-600 hover:text-sky-800 cursor-pointer"
+                    onClick={() => setTylerPickerRow(i)}
+                  >
+                    <History className="h-3 w-3 shrink-0" />
+                    <span className="truncate max-w-28">
+                      Reuse #{row.devotion.reusedFromNumber}
+                      {row.devotion.generatedTitle ? ` · ${row.devotion.generatedTitle}` : ''}
+                    </span>
+                  </button>
+                ) : row.devotion.generatedTitle ? (
+                  <button
+                    className="flex items-center gap-1 text-xs text-emerald-600 hover:text-emerald-800 cursor-pointer"
+                    onClick={() => setPassagePickerRow(i)}
+                  >
+                    <Sparkles className="h-3 w-3 shrink-0" />
+                    <span className="truncate max-w-28">{row.devotion.generatedTitle}</span>
+                    {row.devotion.generatedRecorded && <Check className="h-3 w-3 text-green-600 shrink-0" />}
+                  </button>
+                ) : (
+                  <button
+                    className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+                    onClick={() => setPassagePickerRow(i)}
+                  >
+                    <Sparkles className="h-3 w-3" />
+                    Pick passage…
+                  </button>
+                )}
+                {row.devotion.reusedFromNumber ? (
+                  <button
+                    className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+                    onClick={() => setPassagePickerRow(i)}
+                  >
+                    <Sparkles className="h-3 w-3" />
+                    Pick new passage…
+                  </button>
+                ) : (
+                  <button
+                    className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+                    onClick={() => setTylerPickerRow(i)}
+                  >
+                    <History className="h-3 w-3" />
+                    Reuse previous…
+                  </button>
+                )}
+                {row.devotion.subcode && (
+                  <p className="text-[10px] text-muted-foreground font-mono truncate max-w-32">
+                    {row.devotion.subcode}
+                  </p>
+                )}
+                {isDuplicatePassageRow(row) && (
+                  <p className="flex items-center gap-1 text-[10px] text-red-600">
+                    <AlertTriangle className="h-3 w-3 shrink-0" />
+                    Passage used by another devo
+                  </p>
+                )}
+              </div>
+            )}
+          </>
+        )
+      },
+    }),
+    rowColumn.display({
+      id: 'reference',
+      header: 'Reference',
+      meta: {cellClassName: '!align-top'},
+      cell: ({row: tableRow}) => {
+        const i = tableRow.index
+        const row = tableRow.original
+        return (
+          <>
+            <div className="space-y-1">
+              <Input
+                value={row.devotion.bibleReference || ''}
+                onChange={(e) => updateRow(i, {bibleReference: e.target.value || null})}
+                className={`w-44 h-8 text-xs ${isVerseMatch(row) === false ? 'border-red-400' : !row.devotion.bibleReference ? 'border-amber-400' : ''}`}
+                placeholder="e.g. John 3:16"
+              />
+              {isVerseMatch(row) === false && row.enrichment?.originalReference && (
+                <p className="text-[10px] text-red-600">
+                  Original #{row.enrichment.originalNumber}: {row.enrichment.originalReference}{' '}
+                  <button
+                    className="underline hover:text-red-800 cursor-pointer"
+                    onClick={() => updateRow(i, {bibleReference: row.enrichment!.originalReference})}
+                  >
+                    Use this
+                  </button>
+                </p>
+              )}
+            </div>
+          </>
+        )
+      },
+    }),
+    rowColumn.display({
+      id: 'song',
+      header: 'Song',
+      meta: {cellClassName: '!align-top'},
+      cell: ({row: tableRow}) => {
+        const i = tableRow.index
+        const row = tableRow.original
+        return (
+          <>
+            <Input
+              value={row.devotion.songName || ''}
+              onChange={(e) => updateRow(i, {songName: e.target.value || null})}
+              className="w-40 h-8 text-xs"
+              placeholder="Song name"
+            />
+          </>
+        )
+      },
+    }),
+    rowColumn.display({
+      id: 'chain',
+      header: 'Chain',
+
+      cell: ({row: tableRow}) => {
+        const i = tableRow.index
+        const row = tableRow.original
+        return (
+          <>
+            {row.devotion.devotionType === 'revisit' ? (
+              <div className="flex items-center gap-1">
+                <span className="text-xs">
+                  {row.devotion.referencedDevotions.map((n, j) => (
+                    <span key={n}>
+                      {j > 0 && <span className="text-muted-foreground"> → </span>}
+                      <button className="text-primary hover:underline cursor-pointer" onClick={() => showDevoDetail(n)}>
+                        #{n}
+                      </button>
+                    </span>
+                  ))}
+                  {row.devotion.referencedDevotions.length === 0 && <span className="text-muted-foreground">none</span>}
+                </span>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button
+                        className="p-0.5 rounded hover:bg-muted cursor-pointer shrink-0"
+                        onClick={() => {
+                          setEditChainRow(i)
+                          setEditChainValue(String(row.devotion.referencedDevotions[0] || ''))
+                        }}
+                      >
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="12"
+                          height="12"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="text-muted-foreground"
+                        >
+                          <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                        </svg>
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent>Edit reference number</TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </div>
+            ) : (
+              <span className="text-xs text-muted-foreground">&mdash;</span>
+            )}
+          </>
+        )
+      },
+    }),
+    rowColumn.display({
+      id: 'actions',
+      header: '',
+      meta: {headerClassName: 'w-24'},
+      cell: ({row: tableRow}) => {
+        const i = tableRow.index
+        const row = tableRow.original
+        return (
+          <>
+            <div className="flex items-center gap-1">
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button className="p-1 rounded hover:bg-muted cursor-pointer" onClick={() => toggleFlag(i)}>
+                      <Flag
+                        className={`h-3.5 w-3.5 ${row.devotion.flagged ? 'text-red-500 fill-red-500' : 'text-muted-foreground'}`}
+                      />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>{row.devotion.flagged ? 'Unflag' : 'Flag'}</TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button className="p-1 rounded hover:bg-muted cursor-pointer" onClick={() => openNotes(i)}>
+                      <StickyNote
+                        className={`h-3.5 w-3.5 ${row.devotion.notes ? 'text-amber-500 fill-amber-100' : 'text-muted-foreground'}`}
+                      />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>{row.devotion.notes ? 'Edit notes' : 'Add notes'}</TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+              <button className="p-1 rounded hover:bg-destructive/10 cursor-pointer" onClick={() => removeRow(i)}>
+                <Trash2 className="h-3.5 w-3.5 text-muted-foreground hover:text-destructive" />
+              </button>
+            </div>
+          </>
+        )
+      },
+    }),
+  ])
+
+  const draftColumns = draftColumn.columns([
+    draftColumn.display({
+      id: 'name',
+      header: 'Name',
+      meta: {cellClassName: 'font-medium'},
+      cell: ({row}) => `${row.original.month} ${row.original.year}`,
+    }),
+    draftColumn.display({
+      id: 'count',
+      header: 'Devotions',
+      cell: ({row}) => <Badge variant="secondary">{row.original.count}</Badge>,
+    }),
+    draftColumn.display({
+      id: 'date',
+      header: 'Date',
+      meta: {cellClassName: 'text-sm text-muted-foreground whitespace-nowrap'},
+      cell: ({row}) => new Date(row.original.createdAt + 'Z').toLocaleDateString(),
+    }),
+    draftColumn.display({
+      id: 'delete',
+      header: '',
+      meta: {headerClassName: 'w-10', stopRowClick: true},
+      cell: ({row}) => (
+        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleDeleteDraft(row.original.id)}>
+          <Trash2 className="h-3.5 w-3.5 text-destructive" />
+        </Button>
+      ),
+    }),
+  ])
+
   return (
     <div className="p-4 md:p-6 space-y-4 md:space-y-5">
       <h2 className="text-2xl font-bold">Scan Handwritten Sheet</h2>
@@ -981,38 +1353,13 @@ export function DevotionScanPage() {
           <CardHeader>
             <CardTitle>Saved Drafts</CardTitle>
           </CardHeader>
-          <div className="overflow-x-auto border-t">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Devotions</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead className="w-10" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {drafts.map((d) => (
-                  <TableRow key={d.id} className="cursor-pointer hover:bg-muted/50" onClick={() => loadDraft(d.id)}>
-                    <TableCell className="font-medium">
-                      {d.month} {d.year}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="secondary">{d.count}</Badge>
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground whitespace-nowrap">
-                      {new Date(d.createdAt + 'Z').toLocaleDateString()}
-                    </TableCell>
-                    <TableCell onClick={(e) => e.stopPropagation()}>
-                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleDeleteDraft(d.id)}>
-                        <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+          <DataTable
+            data={drafts}
+            columns={draftColumns}
+            getRowId={(d) => String(d.id)}
+            onRowClick={(d) => loadDraft(d.id)}
+            containerClassName="overflow-x-auto border-t"
+          />
         </Card>
       )}
 
@@ -1216,296 +1563,23 @@ export function DevotionScanPage() {
               {enriching && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
             </CardTitle>
           </CardHeader>
-          <div className="overflow-x-auto border-t">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-8" />
-                  <TableHead className="w-10">
-                    <Checkbox
-                      checked={selectedCount === rows.length}
-                      onCheckedChange={(checked) => toggleAll(!!checked)}
-                    />
-                  </TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>#</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead>Reference</TableHead>
-                  <TableHead>Song</TableHead>
-                  <TableHead>Chain</TableHead>
-                  <TableHead className="w-24" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((row, i) => {
-                  const rIssues = rowIssues(i)
-                  const hasError = rIssues.some((x) => x.severity === 'error')
-                  const dateIssues = rIssues.filter((x) => x.field === 'date' || x.field === 'dayOfWeek')
-                  const numberIssues = rIssues.filter((x) => x.field === 'number')
-                  const otherIssues = rIssues.filter((x) => x.field === 'type' || x.field === 'chain')
-                  return (
-                    <TableRow
-                      key={i}
-                      className={`${
-                        row.existing && !row.selected
-                          ? 'opacity-50'
-                          : hasError || isDuplicatePassageRow(row) || isVerseMatch(row) === false
-                            ? 'bg-red-50 dark:bg-red-950/20'
-                            : rIssues.length > 0 || row.existing
-                              ? 'bg-amber-50 dark:bg-amber-950/20'
-                              : ''
-                      }`}
-                    >
-                      <TableCell className="px-2">
-                        <RowStatusIcon row={row} issues={rIssues} />
-                      </TableCell>
-                      <TableCell>
-                        <Checkbox checked={row.selected} onCheckedChange={() => toggleRow(i)} />
-                      </TableCell>
-                      <TableCell className="!align-top">
-                        <div className="space-y-1">
-                          <DatePicker value={row.devotion.date} onChange={(v) => updateRow(i, {date: v})} />
-                          {dateIssues.map((issue, j) => (
-                            <IssueNote key={j} issue={issue} onFix={(fix) => applyFix(i, fix)} />
-                          ))}
-                        </div>
-                      </TableCell>
-                      <TableCell className="!align-top">
-                        <div className="space-y-1">
-                          <Input
-                            type="number"
-                            value={row.devotion.number}
-                            onChange={(e) => updateRow(i, {number: Number(e.target.value)})}
-                            className={`w-30 h-8 text-xs ${numberIssues.some((x) => x.severity === 'error') ? 'border-red-400' : ''}`}
-                          />
-                          {row.existing && <p className="text-[10px] text-amber-600">Duplicate #</p>}
-                          {numberIssues.map((issue, j) => (
-                            <IssueNote key={j} issue={issue} onFix={(fix) => applyFix(i, fix)} />
-                          ))}
-                          {otherIssues.map((issue, j) => (
-                            <IssueNote key={`o${j}`} issue={issue} onFix={(fix) => applyFix(i, fix)} />
-                          ))}
-                        </div>
-                      </TableCell>
-                      <TableCell className="!align-top">
-                        <Select
-                          value={
-                            row.devotion.devotionType === 'guest'
-                              ? `guest-${row.devotion.guestSpeaker || ''}`
-                              : row.devotion.devotionType
-                          }
-                          onValueChange={(v) => {
-                            if (v.startsWith('guest-')) {
-                              updateRow(i, {devotionType: 'guest', guestSpeaker: v.replace('guest-', '')})
-                            } else {
-                              updateRow(i, {devotionType: v as ParsedDevotion['devotionType'], guestSpeaker: null})
-                            }
-                          }}
-                        >
-                          <SelectTrigger className="w-36">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="original">Original</SelectItem>
-                            <SelectItem value="favorite">Favorite</SelectItem>
-                            <SelectItem value="revisit">Revisit</SelectItem>
-                            <SelectItem value="guest-Tyler">Guest - Tyler</SelectItem>
-                            <SelectItem value="guest-Gabe">Guest - Gabe</SelectItem>
-                            <SelectItem value="guest-Ed">Guest - Ed</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        {row.devotion.devotionType === 'guest' && row.devotion.guestSpeaker === 'Tyler' && (
-                          <div className="mt-1 space-y-0.5">
-                            {row.devotion.reusedFromNumber ? (
-                              <button
-                                className="flex items-center gap-1 text-xs text-sky-600 hover:text-sky-800 cursor-pointer"
-                                onClick={() => setTylerPickerRow(i)}
-                              >
-                                <History className="h-3 w-3 shrink-0" />
-                                <span className="truncate max-w-28">
-                                  Reuse #{row.devotion.reusedFromNumber}
-                                  {row.devotion.generatedTitle ? ` · ${row.devotion.generatedTitle}` : ''}
-                                </span>
-                              </button>
-                            ) : row.devotion.generatedTitle ? (
-                              <button
-                                className="flex items-center gap-1 text-xs text-emerald-600 hover:text-emerald-800 cursor-pointer"
-                                onClick={() => setPassagePickerRow(i)}
-                              >
-                                <Sparkles className="h-3 w-3 shrink-0" />
-                                <span className="truncate max-w-28">{row.devotion.generatedTitle}</span>
-                                {row.devotion.generatedRecorded && (
-                                  <Check className="h-3 w-3 text-green-600 shrink-0" />
-                                )}
-                              </button>
-                            ) : (
-                              <button
-                                className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
-                                onClick={() => setPassagePickerRow(i)}
-                              >
-                                <Sparkles className="h-3 w-3" />
-                                Pick passage…
-                              </button>
-                            )}
-                            {row.devotion.reusedFromNumber ? (
-                              <button
-                                className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
-                                onClick={() => setPassagePickerRow(i)}
-                              >
-                                <Sparkles className="h-3 w-3" />
-                                Pick new passage…
-                              </button>
-                            ) : (
-                              <button
-                                className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
-                                onClick={() => setTylerPickerRow(i)}
-                              >
-                                <History className="h-3 w-3" />
-                                Reuse previous…
-                              </button>
-                            )}
-                            {row.devotion.subcode && (
-                              <p className="text-[10px] text-muted-foreground font-mono truncate max-w-32">
-                                {row.devotion.subcode}
-                              </p>
-                            )}
-                            {isDuplicatePassageRow(row) && (
-                              <p className="flex items-center gap-1 text-[10px] text-red-600">
-                                <AlertTriangle className="h-3 w-3 shrink-0" />
-                                Passage used by another devo
-                              </p>
-                            )}
-                          </div>
-                        )}
-                      </TableCell>
-                      <TableCell className="!align-top">
-                        <div className="space-y-1">
-                          <Input
-                            value={row.devotion.bibleReference || ''}
-                            onChange={(e) => updateRow(i, {bibleReference: e.target.value || null})}
-                            className={`w-44 h-8 text-xs ${isVerseMatch(row) === false ? 'border-red-400' : !row.devotion.bibleReference ? 'border-amber-400' : ''}`}
-                            placeholder="e.g. John 3:16"
-                          />
-                          {isVerseMatch(row) === false && row.enrichment?.originalReference && (
-                            <p className="text-[10px] text-red-600">
-                              Original #{row.enrichment.originalNumber}: {row.enrichment.originalReference}{' '}
-                              <button
-                                className="underline hover:text-red-800 cursor-pointer"
-                                onClick={() => updateRow(i, {bibleReference: row.enrichment!.originalReference})}
-                              >
-                                Use this
-                              </button>
-                            </p>
-                          )}
-                        </div>
-                      </TableCell>
-                      <TableCell className="!align-top">
-                        <Input
-                          value={row.devotion.songName || ''}
-                          onChange={(e) => updateRow(i, {songName: e.target.value || null})}
-                          className="w-40 h-8 text-xs"
-                          placeholder="Song name"
-                        />
-                      </TableCell>
-                      <TableCell>
-                        {row.devotion.devotionType === 'revisit' ? (
-                          <div className="flex items-center gap-1">
-                            <span className="text-xs">
-                              {row.devotion.referencedDevotions.map((n, j) => (
-                                <span key={n}>
-                                  {j > 0 && <span className="text-muted-foreground"> → </span>}
-                                  <button
-                                    className="text-primary hover:underline cursor-pointer"
-                                    onClick={() => showDevoDetail(n)}
-                                  >
-                                    #{n}
-                                  </button>
-                                </span>
-                              ))}
-                              {row.devotion.referencedDevotions.length === 0 && (
-                                <span className="text-muted-foreground">none</span>
-                              )}
-                            </span>
-                            <TooltipProvider>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <button
-                                    className="p-0.5 rounded hover:bg-muted cursor-pointer shrink-0"
-                                    onClick={() => {
-                                      setEditChainRow(i)
-                                      setEditChainValue(String(row.devotion.referencedDevotions[0] || ''))
-                                    }}
-                                  >
-                                    <svg
-                                      xmlns="http://www.w3.org/2000/svg"
-                                      width="12"
-                                      height="12"
-                                      viewBox="0 0 24 24"
-                                      fill="none"
-                                      stroke="currentColor"
-                                      strokeWidth="2"
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                      className="text-muted-foreground"
-                                    >
-                                      <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
-                                    </svg>
-                                  </button>
-                                </TooltipTrigger>
-                                <TooltipContent>Edit reference number</TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                          </div>
-                        ) : (
-                          <span className="text-xs text-muted-foreground">&mdash;</span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1">
-                          <TooltipProvider>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <button
-                                  className="p-1 rounded hover:bg-muted cursor-pointer"
-                                  onClick={() => toggleFlag(i)}
-                                >
-                                  <Flag
-                                    className={`h-3.5 w-3.5 ${row.devotion.flagged ? 'text-red-500 fill-red-500' : 'text-muted-foreground'}`}
-                                  />
-                                </button>
-                              </TooltipTrigger>
-                              <TooltipContent>{row.devotion.flagged ? 'Unflag' : 'Flag'}</TooltipContent>
-                            </Tooltip>
-                          </TooltipProvider>
-                          <TooltipProvider>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <button
-                                  className="p-1 rounded hover:bg-muted cursor-pointer"
-                                  onClick={() => openNotes(i)}
-                                >
-                                  <StickyNote
-                                    className={`h-3.5 w-3.5 ${row.devotion.notes ? 'text-amber-500 fill-amber-100' : 'text-muted-foreground'}`}
-                                  />
-                                </button>
-                              </TooltipTrigger>
-                              <TooltipContent>{row.devotion.notes ? 'Edit notes' : 'Add notes'}</TooltipContent>
-                            </Tooltip>
-                          </TooltipProvider>
-                          <button
-                            className="p-1 rounded hover:bg-destructive/10 cursor-pointer"
-                            onClick={() => removeRow(i)}
-                          >
-                            <Trash2 className="h-3.5 w-3.5 text-muted-foreground hover:text-destructive" />
-                          </button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          </div>
+          <DataTable
+            data={rows}
+            columns={rowColumns}
+            rowClassName={(tableRow) => {
+              const row = tableRow.original
+              const rIssues = rowIssues(tableRow.index)
+              const hasError = rIssues.some((x) => x.severity === 'error')
+              return row.existing && !row.selected
+                ? 'opacity-50'
+                : hasError || isDuplicatePassageRow(row) || isVerseMatch(row) === false
+                  ? 'bg-red-50 dark:bg-red-950/20'
+                  : rIssues.length > 0 || row.existing
+                    ? 'bg-amber-50 dark:bg-amber-950/20'
+                    : undefined
+            }}
+            containerClassName="overflow-x-auto border-t"
+          />
           <CardContent className="space-y-4">
             {/* Summary */}
             <div className="flex flex-wrap gap-2 text-sm">

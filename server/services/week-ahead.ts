@@ -332,8 +332,13 @@ function calendarEvents(from: string, to: string) {
 }
 
 function scheduledMessages(from: string, to: string) {
-  // Never before now: a message due earlier today is already sending or sent.
-  const now = new Date().toISOString()
+  // scheduled_at is stored as 'YYYY-MM-DD HH:MM:SS' (UTC, server/services/messages.ts), so the bounds are
+  // put in that form before SQLite compares them as text. Never before now: a message due earlier today is
+  // already sending or sent.
+  const stored = (iso: string) => new Date(iso).toISOString().replace('T', ' ').slice(0, 19)
+  const now = stored(new Date().toISOString())
+  from = stored(from)
+  to = stored(to)
   return db
     .select({
       id: schema.messages.id,

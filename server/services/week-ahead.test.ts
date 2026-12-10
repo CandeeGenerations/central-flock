@@ -155,4 +155,23 @@ describe('getWeekAhead', () => {
       expect.objectContaining({name: 'Ann Test', date: '2027-01-02', kind: 'birthday', count: 37}),
     ])
   })
+
+  it("lists scheduled messages stored in the messages table's own time format", () => {
+    setup()
+    const later = new Date(Date.now() + 2 * 3600_000)
+    const start = later.toISOString().slice(0, 10)
+    const from = `${start}T00:00:00.000Z`
+    const to = new Date(Date.parse(from) + 7 * 86400_000).toISOString()
+    const row = (at: Date) => ({
+      content: 'Hi',
+      status: 'scheduled' as const,
+      totalRecipients: 3,
+      scheduledAt: at.toISOString().replace('T', ' ').slice(0, 19),
+    })
+    db.insert(schema.messages)
+      .values([row(later), row(new Date(Date.parse(to) + 3600_000))])
+      .run()
+    const {scheduledMessages} = getWeekAhead({start, from, to})
+    expect(scheduledMessages.map((m) => m.scheduledAt)).toEqual([later.toISOString().replace('T', ' ').slice(0, 19)])
+  })
 })

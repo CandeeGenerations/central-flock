@@ -920,6 +920,14 @@ outside websites cannot. A Pin points at an address, not at a record, so deletin
 leaves the Pin in place, opening a "not found" page until it is removed.
 _Avoid_: Favorite (a **Social Quote** term), Bookmark, Shortcut.
 
+**Week Ahead**:
+Home's list of the next seven days, starting today, grouped by day, with empty days hidden. Each
+service on a day (by **Service Time**, or a one-off service) shows its **Service Order** songs, its
+**Special** and its **Nursery Assignments** together; the day also lists calendar events, scheduled
+messages and birthdays and anniversaries. A service drops off once it has started. It reads what
+the other features store and owns no data of its own.
+_Avoid_: This Week (the church week runs Sunday to Saturday; this does not), Agenda, Upcoming.
+
 ## Relationships
 
 - A fair day has one or two **Slots**; a **Signup** is created against exactly one **Slot**

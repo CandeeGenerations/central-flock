@@ -3,7 +3,7 @@
  * decision 13): the MCP SDK's own client discovers the OAuth server, registers, signs in through the
  * consent page (clicked in a headless browser), lists its tools and calls each read tool. It runs
  * each write Area's tools in a round trip that leaves nothing behind (the calendar's: add, edit, look
- * up, delete), except one prayer chain Draft named "mcp-check", reused on later runs (a Bot can't
+ * up, delete; Special Music's: switch and switch back, change notes and put them back), except one prayer chain Draft named "mcp-check", reused on later runs (a Bot can't
  * delete Drafts). Then it refreshes its token, and checks that the old refresh token no longer works.
  *
  *   pnpm mcp:check                                   # the local dev server (pnpm dev)
@@ -175,6 +175,36 @@ async function main() {
       : await call('create_prayer_chain_draft', {name: 'mcp-check', ...content})
     const moved = await call('update_prayer_chain_draft', {id: draft.id, sendAt: '2030-01-05T09:00'})
     if ((moved.draft as {sendAt: string}).sendAt !== '2030-01-05T09:00') throw new Error('sendAt not saved')
+  }
+  // Special Music — change: switch two filled cells and back, then change one cell's notes and back.
+  if (has('switch_special_music') && has('get_special_music_schedules')) {
+    type Cell = {date: string; service: string; empty: boolean; song: string | null; notes: string | null}
+    const {schedules} = (await call('get_special_music_schedules', {})) as {schedules: {id: number}[]}
+    const today = new Date().toISOString().slice(0, 10)
+    let found: {id: number; cells: Cell[]} | undefined
+    for (const s of schedules) {
+      const {cells} = (await call('get_special_music_schedule', {schedule: s.id})) as {cells: Cell[]}
+      const filled = cells.filter((c) => !c.empty && c.date > today)
+      if (filled.length >= 2) {
+        found = {id: s.id, cells: filled}
+        break
+      }
+    }
+    if (!found) {
+      console.log('– no schedule with two filled cells after today; skipped the Special Music round trip')
+    } else {
+      const [first, second] = found.cells.map(({date, service}) => ({date, service}))
+      const switched = await call('switch_special_music', {schedule: found.id, first, second})
+      const after = switched.changes as {after: Cell}[]
+      if (after[0].after.song !== found.cells[1].song) throw new Error('switch_special_music did not trade songs')
+      await call('switch_special_music', {schedule: found.id, first, second})
+      // Notes, not the song: a new song drops the old one's hymn, writer and sheet, which putting the
+      // title back wouldn't restore.
+      await call('replace_special_music', {schedule: found.id, cell: first, notes: 'mcp-check'})
+      const back = await call('replace_special_music', {schedule: found.id, cell: first, notes: found.cells[0].notes})
+      if ((back.changes as {after: Cell}[])[0].after.notes !== found.cells[0].notes)
+        throw new Error('notes not put back')
+    }
   }
   await client.close()
 

@@ -25,6 +25,14 @@ export const BOT_AREAS = {
     label: 'Prayer chains — draft',
     description: 'Start and edit prayer chain Drafts; nothing is sent until you press Send',
   },
+  'special-music:read': {
+    label: 'Special Music',
+    description: 'Read the Special Music Schedules: who sings what, and when',
+  },
+  'special-music:write': {
+    label: 'Special Music — change',
+    description: 'Switch two Specials on a Special Music Schedule, or replace one (each one undoable in History)',
+  },
 } as const satisfies Record<string, {label: string; description: string}>
 
 export type BotArea = keyof typeof BOT_AREAS

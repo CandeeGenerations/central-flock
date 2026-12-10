@@ -2,6 +2,7 @@ import {and, asc, eq, sql} from 'drizzle-orm'
 
 import {db, schema} from '../db/index.js'
 import {HttpError, badRequest, notFound} from '../lib/http-error.js'
+import type {PageRequest} from '../lib/paged.js'
 import {type RepeatRule, describeRule, guessRule, parseRule, sameRule} from '../lib/repeat-rules.js'
 import {listHistory, recordChange, redo, restoreTo, undo} from './calendar-print-history.js'
 import {getOrCreatePage, previewYearCopy, runYearCopy} from './calendar-print-year-copy.js'
@@ -253,9 +254,9 @@ function validMonth(year: number, month: number) {
 
 // ─── History (docs/adr/0041) ─────────────────────────────────────────────────
 
-/** GET /history: the Calendar Print History, newest first. */
-export function getCalendarPrintHistory() {
-  return listHistory()
+/** One page of the Calendar Print History, newest first. */
+export function getCalendarPrintHistory(request: PageRequest = {}) {
+  return listHistory(request)
 }
 
 export function undoCalendarPrint(): {description: string} {

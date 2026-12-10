@@ -1,6 +1,6 @@
 # Central Flock MCP server
 
-Status: **Design settled 2026-11-24, revisited 2026-12-08 (decisions 15–20). Release 1: PR 1 (sign-in, Bots,
+Status: **Design settled 2026-11-24, revisited 2026-12-08 (decisions 15–20), expanded 2026-12-10 (decisions 21–35). Release 1: PR 1 (sign-in, Bots,
 `/mcp`, nursery tool) merged; PR 2 (reference resolver and overlap check) merged; PR 3 (devotion tools) built.**
 
 ## Goal
@@ -169,6 +169,108 @@ is not documented. Sources: [xAI connectors](https://docs.x.ai/grok/connectors),
        the AKJV text);
     3. the devotion history and check tools.
 
+## Expansion: more jobs for Bots (grilled 2026-12-10)
+
+Jobs Tyler wants a Bot to do: switch people on the music schedule, draft prayer chains and see which
+are waiting, create or update calendar Events, and read calendar events to copy onto his personal
+calendar.
+
+21. **Prayer chains: Drafts only, never a send** (decided 2026-12-10). A Bot creates a **Prayer
+    Request** as a **Draft** (Prayer Warriors group and Prayer Chain template preset, optional
+    suggested send time stored on the Draft) and can list waiting Drafts. It never creates a
+    scheduled message, which would go out on its own. Every Draft tool returns a link that opens it
+    in Central Flock (`/messages/compose?draftId=<id>`), where Tyler reviews and presses Send. The
+    "no tool sends texts or messages" rule stands.
+
+22. **Switches happen on the Special Music Schedule** (decided 2026-12-10). The Bot names a
+    schedule (e.g. "1st Quarter - 2027") and its cells, never loose specials; each cell is still its
+    `special_music` row (ADR 0006), so weekly alerts and every other reader stay right. Two writes:
+    - **Switch:** two cells trade everything (kind, people, guest names, song); dates and
+      AM/PM stay put. Works across AM and PM.
+    - **Replace:** one cell gets new content.
+      A resulting **Double Booking** is returned as a warning, never a refusal.
+
+23. **A Bot edits a Final Special Music Schedule in place** (decided 2026-12-10). It stays Final; no
+    reopen. The tool's reply lists whose dates changed and links the schedule
+    (`/special-music/<id>`) so Tyler re-sends their **Recipient Copies** himself.
+
+24. **Bots create and update Events on Calendar Print only** (decided 2026-12-10). Each Bot edit is
+    one **Change** in History, worded with the Bot's name, so it can be undone; new Events get their
+    **Repeat Rule** guessed as usual. The synced Apple calendars stay read-only for Bots.
+
+25. **A Bot keeps a personal calendar in step with Calendar Print by stamp** (decided 2026-12-10).
+    Central Flock never writes to Apple or any outside calendar; the Bot does, through its own
+    calendar connector, to the church calendar or whichever one Tyler names.
+    - The read tool returns Calendar Print **Events** for a date range: id, date, title, any time
+      parsed out of the title (all-day otherwise), and a link. **Unconfirmed Events** are left out
+      unless asked for.
+    - Each copy carries a stamp in its notes: `Central Flock event <id> · <link>`. On "update my
+      calendar" the Bot compares by stamp: add Events with no copy, update copies whose Event's date
+      or title changed, delete copies whose Event is gone. It only ever deletes stamped events.
+    - A lookup tool takes stamped ids and answers each with the Event's current date and title, or
+      "removed", so an Event moved out of the range isn't mistaken for deleted.
+    - Rejected: matching by date and title against the hourly Apple sync — it can't follow a move
+      and lags by up to an hour. Event ids survive edits, undo and restore; only **Year Copy**
+      replaces them, which the stamp compare handles as remove-and-add.
+
+26. **Prayer chain Drafts are scoped to the Prayer Request group and template** (decided
+    2026-12-10). Both come from the Prayer Request settings (`prayerRequest.groupId`,
+    `prayerRequest.templateId`). Two Areas:
+    - **Prayer chains — read:** waiting Drafts addressed to that group (text, suggested send time,
+      link), including ones Tyler started.
+    - **Prayer chains — write drafts:** create a Draft with that group and template, or edit a
+      waiting one. Never delete a Draft, never touch a Draft for any other group or person.
+
+27. **The Bot fills the template's blanks** (decided 2026-12-10). The create tool reads the Prayer
+    Request template's custom variables at call time, asks for exactly those, and saves the Draft's
+    template state the way compose does, so the link opens like a Prayer Request started by hand.
+    The template's fixed wording is never rewritten. Only when the template has no blanks does the
+    tool take the message text itself.
+
+28. **On Calendar Print a Bot touches Events only** (decided 2026-12-10): create, update (move,
+    retitle, bold, confirm by dropping `* `) and delete, each one undoable **Change**; a move
+    re-guesses the **Repeat Rule** as the form does. Page details, **Day Overrides** and **Year
+    Copy** are out of reach.
+
+29. **Each Bot has an activity list** (decided 2026-12-10) on the Shepherd's Assistant settings
+    page: every change it made (time, plain-words description, link); reads are not listed. Drafts
+    a Bot created or edited carry a "from <Bot>" badge in the Drafts list.
+30. **Everything a Bot can change gets a History like Calendar Print's** (decided 2026-12-10):
+    plain-words **Changes**, undo, redo and Restore to here. The History slide-over becomes one
+    shared component that loads more as you scroll (or pages) instead of rendering every Change, and
+    Calendar Print moves onto it.
+
+31. **Special Music has one History for all Specials** (decided 2026-12-10), like Calendar Print's
+    one timeline, opened from both the schedule page and the Specials pages. Every Special write is
+    recorded, from the app or a Bot, so undo never rolls back an edit History didn't see. Unlike
+    Calendar Print, a Change stores before-and-after rows of only the Specials it touched (the
+    table goes back years); Restore to here reverses later Changes newest first. The nightly
+    will-perform → needs-review roll-over is never recorded, and status is re-derived from the date
+    (`deriveStatusFromDate`) after an undo or restore. Not per schedule: schedules can overlap the
+    same Specials.
+
+32. **No History for message Drafts** (decided 2026-12-10), an exception to decision 30: Tyler
+    reviews every Bot Draft before pressing Send, and the activity list and "from <Bot>" badge show
+    what a Bot did.
+
+33. **No History for the Passage Pool** (decided 2026-12-10). Grok only adds Passages; each carries
+    its `source` and warnings, appears in Grok's activity list, and a bad one is simply deleted.
+
+34. **New Areas** (decided 2026-12-10), each read separate from change:
+    `calendar:read` (Events for a range, stamp lookup), `calendar:write` (create, update, delete
+    Events), `prayer:read` (waiting prayer chain Drafts), `prayer:write` (create and edit them),
+    `special-music:read` (a schedule's Specials), `special-music:write` (switch, replace), and
+    release 2's Passage-adding Area.
+35. **Six PRs into `staging`, one release** (decided 2026-12-10), each checked with `pnpm mcp:check`
+    on its PR environment, then released together so Grok reconnects once:
+    1. Foundation: Bot activity list, the calling Bot passed to tools, the shared paged History
+       slide-over with Calendar Print moved onto it.
+    2. Calendar: `calendar:read` and `calendar:write` tools.
+    3. Prayer chains: `prayer:read` and `prayer:write` tools and the "from <Bot>" Draft badge.
+    4. Special Music History (decision 31), no Bot tools yet.
+    5. Special Music tools: read, switch, replace.
+    6. Release 2: Grok adds Passages (decisions 7–11, 15).
+
 ## Open
 
-Nothing open. Ready to break into build steps when the Start rewrite has merged.
+Nothing open for the expansion. Ready to build PR 1.

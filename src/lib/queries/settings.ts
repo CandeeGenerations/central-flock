@@ -1,13 +1,14 @@
 import {
   type AuthorizeParams,
   fetchAvailableCalendars,
+  fetchBotActivity,
   fetchBots,
   fetchConnections,
   fetchConsentRequest,
   fetchSettings,
 } from '@/lib/api'
 import {queryKeys} from '@/lib/query-keys'
-import {queryOptions} from '@tanstack/react-query'
+import {infiniteQueryOptions, queryOptions} from '@tanstack/react-query'
 
 // One queryOptions factory per Settings query (docs/conventions/data-loading.md). Spread it into
 // useQuery and add screen-specific options (staleTime, retry) there.
@@ -39,6 +40,15 @@ export const settingsQueries = {
     queryOptions({
       queryKey: queryKeys.bots,
       queryFn: fetchBots,
+    }),
+
+  /** One Bot's activity list, newest first, a page at a time. */
+  botActivity: (botId: string) =>
+    infiniteQueryOptions({
+      queryKey: queryKeys.botActivity(botId),
+      queryFn: ({pageParam}) => fetchBotActivity(botId, pageParam),
+      initialPageParam: undefined as number | undefined,
+      getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     }),
 
   /** What the consent page shows for a Bot's sign-in request (/oauth/authorize). */

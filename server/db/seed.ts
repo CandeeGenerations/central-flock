@@ -425,5 +425,20 @@ export function seedDatabase(db: Db, today = new Date()): void {
         lastUsedAt: new Date(today.getTime() - 86400_000).toISOString(),
       })
       .run()
+
+    // Its activity list (Settings → the Shepherd's Assistant → Activity): enough changes to need a
+    // second page, so loading more as you scroll can be tried.
+    const sqlTime = (d: Date) => d.toISOString().slice(0, 19).replace('T', ' ')
+    tx.insert(schema.botActivity)
+      .values(
+        Array.from({length: 60}, (_, i) => ({
+          botId: 'seed-bot',
+          tool: 'add_passages',
+          description: `Added Passage “Seed passage ${i + 1}” to the Passage Pool`,
+          link: '/devotions/passages',
+          createdAt: sqlTime(new Date(today.getTime() - (60 - i) * 3600_000)),
+        })),
+      )
+      .run()
   })
 }

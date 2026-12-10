@@ -16,15 +16,15 @@ changing shortcuts: `pnpm exec intent load @tanstack/react-hotkeys#react-hotkeys
 - **`meta: {name}`** on app-wide shortcuts, so the devtools panel lists them by name.
 - **Keep the defaults** (`preventDefault`, `stopPropagation`, `ignoreInputs: 'auto'`) unless there's a
   reason: `ignoreInputs: true` when a `Mod` chord would steal a text field's own behaviour (undo and
-  redo in `history-controls.tsx`); `requireReset: true` for toggles, so holding the keys doesn't flicker.
+  redo in `src/components/history/history-controls.tsx`); `requireReset: true` for toggles, so holding the keys doesn't flicker.
 
-Example (`src/components/calendar-print/history-controls.tsx`):
+Example (`src/components/history/history-controls.tsx`, the shared History control):
 
 ```tsx
 useHotkey('Mod+Z', () => undoMutation.mutate(), {
   ignoreInputs: true,
   enabled: () => canUndo && !busy && noDialogOpen(),
-  meta: {name: 'Undo calendar change'},
+  meta: {name: `Undo ${hotkeyName}`},
 })
 ```
 
@@ -41,7 +41,7 @@ platform's label (⌘J or Ctrl+J) and the registration can't drift. Never show a
 | ---------------------------------- | ------------------------------------------------------------------------- |
 | `Mod+D`, `Mod+,`, `Mod+J`, `Mod+P` | `src/components/app-shell.tsx` (dark mode, Settings, Compose, Add Person) |
 | `Mod+K`, `Mod+Shift+K`             | `src/components/command-palette-provider.tsx`                             |
-| `Mod+Z`, `Mod+Shift+Z`             | Calendar print history controls                                           |
+| `Mod+Z`, `Mod+Shift+Z`             | Shared History controls (Calendar Print), `src/components/history/`       |
 | `Escape`, `+`, `-`                 | Talking points presenter                                                  |
 | `Escape`                           | Fair booth schedule (leave Person focus mode)                             |
 

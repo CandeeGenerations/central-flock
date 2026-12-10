@@ -6,7 +6,7 @@ import {
   fetchYearCopyPreview,
 } from '@/lib/api'
 import {queryKeys} from '@/lib/query-keys'
-import {queryOptions} from '@tanstack/react-query'
+import {infiniteQueryOptions, queryOptions} from '@tanstack/react-query'
 
 // One queryOptions factory per Calendar and Calendar Print query (docs/conventions/data-loading.md).
 // Synced events sit under queryKeys.calendarEvents(); invalidate that after a sync. Print reads are
@@ -32,10 +32,13 @@ export const calendarQueries = {
       queryFn: fetchCalendarPrintDefaultSchedule,
     }),
 
+  /** The Calendar Print History, newest first, a page at a time; the first page carries undo/redo. */
   printHistory: () =>
-    queryOptions({
+    infiniteQueryOptions({
       queryKey: queryKeys.calendarPrintHistory,
-      queryFn: fetchCalendarPrintHistory,
+      queryFn: ({pageParam}) => fetchCalendarPrintHistory(pageParam),
+      initialPageParam: undefined as number | undefined,
+      getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     }),
 
   printYearCopyPreview: (fromYear: number, toYear: number) =>

@@ -4,6 +4,8 @@ import type {CallToolResult} from '@modelcontextprotocol/sdk/types.js'
 import {z} from 'zod'
 
 import type {BotArea} from '../lib/bot-areas.js'
+import {recordBotActivity} from '../services/bot-activity.js'
+import type {BotGrant} from '../services/bots.js'
 import {isIsoDate, loadNurseryDay, nextSunday} from '../services/nursery-day.js'
 import {MAX_CHECK_REFERENCES, checkScriptureReferences, scriptureHistory} from '../services/scripture-history.js'
 
@@ -14,10 +16,27 @@ import {MAX_CHECK_REFERENCES, checkScriptureReferences, scriptureHistory} from '
 // Stateless: every request gets a fresh server and transport, answered as plain JSON, so nothing is
 // kept between requests and the one-replica rule (docs/conventions/schedulers.md) doesn't come into it.
 
+/**
+ * What a tool knows about the Bot calling it. A tool that changes anything calls `recordChange` once
+ * per change, in plain words with a link, so it shows in the Bot's activity list (decision 29), and
+ * words History Changes with `bot.name` ("… (by Grok)"). Reads record nothing.
+ */
+export interface ToolContext {
+  bot: {id: string; name: string}
+  recordChange: (tool: string, description: string, link?: string | null) => void
+}
+
 interface Tool {
   name: string
   area: BotArea
-  register: (server: McpServer) => void
+  register: (server: McpServer, context: ToolContext) => void
+}
+
+export function toolContext(grant: Pick<BotGrant, 'botId' | 'botName'>): ToolContext {
+  return {
+    bot: {id: grant.botId, name: grant.botName},
+    recordChange: (tool, description, link) => recordBotActivity({botId: grant.botId, tool, description, link}),
+  }
 }
 
 const json = (value: unknown): CallToolResult => ({
@@ -123,7 +142,7 @@ export function toolsFor(areas: BotArea[]): string[] {
   return TOOLS.filter((t) => areas.includes(t.area)).map((t) => t.name)
 }
 
-export function buildMcpServer(areas: BotArea[]): McpServer {
+export function buildMcpServer(grant: BotGrant): McpServer {
   const server = new McpServer(
     {
       name: 'central-flock',
@@ -136,13 +155,14 @@ export function buildMcpServer(areas: BotArea[]): McpServer {
         'messages. You see only the areas you were approved for.',
     },
   )
-  for (const tool of TOOLS) if (areas.includes(tool.area)) tool.register(server)
+  const context = toolContext(grant)
+  for (const tool of TOOLS) if (grant.areas.includes(tool.area)) tool.register(server, context)
   return server
 }
 
-/** Answers one MCP request for a Bot with these Areas. */
-export async function handleMcpRequest(request: Request, areas: BotArea[]): Promise<Response> {
-  const server = buildMcpServer(areas)
+/** Answers one MCP request for a Bot, with the tools its token's Areas allow. */
+export async function handleMcpRequest(request: Request, grant: BotGrant): Promise<Response> {
+  const server = buildMcpServer(grant)
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

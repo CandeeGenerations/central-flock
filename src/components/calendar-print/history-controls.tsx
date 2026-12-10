@@ -1,17 +1,10 @@
-import {useHotkeyLabel} from '@/components/hotkey-label'
 // Undo / Redo / History for Calendar Print — one linear timeline for every year, like a
-// document's history (CONTEXT.md → History, docs/adr/0041). Undo reverses the latest Change;
-// Restore to here rolls back everything after an older one and is itself undoable.
-import {Button} from '@/components/ui/button'
-import {Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle} from '@/components/ui/sheet'
-import {type CalendarPrintHistoryEntry, redoCalendarPrint, restoreCalendarPrint, undoCalendarPrint} from '@/lib/api'
+// document's history (CONTEXT.md → History, docs/adr/0041), on the shared History control.
+import {HistoryControls} from '@/components/history/history-controls'
+import {redoCalendarPrint, restoreCalendarPrint, undoCalendarPrint} from '@/lib/api'
 import {calendarQueries} from '@/lib/queries/calendar'
 import {queryKeys} from '@/lib/query-keys'
-import {useHotkey} from '@tanstack/react-hotkeys'
-import {type QueryClient, useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
-import {History, Redo2, Undo2} from 'lucide-react'
-import {useState} from 'react'
-import {toast} from 'sonner'
+import {type QueryClient, useQueryClient} from '@tanstack/react-query'
 
 // Every Calendar Print query may be stale after a Change made through History.
 export function invalidateCalendarPrint(queryClient: QueryClient) {
@@ -21,160 +14,20 @@ export function invalidateCalendarPrint(queryClient: QueryClient) {
   queryClient.invalidateQueries({queryKey: queryKeys.calendarPrintYearCopyPreview()})
 }
 
-function formatWhen(createdAt: string): string {
-  return new Date(createdAt.replace(' ', 'T') + 'Z').toLocaleString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
-}
-
-export function HistoryControls() {
+export function CalendarPrintHistoryControls() {
   const queryClient = useQueryClient()
-  const [open, setOpen] = useState(false)
-
-  const historyQuery = useQuery(calendarQueries.printHistory())
-  const canUndo = historyQuery.data?.canUndo ?? false
-  const canRedo = historyQuery.data?.canRedo ?? false
-
-  const redoMutation = useMutation({
-    mutationFn: redoCalendarPrint,
-    onSuccess: (r) => {
-      invalidateCalendarPrint(queryClient)
-      toast.success(`Redid “${r.description}”`)
-    },
-    onError: (err: Error) => toast.error(err.message),
-  })
-
-  const undoMutation = useMutation({
-    mutationFn: undoCalendarPrint,
-    onSuccess: (r) => {
-      invalidateCalendarPrint(queryClient)
-      toast.success(`Undid “${r.description}”`, {action: {label: 'Redo', onClick: () => redoMutation.mutate()}})
-    },
-    onError: (err: Error) => toast.error(err.message),
-  })
-
-  const restoreMutation = useMutation({
-    mutationFn: (id: number) => restoreCalendarPrint(id),
-    onSuccess: (r) => {
-      invalidateCalendarPrint(queryClient)
-      toast.success(r.description, {action: {label: 'Undo', onClick: () => undoMutation.mutate()}})
-    },
-    onError: (err: Error) => toast.error(err.message),
-  })
-
-  const busy = undoMutation.isPending || redoMutation.isPending || restoreMutation.isPending
-
-  // ⌘Z / ⇧⌘Z (Ctrl on other platforms) when not typing in a field or working in a dialog: text fields
-  // keep their own undo (ignoreInputs), and an open dialog hands the keys back to the browser.
-  const formatHotkey = useHotkeyLabel()
-  const noDialogOpen = () => !document.querySelector('[role="dialog"]')
-  useHotkey('Mod+Z', () => undoMutation.mutate(), {
-    ignoreInputs: true,
-    enabled: () => canUndo && !busy && noDialogOpen(),
-    meta: {name: 'Undo calendar change'},
-  })
-  useHotkey('Mod+Shift+Z', () => redoMutation.mutate(), {
-    ignoreInputs: true,
-    enabled: () => canRedo && !busy && noDialogOpen(),
-    meta: {name: 'Redo calendar change'},
-  })
-
-  const entries = historyQuery.data?.entries ?? []
-  const latestActiveId = entries.find((e) => !e.undone)?.id
-
   return (
-    <>
-      <div className="flex items-center gap-1">
-        <Button
-          variant="outline"
-          size="icon"
-          title={`Undo (${formatHotkey('Mod+Z')})`}
-          aria-label="Undo"
-          disabled={!canUndo || busy}
-          onClick={() => undoMutation.mutate()}
-        >
-          <Undo2 className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="outline"
-          size="icon"
-          title={`Redo (${formatHotkey('Mod+Shift+Z')})`}
-          aria-label="Redo"
-          disabled={!canRedo || busy}
-          onClick={() => redoMutation.mutate()}
-        >
-          <Redo2 className="h-4 w-4" />
-        </Button>
-        <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-          <History className="h-4 w-4 mr-1.5" /> History
-        </Button>
-      </div>
-
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="right" className="w-full sm:!max-w-md">
-          <SheetHeader>
-            <SheetTitle>Calendar History</SheetTitle>
-            <SheetDescription>
-              Every change to the printed calendar, newest first. Restore to here rolls back everything after it — and
-              can itself be undone.
-            </SheetDescription>
-          </SheetHeader>
-          <div className="flex-1 overflow-auto px-4 pb-4 space-y-1.5">
-            {entries.length === 0 ? (
-              <p className="text-sm text-muted-foreground italic">No changes yet.</p>
-            ) : (
-              entries.map((entry) => (
-                <HistoryRow
-                  key={entry.id}
-                  entry={entry}
-                  isCurrent={entry.id === latestActiveId}
-                  disabled={busy}
-                  onRestore={() => restoreMutation.mutate(entry.id)}
-                />
-              ))
-            )}
-          </div>
-        </SheetContent>
-      </Sheet>
-    </>
-  )
-}
-
-function HistoryRow({
-  entry,
-  isCurrent,
-  disabled,
-  onRestore,
-}: {
-  entry: CalendarPrintHistoryEntry
-  isCurrent: boolean
-  disabled: boolean
-  onRestore: () => void
-}) {
-  return (
-    <div className={`rounded-md border p-2.5 text-sm ${entry.undone ? 'opacity-50' : 'bg-card'}`}>
-      <div className={`break-words ${entry.undone ? 'line-through' : ''}`}>{entry.description}</div>
-      <div className="mt-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span>
-          {formatWhen(entry.createdAt)}
-          {entry.undone && ' · undone'}
-          {isCurrent && ' · current'}
-        </span>
-        {!entry.undone && !isCurrent && (
-          <button
-            type="button"
-            className="underline hover:text-foreground disabled:opacity-50"
-            disabled={disabled}
-            onClick={onRestore}
-          >
-            Restore to here
-          </button>
-        )}
-      </div>
-    </div>
+    <HistoryControls
+      query={calendarQueries.printHistory()}
+      actions={{
+        undo: undoCalendarPrint,
+        redo: redoCalendarPrint,
+        restore: restoreCalendarPrint,
+        onChanged: () => invalidateCalendarPrint(queryClient),
+      }}
+      title="Calendar History"
+      hotkeyName="calendar change"
+      description="Every change to the printed calendar, newest first. Restore to here rolls back everything after it — and can itself be undone."
+    />
   )
 }

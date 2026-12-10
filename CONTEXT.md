@@ -290,7 +290,8 @@ _Avoid_: Edit (too loose), Revision, Version.
 
 **History**:
 The ordered list of **Changes** — one for all of Calendar Print (every year, plus the shared Normal
-Schedule lines), like a single document's history. Undo reverses only the latest Change (redo re-applies the last
+Schedule lines), like a single document's history. **Special Music** keeps its own, one for every
+**Special**, in the same shape. Undo reverses only the latest Change (redo re-applies the last
 undo); **Restore to here** on any older Change rolls back every Change after it. Never "revert
 this one Change" out of the middle — that is what makes later Changes ambiguous. Fixing an older
 mistake is just a new Change.
@@ -320,6 +321,13 @@ Sunday in the quarter, one page, handed to the musicians. As with a **Nursery Sc
 names both the `schedules` row and the sheet.
 _Avoid_: Special Music Sheet, Music Schedule (that is the week's service planning — a different
 feature entirely).
+
+**Special**:
+One cell of a **Special Music Schedule** — a date and **Service Time**, its kind (Solo, Duet, Men's
+Group…), the people or **Guest Performers**, and an optional song. Stored as one `special_music`
+row, so the schedule, the weekly alerts and **Double Booking** all read the same thing. Two Specials
+can be **switched** (they trade everything but their date and Service Time) or one **replaced**.
+_Avoid_: Slot (a Fair Booth term), Cell (in docs), Booking.
 
 **Footer Block**:
 One item in the ordered list printed below the table on a **Nursery Schedule** or **Special Music

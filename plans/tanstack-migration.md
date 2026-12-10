@@ -299,6 +299,15 @@ conventions file and adding its lint rule.
 | 7     | Form + Zod (hooks layer first: autosave, Unsent Message, unsaved changes) | ban ad-hoc form state patterns where detectable; conventions file is the main guard |
 | 8     | DB pilot on People and Groups, then go/no-go                              | — (decided after the pilot)                                                         |
 
+**Phase 5 started 2026-12-10.** Devtools and Hotkeys done: `@tanstack/react-hotkeys` 0.35.0 and
+`@tanstack/react-pacer` 0.24.1 pinned; the devtools packages are dev dependencies matched to the
+installed Query (5.104.0) and Router (1.170.46, so `react-router-devtools` 1.167.4). The five
+hand-written `keydown` listeners (app shell, Cmd+K, calendar print undo/redo, the presenter, fair
+booth focus mode) are `useHotkey` calls and `use-keyboard-shortcuts` is gone. Lint fails a key
+listener on `window`/`document` (`lint/hotkey-rules.js`), which guards more than the planned
+import ban. Conventions: [hotkeys.md](../docs/conventions/hotkeys.md),
+[devtools.md](../docs/conventions/devtools.md). Pacer is next.
+
 ### After the migration
 
 - Service worker revisit (decision 19) with its own ADR superseding 0036.

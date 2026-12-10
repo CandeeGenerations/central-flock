@@ -1,6 +1,7 @@
 import {CommandPalette} from '@/components/command-palette'
 import {CommandPaletteContext, type CommandPaletteContextValue} from '@/components/command-palette-context'
-import {useCallback, useEffect, useMemo, useState} from 'react'
+import {useHotkey} from '@tanstack/react-hotkeys'
+import {useCallback, useMemo, useState} from 'react'
 
 function focusNearestTableSearch() {
   const el = document.querySelector<HTMLInputElement>('[data-search-input] input')
@@ -15,23 +16,15 @@ export function CommandPaletteProvider({children}: {children: React.ReactNode}) 
 
   const toggle = useCallback(() => setOpen((v) => !v), [])
 
-  useEffect(() => {
-    function handler(e: KeyboardEvent) {
-      const mod = e.metaKey || e.ctrlKey
-      if (!mod) return
-      if (e.key.toLowerCase() !== 'k') return
-
-      e.preventDefault()
-      if (e.shiftKey) {
-        setOpen(false)
-        focusNearestTableSearch()
-      } else {
-        setOpen((v) => !v)
-      }
-    }
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
-  }, [])
+  useHotkey('Mod+K', toggle, {requireReset: true, meta: {name: 'Command palette'}})
+  useHotkey(
+    'Mod+Shift+K',
+    () => {
+      setOpen(false)
+      focusNearestTableSearch()
+    },
+    {meta: {name: 'Search this table'}},
+  )
 
   const value = useMemo<CommandPaletteContextValue>(() => ({open, setOpen, toggle}), [open, toggle])
 

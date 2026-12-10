@@ -5,7 +5,6 @@ import {Toaster} from '@/components/ui/sonner'
 import {Spinner} from '@/components/ui/spinner'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {useCommandPalette} from '@/hooks/use-command-palette'
-import {useKeyboardShortcuts} from '@/hooks/use-keyboard-shortcuts'
 import {usePrayerRequest} from '@/hooks/use-prayer-request'
 import {useRouteVisitLogger} from '@/hooks/use-route-visit-logger'
 import {useSidebarCollapsed} from '@/hooks/use-sidebar-collapsed'
@@ -18,6 +17,7 @@ import {queryKeys} from '@/lib/query-keys'
 import {useTheme} from '@/lib/theme-context'
 import {cn} from '@/lib/utils'
 import {LoginPage} from '@/pages/login-page'
+import {useHotkey} from '@tanstack/react-hotkeys'
 import {useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, useLocation, useNavigate} from '@tanstack/react-router'
 import {
@@ -388,7 +388,10 @@ function tabClass(active: boolean) {
 
 function AppLayout({children}: {children: ReactNode}) {
   const {toggleDark} = useTheme()
-  useKeyboardShortcuts(toggleDark)
+  const navigate = useNavigate()
+  // App-wide shortcuts (docs/conventions/hotkeys.md). They fire in text fields too, as Mod chords do by default.
+  useHotkey('Mod+D', toggleDark, {requireReset: true, meta: {name: 'Toggle dark mode'}})
+  useHotkey('Mod+,', () => navigate({to: '/settings'}), {meta: {name: 'Open Settings'}})
   const [collapsed, setCollapsed] = useSidebarCollapsed()
 
   return (

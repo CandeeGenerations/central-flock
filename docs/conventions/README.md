@@ -14,9 +14,11 @@ its message points back here. CLAUDE.md links each file under "Key Patterns".
 | [routes.md](./routes.md)                         | TanStack Router file routes: search params, loaders, porting a section.   |
 | [deploy-and-staging.md](./deploy-and-staging.md) | How code reaches production: `staging`, releases and PR environments.     |
 | [pr-screenshots.md](./pr-screenshots.md)         | Screenshots in PR descriptions for visible changes, hosted on a branch.   |
+| [hotkeys.md](./hotkeys.md)                       | Keyboard shortcuts with TanStack Hotkeys. Lint-enforced.                  |
+| [devtools.md](./devtools.md)                     | The TanStack Devtools panel, dev builds only.                             |
 
 More files land with the TanStack phases ([plans/tanstack-migration.md](../../plans/tanstack-migration.md),
-decision 25): forms, tables, Pacer, Hotkeys and (if adopted) DB as each library phase finishes.
+decision 25): forms, tables, Pacer and (if adopted) DB as each library phase finishes.
 
 ## Adding a convention
 

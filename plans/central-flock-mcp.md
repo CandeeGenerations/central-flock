@@ -204,7 +204,8 @@ calendar.
     - The read tool returns Calendar Print **Events** for a date range: id, date, title, any time
       parsed out of the title (all-day otherwise), and a link. **Unconfirmed Events** are left out
       unless asked for.
-    - Each copy carries a stamp in its notes: `Central Flock event <id> · <link>`. On "update my
+    - Each copy carries a stamp in its notes: `Central Flock event <id> · <link>`, where the link opens
+      the Event's month (`/calendar/print?month=YYYY-MM`). On "update my
       calendar" the Bot compares by stamp: add Events with no copy, update copies whose Event's date
       or title changed, delete copies whose Event is gone. It only ever deletes stamped events.
     - A lookup tool takes stamped ids and answers each with the Event's current date and title, or

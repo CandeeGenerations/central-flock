@@ -198,6 +198,21 @@ calendar.
     one **Change** in History, worded with the Bot's name, so it can be undone; new Events get their
     **Repeat Rule** guessed as usual. The synced Apple calendars stay read-only for Bots.
 
+25. **A Bot keeps a personal calendar in step with Calendar Print by stamp** (decided 2026-12-10).
+    Central Flock never writes to Apple or any outside calendar; the Bot does, through its own
+    calendar connector, to the church calendar or whichever one Tyler names.
+    - The read tool returns Calendar Print **Events** for a date range: id, date, title, any time
+      parsed out of the title (all-day otherwise), and a link. **Unconfirmed Events** are left out
+      unless asked for.
+    - Each copy carries a stamp in its notes: `Central Flock event <id> · <link>`. On "update my
+      calendar" the Bot compares by stamp: add Events with no copy, update copies whose Event's date
+      or title changed, delete copies whose Event is gone. It only ever deletes stamped events.
+    - A lookup tool takes stamped ids and answers each with the Event's current date and title, or
+      "removed", so an Event moved out of the range isn't mistaken for deleted.
+    - Rejected: matching by date and title against the hourly Apple sync — it can't follow a move
+      and lags by up to an hour. Event ids survive edits, undo and restore; only **Year Copy**
+      replaces them, which the stamp compare handles as remove-and-add.
+
 ## Open
 
 - Expansion questions in progress (see above).

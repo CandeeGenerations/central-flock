@@ -221,6 +221,12 @@ calendar.
     - **Prayer chains — write drafts:** create a Draft with that group and template, or edit a
       waiting one. Never delete a Draft, never touch a Draft for any other group or person.
 
+27. **The Bot fills the template's blanks** (decided 2026-12-10). The create tool reads the Prayer
+    Request template's custom variables at call time, asks for exactly those, and saves the Draft's
+    template state the way compose does, so the link opens like a Prayer Request started by hand.
+    The template's fixed wording is never rewritten. Only when the template has no blanks does the
+    tool take the message text itself.
+
 ## Open
 
 - Expansion questions in progress (see above).

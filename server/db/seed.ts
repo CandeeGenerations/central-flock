@@ -1,4 +1,5 @@
 import type {BetterSQLite3Database} from 'drizzle-orm/better-sqlite3'
+import {gzipSync} from 'node:zlib'
 
 import * as schema from './schema.js'
 
@@ -363,6 +364,18 @@ export function seedDatabase(db: Db, today = new Date()): void {
     })
 
     // --- Special music -----------------------------------------------------------------------
+    // A Special Music Schedule over this month's Sundays: a date-range view over the Specials below
+    // (ADR 0006), where their History controls and the Bots' switch and replace show.
+    const sundays = sundaysOfMonth(year, month0)
+    tx.insert(schema.schedules)
+      .values({
+        scheduleType: 'special_music',
+        scopeKind: 'date_range',
+        scopeStart: sundays[0],
+        scopeEnd: sundays.at(-1)!,
+        scopeLabel: today.toLocaleString('en-US', {month: 'long', year: 'numeric'}),
+      })
+      .run()
     sundaysOfMonth(year, month0)
       .slice(0, 3)
       .forEach((date, i) => {
@@ -377,15 +390,33 @@ export function seedDatabase(db: Db, today = new Date()): void {
           })
           .returning()
           .get()
+        const performers = people.slice(5 + i * 2, 5 + i * 2 + (i === 0 ? 1 : 2)).map((p, ordering) => ({
+          personId: p.id,
+          ordering,
+          displayFirstNameOnly: null,
+          displayName: null,
+        }))
         tx.insert(schema.specialMusicPerformers)
-          .values(
-            people.slice(5 + i * 2, 5 + i * 2 + (i === 0 ? 1 : 2)).map((p, ordering) => ({
-              specialMusicId: sm.id,
-              personId: p.id,
-              ordering,
-            })),
-          )
+          .values(performers.map((p) => ({...p, specialMusicId: sm.id})))
           .run()
+        // Special Music History (docs/adr/0047): one Change, the second Special's song swapped in, so
+        // the History slide-over has an entry and Undo puts the old song back.
+        if (i === 1) {
+          const day = new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+            timeZone: 'UTC',
+          })
+          const after = {row: sm, performers}
+          const before = {row: {...sm, songTitle: 'Victory in Jesus'}, performers}
+          tx.insert(schema.specialMusicChanges)
+            .values({
+              description: `Edited “Victory in Jesus” on ${day} (${sunday11.name})`,
+              rows: gzipSync(JSON.stringify([{id: sm.id, before, after}])),
+            })
+            .run()
+        }
       })
 
     // --- Attendance: the last six Sundays ----------------------------------------------------

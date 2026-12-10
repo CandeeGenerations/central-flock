@@ -1,6 +1,7 @@
 import {createServerFn} from '@tanstack/react-start'
 
 import type {CreateSpecialBody} from '../../../server/services/specials'
+import {pageInput} from './validate'
 
 // Special Music's server functions (docs/conventions/server-functions.md): the same data and errors
 // as /api/specials under Express. The login check and error handling come from the global middleware
@@ -82,3 +83,21 @@ export const getSpecialsByPersonFn = createServerFn({method: 'GET'})
 export const getSpecialsByHymnFn = createServerFn({method: 'GET'})
   .validator(async (data: {id: number}) => (await import('../../../server/start/server-fn-input')).idInput(data))
   .handler(async ({data}) => (await import('../../../server/services/specials')).listSpecialsByHymn(data.id))
+
+// --- History (docs/adr/0047) --------------------------------------------------------------------
+
+export const getSpecialMusicHistoryFn = createServerFn({method: 'GET'})
+  .validator(pageInput)
+  .handler(async ({data}) => (await import('../../../server/services/specials')).getSpecialMusicHistory(data))
+
+export const undoSpecialMusicFn = createServerFn({method: 'POST'}).handler(async () =>
+  (await import('../../../server/services/specials')).undoSpecialMusic(),
+)
+
+export const redoSpecialMusicFn = createServerFn({method: 'POST'}).handler(async () =>
+  (await import('../../../server/services/specials')).redoSpecialMusic(),
+)
+
+export const restoreSpecialMusicFn = createServerFn({method: 'POST'})
+  .validator(async (data: {id: number}) => (await import('../../../server/start/server-fn-input')).idInput(data))
+  .handler(async ({data}) => (await import('../../../server/services/specials')).restoreSpecialMusic(data.id))

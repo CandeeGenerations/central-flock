@@ -23,7 +23,8 @@ import {recoverUngeneratedSermons} from './webhooks/sermons.js'
 // - Background jobs (schedulers, the send queue, snapshots, cleanups, sermon recovery) are skipped in
 //   a sandbox, which runs against a copy and must not send anything.
 // - Outside a sandbox, it refuses to start without sign-in's settings (ADR 0046), so a missing
-//   variable can never leave the app open; Railway keeps the previous deploy running.
+//   variable can never leave the app open; the process exits (startup-plugin.ts), the health check in
+//   railway.json fails, and Railway keeps the previous deploy running.
 // - A guard on globalThis makes a second call a no-op, so dev hot reload or a second importer of this
 //   module can never start a second copy of the schedulers.
 

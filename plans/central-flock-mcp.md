@@ -194,6 +194,10 @@ calendar.
     reopen. The tool's reply lists whose dates changed and links the schedule
     (`/special-music/<id>`) so Tyler re-sends their **Recipient Copies** himself.
 
+24. **Bots create and update Events on Calendar Print only** (decided 2026-12-10). Each Bot edit is
+    one **Change** in History, worded with the Bot's name, so it can be undone; new Events get their
+    **Repeat Rule** guessed as usual. The synced Apple calendars stay read-only for Bots.
+
 ## Open
 
 - Expansion questions in progress (see above).

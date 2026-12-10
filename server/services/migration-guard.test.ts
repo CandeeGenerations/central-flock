@@ -7,21 +7,24 @@ import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
-import {reportAlert} from './migration-guard-alert.js'
+import {announcePreMigrationReports} from './migration-guard-alert.js'
 import {
   KEEP_PRE_MIGRATE,
   type PreMigrationReport,
   pendingMigrations,
   preMigrateRoot,
   readJournal,
+  recentFailure,
+  reportAlert,
   rowDrops,
   tableRowCounts,
-  unannouncedReport,
+  unannouncedReports,
   writePreMigrationSnapshot,
   writeReport,
 } from './migration-guard.js'
 
-vi.mock('./notify-me.js', () => ({sendAlert: vi.fn()}))
+const {sendAlert} = vi.hoisted(() => ({sendAlert: vi.fn()}))
+vi.mock('./notify-me.js', () => ({sendAlert}))
 
 const MIGRATIONS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'db', 'migrations')
 
@@ -95,7 +98,7 @@ describe('pre-migration copies and reports', () => {
       last = await writePreMigrationSnapshot(db, dir, ['0066_x'], new Date(2026, 11, 10, 9, i))
     }
     expect(last).toBe(
-      path.join(preMigrateRoot(dir), `2026-12-10-09${String(KEEP_PRE_MIGRATE + 1).padStart(2, '0')}-0066_x`),
+      path.join(preMigrateRoot(dir), `2026-12-10-09${String(KEEP_PRE_MIGRATE + 1).padStart(2, '0')}00-0066_x`),
     )
     expect(fs.readdirSync(preMigrateRoot(dir))).toHaveLength(KEEP_PRE_MIGRATE)
     const copy = new Database(path.join(last, 'central-flock.db'))
@@ -103,20 +106,60 @@ describe('pre-migration copies and reports', () => {
     copy.close()
   })
 
-  it('hands back the newest report until it is marked announced', async () => {
+  // A failed deploy's report, then the fix-forward deploy's: both must be heard, oldest first.
+  async function failedThenFixed() {
     const db = new Database(':memory:')
-    const older = await writePreMigrationSnapshot(db, dir, ['0065_a'], new Date(2026, 11, 1))
-    const newer = await writePreMigrationSnapshot(db, dir, ['0066_x'], new Date(2026, 11, 10))
-    writeReport(older, report(older))
-    writeReport(newer, report(newer))
+    const failed = await writePreMigrationSnapshot(db, dir, ['0066_x'], new Date(2026, 11, 10, 9))
+    const fixed = await writePreMigrationSnapshot(db, dir, ['0066_x'], new Date(2026, 11, 10, 10))
+    writeReport(failed, report(failed, {after: null, error: 'db:migrate exited 1'}))
+    writeReport(fixed, report(fixed))
+    return {failed, fixed}
+  }
 
-    expect(unannouncedReport(dir)?.folder).toBe(newer)
-    writeReport(newer, report(newer, {announced: true}))
-    expect(unannouncedReport(dir)).toBeNull()
+  it('hands back every unsent report, oldest first, until each is marked announced', async () => {
+    const {failed, fixed} = await failedThenFixed()
+    expect(unannouncedReports(dir).map((r) => r.folder)).toEqual([failed, fixed])
+    writeReport(failed, report(failed, {error: 'db:migrate exited 1', announced: true}))
+    expect(unannouncedReports(dir).map((r) => r.folder)).toEqual([fixed])
   })
 
   it('has nothing to announce before the first copy', () => {
-    expect(unannouncedReport(dir)).toBeNull()
+    expect(unannouncedReports(dir)).toEqual([])
+  })
+
+  it('sends each unsent report in order and marks only the ones delivered', async () => {
+    const {failed, fixed} = await failedThenFixed()
+    sendAlert.mockReset()
+    sendAlert.mockResolvedValueOnce(true).mockResolvedValueOnce(false)
+    announcePreMigrationReports(dir)
+    await vi.waitFor(() => expect(sendAlert).toHaveBeenCalledTimes(2))
+    await vi.waitFor(() => expect(unannouncedReports(dir).map((r) => r.folder)).toEqual([fixed]))
+    expect(sendAlert.mock.calls.map(([a]) => a.level)).toEqual(['error', 'info'])
+    expect(unannouncedReports(dir).some((r) => r.folder === failed)).toBe(false)
+  })
+
+  it('never reuses a folder, even within the same second', async () => {
+    const db = new Database(':memory:')
+    const at = new Date(2026, 11, 10, 9, 30, 15)
+    const first = await writePreMigrationSnapshot(db, dir, ['0066_x'], at)
+    const second = await writePreMigrationSnapshot(db, dir, ['0066_x'], at)
+    expect(second).toBe(`${first}-2`)
+  })
+
+  it("treats a recent failure of the same migrations as Railway's restart, and nothing else", async () => {
+    const db = new Database(':memory:')
+    const folder = await writePreMigrationSnapshot(db, dir, ['0066_x'], new Date(2026, 11, 10, 9))
+    const takenAt = new Date(2026, 11, 10, 9).toISOString()
+    const soon = new Date(2026, 11, 10, 9, 5)
+    const later = new Date(2026, 11, 10, 9, 20)
+
+    writeReport(folder, report(folder, {takenAt, after: null, error: 'db:migrate exited 1'}))
+    expect(recentFailure(dir, ['0066_x'], soon)?.folder).toBe(folder)
+    expect(recentFailure(dir, ['0066_x'], later)).toBeNull()
+    expect(recentFailure(dir, ['0066_x', '0067_y'], soon)).toBeNull()
+
+    writeReport(folder, report(folder, {takenAt}))
+    expect(recentFailure(dir, ['0066_x'], soon)).toBeNull()
   })
 
   it('words the alert by outcome', () => {

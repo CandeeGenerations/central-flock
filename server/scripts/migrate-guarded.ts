@@ -5,7 +5,8 @@
  * deploy brings migrations the database hasn't run, it first copies the database to
  * <SNAPSHOT_DIR>/pre-migrate/<stamp>-<last tag>/ and counts every table's rows, then migrates, counts
  * again and writes report.json beside the copy. The app sends that report to the alerts channel
- * once it is up (announcePreMigrationReport in server/services/migration-guard-alert.ts).
+ * once it is up (announcePreMigrationReports in server/services/migration-guard-alert.ts). A failed
+ * migrate is alerted from here instead, because that deploy never boots.
  *
  * Exits with db:migrate's code, so a failed migration still fails the deploy and Railway keeps the
  * previous one serving.
@@ -16,11 +17,14 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 
+import {deliverAlert} from '../lib/alert-delivery.js'
 import '../lib/preview-env.js'
 import {
   type PreMigrationReport,
   pendingMigrations,
   readJournal,
+  recentFailure,
+  reportAlert,
   rowDrops,
   tableRowCounts,
   writePreMigrationSnapshot,
@@ -29,6 +33,25 @@ import {
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const MIGRATIONS = path.join(__dirname, '..', 'db', 'migrations')
+
+// Settings straight from the table: the app's settings module would load the whole database module,
+// whose boot work expects this deploy's schema, which a failed migrate has just rolled back.
+function readSettingFrom(file: string): (key: string) => string {
+  return (key) => {
+    const db = new Database(file, {fileMustExist: true})
+    try {
+      const row = db.prepare(`SELECT value FROM settings WHERE key = ?`).get(key) as {value: string} | undefined
+      return row?.value ?? ''
+    } catch {
+      return ''
+    } finally {
+      db.close()
+    }
+  }
+}
+
+// Short retries: the deploy waits on this process. The fallbacks (Mattermost hook, text) still apply.
+const FAILURE_RETRY_DELAYS_MS = [10_000, 30_000]
 
 function migrate(): number {
   const result = spawnSync('pnpm', ['db:migrate'], {stdio: 'inherit'})
@@ -47,23 +70,44 @@ if (pending.length === 0) {
   process.exit(migrate())
 }
 
-console.log(`migrate-guarded: ${pending.length} pending (${pending.join(', ')}); copying the database first`)
-const folder = await writePreMigrationSnapshot(before, snapshotDir, pending)
-const report: PreMigrationReport = {
-  takenAt: new Date().toISOString(),
-  migrations: pending,
-  snapshot: folder,
-  before: tableRowCounts(before),
-  after: null,
-  drops: [],
+const retry = recentFailure(snapshotDir, pending)
+let folder: string
+let report: PreMigrationReport
+if (retry) {
+  // Railway restarting the failed start: the rolled-back database matches the copy already taken.
+  before.close()
+  folder = retry.folder
+  report = {...retry.report, error: undefined, announced: undefined}
+  console.log(`migrate-guarded: retrying ${pending.join(', ')}; reusing the copy in ${folder}`)
+} else {
+  console.log(`migrate-guarded: ${pending.length} pending (${pending.join(', ')}); copying the database first`)
+  folder = await writePreMigrationSnapshot(before, snapshotDir, pending)
+  report = {
+    takenAt: new Date().toISOString(),
+    migrations: pending,
+    snapshot: folder,
+    before: tableRowCounts(before),
+    after: null,
+    drops: [],
+  }
+  before.close()
+  writeReport(folder, report)
+  console.log(`migrate-guarded: copy written to ${folder}`)
 }
-before.close()
-writeReport(folder, report)
-console.log(`migrate-guarded: copy written to ${folder}`)
 
 const code = migrate()
 if (code !== 0) {
-  writeReport(folder, {...report, error: `db:migrate exited ${code}`})
+  // A retry keeps the first attempt's takenAt, so the retry window doesn't slide with each restart.
+  const failed: PreMigrationReport = {...report, error: `db:migrate exited ${code}`}
+  if (retry?.report.announced) {
+    writeReport(folder, {...failed, announced: true})
+    console.log('migrate-guarded: failed again; already alerted')
+    process.exit(code)
+  }
+  writeReport(folder, failed)
+  const sent = await deliverAlert(reportAlert(failed), readSettingFrom(dbPath), FAILURE_RETRY_DELAYS_MS)
+  // Unsent, the app announces it at its next successful boot.
+  if (sent) writeReport(folder, {...failed, announced: true})
   process.exit(code)
 }
 

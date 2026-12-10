@@ -106,8 +106,11 @@ migrations, it first copies the database (not uploads; migrations don't touch th
 `/data/backups/pre-migrate/<date-time>-<last migration>/central-flock.db`, counts every table's rows,
 migrates, and counts again. `report.json` beside the copy lists the migrations, both counts and any
 table that lost rows. Once the app is up it posts the result to the alerts channel: _row counts
-match_ (info), _Migrations removed rows_ (warning, with each table) or _Migrations failed_ (error).
-The newest 5 copies are kept; the nightly snapshot never overwrites them. Hotfixes get the same copy.
+match_ (info) or _Migrations removed rows_ (warning, with each table). A failed migrate posts
+_Migrations failed on deploy_ (error) from the script itself, since that deploy never boots; Railway's
+restarts of the failed start within 15 minutes reuse the same copy and don't alert again. Reports
+that couldn't be sent go out at the next successful boot, oldest first. The newest 5 copies are kept;
+the nightly snapshot never overwrites them. Hotfixes get the same copy.
 
 So there is nothing to do before merging, but **read the alert after the deploy**. A drop that a
 migration meant to make (deleting rows on purpose) still shows as a warning. To restore from a

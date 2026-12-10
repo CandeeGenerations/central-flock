@@ -2,11 +2,14 @@ import type Database from 'better-sqlite3'
 import fs from 'node:fs'
 import path from 'node:path'
 
+import type {Alert} from '../lib/alert-delivery.js'
+
 // Production's safety net around `db:migrate` (RUNBOOK → "Migrations that drop or rebuild tables").
 // Before a deploy applies new migrations, server/scripts/migrate-guarded.ts copies the database into
 // <SNAPSHOT_DIR>/pre-migrate/<stamp>/ and counts every table's rows; after the migrations it counts
-// again and writes report.json beside the copy. Once the app is up, announcePreMigrationReport()
-// sends that report to the alerts channel (start-up can't: the outbound clients need the app).
+// again and writes report.json beside the copy. A failed migrate is alerted by the script itself (the
+// new deploy never boots); otherwise, once the app is up, announcePreMigrationReports() sends every
+// report not yet sent.
 //
 // The copies live in their own folder so the nightly snapshot never overwrites one and the nightly
 // pruning (db-snapshot.ts) never counts them. Only the newest KEEP_PRE_MIGRATE are kept.
@@ -83,7 +86,7 @@ export function rowDrops(before: Record<string, number>, after: Record<string, n
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const stampOf = (d: Date) =>
-  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`
+  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`
 
 export function preMigrateRoot(snapshotDir: string): string {
   return path.join(snapshotDir, 'pre-migrate')
@@ -97,7 +100,9 @@ export async function writePreMigrationSnapshot(
   now = new Date(),
 ): Promise<string> {
   const root = preMigrateRoot(snapshotDir)
-  const folder = path.join(root, `${stampOf(now)}-${migrations.at(-1) ?? 'none'}`)
+  const base = path.join(root, `${stampOf(now)}-${migrations.at(-1) ?? 'none'}`)
+  let folder = base
+  for (let n = 2; fs.existsSync(folder); n++) folder = `${base}-${n}`
   fs.mkdirSync(folder, {recursive: true})
   const tmp = path.join(folder, 'central-flock.db.tmp')
   await sqlite.backup(tmp)
@@ -117,8 +122,39 @@ export function writeReport(folder: string, report: PreMigrationReport): void {
   fs.renameSync(`${file}.tmp`, file)
 }
 
-/** The newest report not yet sent to the alerts channel, with its folder. */
-export function unannouncedReport(snapshotDir: string): {folder: string; report: PreMigrationReport} | null {
+export interface StoredReport {
+  folder: string
+  report: PreMigrationReport
+}
+
+/**
+ * Every report not yet sent to the alerts channel, oldest first. All of them, not only the newest: a
+ * failed deploy's report is followed by the fix-forward deploy's, and both must be heard.
+ */
+export function unannouncedReports(snapshotDir: string): StoredReport[] {
+  const root = preMigrateRoot(snapshotDir)
+  if (!fs.existsSync(root)) return []
+  return fs
+    .readdirSync(root)
+    .filter((name) => fs.existsSync(path.join(root, name, 'report.json')))
+    .sort()
+    .map((name) => {
+      const folder = path.join(root, name)
+      const report = JSON.parse(fs.readFileSync(path.join(folder, 'report.json'), 'utf8')) as PreMigrationReport
+      return {folder, report}
+    })
+    .filter(({report}) => !report.announced)
+}
+
+export const RETRY_WINDOW_MS = 15 * 60_000
+
+/**
+ * The newest report when it is a failure of these same migrations from the last RETRY_WINDOW_MS:
+ * Railway restarting the failed start. Such a retry reuses that copy (the failed migrate rolled back,
+ * so the database is as it was) and doesn't alert again, so a restart loop can neither flood the
+ * alerts channel nor push older copies out of the newest KEEP_PRE_MIGRATE.
+ */
+export function recentFailure(snapshotDir: string, migrations: string[], now = new Date()): StoredReport | null {
   const root = preMigrateRoot(snapshotDir)
   if (!fs.existsSync(root)) return null
   const newest = fs
@@ -129,5 +165,34 @@ export function unannouncedReport(snapshotDir: string): {folder: string; report:
   if (!newest) return null
   const folder = path.join(root, newest)
   const report = JSON.parse(fs.readFileSync(path.join(folder, 'report.json'), 'utf8')) as PreMigrationReport
-  return report.announced ? null : {folder, report}
+  const recent = now.getTime() - Date.parse(report.takenAt) < RETRY_WINDOW_MS
+  const same = report.migrations.join(',') === migrations.join(',')
+  return report.error && recent && same ? {folder, report} : null
+}
+
+export function reportAlert(report: PreMigrationReport): Alert {
+  const migrations = report.migrations.join(', ')
+  if (report.error) {
+    return {
+      level: 'error',
+      title: 'Migrations failed on deploy',
+      text: `${report.error}. The database was copied first, to ${report.snapshot}. Railway keeps the previous deploy serving.`,
+      fields: [{title: 'Migrations', value: migrations}],
+    }
+  }
+  if (report.drops.length) {
+    const lines = report.drops.map((d) => `• ${d.table}: ${d.before} → ${d.after ?? 'table gone'}`)
+    return {
+      level: 'warning',
+      title: 'Migrations removed rows',
+      text: `Check that this was intended. The copy from just before is ${report.snapshot}.\n${lines.join('\n')}`,
+      fields: [{title: 'Migrations', value: migrations}],
+    }
+  }
+  return {
+    level: 'info',
+    title: 'Migrations applied; row counts match',
+    text: `The database was copied first, to ${report.snapshot}.`,
+    fields: [{title: 'Migrations', value: migrations}],
+  }
 }

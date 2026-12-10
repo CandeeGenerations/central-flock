@@ -30,7 +30,7 @@ vi.mock('./services/calendar-print-year-copy.js', () => ({
 vi.mock('./services/calendar-sync.js', () => ({startCalendarSyncScheduler: record('startCalendarSyncScheduler')}))
 vi.mock('./services/db-snapshot.js', () => ({startSnapshotScheduler: record('startSnapshotScheduler')}))
 vi.mock('./services/migration-guard-alert.js', () => ({
-  announcePreMigrationReport: record('announcePreMigrationReport'),
+  announcePreMigrationReports: record('announcePreMigrationReports'),
 }))
 vi.mock('./services/events-story/run.js', () => ({
   recoverInterruptedRuns: () => {
@@ -107,6 +107,6 @@ describe('runStartup', () => {
     vi.stubEnv('SNAPSHOT_DIR', '/data/backups')
     runStartup()
     expect(calls).toContain('startSnapshotScheduler')
-    expect(calls).toContain('announcePreMigrationReport')
+    expect(calls).toContain('announcePreMigrationReports')
   })
 })

@@ -75,6 +75,11 @@ starts it with `pnpm start`, which runs `pnpm db:migrate`, `pnpm db:seed` (a no-
 data) and the server. Pending migrations therefore run on the first start of the new deploy. There
 is no pre-deploy command, because Railway doesn't mount the volume for one.
 
+`railway.json` gives every environment a health check on `/api/auth/status` (300 s to answer 200,
+which covers the migrations). The route loads the sign-in code, so a deploy whose start-up failed
+or whose sign-in can't load (as when `pnpm start` stopped preloading `reflect-metadata`) is marked
+failed and the previous one keeps serving.
+
 - Check a change on its PR environment before merging it into `staging`, and on `staging` (real
   data) before releasing it.
 - After a release merges, watch the deploy in Railway or with
@@ -183,8 +188,9 @@ staging need, in Railway → Variables:
 | `RESEND_API_KEY` | Sends the codes (resend.com → API Keys, "Sending access").                          |
 | `RESEND_FROM`    | Optional. Default `Central Flock <flock@candeegenerations.com>`; a verified sender. |
 
-- **Fails closed.** Outside a sandbox the app won't start without the first three; the deploy
-  fails and Railway keeps the previous one running. Add the variable and redeploy.
+- **Fails closed.** Outside a sandbox the app won't start without the first three: the process
+  exits, the health check (`railway.json` → `/api/auth/status`) fails, and Railway keeps the
+  previous deploy running. Add the variable and redeploy.
 - **Sending domain.** In Resend → Domains, add `candeegenerations.com` (or the `RESEND_FROM`
   domain) and the SPF/DKIM records it lists, before the first code is sent.
 - **Staging** emails only `OWNER_EMAIL` (sandbox rule). Production's passkeys are dropped when

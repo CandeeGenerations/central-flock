@@ -816,7 +816,6 @@ export function PeoplePage() {
               onRowClick={(person) => navigate({to: '/people/$id', params: {id: String(person.id)}})}
               emptyMessage="No people found. Try importing from CSV or adding one manually."
               containerClassName="overflow-x-auto border-t"
-              footerClassName="px-4"
             />
           </Card>
         </>

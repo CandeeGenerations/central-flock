@@ -194,19 +194,15 @@ export function RollListPage() {
             containerClassName="sm:max-w-sm"
           />
         </CardContent>
-        <div className="overflow-x-auto border-t">
-          <DataTable
-            paging={{page: page, onPageChange: setPage, pageSize: PAGE_SIZE, noun: 'rolls'}}
-            footerClassName="px-4"
-            data={filtered}
-            columns={columns}
-            getRowId={(r) => String(r.id)}
-            onRowClick={(r) => navigate({to: '/schedules/sunday-school-rolls/$id', params: {id: String(r.id)}})}
-            emptyMessage={
-              rolls?.length ? 'No rolls match your search.' : 'No rolls yet. Click "New Roll" to create one.'
-            }
-          />
-        </div>
+        <DataTable
+          containerClassName="overflow-x-auto border-t"
+          paging={{page: page, onPageChange: setPage, pageSize: PAGE_SIZE, noun: 'rolls'}}
+          data={filtered}
+          columns={columns}
+          getRowId={(r) => String(r.id)}
+          onRowClick={(r) => navigate({to: '/schedules/sunday-school-rolls/$id', params: {id: String(r.id)}})}
+          emptyMessage={rolls?.length ? 'No rolls match your search.' : 'No rolls yet. Click "New Roll" to create one.'}
+        />
       </Card>
 
       <ConfirmDialog

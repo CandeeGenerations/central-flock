@@ -900,7 +900,6 @@ export function MessageHistoryPage() {
                     )
                   }
                   containerClassName="overflow-x-auto border-t"
-                  footerClassName="px-4"
                 />
               </>
             )}
@@ -924,7 +923,6 @@ export function MessageHistoryPage() {
                   onRowClick={(msg) => navigate({to: '/messages/$id', params: {id: String(msg.id)}})}
                   emptyMessage="No scheduled messages."
                   containerClassName="overflow-x-auto border-t"
-                  footerClassName="px-4"
                 />
               </>
             )}
@@ -948,7 +946,6 @@ export function MessageHistoryPage() {
                   onRowClick={(draft) => navigate({to: '/messages/compose', search: {draftId: draft.id}})}
                   emptyMessage="No drafts saved yet."
                   containerClassName="overflow-x-auto border-t"
-                  footerClassName="px-4"
                 />
               </>
             )}
@@ -966,7 +963,6 @@ export function MessageHistoryPage() {
               onRowClick={(event) => navigate({to: '/people/$id', params: {id: String(event.person.id)}})}
               emptyMessage="No birthdays or anniversaries recorded. Add them on individual people pages."
               containerClassName="overflow-x-auto border-t"
-              footerClassName="px-4"
             />
           </>
         )}

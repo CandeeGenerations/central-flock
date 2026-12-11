@@ -247,7 +247,6 @@ export function GwendolynListPage() {
               onRowClick={(d) => navigate({to: '/devotions/gwendolyn/$id', params: {id: String(d.id)}})}
               emptyMessage="No devotionals found"
               containerClassName="overflow-x-auto border-t"
-              footerClassName="px-4"
             />
           </Card>
         </>

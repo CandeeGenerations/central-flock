@@ -260,7 +260,6 @@ export function GroupsPage() {
               groups?.length === 0 ? 'No groups yet. Create one or import from CSV.' : 'No groups match your search.'
             }
             containerClassName="overflow-x-auto border-t"
-            footerClassName="px-4"
           />
         </Card>
       )}

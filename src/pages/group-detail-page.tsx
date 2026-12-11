@@ -381,7 +381,6 @@ export function GroupDetailPage() {
                 onRowClick={(m) => navigate({to: '/people/$id', params: {id: String(m.id)}})}
                 emptyMessage={group.members.length === 0 ? 'No members' : 'No members match your search.'}
                 containerClassName="overflow-x-auto border-t"
-                footerClassName="px-6"
               />
             </>
           )

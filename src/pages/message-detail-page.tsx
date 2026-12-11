@@ -162,7 +162,6 @@ function RecipientsCard({
         onRowClick={setSelectedRecipient}
         emptyMessage={recipients.length === 0 ? 'No recipients' : 'No recipients match your filters.'}
         containerClassName="overflow-x-auto border-t"
-        footerClassName="px-4"
       />
 
       <Dialog open={!!selectedRecipient} onOpenChange={(open) => !open && setSelectedRecipient(null)}>

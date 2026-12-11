@@ -171,21 +171,19 @@ export function FairBoothSchedulesPage() {
             containerClassName="sm:max-w-sm"
           />
         </CardContent>
-        <div className="overflow-x-auto border-t">
-          <DataTable
-            paging={{page: page, onPageChange: setPage, pageSize: PAGE_SIZE, noun: 'schedules'}}
-            footerClassName="px-4"
-            data={filtered}
-            columns={columns}
-            getRowId={(s) => String(s.id)}
-            onRowClick={(s) => navigate({to: '/schedules/fair-booth/$id', params: {id: String(s.id)}})}
-            emptyMessage={
-              debouncedSearch
-                ? 'No schedules match your search.'
-                : 'No fair booth schedules yet. Click "New Schedule" to create one.'
-            }
-          />
-        </div>
+        <DataTable
+          containerClassName="overflow-x-auto border-t"
+          paging={{page: page, onPageChange: setPage, pageSize: PAGE_SIZE, noun: 'schedules'}}
+          data={filtered}
+          columns={columns}
+          getRowId={(s) => String(s.id)}
+          onRowClick={(s) => navigate({to: '/schedules/fair-booth/$id', params: {id: String(s.id)}})}
+          emptyMessage={
+            debouncedSearch
+              ? 'No schedules match your search.'
+              : 'No fair booth schedules yet. Click "New Schedule" to create one.'
+          }
+        />
       </Card>
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>

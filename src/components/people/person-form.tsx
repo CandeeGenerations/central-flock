@@ -47,6 +47,8 @@ export const personFormSchema = z
     displayFirstNameOnly: z.boolean(),
     isHispanic: z.boolean(),
     isPreacher: z.boolean(),
+    /** Groups to join on create (Add Person's picker); the editor leaves it empty. */
+    groupIds: z.array(z.number()),
   })
   .superRefine((v, ctx) => {
     if (!v.firstName.trim() && !v.lastName.trim() && !v.phoneDisplay.trim())
@@ -80,6 +82,7 @@ export function personFormValues(person?: Person): PersonFormValues {
     displayFirstNameOnly: person?.displayFirstNameOnly ?? false,
     isHispanic: person?.isHispanic ?? false,
     isPreacher: person?.isPreacher ?? false,
+    groupIds: [],
   }
 }
 

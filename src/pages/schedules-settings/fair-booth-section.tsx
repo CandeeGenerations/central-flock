@@ -1,4 +1,5 @@
 import {useAppForm} from '@/components/form/app-form'
+import {validFields} from '@/components/form/valid-fields'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Label} from '@/components/ui/label'
 import {MultiSelect} from '@/components/ui/multi-select'
@@ -43,17 +44,20 @@ function FairBoothSettings({settings, groups}: {settings: SchedulesSettings; gro
   const form = useAppForm({
     defaultValues: saved,
     validators: {onChange: fairBoothSchema},
-    listeners: {onBlur: ({formApi}) => void formApi.handleSubmit()},
-    onSubmit: ({value}) => {
-      const patch: Partial<SchedulesSettings['fairBooth']> = {}
-      if (value.titlePrefix !== fb.titlePrefix) patch.titlePrefix = value.titlePrefix
-      if (Number(value.minSignupsForBold) !== fb.minSignupsForBold)
-        patch.minSignupsForBold = Number(value.minSignupsForBold)
-      if (value.personalShiftsIntro !== fb.personalShiftsIntro) patch.personalShiftsIntro = value.personalShiftsIntro
-      if (value.reminderSendTime !== fb.reminderSendTime) patch.reminderSendTime = value.reminderSendTime
-      if (Object.keys(patch).length > 0) return saveType(queryClient, {fairBooth: patch})
-    },
+    // Save the fields that pass on their own: one field with an error never blocks the others.
+    listeners: {onBlur: ({formApi}) => void save(validFields(fairBoothSchema, formApi.state.values))},
   })
+  const save = (value: Partial<typeof saved>) => {
+    const patch: Partial<SchedulesSettings['fairBooth']> = {}
+    if (value.titlePrefix !== undefined && value.titlePrefix !== fb.titlePrefix) patch.titlePrefix = value.titlePrefix
+    if (value.minSignupsForBold !== undefined && Number(value.minSignupsForBold) !== fb.minSignupsForBold)
+      patch.minSignupsForBold = Number(value.minSignupsForBold)
+    if (value.personalShiftsIntro !== undefined && value.personalShiftsIntro !== fb.personalShiftsIntro)
+      patch.personalShiftsIntro = value.personalShiftsIntro
+    if (value.reminderSendTime !== undefined && value.reminderSendTime !== fb.reminderSendTime)
+      patch.reminderSendTime = value.reminderSendTime
+    if (Object.keys(patch).length > 0) return saveType(queryClient, {fairBooth: patch})
+  }
 
   return (
     <div className="max-w-2xl space-y-4">

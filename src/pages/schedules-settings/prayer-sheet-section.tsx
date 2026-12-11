@@ -197,28 +197,35 @@ function MinistryListForm({items}: {items: PrayerSheetMinistryItem[]}) {
                   <div key={item.id} className="flex items-center gap-2">
                     <GripVertical className="w-4 h-4 text-muted-foreground/40 shrink-0" />
                     <span className="text-xs text-muted-foreground w-5 text-right shrink-0">{idx + 1}.</span>
-                    <form.Field name={`items[${idx}].text`}>
-                      {(f) => (
-                        <Input
-                          aria-label={`Line ${idx + 1}`}
-                          className={cn('flex-1', item.bold && 'font-bold')}
-                          value={f.state.value}
-                          onChange={(e) => f.handleChange(e.target.value)}
-                          onBlur={f.handleBlur}
-                        />
+                    {/* Bold is read through its own field: the array field does not re-render on it. */}
+                    <form.Field name={`items[${idx}].bold`}>
+                      {(boldField) => (
+                        <>
+                          <form.Field name={`items[${idx}].text`}>
+                            {(f) => (
+                              <Input
+                                aria-label={`Line ${idx + 1}`}
+                                className={cn('flex-1', boldField.state.value && 'font-bold')}
+                                value={f.state.value}
+                                onChange={(e) => f.handleChange(e.target.value)}
+                                onBlur={f.handleBlur}
+                              />
+                            )}
+                          </form.Field>
+                          <Button
+                            type="button"
+                            variant={boldField.state.value ? 'secondary' : 'ghost'}
+                            size="icon-sm"
+                            className="shrink-0"
+                            aria-pressed={boldField.state.value}
+                            onClick={() => boldField.handleChange(!boldField.state.value)}
+                            title="Toggle bold"
+                          >
+                            <Bold className="w-3.5 h-3.5" />
+                          </Button>
+                        </>
                       )}
                     </form.Field>
-                    <Button
-                      type="button"
-                      variant={item.bold ? 'secondary' : 'ghost'}
-                      size="icon-sm"
-                      className="shrink-0"
-                      aria-pressed={item.bold}
-                      onClick={() => form.setFieldValue(`items[${idx}].bold`, !item.bold)}
-                      title="Toggle bold"
-                    >
-                      <Bold className="w-3.5 h-3.5" />
-                    </Button>
                     <Button
                       type="button"
                       variant="ghost"

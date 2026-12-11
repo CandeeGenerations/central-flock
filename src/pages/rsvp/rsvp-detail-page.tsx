@@ -12,18 +12,13 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/c
 import {PageSpinner} from '@/components/ui/spinner'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {usePersistedState} from '@/hooks/use-persisted-state'
+import {useCollections} from '@/lib/collections'
 import {formatDate, formatDateTime, localTimeFromUTC} from '@/lib/date'
 import {formatFullName} from '@/lib/format'
 import {rsvpQueries} from '@/lib/queries/rsvp'
 import {queryKeys} from '@/lib/query-keys'
-import {
-  type RsvpEntry,
-  type RsvpStatus,
-  STATUS_LABELS,
-  bulkUpdateRsvpEntries,
-  deleteRsvpList,
-  updateRsvpEntry,
-} from '@/lib/rsvp-api'
+import {type RsvpCounts, type RsvpEntry, type RsvpStatus, STATUS_LABELS, deleteRsvpList} from '@/lib/rsvp-api'
+import {useLiveQuery} from '@tanstack/react-db'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {ArrowLeft, Link2, Pencil, Send, Trash2, UserPlus, X} from 'lucide-react'
@@ -31,6 +26,18 @@ import {useMemo, useState} from 'react'
 import {toast} from 'sonner'
 
 const routeApi = getRouteApi('/_app/rsvp/$id')
+
+/** The list's counts from its entries, as the server counts them: a blank headcount is one person. */
+function countEntries(entries: RsvpEntry[]): RsvpCounts {
+  const counts: RsvpCounts = {yes: 0, no: 0, maybe: 0, no_response: 0, total: 0, expectedAttendees: 0}
+  for (const e of entries) {
+    const eff = e.headcount ?? 1
+    counts[e.status] += eff
+    counts.total += eff
+    if (e.status === 'yes') counts.expectedAttendees += eff
+  }
+  return counts
+}
 
 const STATUS_OPTIONS: {value: RsvpStatus; label: string}[] = [
   {value: 'yes', label: 'Yes'},
@@ -58,17 +65,27 @@ export function RsvpDetailPage() {
     ...rsvpQueries.detail(listId),
     enabled: Number.isFinite(listId),
   })
+  // The entries as a collection (docs/conventions/db-collections.md): a status change, an edit or a
+  // removal shows at once, with the counts, and rolls back if the server refuses.
+  const entriesCollection = useCollections().rsvpEntries(listId)
+  const {data: entries, isReady: entriesReady} = useLiveQuery({
+    query: (q) =>
+      q
+        .from({entry: entriesCollection})
+        .orderBy(({entry}) => entry.lastName, {nulls: 'first'})
+        .orderBy(({entry}) => entry.firstName, {nulls: 'first'}),
+  })
+  const counts = useMemo(() => countEntries(entries), [entries])
 
   const filteredEntries = useMemo(() => {
-    if (!list) return []
     const q = search.trim().toLowerCase()
-    return list.entries.filter((e) => {
+    return entries.filter((e) => {
       if (statusFilters.length > 0 && !statusFilters.includes(e.status)) return false
       if (!q) return true
       const fullName = `${e.firstName ?? ''} ${e.lastName ?? ''}`.toLowerCase()
       return fullName.includes(q) || (e.phoneDisplay ?? '').includes(q) || (e.note ?? '').toLowerCase().includes(q)
     })
-  }, [list, search, statusFilters])
+  }, [entries, search, statusFilters])
 
   // Totals for the current filter view. Headcount mirrors the server's people-based counts (blank = 1).
   const filteredTotals = useMemo(() => {
@@ -84,27 +101,22 @@ export function RsvpDetailPage() {
     return {byStatus, headcount, notes}
   }, [filteredEntries])
 
-  const updateEntryMutation = useMutation({
-    mutationFn: ({entryId, status}: {entryId: number; status: RsvpStatus}) => updateRsvpEntry(entryId, {status}),
-    onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: queryKeys.rsvpList(listId)})
-      queryClient.invalidateQueries({queryKey: queryKeys.rsvpLists()})
-    },
-    onError: (err: Error) => toast.error(err.message),
-  })
-
-  const bulkMutation = useMutation({
-    mutationFn: (body: {ids: number[]; status?: RsvpStatus; removeFromList?: boolean}) =>
-      bulkUpdateRsvpEntries(body.ids, {status: body.status, removeFromList: body.removeFromList}),
-    onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: queryKeys.rsvpList(listId)})
-      queryClient.invalidateQueries({queryKey: queryKeys.rsvpLists()})
-      queryClient.invalidateQueries({queryKey: queryKeys.rsvpNonEntries(listId)})
-      queryClient.invalidateQueries({queryKey: queryKeys.rsvpListContext(listId)})
-      setSelectedIds(new Set())
-    },
-    onError: (err: Error) => toast.error(err.message),
-  })
+  const failed = (fallback: string) => (err?: Error) => toast.error(err?.message ?? fallback)
+  const setStatus = (ids: number[], status: RsvpStatus) => {
+    const tx = entriesCollection.update(ids, (drafts) => {
+      for (const draft of drafts) {
+        // The server counts a Yes or Maybe with no headcount as one person, and saves it that way.
+        if ((status === 'yes' || status === 'maybe') && draft.headcount === null) draft.headcount = 1
+        draft.status = status
+      }
+    })
+    tx.when('settled').catch(failed('Update failed'))
+  }
+  const removeSelected = () => {
+    const tx = entriesCollection.delete([...selectedIds])
+    setSelectedIds(new Set())
+    tx.when('settled').catch(failed('Remove failed'))
+  }
 
   const deleteListMutation = useMutation({
     mutationFn: () => deleteRsvpList(listId),
@@ -116,7 +128,7 @@ export function RsvpDetailPage() {
     onError: (err: Error) => toast.error(err.message),
   })
 
-  if (isLoading) return <PageSpinner />
+  if (isLoading || (list && !entriesReady)) return <PageSpinner />
   if (!list) {
     return (
       <div className="p-6">
@@ -166,9 +178,9 @@ export function RsvpDetailPage() {
     return null
   })()
   // People-based (each bucket is a sum of effective headcount). Both rates share the Total denominator.
-  const responded = list.counts.total - list.counts.no_response
-  const responseRate = list.counts.total > 0 ? Math.round((responded / list.counts.total) * 100) : 0
-  const attendanceRate = list.counts.total > 0 ? Math.round((list.counts.yes / list.counts.total) * 100) : 0
+  const responded = counts.total - counts.no_response
+  const responseRate = counts.total > 0 ? Math.round((responded / counts.total) * 100) : 0
+  const attendanceRate = counts.total > 0 ? Math.round((counts.yes / counts.total) * 100) : 0
 
   // Audience for the Send buttons: row selection wins when there is one, otherwise the
   // current filter view. Both narrow scope from the full list.
@@ -269,10 +281,7 @@ export function RsvpDetailPage() {
       cell: ({row}) => {
         const entry = row.original
         return (
-          <Select
-            value={entry.status}
-            onValueChange={(v) => updateEntryMutation.mutate({entryId: entry.id, status: v as RsvpStatus})}
-          >
+          <Select value={entry.status} onValueChange={(v) => setStatus([entry.id], v as RsvpStatus)}>
             <SelectTrigger className="w-full">
               <SelectValue />
             </SelectTrigger>
@@ -414,27 +423,26 @@ export function RsvpDetailPage() {
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
             <span>
-              <span className="font-medium text-emerald-700 dark:text-emerald-400">Yes:</span> {list.counts.yes}
+              <span className="font-medium text-emerald-700 dark:text-emerald-400">Yes:</span> {counts.yes}
             </span>
             <span>
-              <span className="font-medium text-rose-700 dark:text-rose-400">No:</span> {list.counts.no}
+              <span className="font-medium text-rose-700 dark:text-rose-400">No:</span> {counts.no}
             </span>
             <span>
-              <span className="font-medium text-amber-700 dark:text-amber-400">Maybe:</span> {list.counts.maybe}
+              <span className="font-medium text-amber-700 dark:text-amber-400">Maybe:</span> {counts.maybe}
             </span>
             <span>
-              <span className="font-medium text-muted-foreground">No Response:</span> {list.counts.no_response}
+              <span className="font-medium text-muted-foreground">No Response:</span> {counts.no_response}
             </span>
             <span>
-              <span className="font-medium">Total:</span> {list.counts.total}
+              <span className="font-medium">Total:</span> {counts.total}
             </span>
           </div>
           <div className="text-sm">
-            <span className="font-medium">Attendance rate:</span> {attendanceRate}% ({list.counts.yes}/
-            {list.counts.total})
+            <span className="font-medium">Attendance rate:</span> {attendanceRate}% ({counts.yes}/{counts.total})
           </div>
           <div className="text-sm">
-            <span className="font-medium">Response rate:</span> {responseRate}% ({responded}/{list.counts.total})
+            <span className="font-medium">Response rate:</span> {responseRate}% ({responded}/{counts.total})
           </div>
         </CardContent>
       </Card>
@@ -462,7 +470,12 @@ export function RsvpDetailPage() {
         {selectedIds.size > 0 && (
           <div className="border-t bg-muted/40 px-4 py-2 flex flex-wrap items-center gap-2 sticky top-0 z-10">
             <span className="text-sm font-medium">{selectedIds.size} selected</span>
-            <Select onValueChange={(v) => bulkMutation.mutate({ids: [...selectedIds], status: v as RsvpStatus})}>
+            <Select
+              onValueChange={(v) => {
+                setStatus([...selectedIds], v as RsvpStatus)
+                setSelectedIds(new Set())
+              }}
+            >
               <SelectTrigger className="w-44">
                 <SelectValue placeholder="Set status…" />
               </SelectTrigger>
@@ -490,9 +503,7 @@ export function RsvpDetailPage() {
             columns={columns}
             getRowId={(entry) => String(entry.id)}
             emptyMessage={
-              list.entries.length === 0
-                ? 'This list has no people yet — add some.'
-                : 'No entries match the current filters.'
+              entries.length === 0 ? 'This list has no people yet — add some.' : 'No entries match the current filters.'
             }
           />
         </div>
@@ -526,7 +537,7 @@ export function RsvpDetailPage() {
         variant="destructive"
         confirmLabel="Remove"
         onConfirm={() => {
-          bulkMutation.mutate({ids: [...selectedIds], removeFromList: true})
+          removeSelected()
           setRemoveConfirmOpen(false)
         }}
       />

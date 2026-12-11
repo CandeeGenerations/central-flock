@@ -109,7 +109,7 @@ export interface SchedulesSettings {
 // Which Service Times the Special Music Schedule covers. Falls back to every
 // active Sunday service if the setting is missing, so a wiped setting degrades
 // to a slightly-wide schedule rather than an empty one.
-function specialMusicServiceTimeIds(): number[] {
+export function specialMusicServiceTimeIds(): number[] {
   const configured = readSettings().specialMusic.serviceTimeIds
   if (configured.length > 0) return configured
   return db

@@ -1,8 +1,9 @@
-import {and, asc, eq, gte, inArray, lt, lte, sql} from 'drizzle-orm'
+import {and, asc, desc, eq, gte, inArray, lt, lte, sql} from 'drizzle-orm'
 
 import {db, schema} from '../db/index.js'
 import {findDoubleBookings} from './double-booking.js'
 import {workerDisplayName} from './nursery-workers.js'
+import {specialMusicServiceTimeIds} from './schedules.js'
 import {getSetting} from './settings.js'
 
 // The Week Ahead (CONTEXT.md → Week Ahead): Home's next seven days. It reads what the other features
@@ -36,7 +37,8 @@ export interface WeekService {
   /** The service's songs in order; null when there is no Music Schedule for the week. */
   songs: WeekSong[] | null
   /** Kind and performers, never the song (Tyler, 2026-12-10). */
-  special: {id: number; type: string; performers: string[]; doubleBooked: boolean} | null
+  /** A Special on a Special Music Schedule (the schedule it's on, which the Week Ahead links to). */
+  special: {id: number; scheduleId: number; type: string; performers: string[]; doubleBooked: boolean} | null
   /** Who is in the nursery, from the month's Nursery Schedule; null when no schedule covers it. */
   nursery: {scheduleId: number; workers: string[]} | null
   /** Whether this Service Time has a nursery at all (Document Settings → Nursery). */
@@ -190,12 +192,28 @@ function weekServices(days: string[]): WeekService[] {
     }
   }
 
-  // Specials: onto their service, or as a one-off service of their own.
+  // Specials come from the Special Music Schedules: a Special counts when a schedule's dates and
+  // Service Times cover it, the way that schedule shows it. Onto its service, or a one-off service.
+  const specialSchedules = db
+    .select({id: schema.schedules.id, from: schema.schedules.scopeStart, to: schema.schedules.scopeEnd})
+    .from(schema.schedules)
+    .where(
+      and(
+        eq(schema.schedules.scheduleType, 'special_music'),
+        lte(schema.schedules.scopeStart, end),
+        gte(schema.schedules.scopeEnd, start),
+      ),
+    )
+    .orderBy(desc(schema.schedules.id))
+    .all()
+  const specialTimes = new Set(specialSchedules.length ? specialMusicServiceTimeIds() : [])
+  const scheduleFor = (date: string) => specialSchedules.find((s) => s.from! <= date && date <= s.to!)?.id
   const specials = db
     .select()
     .from(schema.specialMusic)
     .where(and(gte(schema.specialMusic.date, start), lte(schema.specialMusic.date, end)))
     .all()
+    .filter((sm) => sm.serviceTimeId != null && specialTimes.has(sm.serviceTimeId) && scheduleFor(sm.date))
   const performers = specials.length
     ? db
         .select({
@@ -223,7 +241,13 @@ function weekServices(days: string[]): WeekService[] {
         .map((p) => p.displayName?.trim() || [p.firstName, p.lastName].filter(Boolean).join(' ')),
       ...parseGuests(sm.guestPerformers),
     ]
-    const special = {id: sm.id, type: sm.type, performers: names, doubleBooked: doubleBooked.has(sm.id)}
+    const special = {
+      id: sm.id,
+      scheduleId: scheduleFor(sm.date)!,
+      type: sm.type,
+      performers: names,
+      doubleBooked: doubleBooked.has(sm.id),
+    }
     const name = sm.serviceLabel?.trim() || 'Service'
     const target = services.find((s) =>
       sm.serviceTimeId

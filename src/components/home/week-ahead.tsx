@@ -254,8 +254,8 @@ function ServiceBlock({service}: {service: WeekAheadService}) {
           {service.special && (
             <ServiceLine icon={Mic}>
               <Link
-                to="/music/specials/$id"
-                params={{id: String(service.special.id)}}
+                to="/special-music/$id"
+                params={{id: String(service.special.scheduleId)}}
                 className="hover:underline underline-offset-2"
               >
                 {SPECIAL_KIND[service.special.type] ?? 'Special'}

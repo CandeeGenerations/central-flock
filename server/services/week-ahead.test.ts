@@ -105,6 +105,17 @@ describe('getWeekAhead', () => {
       .run()
 
     const jane = person('Jane')
+    const specials = db
+      .insert(schema.schedules)
+      .values({
+        scheduleType: 'special_music',
+        scopeKind: 'date_range',
+        scopeStart: '2026-12-01',
+        scopeEnd: '2026-12-31',
+        scopeLabel: 'December 2026',
+      })
+      .returning()
+      .get()
     const sm = db
       .insert(schema.specialMusic)
       .values({date: '2026-12-13', serviceTimeId: am.id, type: 'duet', status: 'will_perform', songTitle: 'Secret'})
@@ -133,6 +144,7 @@ describe('getWeekAhead', () => {
     ])
     expect(morning.special).toEqual({
       id: sm.id,
+      scheduleId: specials.id,
       type: 'duet',
       performers: ['Jane Test', 'Guest Singer'],
       doubleBooked: false,
@@ -143,6 +155,15 @@ describe('getWeekAhead', () => {
     expect(services.find((s) => s.serviceTimeId === pm.id)!.meeting).toBe(false)
     // Wednesday belongs to the same week, so it has a Music Schedule even without its own row.
     expect(services.find((s) => s.date === '2026-12-16')!.musicScheduleId).toBe(ms.id)
+  })
+
+  it('shows only Specials on a Special Music Schedule', () => {
+    const {am} = setup()
+    db.insert(schema.specialMusic)
+      .values({date: '2026-12-13', serviceTimeId: am.id, type: 'solo', status: 'will_perform'})
+      .run()
+    const {services} = getWeekAhead(week)
+    expect(services.find((s) => s.serviceTimeId === am.id)?.special ?? null).toBeNull()
   })
 
   it('finds birthdays and anniversaries across New Year', () => {

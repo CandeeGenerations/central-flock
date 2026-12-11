@@ -107,7 +107,8 @@
         "src/lib/*-api.ts",
         "src/**/*.test.ts",
         "src/**/*.test.tsx",
-        "src/lib/search/use-search-index.ts"
+        "src/lib/search/use-search-index.ts",
+        "src/lib/collections/**"
       ],
       "rules": {
         "central-flock/no-inline-query-key": "off",

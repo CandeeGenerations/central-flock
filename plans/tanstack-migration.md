@@ -348,6 +348,15 @@ Lint (`lint/form-rules.js`) bans the pre-Form hooks outside `src/hooks` and a `s
 binding inside a `<form>`; search boxes and click-to-edit cells stay plain state. Convention:
 [forms.md](../docs/conventions/forms.md). Phase 8 (DB pilot on People and Groups) is next.
 
+**Phase 8 pilot built 2026-12-11.** TanStack DB 1.0.0-rc.1.8 and `query-db-collection` 1.5.4, pinned.
+People and Groups are collections (`src/lib/collections/index.ts`) loaded whole through TanStack Query,
+under keys inside `queryKeys.people` / `queryKeys.groups` so existing invalidations still refresh them.
+The People list searches, filters by status, sorts and pages on the client with `useLiveQuery`; the
+status toggle and delete on People, and delete on Groups, are optimistic and roll back when the server
+refuses. The route loaders preload the collections. Convention:
+[db-collections.md](../docs/conventions/db-collections.md). Rolling it out to other sections waits on
+the go/no-go decision.
+
 ### After the migration
 
 - Service worker revisit (decision 19) with its own ADR superseding 0036.

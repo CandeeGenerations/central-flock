@@ -40,6 +40,9 @@
     "@sentry/vite-plugin": "^5.4.0",
     "@simplewebauthn/browser": "^14.2.0",
     "@simplewebauthn/server": "^14.2.0",
+    "@tanstack/db": "1.0.0-rc.1.8",
+    "@tanstack/query-db-collection": "1.5.4",
+    "@tanstack/react-db": "1.0.0-rc.1.8",
     "@tanstack/react-form": "1.33.6",
     "@tanstack/react-hotkeys": "0.35.0",
     "@tanstack/react-pacer": "0.24.1",
@@ -122,7 +125,9 @@
       "@tanstack/react-pacer",
       "@tanstack/pacer",
       "@tanstack/react-table",
-      "@tanstack/table-core"
+      "@tanstack/table-core",
+      "@tanstack/db",
+      "@tanstack/react-db"
     ]
   }
 }

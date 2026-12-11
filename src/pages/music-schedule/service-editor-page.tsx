@@ -14,8 +14,10 @@ import {Input} from '@/components/ui/input'
 import {Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle} from '@/components/ui/sheet'
 import {PageSpinner} from '@/components/ui/spinner'
 import {UnsavedChangesDialog} from '@/components/unsaved-changes-dialog'
+// oxlint-disable-next-line central-flock-forms/no-legacy-form-hooks -- rows autosave in separate channels (forms.md)
 import {combineStatus, useAutosave} from '@/hooks/use-autosave'
 import {useServiceTimes} from '@/hooks/use-service-times'
+// oxlint-disable-next-line central-flock-forms/no-legacy-form-hooks -- rows autosave in separate channels (forms.md)
 import {useUnsavedChanges} from '@/hooks/use-unsaved-changes'
 import {
   type MusicService,

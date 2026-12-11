@@ -336,6 +336,18 @@ and the Sunday School quarter grid opts out on its import line with a reason. Al
 gained hidden columns, a totals footer, per-cell props for heatmaps, keyboard-openable rows, and calls
 cell renderers rather than mounting them, so inline edits keep focus. Phase 7 (Form + Zod) is next.
 
+**Phase 7 done 2026-12-11.** `@tanstack/react-form` and Zod 4. The hook layer moved first (PR 137:
+`useFormAutosave`, `useFormUnsavedChanges`, `useFormUnsentMessage`), then the forms section by
+section (PRs 150 to 155 and this one): every form is `useAppForm` with a Zod schema, shared field
+components (`src/components/form/fields.tsx`) that show an error once a field is left or a submit is
+tried, and a `SubmitButton` that disables only while an error is showing. Compose holds its message in
+one form (in the shape a Draft and the Unsent Message buffer already stored, so old buffers restore)
+and uses `useFormUnsentMessage`; `useUnsentAutosave` is deleted. The music service editor keeps
+`useAutosave` per channel (rows edited in place, saved separately), opted out on its import lines.
+Lint (`lint/form-rules.js`) bans the pre-Form hooks outside `src/hooks` and a `setX(e.target.value)`
+binding inside a `<form>`; search boxes and click-to-edit cells stay plain state. Convention:
+[forms.md](../docs/conventions/forms.md). Phase 8 (DB pilot on People and Groups) is next.
+
 ### After the migration
 
 - Service worker revisit (decision 19) with its own ADR superseding 0036.

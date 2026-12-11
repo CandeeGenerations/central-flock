@@ -1,4 +1,5 @@
 import {ConfirmDialog} from '@/components/confirm-dialog'
+import {useAppForm} from '@/components/form/app-form'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Calendar} from '@/components/ui/calendar'
@@ -14,9 +15,9 @@ import {SearchableSelect} from '@/components/ui/searchable-select'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {Separator} from '@/components/ui/separator'
 import {Textarea} from '@/components/ui/textarea'
+import {useFormUnsentMessage} from '@/hooks/use-form-unsent-message'
 import {usePrayerRequest} from '@/hooks/use-prayer-request'
 import {useSetToggle} from '@/hooks/use-set-toggle'
-import {useUnsentAutosave} from '@/hooks/use-unsent-message'
 import {createDraft, deleteDrafts, sendMessage, updateDraft, updateMessage} from '@/lib/api'
 import type {Draft, TemplateVariable} from '@/lib/api'
 import {BATCH_DEFAULTS} from '@/lib/constants'
@@ -30,8 +31,9 @@ import {rsvpQueries} from '@/lib/queries/rsvp'
 import {templatesQueries} from '@/lib/queries/templates'
 import {queryKeys} from '@/lib/query-keys'
 import {addRsvpEntries, checkMissingRsvpEntries} from '@/lib/rsvp-api'
-import {clearUnsent, readUnsent, unsentKey} from '@/lib/unsent-message'
+import {clearUnsent, unsentKey} from '@/lib/unsent-message'
 import {cn} from '@/lib/utils'
+import {useSelector} from '@tanstack/react-form'
 import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQueries, useQuery, useQueryClient} from '@tanstack/react-query'
 import {getRouteApi, useLocation, useNavigate, useRouter} from '@tanstack/react-router'
@@ -101,6 +103,73 @@ function parseIdList(raw: string | null): number[] {
   }
 }
 
+type TemplateStateValue = {
+  templateId: number
+  customVarValues: Record<string, string>
+  dateValues: Record<string, string>
+  dateFormats: Record<string, string>
+}
+
+function parseTemplateState(raw: string | null | undefined): TemplateStateValue | null {
+  if (!raw) return null
+  try {
+    const ts = JSON.parse(raw) as Partial<TemplateStateValue>
+    if (typeof ts.templateId !== 'number') return null
+    return {
+      templateId: ts.templateId,
+      customVarValues: ts.customVarValues || {},
+      dateValues: ts.dateValues || {},
+      dateFormats: ts.dateFormats || {},
+    }
+  } catch {
+    return null
+  }
+}
+
+/** Key order kept as the Drafts and the Unsent Message buffer have always stored it. */
+function serializeTemplateState(t: TemplateStateValue): string {
+  return JSON.stringify({
+    templateId: t.templateId,
+    customVarValues: t.customVarValues,
+    dateValues: t.dateValues,
+    dateFormats: t.dateFormats,
+  })
+}
+
+function idsJson(ids: Iterable<number>): string | null {
+  const list = [...ids]
+  return list.length > 0 ? JSON.stringify(list) : null
+}
+
+function templateVarsOf(customVariables: string | null | undefined): TemplateVariable[] {
+  if (!customVariables) return []
+  try {
+    return JSON.parse(customVariables)
+  } catch {
+    return []
+  }
+}
+
+type Updater<T> = T | ((prev: T) => T)
+const applyUpdate = <T,>(u: Updater<T>, prev: T): T => (typeof u === 'function' ? (u as (p: T) => T)(prev) : u)
+
+/**
+ * The compose form's values (TanStack Form), in the shape a Draft saves and the Unsent Message
+ * buffer (ADR 0035) has always stored, so a buffer written before this form still restores.
+ */
+type ComposeSnapshot = {
+  content: string
+  recipientMode: 'group' | 'individual'
+  groupIds: number[]
+  selectedIndividualIds: string | null
+  excludeIds: string | null
+  batchSize: number
+  batchDelayMs: number
+  scheduledAt: string | null
+  templateState: string | null
+  rsvpListId: number | null
+}
+
 /**
  * What a page hands the compose form in history state rather than the URL: Duplicate on a message,
  * and Send Message / Send Invites on an RSVP list. Read once, when the form mounts.
@@ -162,47 +231,108 @@ function MessageComposePage() {
     .map(Number)
     .filter((n) => Number.isFinite(n))
 
-  const [recipientMode, setRecipientMode] = useState<'group' | 'individual'>(
-    presetRecipientId || presetPersonIds.length > 0 || dupState?.selectedIndividualIds?.length ? 'individual' : 'group',
+  const initialIndividualIds: number[] = dupState?.selectedIndividualIds?.length
+    ? dupState.selectedIndividualIds
+    : presetPersonIds.length > 0
+      ? presetPersonIds
+      : presetRecipientId
+        ? [presetRecipientId]
+        : []
+  // The fields that make up the message live in one TanStack Form; the rest of the page (search
+  // boxes, tabs, dialogs) is plain state. The accessors below keep the names the page used before.
+  const composeForm = useAppForm({
+    defaultValues: {
+      content: dupState?.content || '',
+      recipientMode:
+        presetRecipientId || presetPersonIds.length > 0 || dupState?.selectedIndividualIds?.length
+          ? 'individual'
+          : 'group',
+      groupIds: initialGroupIds,
+      selectedIndividualIds: idsJson(initialIndividualIds),
+      excludeIds: idsJson(dupState?.excludeIds || []),
+      batchSize: BATCH_DEFAULTS.batchSize,
+      batchDelayMs: BATCH_DEFAULTS.batchDelayMs,
+      scheduledAt: null,
+      templateState: null,
+      rsvpListId: dupState?.rsvpListId ?? null,
+    } as ComposeSnapshot,
+  })
+  const snap = useSelector(composeForm.store, (s) => s.values)
+  const setSnap = useCallback(
+    <K extends keyof ComposeSnapshot>(key: K, update: Updater<ComposeSnapshot[K]>) =>
+      composeForm.setFieldValue(key, ((prev: ComposeSnapshot[K]) => applyUpdate(update, prev)) as never),
+    [composeForm],
   )
-  const [selectedGroupIds, setSelectedGroupIds] = useState<number[]>(initialGroupIds)
-  const [content, setContent] = useState(dupState?.content || '')
+
+  const {content, recipientMode, batchSize, batchDelayMs, rsvpListId} = snap
+  const selectedGroupIds = snap.groupIds
+  const scheduledAt = snap.scheduledAt ?? ''
+  const setContent = useCallback((u: Updater<string>) => setSnap('content', u), [setSnap])
+  const setRecipientMode = (mode: 'group' | 'individual') => setSnap('recipientMode', mode)
+  const setSelectedGroupIds = (ids: number[]) => setSnap('groupIds', ids)
+  const setScheduledAt = (v: string) => setSnap('scheduledAt', v || null)
+  const setRsvpListId = (id: number | null) => setSnap('rsvpListId', id)
+  const excludeIds = useMemo(() => new Set(parseIdList(snap.excludeIds)), [snap.excludeIds])
+  const setExcludeIds = useCallback(
+    (u: Updater<Set<number>>) => setSnap('excludeIds', (prev) => idsJson(applyUpdate(u, new Set(parseIdList(prev))))),
+    [setSnap],
+  )
+  const selectedIndividualIds = useMemo(
+    () => new Set(parseIdList(snap.selectedIndividualIds)),
+    [snap.selectedIndividualIds],
+  )
+  const setSelectedIndividualIds = useCallback(
+    (u: Updater<Set<number>>) =>
+      setSnap('selectedIndividualIds', (prev) => idsJson(applyUpdate(u, new Set(parseIdList(prev))))),
+    [setSnap],
+  )
+
   const [messageTab, setMessageTab] = useState<'edit' | 'preview'>('edit')
-  const [excludeIds, setExcludeIds] = useState<Set<number>>(() => new Set(dupState?.excludeIds || []))
   const [excludeSearch, setExcludeSearch] = useState('')
   const [debouncedExcludeSearch] = useDebouncedValue(excludeSearch, {wait: 250})
   const [excludeHighlight, setExcludeHighlight] = useState(-1)
   const excludeSearchRef = useRef<HTMLInputElement>(null)
-  const [batchSize] = useState<number>(BATCH_DEFAULTS.batchSize)
   const [sendConfirmOpen, setSendConfirmOpen] = useState(false)
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
   const [missingRsvpDialog, setMissingRsvpDialog] = useState<{open: boolean; missingPersonIds: number[]}>({
     open: false,
     missingPersonIds: [],
   })
-  const [batchDelayMs] = useState<number>(BATCH_DEFAULTS.batchDelayMs)
-  const [scheduledAt, setScheduledAt] = useState('')
   const [sendTimeMode, setSendTimeMode] = useState<'now' | 'schedule'>('now')
   const [currentDraftId, setCurrentDraftId] = useState<number | null>(draftIdParam)
   const [individualSearch, setIndividualSearch] = useState('')
   const [debouncedIndividualSearch] = useDebouncedValue(individualSearch, {wait: 250})
   const [individualHighlight, setIndividualHighlight] = useState(-1)
   const individualSearchRef = useRef<HTMLInputElement>(null)
-  const [selectedIndividualIds, setSelectedIndividualIds] = useState<Set<number>>(() => {
-    if (dupState?.selectedIndividualIds?.length) return new Set(dupState.selectedIndividualIds)
-    if (presetPersonIds.length > 0) return new Set(presetPersonIds)
-    return presetRecipientId ? new Set([presetRecipientId]) : new Set()
-  })
-
-  const [rsvpListId, setRsvpListId] = useState<number | null>(dupState?.rsvpListId ?? null)
   const {data: rsvpContext} = useQuery({...rsvpQueries.context(rsvpListId ?? 0), enabled: !!rsvpListId})
 
-  // Template state
-  const [selectedTemplateId, setSelectedTemplateId] = useState<string>('')
-  const [activeTemplateVars, setActiveTemplateVars] = useState<TemplateVariable[]>([])
-  const [customVarValues, setCustomVarValues] = useState<Record<string, string>>({})
-  const [dateValues, setDateValues] = useState<Record<string, Date | undefined>>({})
-  const [dateFormats, setDateFormats] = useState<Record<string, string>>({})
+  // Template state: one JSON field in the form (as a Draft stores it), read and patched here.
+  const templateState = useMemo(() => parseTemplateState(snap.templateState), [snap.templateState])
+  const selectedTemplateId = templateState ? String(templateState.templateId) : ''
+  const customVarValues = useMemo(() => templateState?.customVarValues ?? {}, [templateState])
+  const dateFormats = useMemo(() => templateState?.dateFormats ?? {}, [templateState])
+  const dateValues = useMemo(() => {
+    const out: Record<string, Date | undefined> = {}
+    for (const [key, iso] of Object.entries(templateState?.dateValues ?? {})) if (iso) out[key] = new Date(iso)
+    return out
+  }, [templateState])
+  const patchTemplate = (fn: (t: TemplateStateValue) => TemplateStateValue) =>
+    setSnap('templateState', (prev) => {
+      const cur = parseTemplateState(prev)
+      return cur ? serializeTemplateState(fn(cur)) : prev
+    })
+  const setCustomVarValues = (u: Updater<Record<string, string>>) =>
+    patchTemplate((t) => ({...t, customVarValues: applyUpdate(u, t.customVarValues)}))
+  const setDateFormats = (u: Updater<Record<string, string>>) =>
+    patchTemplate((t) => ({...t, dateFormats: applyUpdate(u, t.dateFormats)}))
+  const setDateValues = (u: Updater<Record<string, Date | undefined>>) =>
+    patchTemplate((t) => {
+      const prev: Record<string, Date | undefined> = {}
+      for (const [key, iso] of Object.entries(t.dateValues)) if (iso) prev[key] = new Date(iso)
+      const iso: Record<string, string> = {}
+      for (const [key, date] of Object.entries(applyUpdate(u, prev))) if (date) iso[key] = date.toISOString()
+      return {...t, dateValues: iso}
+    })
   const [rsvpDateFormat, setRsvpDateFormat] = useState('EEEE, MMMM do')
   const [rsvpTimeFormat, setRsvpTimeFormat] = useState('h:mm a')
 
@@ -237,66 +367,35 @@ function MessageComposePage() {
   })
   const {data: templatesList} = useQuery(templatesQueries.list())
 
-  // Populate form from loaded draft (render-time state adjustment — React-recommended pattern)
+  const activeTemplateVars = useMemo(
+    () => templateVarsOf(templatesList?.find((t) => String(t.id) === selectedTemplateId)?.customVariables),
+    [templatesList, selectedTemplateId],
+  )
+
+  // Populate the form from the loaded draft, once per draft. A reset, so it isn't an edit.
   const [loadedDraftId, setLoadedDraftId] = useState<number | null>(null)
-  if (draftData && templatesList && loadedDraftId !== draftData.id) {
-    setLoadedDraftId(draftData.id)
-    setContent(draftData.content || '')
-    setRecipientMode(draftData.recipientMode || 'group')
-    setSelectedGroupIds(draftData.groupIds ?? [])
-    setScheduledAt(draftData.scheduledAt || '')
-    setRsvpListId(draftData.rsvpListId ?? null)
+  useEffect(() => {
+    if (!draftData || !templatesList || loadedDraftId === draftData.id) return
+    const ts = parseTemplateState(draftData.templateState)
+    composeForm.reset(
+      {
+        content: draftData.content || '',
+        recipientMode: draftData.recipientMode || 'group',
+        groupIds: draftData.groupIds ?? [],
+        selectedIndividualIds: idsJson(parseIdList(draftData.selectedIndividualIds ?? null)),
+        excludeIds: idsJson(parseIdList(draftData.excludeIds ?? null)),
+        batchSize: BATCH_DEFAULTS.batchSize,
+        batchDelayMs: BATCH_DEFAULTS.batchDelayMs,
+        scheduledAt: draftData.scheduledAt || null,
+        templateState: ts ? serializeTemplateState(ts) : null,
+        rsvpListId: draftData.rsvpListId ?? null,
+      },
+      {keepDefaultValues: true},
+    )
+    // oxlint-disable-next-line react/set-state-in-effect -- the form is filled from the fetched draft
     if (draftData.scheduledAt) setSendTimeMode('schedule')
-    if (draftData.excludeIds) {
-      try {
-        setExcludeIds(new Set(JSON.parse(draftData.excludeIds)))
-      } catch {
-        /* ignore */
-      }
-    }
-    if (draftData.selectedIndividualIds) {
-      try {
-        setSelectedIndividualIds(new Set(JSON.parse(draftData.selectedIndividualIds)))
-      } catch {
-        /* ignore */
-      }
-    }
-    if (draftData.templateState) {
-      try {
-        const ts = JSON.parse(draftData.templateState) as {
-          templateId: number
-          customVarValues: Record<string, string>
-          dateValues: Record<string, string>
-          dateFormats: Record<string, string>
-        }
-        setSelectedTemplateId(String(ts.templateId))
-        setCustomVarValues(ts.customVarValues || {})
-        setDateFormats(ts.dateFormats || {})
-        const parsedDates: Record<string, Date | undefined> = {}
-        for (const [key, iso] of Object.entries(ts.dateValues || {})) {
-          if (iso) parsedDates[key] = new Date(iso)
-        }
-        setDateValues(parsedDates)
-        // Derive activeTemplateVars from the template
-        const template = templatesList?.find((t) => t.id === ts.templateId)
-        if (template?.customVariables) {
-          try {
-            setActiveTemplateVars(JSON.parse(template.customVariables))
-          } catch {
-            /* ignore */
-          }
-        }
-      } catch {
-        /* ignore */
-      }
-    } else {
-      setSelectedTemplateId('')
-      setActiveTemplateVars([])
-      setCustomVarValues({})
-      setDateValues({})
-      setDateFormats({})
-    }
-  }
+    setLoadedDraftId(draftData.id)
+  }, [draftData, templatesList, loadedDraftId, composeForm])
 
   // Edit mode: fetch existing message and populate form
   const {data: editMessageData} = useQuery({
@@ -305,64 +404,38 @@ function MessageComposePage() {
   })
 
   const [loadedEditMessageId, setLoadedEditMessageId] = useState<number | null>(null)
-  if (editMessageData && templatesList && loadedEditMessageId !== editMessageData.id) {
-    setLoadedEditMessageId(editMessageData.id)
-    setContent(editMessageData.content || '')
-    setSelectedGroupIds(editMessageData.groupIds ?? [])
-    setRecipientMode(editMessageData.groupIds.length > 0 ? 'group' : 'individual')
-    setRsvpListId(editMessageData.rsvpListId ?? null)
+  useEffect(() => {
+    if (!editMessageData || !templatesList || loadedEditMessageId === editMessageData.id) return
+    const isGroup = editMessageData.groupIds.length > 0
     // Convert scheduledAt UTC back to local datetime-local format
+    let local: string | null = null
     if (editMessageData.scheduledAt) {
       const d = new Date(editMessageData.scheduledAt + (editMessageData.scheduledAt.endsWith('Z') ? '' : 'Z'))
-      const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
-      setScheduledAt(local)
-      setSendTimeMode('schedule')
+      local = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
     }
     // Derive exclude/include from recipients
-    const pendingIds = editMessageData.recipients.filter((r) => r.status === 'pending').map((r) => r.personId)
-    const skippedIds = editMessageData.recipients.filter((r) => r.status === 'skipped').map((r) => r.personId)
-    if (editMessageData.groupIds.length > 0) {
-      setExcludeIds(new Set(skippedIds))
-    } else {
-      setSelectedIndividualIds(new Set(pendingIds))
-    }
-    // Restore template state
-    if (editMessageData.templateState) {
-      try {
-        const ts = JSON.parse(editMessageData.templateState) as {
-          templateId: number
-          customVarValues: Record<string, string>
-          dateValues: Record<string, string>
-          dateFormats: Record<string, string>
-        }
-        setSelectedTemplateId(String(ts.templateId))
-        setCustomVarValues(ts.customVarValues || {})
-        setDateFormats(ts.dateFormats || {})
-        const parsedDates: Record<string, Date | undefined> = {}
-        for (const [key, iso] of Object.entries(ts.dateValues || {})) {
-          if (iso) parsedDates[key] = new Date(iso)
-        }
-        setDateValues(parsedDates)
-        // Derive activeTemplateVars from the template
-        const template = templatesList?.find((t) => t.id === ts.templateId)
-        if (template?.customVariables) {
-          try {
-            setActiveTemplateVars(JSON.parse(template.customVariables))
-          } catch {
-            /* ignore */
-          }
-        }
-      } catch {
-        /* ignore */
-      }
-    } else {
-      setSelectedTemplateId('')
-      setActiveTemplateVars([])
-      setCustomVarValues({})
-      setDateValues({})
-      setDateFormats({})
-    }
-  }
+    const idsWith = (status: string) =>
+      editMessageData.recipients.filter((r) => r.status === status).map((r) => r.personId)
+    const ts = parseTemplateState(editMessageData.templateState)
+    composeForm.reset(
+      {
+        content: editMessageData.content || '',
+        recipientMode: isGroup ? 'group' : 'individual',
+        groupIds: editMessageData.groupIds ?? [],
+        selectedIndividualIds: isGroup ? null : idsJson(idsWith('pending')),
+        excludeIds: isGroup ? idsJson(idsWith('skipped')) : null,
+        batchSize: BATCH_DEFAULTS.batchSize,
+        batchDelayMs: BATCH_DEFAULTS.batchDelayMs,
+        scheduledAt: local,
+        templateState: ts ? serializeTemplateState(ts) : null,
+        rsvpListId: editMessageData.rsvpListId ?? null,
+      },
+      {keepDefaultValues: true},
+    )
+    // oxlint-disable-next-line react/set-state-in-effect -- the form is filled from the fetched message
+    if (local) setSendTimeMode('schedule')
+    setLoadedEditMessageId(editMessageData.id)
+  }, [editMessageData, templatesList, loadedEditMessageId, composeForm])
 
   const isEditMode = !!editMessageId
 
@@ -391,35 +464,26 @@ function MessageComposePage() {
   const {data: globalVariables} = useQuery(globalVariablesQueries.list())
 
   const handleTemplateSelect = (templateId: string) => {
-    setSelectedTemplateId(templateId)
     if (!templateId || templateId === 'none') {
-      setActiveTemplateVars([])
-      setCustomVarValues({})
-      setDateValues({})
-      setDateFormats({})
+      setSnap('templateState', null)
       return
     }
     const template = templatesList?.find((t) => String(t.id) === templateId)
     if (!template) return
     setContent(template.content)
-    let vars: TemplateVariable[] = []
-    if (template.customVariables) {
-      try {
-        vars = JSON.parse(template.customVariables)
-      } catch {
-        /* ignore */
-      }
+    const dateFormatDefaults: Record<string, string> = {}
+    for (const v of templateVarsOf(template.customVariables)) {
+      if (v.type === 'date') dateFormatDefaults[v.name] = 'MMMM d, yyyy'
     }
-    setActiveTemplateVars(vars)
-    setCustomVarValues({})
-    setDateValues({})
-    const defaultFormats: Record<string, string> = {}
-    for (const v of vars) {
-      if (v.type === 'date') {
-        defaultFormats[v.name] = 'MMMM d, yyyy'
-      }
-    }
-    setDateFormats(defaultFormats)
+    setSnap(
+      'templateState',
+      serializeTemplateState({
+        templateId: template.id,
+        customVarValues: {},
+        dateValues: {},
+        dateFormats: dateFormatDefaults,
+      }),
+    )
   }
 
   // --- Prayer Request ----------------------------------------------------
@@ -430,7 +494,9 @@ function MessageComposePage() {
   // which group and template arrive a beat after mount.
   const [prayerPrefilled, setPrayerPrefilled] = useState(false)
   const [prayerFocusPending, setPrayerFocusPending] = useState(false)
-  if (isPrayerRequest && !prayerPrefilled && templatesList && prayerRequest.loaded) {
+  useEffect(() => {
+    if (!isPrayerRequest || prayerPrefilled || !templatesList || !prayerRequest.loaded) return
+    // oxlint-disable-next-line react/set-state-in-effect -- the prefill waits for the settings to load
     setPrayerPrefilled(true)
     // An unconfigured (or since-deleted) group or template leaves a plain compose. The
     // shortcut is hidden in that state, so this is only reachable by URL.
@@ -440,7 +506,8 @@ function MessageComposePage() {
       handleTemplateSelect(String(prayerRequest.templateId))
       setPrayerFocusPending(true)
     }
-  }
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- runs once the settings and templates are in
+  }, [isPrayerRequest, prayerPrefilled, templatesList, prayerRequest.loaded])
 
   // Caret after the template's last "1. ", so the first need can be typed straight away.
   // Only on a fresh prefill — a restored buffer keeps the caret at the end.
@@ -633,52 +700,16 @@ function MessageComposePage() {
 
   const charCount = content.length
 
-  const buildTemplateState = (): string | undefined => {
-    if (!selectedTemplateId || selectedTemplateId === 'none') return undefined
-    const dateIsoValues: Record<string, string> = {}
-    for (const [key, date] of Object.entries(dateValues)) {
-      if (date) dateIsoValues[key] = date.toISOString()
-    }
-    return JSON.stringify({
-      templateId: Number(selectedTemplateId),
-      customVarValues,
-      dateValues: dateIsoValues,
-      dateFormats,
-    })
-  }
+  const buildTemplateState = (): string | undefined => snap.templateState ?? undefined
 
-  const getDraftFormData = () => {
-    let templateState: string | null = null
-    if (selectedTemplateId && selectedTemplateId !== 'none') {
-      const dateIsoValues: Record<string, string> = {}
-      for (const [key, date] of Object.entries(dateValues)) {
-        if (date) dateIsoValues[key] = date.toISOString()
-      }
-      templateState = JSON.stringify({
-        templateId: Number(selectedTemplateId),
-        customVarValues,
-        dateValues: dateIsoValues,
-        dateFormats,
-      })
-    }
-    return {
-      content,
-      recipientMode,
-      groupIds: recipientMode === 'group' ? selectedGroupIds : [],
-      selectedIndividualIds: selectedIndividualIds.size > 0 ? JSON.stringify([...selectedIndividualIds]) : null,
-      excludeIds: excludeIds.size > 0 ? JSON.stringify([...excludeIds]) : null,
-      batchSize,
-      batchDelayMs,
-      scheduledAt: scheduledAt || null,
-      templateState,
-      rsvpListId,
-    }
+  /** What a Draft saves: the form's values, without groups while sending to individuals. */
+  const getDraftFormData = (): ComposeSnapshot => {
+    const v = composeForm.state.values
+    return {...v, groupIds: v.recipientMode === 'group' ? v.groupIds : []}
   }
 
   // --- Unsent Message (autosave/restore) ---------------------------------
   // A device-local recovery buffer, NOT a Draft. See docs/adr/0035-unsent-message-device-local.md.
-  type ComposeSnapshot = ReturnType<typeof getDraftFormData>
-
   const composeKey = unsentKey({draftId: currentDraftId, editMessageId, prayerRequest: isPrayerRequest})
   // Not ready until the server copy has populated the form, or there is no server copy.
   const composeReady =
@@ -689,85 +720,30 @@ function MessageComposePage() {
     // been prefilled yet would capture a baseline missing the group and template.
     (!isPrayerRequest || prayerPrefilled)
 
-  const applySnapshot = (d: ComposeSnapshot) => {
-    setContent(d.content || '')
-    setRecipientMode(d.recipientMode)
-    setSelectedGroupIds(d.groupIds ?? [])
-    setScheduledAt(d.scheduledAt || '')
-    setSendTimeMode(d.scheduledAt ? 'schedule' : 'now')
-    setRsvpListId(d.rsvpListId ?? null)
-    setExcludeIds(new Set(parseIdList(d.excludeIds)))
-    setSelectedIndividualIds(new Set(parseIdList(d.selectedIndividualIds)))
-    if (d.templateState) {
-      try {
-        const ts = JSON.parse(d.templateState) as {
-          templateId: number
-          customVarValues: Record<string, string>
-          dateValues: Record<string, string>
-          dateFormats: Record<string, string>
-        }
-        setSelectedTemplateId(String(ts.templateId))
-        setCustomVarValues(ts.customVarValues || {})
-        setDateFormats(ts.dateFormats || {})
-        const parsedDates: Record<string, Date | undefined> = {}
-        for (const [key, iso] of Object.entries(ts.dateValues || {})) {
-          if (iso) parsedDates[key] = new Date(iso)
-        }
-        setDateValues(parsedDates)
-        const template = templatesList?.find((t) => t.id === ts.templateId)
-        if (template?.customVariables) {
-          try {
-            setActiveTemplateVars(JSON.parse(template.customVariables))
-          } catch {
-            /* ignore */
-          }
-        }
-      } catch {
-        /* ignore */
-      }
-    } else {
-      setSelectedTemplateId('')
-      setActiveTemplateVars([])
-      setCustomVarValues({})
-      setDateValues({})
-      setDateFormats({})
-    }
-  }
+  // The baseline is the form as it stood once ready, captured once per context. A restored buffer
+  // that differs from it is put back into the form by useFormUnsentMessage.
+  const [unsentBaseline, setUnsentBaseline] = useState<{key: string; values: ComposeSnapshot} | null>(null)
+  useEffect(() => {
+    if (!composeReady || unsentBaseline?.key === composeKey) return
+    // oxlint-disable-next-line react/set-state-in-effect -- captured after the server copy fills the form
+    setUnsentBaseline({key: composeKey, values: composeForm.state.values})
+  }, [composeReady, composeKey, unsentBaseline, composeForm])
 
-  const composeSnapshot = getDraftFormData()
-  const [unsentBaseline, setUnsentBaseline] = useState<string | null>(null)
-  const [unsentInitFor, setUnsentInitFor] = useState<string | null>(null)
-  const [restoredAt, setRestoredAt] = useState<number | null>(null)
-
-  // Render-time restore, the same pattern the draft/message population above uses. It has
-  // to run after those have populated the form, or a buffer applied on mount would be
-  // silently overwritten by the server copy a beat later.
-  if (composeReady && unsentInitFor !== composeKey) {
-    setUnsentInitFor(composeKey)
-    const serialized = JSON.stringify(composeSnapshot)
-    setUnsentBaseline(serialized)
-    const stored = readUnsent<ComposeSnapshot>(composeKey)
-    if (stored && JSON.stringify(stored.data) !== serialized) {
-      applySnapshot(stored.data)
-      setRestoredAt(stored.savedAt)
-    } else {
-      if (stored) clearUnsent(composeKey)
-      if (restoredAt !== null) setRestoredAt(null)
-    }
-  }
-
-  useUnsentAutosave<ComposeSnapshot>({
+  const {restoredAt} = useFormUnsentMessage(composeForm, {
     key: composeKey,
-    snapshot: composeSnapshot,
-    baseline: unsentBaseline,
-    enabled: composeReady,
+    baseline: unsentBaseline?.key === composeKey ? unsentBaseline.values : null,
   })
+  // A restored buffer brings its send time with it.
+  useEffect(() => {
+    if (restoredAt === null) return
+    // oxlint-disable-next-line react/set-state-in-effect -- follows the values the buffer restored
+    setSendTimeMode(composeForm.state.values.scheduledAt ? 'schedule' : 'now')
+  }, [restoredAt, composeForm])
 
   /** Retires the buffer without touching the form — for a successful send or explicit save. */
   const retire = () => {
     clearUnsent(composeKey)
-    setUnsentBaseline(JSON.stringify(getDraftFormData()))
-    setRestoredAt(null)
+    setUnsentBaseline({key: composeKey, values: composeForm.state.values})
   }
 
   // Discard blanks the form AND detaches from whatever it was editing. Leaving the
@@ -775,21 +751,22 @@ function MessageComposePage() {
   const discardUnsent = () => {
     clearUnsent(composeKey)
     setUnsentBaseline(null)
-    setUnsentInitFor(null)
-    setRestoredAt(null)
-    setContent('')
-    setRecipientMode('group')
-    setSelectedGroupIds([])
-    setSelectedIndividualIds(new Set())
-    setExcludeIds(new Set())
-    setScheduledAt('')
+    composeForm.reset(
+      {
+        content: '',
+        recipientMode: 'group',
+        groupIds: [],
+        selectedIndividualIds: null,
+        excludeIds: null,
+        batchSize: BATCH_DEFAULTS.batchSize,
+        batchDelayMs: BATCH_DEFAULTS.batchDelayMs,
+        scheduledAt: null,
+        templateState: null,
+        rsvpListId: null,
+      },
+      {keepDefaultValues: true},
+    )
     setSendTimeMode('now')
-    setRsvpListId(null)
-    setSelectedTemplateId('')
-    setActiveTemplateVars([])
-    setCustomVarValues({})
-    setDateValues({})
-    setDateFormats({})
     setMessageTab('edit')
     setCurrentDraftId(null)
     setLoadedDraftId(null)

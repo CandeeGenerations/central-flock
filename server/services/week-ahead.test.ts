@@ -156,6 +156,15 @@ describe('getWeekAhead', () => {
     ])
   })
 
+  it('shows a Feb 29 birthday on Mar 1 outside a leap year, and on Feb 29 in one', () => {
+    const {person} = setup()
+    person('Leah', {birthMonth: 2, birthDay: 29, birthYear: 2000})
+    const plain = getWeekAhead({start: '2027-02-26', from: '2027-02-26T05:00:00Z', to: '2027-03-05T05:00:00Z'})
+    expect(plain.celebrations).toEqual([expect.objectContaining({name: 'Leah Test', date: '2027-03-01', count: 27})])
+    const leap = getWeekAhead({start: '2028-02-26', from: '2028-02-26T05:00:00Z', to: '2028-03-04T05:00:00Z'})
+    expect(leap.celebrations).toEqual([expect.objectContaining({name: 'Leah Test', date: '2028-02-29', count: 28})])
+  })
+
   it("lists scheduled messages stored in the messages table's own time format", () => {
     setup()
     const later = new Date(Date.now() + 2 * 3600_000)

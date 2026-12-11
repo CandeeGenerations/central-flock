@@ -365,6 +365,12 @@ function scheduledMessages(from: string, to: string) {
 function celebrations(days: string[]): WeekCelebration[] {
   // month-day → the date in the window (a window can cross New Year).
   const byMonthDay = new Map(days.map((d) => [d.slice(5), d]))
+  // Feb 29 falls on Mar 1 in other years, as it did on the old Home cards.
+  for (const d of days) {
+    const year = Number(d.slice(0, 4))
+    const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0
+    if (d.slice(5) === '03-01' && !leap) byMonthDay.set('02-29', d)
+  }
   const out: WeekCelebration[] = []
   const people = db
     .select({

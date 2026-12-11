@@ -266,7 +266,7 @@ export function MessagingSettingsSection() {
                 <code>{'{message: string}'}</code> and sends an SMS.
               </p>
               {webhookUrl && (
-                <Button variant="outline" size="sm" onClick={testWebhook} disabled={testingWebhook}>
+                <Button type="button" variant="outline" size="sm" onClick={testWebhook} disabled={testingWebhook}>
                   {testingWebhook ? 'Testing...' : 'Test Webhook'}
                 </Button>
               )}
@@ -287,7 +287,7 @@ export function MessagingSettingsSection() {
                 <code>n8n-alerts</code>. If it fails, the alert goes to the Mattermost hook directly, then by text.
               </p>
               {alertWebhookUrl && (
-                <Button variant="outline" size="sm" onClick={testAlert} disabled={testingAlert}>
+                <Button type="button" variant="outline" size="sm" onClick={testAlert} disabled={testingAlert}>
                   {testingAlert ? 'Sending...' : 'Send Test Alert'}
                 </Button>
               )}

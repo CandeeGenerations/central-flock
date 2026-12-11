@@ -83,14 +83,18 @@ export function personFormValues(person?: Person): PersonFormValues {
   }
 }
 
-/** The fields a person save sends, from validated form values. */
-export function personFromForm(v: PersonFormValues): Partial<Person> {
+/**
+ * The fields a person save sends, from validated form values. An update sends a cleared text field
+ * as '': the server reads null there as "leave unchanged".
+ */
+export function personFromForm(v: PersonFormValues, mode: 'create' | 'update' = 'create'): Partial<Person> {
   const phone = v.phoneDisplay.trim()
+  const text = (raw: string) => raw.trim() || (mode === 'update' ? '' : null)
   return {
-    firstName: v.firstName.trim() || null,
-    lastName: v.lastName.trim() || null,
+    firstName: text(v.firstName),
+    lastName: text(v.lastName),
     phoneNumber: phone ? phoneToE164(phone) : null,
-    phoneDisplay: phone || null,
+    phoneDisplay: text(phone),
     status: v.status,
     birthMonth: num(v.birthMonth),
     birthDay: num(v.birthDay),
@@ -98,7 +102,7 @@ export function personFromForm(v: PersonFormValues): Partial<Person> {
     anniversaryMonth: num(v.anniversaryMonth),
     anniversaryDay: num(v.anniversaryDay),
     anniversaryYear: num(v.anniversaryYear),
-    notes: v.notes.trim() || null,
+    notes: text(v.notes),
     displayFirstNameOnly: v.displayFirstNameOnly,
     isHispanic: v.isHispanic,
     isPreacher: v.isPreacher,

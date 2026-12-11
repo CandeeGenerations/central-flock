@@ -20,7 +20,7 @@ describe('page names', () => {
   })
 
   it.each(files.map((f) => [path.relative(ROUTES, f), f]))('%s declares staticData.pageName', (_, file) => {
-    expect(readFileSync(file, 'utf8')).toMatch(/staticData: \{pageName: '[^']+'\}/)
+    expect(readFileSync(file, 'utf8')).toMatch(/staticData: \{\s*pageName: '[^']+'/)
   })
 })
 

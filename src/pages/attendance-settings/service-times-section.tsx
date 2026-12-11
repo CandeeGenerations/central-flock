@@ -1,10 +1,8 @@
+import {useAppForm} from '@/components/form/app-form'
 import {Button} from '@/components/ui/button'
 import {Card} from '@/components/ui/card'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
-import {Input} from '@/components/ui/input'
-import {Label} from '@/components/ui/label'
-import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
 import {
   DAY_NAMES,
@@ -20,6 +18,7 @@ import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {ArrowDown, ArrowUp, Pencil, Plus, Trash2} from 'lucide-react'
 import {useState} from 'react'
 import {toast} from 'sonner'
+import {z} from 'zod'
 
 function formatTime(t: string) {
   const [h, m] = t.split(':').map(Number)
@@ -224,6 +223,12 @@ export function ServiceTimesSection() {
   )
 }
 
+const serviceTimeSchema = z.object({
+  name: z.string().trim().min(1, 'Enter a name'),
+  dayOfWeek: z.string(),
+  time: z.string().regex(/^\d{2}:\d{2}$/, 'Pick a time'),
+})
+
 function ServiceTimeDialog(props: {
   open: boolean
   initial: ServiceTime | null
@@ -231,64 +236,61 @@ function ServiceTimeDialog(props: {
   onClose: () => void
   onSave: (data: {name: string; dayOfWeek: number; time: string}) => void
 }) {
-  const {open, initial, pending, onClose, onSave} = props
-  const [name, setName] = useState('')
-  const [dayOfWeek, setDayOfWeek] = useState('0')
-  const [time, setTime] = useState('09:45')
-
-  // Reset fields whenever the dialog target changes.
-  const targetKey = initial?.id ?? 'new'
-  const [lastKey, setLastKey] = useState<string | number>('')
-  if (open && lastKey !== targetKey) {
-    setLastKey(targetKey)
-    setName(initial?.name ?? '')
-    setDayOfWeek(String(initial?.dayOfWeek ?? 0))
-    setTime(initial?.time ?? '09:45')
-  }
-
+  const {open, initial, onClose} = props
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{initial ? 'Edit Service Time' : 'Add Service Time'}</DialogTitle>
         </DialogHeader>
-        <div className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="st-name">Name</Label>
-            <Input id="st-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Sunday 11:00am" />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Day</Label>
-            <Select value={dayOfWeek} onValueChange={setDayOfWeek}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {DAY_NAMES.map((d, i) => (
-                  <SelectItem key={i} value={String(i)}>
-                    {d}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="st-time">Time</Label>
-            <Input id="st-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            disabled={pending || !name.trim()}
-            onClick={() => onSave({name: name.trim(), dayOfWeek: Number(dayOfWeek), time})}
-          >
-            Save
-          </Button>
-        </DialogFooter>
+        {/* Mounted with the dialog (keyed by the target), so it starts from the Service Time each time. */}
+        {open ? <ServiceTimeForm key={initial?.id ?? 'new'} {...props} /> : null}
       </DialogContent>
     </Dialog>
+  )
+}
+
+function ServiceTimeForm({initial, pending, onClose, onSave}: React.ComponentProps<typeof ServiceTimeDialog>) {
+  const form = useAppForm({
+    defaultValues: {
+      name: initial?.name ?? '',
+      dayOfWeek: String(initial?.dayOfWeek ?? 0),
+      time: initial?.time ?? '09:45',
+    },
+    validators: {onChange: serviceTimeSchema},
+    onSubmit: ({value}) => onSave({name: value.name.trim(), dayOfWeek: Number(value.dayOfWeek), time: value.time}),
+  })
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        void form.handleSubmit()
+      }}
+    >
+      <div className="space-y-4">
+        <form.AppField name="name">
+          {(f) => <f.TextField id="st-name" label="Name" placeholder="Sunday 11:00am" />}
+        </form.AppField>
+        <form.AppField name="dayOfWeek">
+          {(f) => (
+            <f.SelectField
+              label="Day"
+              searchable={false}
+              className="w-full"
+              options={DAY_NAMES.map((d, i) => ({value: String(i), label: d}))}
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="time">{(f) => <f.TextField id="st-time" label="Time" type="time" />}</form.AppField>
+      </div>
+      <DialogFooter className="mt-4">
+        <Button type="button" variant="outline" onClick={onClose}>
+          Cancel
+        </Button>
+        <form.AppForm>
+          <form.SubmitButton disabled={pending}>Save</form.SubmitButton>
+        </form.AppForm>
+      </DialogFooter>
+    </form>
   )
 }

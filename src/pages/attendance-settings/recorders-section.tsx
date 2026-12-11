@@ -1,9 +1,7 @@
+import {NameDialog} from '@/components/form/name-dialog'
 import {Button} from '@/components/ui/button'
 import {Card} from '@/components/ui/card'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
-import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
-import {Input} from '@/components/ui/input'
-import {Label} from '@/components/ui/label'
 import {PageSpinner} from '@/components/ui/spinner'
 import {
   type Recorder,
@@ -225,32 +223,17 @@ function RecorderDialog(props: {
   onSave: (name: string) => void
 }) {
   const {open, initial, pending, onClose, onSave} = props
-  const [name, setName] = useState('')
-  const [lastKey, setLastKey] = useState<string | number>('')
-  const targetKey = initial?.id ?? 'new'
-  if (open && lastKey !== targetKey) {
-    setLastKey(targetKey)
-    setName(initial?.name ?? '')
-  }
   return (
-    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{initial ? 'Edit Recorder' : 'Add Recorder'}</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-1.5">
-          <Label htmlFor="rec-name">Name</Label>
-          <Input id="rec-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Jane Smith" />
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button disabled={pending || !name.trim()} onClick={() => onSave(name.trim())}>
-            Save
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <NameDialog
+      key={initial?.id ?? 'new'}
+      open={open}
+      title={initial ? 'Edit Recorder' : 'Add Recorder'}
+      initialName={initial?.name ?? ''}
+      placeholder="Jane Smith"
+      inputId="rec-name"
+      pending={pending}
+      onClose={onClose}
+      onSave={onSave}
+    />
   )
 }

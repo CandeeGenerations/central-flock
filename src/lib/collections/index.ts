@@ -1,4 +1,5 @@
 import {type Group, type Person, deleteGroup, deletePerson, fetchGroups, fetchPeople, updatePerson} from '@/lib/api'
+import {type Pin, addPin, fetchPins, removePin, renamePin, reorderPins} from '@/lib/pins-api'
 import {queryKeys} from '@/lib/query-keys'
 import {queryCollectionOptions} from '@tanstack/query-db-collection'
 import {createCollection} from '@tanstack/react-db'
@@ -20,6 +21,7 @@ const others = (self: readonly unknown[]) => ({
 
 const PEOPLE_KEY = [...queryKeys.people, 'collection'] as const
 const GROUPS_KEY = [...queryKeys.groups, 'collection'] as const
+const PINS_KEY = [...queryKeys.pins, 'collection'] as const
 
 function makeCollections(queryClient: QueryClient) {
   const people = createCollection(
@@ -64,7 +66,39 @@ function makeCollections(queryClient: QueryClient) {
     }),
   )
 
-  return {people, groups}
+  // Home's Pins (ADR 0048), read by the grid, the top bar's pin toggle and Cmd+K. A reorder rewrites
+  // every moved Pin's position in one transaction, saved as one call with the new order.
+  const pins = createCollection(
+    queryCollectionOptions({
+      id: 'pins',
+      queryKey: PINS_KEY,
+      queryFn: fetchPins,
+      queryClient,
+      getKey: (pin: Pin) => pin.id,
+      onInsert: async ({transaction, collection}) => {
+        await Promise.all(transaction.mutations.map((m) => addPin(m.modified.path, m.modified.label)))
+        await collection.utils.refetch()
+      },
+      onUpdate: async ({transaction, collection}) => {
+        if (transaction.mutations.some((m) => 'position' in m.changes)) {
+          const order = [...collection.toArray].sort((a, b) => a.position - b.position).map((pin) => pin.id)
+          await reorderPins(order)
+        }
+        await Promise.all(
+          transaction.mutations
+            .filter((m) => m.changes.label !== undefined)
+            .map((m) => renamePin(m.key as number, m.modified.label)),
+        )
+        await collection.utils.refetch()
+      },
+      onDelete: async ({transaction, collection}) => {
+        await Promise.all(transaction.mutations.map((m) => removePin(m.key as number)))
+        await collection.utils.refetch()
+      },
+    }),
+  )
+
+  return {people, groups, pins}
 }
 
 type Collections = ReturnType<typeof makeCollections>
@@ -81,7 +115,7 @@ export function collectionsFor(queryClient: QueryClient): Collections {
   return found
 }
 
-/** The People and Groups collections for the app's QueryClient. */
+/** The app's collections for its QueryClient. */
 export function useCollections(): Collections {
   return collectionsFor(useQueryClient())
 }

@@ -11,14 +11,15 @@ import {SearchInput} from '@/components/ui/search-input'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
-import {readPersistedState, usePersistedState} from '@/hooks/use-persisted-state'
-import {type Person, deletePerson, exportPeopleCSV, togglePersonStatus} from '@/lib/api'
+import {usePersistedState} from '@/hooks/use-persisted-state'
+import {type Person, exportPeopleCSV} from '@/lib/api'
+import {useCollections} from '@/lib/collections'
 import {formatDate} from '@/lib/date'
 import {groupsQueries} from '@/lib/queries/groups'
-import {type PeopleListParams, peopleQueries} from '@/lib/queries/people'
-import {queryKeys} from '@/lib/query-keys'
+import {peopleQueries} from '@/lib/queries/people'
+import {coalesce, concat, eq, ilike, or, useLiveQuery} from '@tanstack/react-db'
 import {useDebouncedValue} from '@tanstack/react-pacer'
-import {keepPreviousData, useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {useQuery} from '@tanstack/react-query'
 import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
 import {
   Ban,
@@ -32,7 +33,7 @@ import {
   Upload,
   Users,
 } from 'lucide-react'
-import {useMemo, useState} from 'react'
+import {useCallback, useMemo, useState} from 'react'
 import {toast} from 'sonner'
 
 const routeApi = getRouteApi('/_app/people/')
@@ -242,37 +243,8 @@ function duplicateColumns({withName, onView}: {withName: boolean; onView: () => 
   ])
 }
 
-function peopleListParams(filters: {
-  search: string
-  statusFilter: string
-  page: number
-  sort: PeopleSort
-  sortDir: SortDir
-}): PeopleListParams {
-  return {
-    search: filters.search || undefined,
-    status: filters.statusFilter === 'all' ? undefined : filters.statusFilter,
-    page: filters.page,
-    limit: PAGE_SIZE,
-    sort: filters.sort,
-    sortDir: filters.sortDir,
-  }
-}
-
-/** The list query the page opens with, from the filters it keeps in localStorage. Its route's loader fetches it. */
-export function storedPeopleListParams(): PeopleListParams {
-  return peopleListParams({
-    search: readPersistedState('people.search', ''),
-    statusFilter: readPersistedState('people.statusFilter', 'all'),
-    page: readPersistedState('people.page', 1),
-    sort: readPersistedState<PeopleSort>('people.sort', 'createdAt'),
-    sortDir: readPersistedState<SortDir>('people.sortDir', 'desc'),
-  })
-}
-
 export function PeoplePage() {
   const navigate = useNavigate({from: '/people/'})
-  const queryClient = useQueryClient()
   const [search, setSearch] = usePersistedState('people.search', '')
   const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const [statusFilter, setStatusFilter] = usePersistedState('people.statusFilter', 'all')
@@ -288,10 +260,29 @@ export function PeoplePage() {
   const [deleteTarget, setDeleteTarget] = useState<number | null>(null)
   const [sort, setSort] = usePersistedState<PeopleSort>('people.sort', 'createdAt')
   const [sortDir, setSortDir] = usePersistedState<SortDir>('people.sortDir', 'desc')
-  const {data, isLoading} = useQuery({
-    ...peopleQueries.list(peopleListParams({search: debouncedSearch, statusFilter, page, sort, sortDir})),
-    // Keep the current rows on screen while a new search loads, so the search box stays mounted and focused.
-    placeholderData: keepPreviousData,
+  // Every person is in the People collection (TanStack DB); search, status and sort
+  // are a live query over it, so they answer at once, and the table pages the result.
+  const {people: peopleCollection} = useCollections()
+  const {data: people = [], isLoading} = useLiveQuery({
+    query: (q) => {
+      const term = debouncedSearch.trim()
+      const pattern = `%${term}%`
+      let query = q.from({person: peopleCollection})
+      if (statusFilter !== 'all') query = query.where(({person}) => eq(person.status, statusFilter))
+      if (term)
+        query = query.where(({person}) =>
+          or(
+            ilike(coalesce(person.firstName, ''), pattern),
+            ilike(coalesce(person.lastName, ''), pattern),
+            ilike(coalesce(person.phoneNumber, ''), pattern),
+            ilike(coalesce(person.phoneDisplay, ''), pattern),
+            ilike(concat(coalesce(person.firstName, ''), ' ', coalesce(person.lastName, '')), pattern),
+          ),
+        )
+      return query
+        .orderBy(({person}) => person[sort], {direction: sortDir, nulls: sortDir === 'asc' ? 'first' : 'last'})
+        .orderBy(({person}) => person.id, sortDir)
+    },
   })
 
   const {data: duplicatesData, isLoading: duplicatesLoading} = useQuery({
@@ -304,24 +295,24 @@ export function PeoplePage() {
   const totalDuplicateGroups =
     (duplicatesData?.nameDuplicates.length || 0) + (duplicatesData?.phoneDuplicates.length || 0)
 
-  const deleteMutation = useMutation({
-    mutationFn: deletePerson,
-    onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: queryKeys.people})
-      toast.success('Person deleted')
-      setDeleteTarget(null)
+  // Both optimistic: the table changes at once, and rolls back if the server refuses.
+  const removePerson = (id: number) => {
+    const tx = peopleCollection.delete(id)
+    setDeleteTarget(null)
+    tx.when('settled').then(
+      () => toast.success('Person deleted'),
+      (err?: Error) => toast.error(err?.message ?? 'Delete failed'),
+    )
+  }
+  const toggle = useCallback(
+    (id: number) => {
+      const tx = peopleCollection.update(id, (draft) => {
+        draft.status = draft.status === 'active' ? 'inactive' : 'active'
+      })
+      tx.when('settled').catch((err?: Error) => toast.error(err?.message ?? 'Status change failed'))
     },
-    onError: (err: Error) => toast.error(err.message),
-  })
-
-  const toggleMutation = useMutation({
-    mutationFn: togglePersonStatus,
-    onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: queryKeys.people})
-    },
-  })
-
-  const toggle = toggleMutation.mutate
+    [peopleCollection],
+  )
   const columns = useMemo(
     () => peopleColumns({onToggle: (person) => toggle(person.id), onDelete: (person) => setDeleteTarget(person.id)}),
     [toggle, setDeleteTarget],
@@ -507,7 +498,7 @@ export function PeoplePage() {
               </div>
             </CardContent>
             <DataTable
-              data={data?.data ?? []}
+              data={people}
               columns={columns}
               getRowId={(p) => String(p.id)}
               sort={tableSort}
@@ -517,7 +508,7 @@ export function PeoplePage() {
                 setSortDir(next.desc ? 'desc' : 'asc')
               }}
               manualSorting
-              paging={{page, onPageChange: setPage, pageSize: PAGE_SIZE, total: data?.total ?? 0, noun: 'people'}}
+              paging={{page, onPageChange: setPage, pageSize: PAGE_SIZE, noun: 'people'}}
               onRowClick={(person) => navigate({to: '/people/$id', params: {id: String(person.id)}})}
               emptyMessage="No people found. Try importing from CSV or adding one manually."
               containerClassName="overflow-x-auto border-t"
@@ -534,9 +525,8 @@ export function PeoplePage() {
         description="This action cannot be undone."
         confirmLabel="Delete"
         variant="destructive"
-        loading={deleteMutation.isPending}
         onConfirm={() => {
-          if (deleteTarget !== null) deleteMutation.mutate(deleteTarget)
+          if (deleteTarget !== null) removePerson(deleteTarget)
         }}
       />
     </div>

@@ -9,12 +9,13 @@ import {PageSpinner} from '@/components/ui/spinner'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {PRAYER_REQUEST_GROUP_WARNING, usePrayerRequest} from '@/hooks/use-prayer-request'
-import {type Group, deleteGroup, duplicateGroup} from '@/lib/api'
+import {type Group, duplicateGroup} from '@/lib/api'
+import {useCollections} from '@/lib/collections'
 import {formatDate} from '@/lib/date'
-import {groupsQueries} from '@/lib/queries/groups'
 import {queryKeys} from '@/lib/query-keys'
+import {coalesce, ilike, or, useLiveQuery} from '@tanstack/react-db'
 import {useDebouncedValue} from '@tanstack/react-pacer'
-import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {useMutation, useQueryClient} from '@tanstack/react-query'
 import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
 import {Copy, MessageSquare, Plus, Trash2} from 'lucide-react'
 import {useMemo, useState} from 'react'
@@ -128,24 +129,27 @@ export function GroupsPage() {
     name: string
   } | null>(null)
 
-  const {data: groups, isLoading} = useQuery(groupsQueries.list())
-
-  const filteredGroups = useMemo(() => {
-    if (!groups) return []
-    if (!debouncedSearch) return groups
-    const q = debouncedSearch.toLowerCase()
-    return groups.filter((g) => g.name.toLowerCase().includes(q) || (g.description || '').toLowerCase().includes(q))
-  }, [groups, debouncedSearch])
-
-  const deleteMutation = useMutation({
-    mutationFn: deleteGroup,
-    onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: queryKeys.groups})
-      toast.success('Group deleted')
-      setDeleteTarget(null)
+  // The groups come from the Groups collection (TanStack DB), filtered by a live query.
+  const {groups: groupsCollection} = useCollections()
+  const {data: allGroups = [], isLoading} = useLiveQuery({query: (q) => q.from({group: groupsCollection})})
+  const {data: filteredGroups = []} = useLiveQuery({
+    query: (q) => {
+      const pattern = `%${debouncedSearch}%`
+      const query = q.from({group: groupsCollection})
+      if (!debouncedSearch) return query
+      return query.where(({group}) => or(ilike(group.name, pattern), ilike(coalesce(group.description, ''), pattern)))
     },
-    onError: (err: Error) => toast.error(err.message),
   })
+
+  // Optimistic: the row leaves the table at once, and comes back if the server refuses.
+  const removeGroup = (id: number) => {
+    const tx = groupsCollection.delete(id)
+    setDeleteTarget(null)
+    tx.when('settled').then(
+      () => toast.success('Group deleted'),
+      (err?: Error) => toast.error(err?.message ?? 'Delete failed'),
+    )
+  }
 
   const duplicateMutation = useMutation({
     mutationFn: duplicateGroup,
@@ -217,7 +221,7 @@ export function GroupsPage() {
             paging={{page, onPageChange: setPage, pageSize, noun: 'groups'}}
             onRowClick={(group) => navigate({to: '/groups/$id', params: {id: String(group.id)}})}
             emptyMessage={
-              groups?.length === 0 ? 'No groups yet. Create one or import from CSV.' : 'No groups match your search.'
+              allGroups.length === 0 ? 'No groups yet. Create one or import from CSV.' : 'No groups match your search.'
             }
             containerClassName="overflow-x-auto border-t"
           />
@@ -236,9 +240,8 @@ export function GroupsPage() {
         }
         confirmLabel="Delete"
         variant="destructive"
-        loading={deleteMutation.isPending}
         onConfirm={() => {
-          if (deleteTarget) deleteMutation.mutate(deleteTarget.id)
+          if (deleteTarget) removeGroup(deleteTarget.id)
         }}
       />
     </div>

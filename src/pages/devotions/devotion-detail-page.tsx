@@ -1,17 +1,15 @@
 import {AIProgress} from '@/components/ai-progress'
 import {ConfirmDialog} from '@/components/confirm-dialog'
+import {useAppForm} from '@/components/form/app-form'
 import {TalkingPointsPresenter} from '@/components/talking-points-presenter'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardFooter, CardHeader, CardTitle} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
-import {DatePicker} from '@/components/ui/date-time-picker'
 import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
-import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Textarea} from '@/components/ui/textarea'
 import {useProgressOperation} from '@/hooks/use-sse'
 import {
   type Devotion,
@@ -33,6 +31,7 @@ import {
 } from '@/lib/devotion-api'
 import {devotionsQueries} from '@/lib/queries/devotions'
 import {queryKeys} from '@/lib/query-keys'
+import {useSelector} from '@tanstack/react-form'
 import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, useNavigate, useParams} from '@tanstack/react-router'
@@ -50,8 +49,9 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react'
-import {useState} from 'react'
+import {useEffect, useRef, useState} from 'react'
 import {toast} from 'sonner'
+import {z} from 'zod'
 
 type DevotionType = 'original' | 'favorite' | 'guest' | 'revisit'
 
@@ -71,7 +71,7 @@ const TYPE_LABELS: Record<string, string> = {
 
 interface DevotionForm {
   date: string
-  number: number | ''
+  number: string
   devotionType: DevotionType
   subcode: string
   guestSpeaker: string
@@ -111,10 +111,36 @@ const emptyForm: DevotionForm = {
   podcast: false,
 }
 
+const wholeNumber = z.string().regex(/^\d*$/, 'Use a whole number')
+
+const devotionSchema = z.object({
+  date: z.string().min(1, 'Pick a date'),
+  number: wholeNumber,
+  devotionType: z.enum(['original', 'favorite', 'guest', 'revisit']),
+  subcode: z.string(),
+  guestSpeaker: z.string(),
+  guestNumber: wholeNumber,
+  referencedDevotions: z.string().regex(/^[\d,\s]*$/, 'List devotion numbers, separated by commas'),
+  bibleReference: z.string(),
+  title: z.string(),
+  talkingPoints: z.string(),
+  songName: z.string(),
+  notes: z.string(),
+  flagged: z.boolean(),
+  produced: z.boolean(),
+  rendered: z.boolean(),
+  youtube: z.boolean(),
+  facebookInstagram: z.boolean(),
+  podcast: z.boolean(),
+}) satisfies z.ZodType<DevotionForm>
+
+const TYPE_OPTIONS = Object.entries(TYPE_LABELS).map(([value, label]) => ({value, label}))
+const SPEAKER_OPTIONS = ['Tyler', 'Gabe', 'Ed'].map((name) => ({value: name, label: name}))
+
 function devotionToForm(d: Devotion): DevotionForm {
   return {
     date: d.date ?? new Date().toISOString().slice(0, 10),
-    number: d.number ?? '',
+    number: d.number != null ? String(d.number) : '',
     devotionType: d.devotionType ?? 'original',
     subcode: d.subcode ?? '',
     guestSpeaker: d.guestSpeaker ?? '',
@@ -137,7 +163,7 @@ function devotionToForm(d: Devotion): DevotionForm {
 function formToPayload(form: DevotionForm): Partial<Devotion> {
   return {
     date: form.date,
-    number: form.number === '' ? undefined : form.number,
+    number: form.number === '' ? undefined : Number(form.number),
     devotionType: form.devotionType,
     subcode: form.subcode || null,
     guestSpeaker: form.devotionType === 'guest' ? form.guestSpeaker || null : null,
@@ -256,7 +282,21 @@ export function DevotionDetailPage() {
   const queryClient = useQueryClient()
   const isNew = !id
 
-  const [form, setForm] = useState<DevotionForm>(emptyForm)
+  const devForm = useAppForm({
+    defaultValues: emptyForm,
+    validators: {onChange: devotionSchema},
+    onSubmit: ({value}) => {
+      const payload = formToPayload(value)
+      if (isNew) createMutation.mutate(payload)
+      else updateMutation.mutate(payload)
+    },
+  })
+  const form = useSelector(devForm.store, (s) => s.values)
+  const update = (patch: Partial<DevotionForm>) => {
+    for (const [key, value] of Object.entries(patch) as [keyof DevotionForm, never][]) {
+      devForm.setFieldValue(key, value)
+    }
+  }
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
   const [copiedField, setCopiedField] = useState<string | null>(null)
   const {state: genState, start: startGenerate} = useProgressOperation([
@@ -282,23 +322,26 @@ export function DevotionDetailPage() {
   // Re-seeding is gated on the form being untouched since the last seed. A
   // background refetch must never overwrite something half-typed; in that case
   // the user's edits stand and Save resolves it.
-  const [seeded, setSeeded] = useState<{id: number; stamp: string; form: DevotionForm} | null>(null)
-  if (devotion) {
-    const isDifferentDevotion = seeded?.id !== devotion.id
-    const serverRowChanged = !!seeded && seeded.stamp !== devotion.updatedAt
-    const untouched = !!seeded && JSON.stringify(seeded.form) === JSON.stringify(form)
+  const seeded = useRef<{id: number; stamp: string; form: DevotionForm} | null>(null)
+  useEffect(() => {
+    if (!devotion) return
+    const last = seeded.current
+    const isDifferentDevotion = last?.id !== devotion.id
+    const serverRowChanged = !!last && last.stamp !== devotion.updatedAt
+    const untouched = !!last && JSON.stringify(last.form) === JSON.stringify(devForm.state.values)
     if (isDifferentDevotion || (serverRowChanged && untouched)) {
       const next = devotionToForm(devotion)
-      setSeeded({id: devotion.id, stamp: devotion.updatedAt, form: next})
-      setForm(next)
+      seeded.current = {id: devotion.id, stamp: devotion.updatedAt, form: next}
+      devForm.reset(next, {keepDefaultValues: true})
     }
-  }
+  }, [devotion, devForm])
 
-  const [loadedNextNumber, setLoadedNextNumber] = useState<number | null>(null)
-  if (isNew && nextNumber?.next != null && loadedNextNumber !== nextNumber.next) {
-    setLoadedNextNumber(nextNumber.next)
-    setForm((f) => ({...f, number: nextNumber.next}))
-  }
+  // A new devotion takes the next free number, unless the person already typed one.
+  const nextFree = nextNumber?.next
+  useEffect(() => {
+    if (!isNew || nextFree == null || devForm.getFieldMeta('number')?.isDirty) return
+    devForm.setFieldValue('number', String(nextFree), {dontUpdateMeta: true})
+  }, [isNew, nextFree, devForm])
 
   const [debouncedRef] = useDebouncedValue(form.bibleReference, {wait: 500})
   const isRevisit = form.devotionType === 'revisit'
@@ -351,7 +394,7 @@ export function DevotionDetailPage() {
       queryClient.invalidateQueries({queryKey: queryKeys.devotionChain()})
       queryClient.invalidateQueries({queryKey: queryKeys.scriptureLookup()})
       // Saved edits are now the baseline — see the seed guard above.
-      setSeeded({id: saved.id, stamp: saved.updatedAt, form: devotionToForm(saved)})
+      seeded.current = {id: saved.id, stamp: saved.updatedAt, form: devotionToForm(saved)}
       toast.success('Devotion updated')
     },
     onError: (err: Error) => toast.error(err.message),
@@ -386,14 +429,7 @@ export function DevotionDetailPage() {
     }
   }
 
-  const handleSave = () => {
-    const payload = formToPayload(form)
-    if (isNew) {
-      createMutation.mutate(payload)
-    } else {
-      updateMutation.mutate(payload)
-    }
-  }
+  const handleSave = () => void devForm.handleSubmit()
 
   const [excludedFromFix, setExcludedFromFix] = useState<Set<number>>(new Set())
 
@@ -401,7 +437,7 @@ export function DevotionDetailPage() {
     mutationFn: (numbers: number[]) => insertIntoChain(Number(id), numbers),
     onSuccess: (data) => {
       const newChainStr = data.currentChain.join(', ')
-      setForm((f) => ({...f, referencedDevotions: newChainStr}))
+      update({referencedDevotions: newChainStr})
       queryClient.invalidateQueries({queryKey: queryKeys.devotion(id ?? 0)})
       queryClient.invalidateQueries({queryKey: queryKeys.devotionChainAudit(id ?? 0)})
       queryClient.invalidateQueries({queryKey: queryKeys.devotionChain()})
@@ -450,8 +486,6 @@ export function DevotionDetailPage() {
   const showScriptureUsage = scriptureDevotions.length > 0
   const hasSideColumn = showChainAudit || showRevisitChain || showScriptureUsage
 
-  const update = (patch: Partial<DevotionForm>) => setForm((f) => ({...f, ...patch}))
-
   // Toggle fields (flag, pipeline checkboxes) save on click instead of waiting
   // for the Save button. Only the toggled key is PATCHed, so any unsaved text
   // edits elsewhere in the form stay pending under Save rather than being
@@ -464,7 +498,7 @@ export function DevotionDetailPage() {
       queryClient.invalidateQueries({queryKey: queryKeys.devotions})
       // Advance the seed snapshot to what the server now holds, so the refetch
       // this invalidation triggers isn't mistaken for someone else's change.
-      setSeeded({id: saved.id, stamp: saved.updatedAt, form: devotionToForm(saved)})
+      seeded.current = {id: saved.id, stamp: saved.updatedAt, form: devotionToForm(saved)}
       // Fixed id so ticking five boxes in a row replaces one toast rather than
       // stacking five. Same copy as the Save button's, since it's the same write.
       toast.success('Devotion updated', {id: 'devotion-autosave'})
@@ -649,98 +683,70 @@ export function DevotionDetailPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <Label>Date</Label>
-                  <DatePicker value={form.date} onChange={(v) => update({date: v})} />
-                </div>
-                <div>
-                  <Label>Number</Label>
-                  <Input
-                    type="number"
-                    value={form.number}
-                    onChange={(e) => update({number: e.target.value ? Number(e.target.value) : ''})}
-                  />
-                </div>
+                <devForm.AppField name="date">{(field) => <field.DateField label="Date" />}</devForm.AppField>
+                <devForm.AppField name="number">
+                  {(field) => <field.TextField label="Number" inputMode="numeric" />}
+                </devForm.AppField>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div
                   className={form.devotionType !== 'guest' && form.devotionType !== 'revisit' ? 'md:col-span-3' : ''}
                 >
-                  <Label>Type</Label>
-                  <Select
-                    value={form.devotionType}
-                    onValueChange={(v) => {
-                      const patch: Partial<DevotionForm> = {devotionType: v as DevotionType}
-                      if (v === 'guest' && !form.guestSpeaker) patch.guestSpeaker = 'Tyler'
-                      update(patch)
+                  <devForm.AppField
+                    name="devotionType"
+                    listeners={{
+                      onChange: ({value}) => {
+                        if (value === 'guest' && !devForm.getFieldValue('guestSpeaker')) {
+                          devForm.setFieldValue('guestSpeaker', 'Tyler')
+                        }
+                      },
                     }}
                   >
-                    <SelectTrigger className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="original">Original</SelectItem>
-                      <SelectItem value="favorite">Favorite</SelectItem>
-                      <SelectItem value="guest">Guest</SelectItem>
-                      <SelectItem value="revisit">Revisit</SelectItem>
-                    </SelectContent>
-                  </Select>
+                    {(field) => <field.SelectField label="Type" options={TYPE_OPTIONS} className="w-full" />}
+                  </devForm.AppField>
                 </div>
                 {form.devotionType === 'guest' && (
                   <>
-                    <div>
-                      <Label>Speaker</Label>
-                      <Select value={form.guestSpeaker} onValueChange={(v) => update({guestSpeaker: v})}>
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Select speaker" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="Tyler">Tyler</SelectItem>
-                          <SelectItem value="Gabe">Gabe</SelectItem>
-                          <SelectItem value="Ed">Ed</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div>
-                      <Label>Guest Number</Label>
-                      <Input
-                        type="number"
-                        value={form.guestNumber}
-                        onChange={(e) => update({guestNumber: e.target.value})}
-                        placeholder="Guest number"
-                      />
-                    </div>
+                    <devForm.AppField name="guestSpeaker">
+                      {(field) => (
+                        <field.SelectField
+                          label="Speaker"
+                          options={SPEAKER_OPTIONS}
+                          placeholder="Select speaker"
+                          className="w-full"
+                        />
+                      )}
+                    </devForm.AppField>
+                    <devForm.AppField name="guestNumber">
+                      {(field) => (
+                        <field.TextField label="Guest Number" inputMode="numeric" placeholder="Guest number" />
+                      )}
+                    </devForm.AppField>
                   </>
                 )}
                 {form.devotionType === 'revisit' && (
                   <div className="md:col-span-2">
-                    <Label>Referenced Devotions</Label>
-                    <Input
-                      value={form.referencedDevotions}
-                      onChange={(e) => update({referencedDevotions: e.target.value})}
-                      placeholder="e.g. 1801, 1439"
-                    />
+                    <devForm.AppField name="referencedDevotions">
+                      {(field) => <field.TextField label="Referenced Devotions" placeholder="e.g. 1801, 1439" />}
+                    </devForm.AppField>
                   </div>
                 )}
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <devForm.AppField name="subcode">
+                  {(field) => (
+                    <field.TextField
+                      label="Subcode"
+                      placeholder={form.devotionType === 'guest' ? 'e.g. 001 - R-G' : 'e.g. E-14'}
+                    />
+                  )}
+                </devForm.AppField>
                 <div>
-                  <Label>Subcode</Label>
-                  <Input
-                    value={form.subcode}
-                    onChange={(e) => update({subcode: e.target.value})}
-                    placeholder={form.devotionType === 'guest' ? 'e.g. 001 - R-G' : 'e.g. E-14'}
-                  />
-                </div>
-                <div>
-                  <Label>Bible Reference</Label>
-                  <Input
-                    value={form.bibleReference}
-                    onChange={(e) => update({bibleReference: e.target.value})}
-                    placeholder="e.g. John 3:16"
-                  />
+                  <devForm.AppField name="bibleReference">
+                    {(field) => <field.TextField label="Bible Reference" placeholder="e.g. John 3:16" />}
+                  </devForm.AppField>
                   {form.bibleReference && (
                     <a
                       href={`https://www.biblegateway.com/passage/?search=${encodeURIComponent(form.bibleReference)}&version=AKJV`}
@@ -781,14 +787,9 @@ export function DevotionDetailPage() {
                     </div>
                   </div>
                   {genState.isRunning && <AIProgress message={genState.message} progress={genState.progress} />}
-                  <div>
-                    <Label className="text-xs text-muted-foreground">Title</Label>
-                    <Input
-                      value={form.title}
-                      onChange={(e) => update({title: e.target.value})}
-                      placeholder="e.g. The Power of a Clean Conscience"
-                    />
-                  </div>
+                  <devForm.AppField name="title">
+                    {(field) => <field.TextField label="Title" placeholder="e.g. The Power of a Clean Conscience" />}
+                  </devForm.AppField>
                   <div>
                     <div className="flex items-center justify-between">
                       <Label className="text-xs text-muted-foreground">Talking Points</Label>
@@ -803,34 +804,26 @@ export function DevotionDetailPage() {
                         Present
                       </Button>
                     </div>
-                    <Textarea
-                      value={form.talkingPoints}
-                      onChange={(e) => update({talkingPoints: e.target.value})}
-                      rows={5}
-                      placeholder="AI-generated talking points will appear here, or type manually"
-                    />
+                    <devForm.AppField name="talkingPoints">
+                      {(field) => (
+                        <field.TextareaField
+                          aria-label="Talking Points"
+                          rows={5}
+                          placeholder="AI-generated talking points will appear here, or type manually"
+                        />
+                      )}
+                    </devForm.AppField>
                   </div>
                 </div>
               )}
 
-              <div>
-                <Label>Song Name</Label>
-                <Input
-                  value={form.songName}
-                  onChange={(e) => update({songName: e.target.value})}
-                  placeholder="Optional"
-                />
-              </div>
+              <devForm.AppField name="songName">
+                {(field) => <field.TextField label="Song Name" placeholder="Optional" />}
+              </devForm.AppField>
 
-              <div>
-                <Label>Notes</Label>
-                <Textarea
-                  value={form.notes}
-                  onChange={(e) => update({notes: e.target.value})}
-                  rows={3}
-                  placeholder="Optional"
-                />
-              </div>
+              <devForm.AppField name="notes">
+                {(field) => <field.TextareaField label="Notes" rows={3} placeholder="Optional" />}
+              </devForm.AppField>
 
               {/* Pipeline checkboxes */}
               <div>

@@ -1,9 +1,7 @@
+import {useAppForm} from '@/components/form/app-form'
 import {HymnResultView} from '@/components/hymn-result-view'
-import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
-import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
-import {Textarea} from '@/components/ui/textarea'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {type HymnSuggestionResult, type HymnalFilter, runHymnSuggestion} from '@/lib/hymns-api'
 import {hymnsQueries} from '@/lib/queries/hymns'
@@ -14,12 +12,20 @@ import {Link} from '@tanstack/react-router'
 import {Sparkles} from 'lucide-react'
 import {useState} from 'react'
 import {toast} from 'sonner'
+import {z} from 'zod'
 
 const FILTER_OPTIONS: Array<{value: HymnalFilter; label: string}> = [
   {value: 'both', label: 'Both'},
   {value: 'burgundy', label: 'Burgundy'},
   {value: 'silver', label: 'Silver'},
 ]
+
+const prepSchema = z.object({
+  title: z.string().trim().min(1, 'Enter the sermon title'),
+  scriptureText: z.string().trim().min(1, 'Enter the sermon text'),
+  theme: z.string().trim().min(1, 'Describe the theme'),
+  audience: z.string().trim().min(1, 'Describe the audience'),
+})
 
 export function HymnsPrepPage() {
   const [title, setTitle] = usePersistedState('hymns.prep.title', '')
@@ -33,7 +39,7 @@ export function HymnsPrepPage() {
   const {data: recentSearches} = useQuery(hymnsQueries.searches({pageSize: 8}))
 
   const mutation = useMutation({
-    mutationFn: () => runHymnSuggestion({title, scriptureText, theme, audience, hymnalFilter}),
+    mutationFn: (details: z.infer<typeof prepSchema>) => runHymnSuggestion({...details, hymnalFilter}),
     onSuccess: (data) => {
       setResult(data)
       // Each suggestion is saved as a search, so the recent list, the searches page and the palette refresh.
@@ -42,13 +48,24 @@ export function HymnsPrepPage() {
     onError: (err) => toast.error(err instanceof Error ? err.message : 'Suggestion failed'),
   })
 
-  const canSubmit = title.trim() && scriptureText.trim() && theme.trim() && audience.trim() && !mutation.isPending
-
-  const submit = () => {
-    if (!canSubmit) return
-    setResult(null)
-    mutation.mutate()
-  }
+  // The details are kept between visits: each edit is written back to its persisted key.
+  const form = useAppForm({
+    defaultValues: {title, scriptureText, theme, audience},
+    validators: {onChange: prepSchema},
+    listeners: {
+      onChange: ({formApi}) => {
+        const v = formApi.state.values
+        setTitle(v.title)
+        setScriptureText(v.scriptureText)
+        setTheme(v.theme)
+        setAudience(v.audience)
+      },
+    },
+    onSubmit: ({value}) => {
+      setResult(null)
+      return mutation.mutateAsync(value).catch(() => {})
+    },
+  })
 
   return (
     <div className="p-4 md:p-6 space-y-4 max-w-3xl">
@@ -62,80 +79,75 @@ export function HymnsPrepPage() {
           </p>
         </CardHeader>
         <CardContent className="space-y-3">
-          <div>
-            <Label htmlFor="sermon-title">Title</Label>
-            <Input
-              id="sermon-title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. God Is Light"
-              disabled={mutation.isPending}
-            />
-          </div>
-
-          <div>
-            <Label htmlFor="sermon-text">Text</Label>
-            <Input
-              id="sermon-text"
-              value={scriptureText}
-              onChange={(e) => setScriptureText(e.target.value)}
-              placeholder="e.g. 1 John 1:5; Ephesians 5:8"
-              disabled={mutation.isPending}
-            />
-          </div>
-
-          <div>
-            <Label htmlFor="sermon-theme">Theme</Label>
-            <Textarea
-              id="sermon-theme"
-              value={theme}
-              onChange={(e) => setTheme(e.target.value)}
-              placeholder="e.g. God is light, in Him is no darkness, we should be lights shining Jesus to others…"
-              rows={3}
-              disabled={mutation.isPending}
-            />
-          </div>
-
-          <div>
-            <Label htmlFor="sermon-audience">Audience</Label>
-            <Input
-              id="sermon-audience"
-              value={audience}
-              onChange={(e) => setAudience(e.target.value)}
-              placeholder="e.g. mostly saved"
-              disabled={mutation.isPending}
-            />
-          </div>
-
-          <div>
-            <Label>Hymnal</Label>
-            <div className="flex gap-2 mt-1">
-              {FILTER_OPTIONS.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => setHymnalFilter(opt.value)}
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void form.handleSubmit()
+            }}
+          >
+            <form.AppField name="title">
+              {(field) => (
+                <field.TextField label="Title" placeholder="e.g. God Is Light" disabled={mutation.isPending} />
+              )}
+            </form.AppField>
+            <form.AppField name="scriptureText">
+              {(field) => (
+                <field.TextField
+                  label="Text"
+                  placeholder="e.g. 1 John 1:5; Ephesians 5:8"
                   disabled={mutation.isPending}
-                  className={cn(
-                    'px-3 py-1.5 rounded-md border text-sm transition-colors',
-                    hymnalFilter === opt.value
-                      ? 'bg-primary text-primary-foreground border-primary'
-                      : 'bg-background hover:bg-muted border-border',
-                    mutation.isPending && 'opacity-50 cursor-not-allowed',
-                  )}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
+                />
+              )}
+            </form.AppField>
+            <form.AppField name="theme">
+              {(field) => (
+                <field.TextareaField
+                  label="Theme"
+                  placeholder="e.g. God is light, in Him is no darkness, we should be lights shining Jesus to others…"
+                  rows={3}
+                  disabled={mutation.isPending}
+                />
+              )}
+            </form.AppField>
+            <form.AppField name="audience">
+              {(field) => (
+                <field.TextField label="Audience" placeholder="e.g. mostly saved" disabled={mutation.isPending} />
+              )}
+            </form.AppField>
 
-          <div className="pt-1">
-            <Button onClick={submit} disabled={!canSubmit} className="w-full sm:w-auto">
-              <Sparkles className="h-4 w-4 mr-1" />
-              {mutation.isPending ? 'Building song service…' : 'Suggest Song Service'}
-            </Button>
-          </div>
+            <div>
+              <Label>Hymnal</Label>
+              <div className="flex gap-2 mt-1">
+                {FILTER_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setHymnalFilter(opt.value)}
+                    disabled={mutation.isPending}
+                    className={cn(
+                      'px-3 py-1.5 rounded-md border text-sm transition-colors',
+                      hymnalFilter === opt.value
+                        ? 'bg-primary text-primary-foreground border-primary'
+                        : 'bg-background hover:bg-muted border-border',
+                      mutation.isPending && 'opacity-50 cursor-not-allowed',
+                    )}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="pt-1">
+              <form.AppForm>
+                <form.SubmitButton className="w-full sm:w-auto" pendingLabel="Building song service…">
+                  <Sparkles className="h-4 w-4 mr-1" />
+                  Suggest Song Service
+                </form.SubmitButton>
+              </form.AppForm>
+            </div>
+          </form>
 
           {recentSearches && recentSearches.searches.length > 0 && (
             <div className="pt-2 flex flex-wrap gap-2 items-center">

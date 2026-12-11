@@ -1,6 +1,6 @@
 import {Button} from '@/components/ui/button'
 import {Checkbox} from '@/components/ui/checkbox'
-import {DatePicker} from '@/components/ui/date-time-picker'
+import {DatePicker, DateTimePicker} from '@/components/ui/date-time-picker'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {MultiSelect} from '@/components/ui/multi-select'
@@ -10,15 +10,8 @@ import {Textarea} from '@/components/ui/textarea'
 import {useSelector} from '@tanstack/react-form'
 import type * as React from 'react'
 
+import {errorText} from './error-text'
 import {useFieldContext, useFormContext} from './form-context'
-
-/** A Standard Schema issue (Zod's included) or a plain string from a function validator. */
-function errorText(error: unknown): string | null {
-  if (!error) return null
-  if (typeof error === 'string') return error
-  if (typeof error === 'object' && 'message' in error && typeof error.message === 'string') return error.message
-  return null
-}
 
 /**
  * The field's first error, once the person has left the field or tried to submit. Shown under the
@@ -219,6 +212,31 @@ export function DateField({
   return (
     <FieldShell id={field.name} label={label} description={description} error={error} errorId={errorId}>
       <DatePicker
+        value={(field.state.value as string | null | undefined) ?? ''}
+        onChange={(v) => {
+          field.handleChange(v)
+          field.handleBlur()
+        }}
+        placeholder={placeholder}
+      />
+    </FieldShell>
+  )
+}
+
+/** A `DateTimePicker` bound to a local `yyyy-mm-ddTHH:mm` string field ('' for none). */
+export function DateTimeField({
+  label,
+  description,
+  placeholder,
+}: {
+  label?: React.ReactNode
+  description?: React.ReactNode
+  placeholder?: string
+}) {
+  const {field, error, errorId} = useVisibleError()
+  return (
+    <FieldShell id={field.name} label={label} description={description} error={error} errorId={errorId}>
+      <DateTimePicker
         value={(field.state.value as string | null | undefined) ?? ''}
         onChange={(v) => {
           field.handleChange(v)

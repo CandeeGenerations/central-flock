@@ -1,14 +1,13 @@
 import {AIProgress} from '@/components/ai-progress'
 import {ConfirmDialog} from '@/components/confirm-dialog'
 import {PassageSourceBadge, PassageWarningBadge} from '@/components/devotions/passage-badges'
+import {useAppForm} from '@/components/form/app-form'
 import {PageHeader} from '@/components/page-header'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
 import {DataTable, type TableSort, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
-import {Input} from '@/components/ui/input'
-import {Label} from '@/components/ui/label'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {useProgressOperation} from '@/hooks/use-sse'
@@ -23,20 +22,26 @@ import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {useNavigate} from '@tanstack/react-router'
 import {Check, Loader2, Sparkles, Trash2, X} from 'lucide-react'
-import type React from 'react'
 import {useState} from 'react'
 import {toast} from 'sonner'
+import {z} from 'zod'
 
 type FilterMode = 'all' | 'available' | 'used'
 type RecordedFilter = 'all' | 'not-recorded' | 'recorded'
 
 const PAGE_SIZE = 25
 
+const generateSchema = z.object({
+  count: z
+    .string()
+    .regex(/^\d+$/, 'Enter a number from 1 to 20')
+    .refine((v) => Number(v) >= 1 && Number(v) <= 20, 'Enter a number from 1 to 20'),
+  topic: z.string(),
+})
+
 export function DevotionPassagesPage() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const [count, setCount] = useState(10)
-  const [topic, setTopic] = useState('')
   const [filter, setFilter] = usePersistedState<FilterMode>('passages.filter.used', 'available')
   const [recordedFilter, setRecordedFilter] = usePersistedState<RecordedFilter>(
     'passages.filter.recorded',
@@ -66,7 +71,7 @@ export function DevotionPassagesPage() {
     3000,
   )
 
-  const handleGenerate = async () => {
+  const handleGenerate = async (count: number, topic: string) => {
     try {
       const data = await startGenerate(() => generatePoolPassages(count, topic))
       queryClient.invalidateQueries({queryKey: queryKeys.passagesPool()})
@@ -81,13 +86,13 @@ export function DevotionPassagesPage() {
     }
   }
 
-  // Enter anywhere in the dialog's fields submits, so a topic can be typed and
-  // fired without reaching for the button.
-  const handleGenerateKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key !== 'Enter' || genState.isRunning) return
-    e.preventDefault()
-    void handleGenerate()
-  }
+  // Kept at page level so the count and topic are still there the next time the dialog opens.
+  // Enter in either field submits, so a topic can be typed and fired without reaching for the button.
+  const generateForm = useAppForm({
+    defaultValues: {count: '10', topic: ''},
+    validators: {onChange: generateSchema},
+    onSubmit: ({value}) => handleGenerate(Number(value.count), value.topic),
+  })
 
   // Optional sort by assigned devotion number (the column's sortUndefined keeps unassigned at the bottom).
   const tableSort: TableSort = devoSort === 'none' ? null : {id: 'assignedDevotion', desc: devoSort === 'desc'}
@@ -150,35 +155,37 @@ export function DevotionPassagesPage() {
           <DialogHeader>
             <DialogTitle>Generate Passages</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <Label>Number to generate</Label>
-              <Input
-                type="number"
-                min={1}
-                max={20}
-                value={count}
-                onChange={(e) => setCount(Math.min(20, Math.max(1, Number(e.target.value) || 1)))}
-                onKeyDown={handleGenerateKeyDown}
-                className="w-28"
-                disabled={genState.isRunning}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Topic (optional)</Label>
-              <Input
-                type="text"
-                value={topic}
-                onChange={(e) => setTopic(e.target.value)}
-                onKeyDown={handleGenerateKeyDown}
-                placeholder="e.g. freedom, independence (July 4th)"
-                disabled={genState.isRunning}
-              />
-            </div>
+          <form
+            id="generate-passages-form"
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (!genState.isRunning) void generateForm.handleSubmit()
+            }}
+          >
+            <generateForm.AppField name="count">
+              {(field) => (
+                <field.TextField
+                  label="Number to generate"
+                  inputMode="numeric"
+                  className="w-28"
+                  disabled={genState.isRunning}
+                />
+              )}
+            </generateForm.AppField>
+            <generateForm.AppField name="topic">
+              {(field) => (
+                <field.TextField
+                  label="Topic (optional)"
+                  placeholder="e.g. freedom, independence (July 4th)"
+                  disabled={genState.isRunning}
+                />
+              )}
+            </generateForm.AppField>
             {genState.isRunning && <AIProgress message={genState.message} progress={genState.progress} />}
-          </div>
+          </form>
           <DialogFooter showCloseButton={!genState.isRunning}>
-            <Button onClick={handleGenerate} disabled={genState.isRunning}>
+            <Button type="submit" form="generate-passages-form" disabled={genState.isRunning}>
               {genState.isRunning ? (
                 <>
                   <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />

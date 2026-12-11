@@ -1,14 +1,15 @@
 import {ConfirmDialog} from '@/components/confirm-dialog'
 import {ScriptureFindings} from '@/components/devotions/scripture-findings'
+import {useAppForm} from '@/components/form/app-form'
+import {errorText} from '@/components/form/error-text'
 import {Button} from '@/components/ui/button'
-import {DatePicker} from '@/components/ui/date-time-picker'
 import {Input} from '@/components/ui/input'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {Spinner} from '@/components/ui/spinner'
-import {Textarea} from '@/components/ui/textarea'
 import {
   type BlockCheck,
   type DevotionalBlock,
+  type Dismissal,
   type GwendolynDevotionalInput,
   type GwendolynStatus,
   type ScriptureFinding,
@@ -16,9 +17,11 @@ import {
   countOpenFindings,
   isDismissedBy,
 } from '@/lib/gwendolyn-devotion-api'
+import {useSelector} from '@tanstack/react-form'
 import {ArrowDown, ArrowUp, Plus, Trash2} from 'lucide-react'
 import {useEffect, useRef, useState} from 'react'
 import {toast} from 'sonner'
+import {z} from 'zod'
 
 interface Props {
   initial: {
@@ -43,6 +46,28 @@ interface Props {
 type ScriptureBlock = Extract<DevotionalBlock, {type: 'scripture'}>
 // What gets checked: the block plus its lead-in, the point before it, which may name the reference
 type Checkable = ScriptureBlock & {leadIn?: string}
+
+const blockText = z.string().trim().min(1, 'Enter the text, or remove this block')
+
+const devotionalSchema = z.object({
+  title: z.string().trim().min(1, 'Enter a title'),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Pick a date'),
+  blocks: z
+    .array(
+      z.discriminatedUnion('type', [
+        z.object({type: z.literal('point'), text: blockText}),
+        z.object({
+          type: z.literal('scripture'),
+          text: blockText,
+          reference: z.string(),
+          dismissals: z.custom<Dismissal[]>().optional(),
+        }),
+      ]),
+    )
+    .min(1, 'Add at least one block'),
+  hashtags: z.string(),
+  status: z.custom<GwendolynStatus>(),
+})
 
 const STATUS_OPTIONS: {value: GwendolynStatus; label: string}[] = [
   {value: 'received', label: 'Received'},
@@ -76,12 +101,19 @@ export function GwendolynDevotionalForm({
   onRegenerateHashtags,
   regenerating = false,
 }: Props) {
-  const [title, setTitle] = useState(initial.title)
-  const [date, setDate] = useState(initial.date)
-  const [blocks, setBlocks] = useState<DevotionalBlock[]>(initial.blocks)
-  const [hashtags, setHashtags] = useState(initial.hashtags)
-  const [status, setStatus] = useState<GwendolynStatus>(initial.status ?? 'received')
-  const [errors, setErrors] = useState<string[]>([])
+  const form = useAppForm({
+    defaultValues: {
+      title: initial.title,
+      date: initial.date,
+      blocks: initial.blocks,
+      hashtags: initial.hashtags,
+      status: initial.status ?? ('received' as GwendolynStatus),
+    },
+    validators: {onChange: devotionalSchema},
+    onSubmit: () => gateAndSubmit(),
+  })
+  const blocks = useSelector(form.store, (s) => s.values.blocks)
+  const setBlocks = (updater: (prev: DevotionalBlock[]) => DevotionalBlock[]) => form.setFieldValue('blocks', updater)
   const [checks, setChecks] = useState<Map<string, BlockCheck>>(() => {
     const seeded = new Map<string, BlockCheck>()
     for (const b of checkablesOf(initial.blocks)) {
@@ -201,28 +233,16 @@ export function GwendolynDevotionalForm({
     } else {
       setBlocks((prev) => [...prev, {type: 'scripture', text: '', reference: ''}])
     }
-  }
-
-  function validate(): boolean {
-    const errs: string[] = []
-    if (!title.trim()) errs.push('Title is required')
-    if (!date) errs.push('Date is required')
-    if (blocks.length === 0) errs.push('At least one block is required')
-    blocks.forEach((b, i) => {
-      if (!b.text.trim()) errs.push(`Block ${i + 1} text is empty`)
-    })
-    setErrors(errs)
-    return errs.length === 0
+    // The new block's text field mounts after the change was validated, so it would miss its error.
+    requestAnimationFrame(() => void form.validate('change'))
   }
 
   function submit() {
-    onSubmit({title, date, blocks, hashtags, status})
+    onSubmit(form.state.values)
   }
 
-  // The soft gate: open Findings ask for confirmation, never block
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    if (!validate()) return
+  // The soft gate, once the fields are valid: open Findings ask for confirmation, never block
+  async function gateAndSubmit() {
     let all = checks
     const missing = scripture.filter((b) => !checks.has(checkKey(b)))
     if (missing.length) {
@@ -241,45 +261,34 @@ export function GwendolynDevotionalForm({
 
   return (
     <>
-      <form onSubmit={handleSubmit} className="space-y-6">
-        {errors.length > 0 && (
-          <div className="rounded-md bg-destructive/10 border border-destructive/30 p-3 text-sm text-destructive space-y-1">
-            {errors.map((e, i) => (
-              <div key={i}>{e}</div>
-            ))}
-          </div>
-        )}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          void form.handleSubmit()
+        }}
+        className="space-y-6"
+      >
+        <form.AppField name="title">
+          {(field) => <field.TextField label="Title" placeholder="Devotional title" />}
+        </form.AppField>
 
-        <div className="space-y-2">
-          <label className="text-sm font-medium">Title</label>
-          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Devotional title" />
-        </div>
-
-        <div className="space-y-2">
-          <label className="text-sm font-medium">Date</label>
-          <DatePicker value={date} onChange={setDate} />
-        </div>
+        <form.AppField name="date">{(field) => <field.DateField label="Date" />}</form.AppField>
 
         {showStatus && (
-          <div className="space-y-2">
-            <label className="text-sm font-medium">Status</label>
-            <Select value={status} onValueChange={(v) => setStatus(v as GwendolynStatus)}>
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {STATUS_OPTIONS.map((o) => (
-                  <SelectItem key={o.value} value={o.value}>
-                    {o.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <form.AppField name="status">
+            {(field) => <field.SelectField label="Status" options={STATUS_OPTIONS} className="w-full" />}
+          </form.AppField>
         )}
 
         <div className="space-y-3">
           <label className="text-sm font-medium">Blocks</label>
+          <form.Subscribe
+            selector={(s) =>
+              s.submissionAttempts > 0 ? (s.fieldMeta.blocks?.errors.map(errorText).find(Boolean) ?? null) : null
+            }
+          >
+            {(error) => error && <p className="text-sm text-destructive">{error}</p>}
+          </form.Subscribe>
           {blocks.map((block, index) => (
             <div key={index} className="rounded-md border border-border p-3 space-y-2 bg-muted/20">
               <div className="flex items-center gap-2">
@@ -318,12 +327,15 @@ export function GwendolynDevotionalForm({
                 </button>
               </div>
 
-              <Textarea
-                value={block.text}
-                onChange={(e) => updateBlock(index, {text: e.target.value})}
-                placeholder={block.type === 'point' ? 'Talking point text…' : 'Scripture quote…'}
-                rows={3}
-              />
+              <form.AppField name={`blocks[${index}].text`}>
+                {(field) => (
+                  <field.TextareaField
+                    aria-label={`Block ${index + 1} text`}
+                    placeholder={block.type === 'point' ? 'Talking point text…' : 'Scripture quote…'}
+                    rows={3}
+                  />
+                )}
+              </form.AppField>
 
               {block.type === 'scripture' && (
                 <>
@@ -374,13 +386,16 @@ export function GwendolynDevotionalForm({
               </Button>
             )}
           </div>
-          <Textarea
-            value={hashtags}
-            onChange={(e) => setHashtags(e.target.value)}
-            placeholder="#Worship #Scripture …"
-            rows={3}
-          />
-          <p className="text-xs text-muted-foreground">#Faith #God #Prayer are always prepended on copy</p>
+          <form.AppField name="hashtags">
+            {(field) => (
+              <field.TextareaField
+                aria-label="Hashtags"
+                placeholder="#Worship #Scripture …"
+                rows={3}
+                description="#Faith #God #Prayer are always prepended on copy"
+              />
+            )}
+          </form.AppField>
         </div>
 
         <div className="flex items-center justify-between gap-2">

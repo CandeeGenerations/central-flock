@@ -16,8 +16,8 @@ exact version). It replaced `use-debounced-value` and the hand-written timers in
 
 - **Work that must not re-render, or code outside React:** a plain `Debouncer`
   (`new Debouncer(fn, {wait})`, then `maybeExecute()`, `cancel()`, `flush()`). `AutosaveQueue`
-  (`src/hooks/autosave-queue.ts`) debounces saves with one; `useUnsentAutosave` keeps one in `useState`
-  so typing in Compose never re-renders the page (ADR 0035).
+  (`src/hooks/autosave-queue.ts`) debounces saves with one; `useFormUnsentMessage` runs one off the form's
+  store, so typing in Compose never re-renders the page (ADR 0035).
 - **Saving work:** `useAutosave` (`src/hooks/use-autosave.ts`), which keeps one save in flight, retries
   and flushes on leave. Don't build a new debounced save from Pacer directly.
 - Import everything from `@tanstack/react-pacer`; it re-exports the core.

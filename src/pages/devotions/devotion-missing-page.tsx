@@ -176,6 +176,7 @@ export function DevotionMissingPage() {
               <Textarea
                 id="devo-notes"
                 value={analysis}
+                // oxlint-disable-next-line central-flock-forms/no-field-state-in-form -- scratch space, never saved
                 onChange={(e) => setAnalysis(e.target.value)}
                 rows={4}
                 placeholder="Scratch space — e.g. paste references from above to pick one"

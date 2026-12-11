@@ -80,6 +80,12 @@ section; the hook layer (autosave, unsaved changes, Unsent Message) moved first.
 - With autosave, a committed pick that should save now: `setFieldValue`, then `autosave.flush()`.
 - Render `<UnsavedChangesDialog blocker={blocker} onSave={…}>` as before.
 
+- **A big page whose state isn't all fields** (Compose): keep the message in one form, in the shape it
+  is saved and buffered in, and give the rest of the page accessors over it (`content`/`setContent`,
+  a `Set` view over a stored id list). Fill it from the server copy with `form.reset(…, {keepDefaultValues:
+true})` in an effect, and capture the Unsent Message baseline once the form is ready
+  (`src/pages/message-compose-page.tsx`).
+
 The devtools panel ([devtools.md](./devtools.md)) has a Form tab.
 
 ## Don't
@@ -87,5 +93,7 @@ The devtools panel ([devtools.md](./devtools.md)) has a Form tab.
 - A `useState` per field, or a hand-rolled `dirty` comparison, in a new or changed form.
 - `useForm` from `@tanstack/react-form`; use `useAppForm` (lint-enforced).
 - Hand-written validation messages in `onClick`; put the rule in the schema.
-- The old `useAutosave`, `useUnsavedChanges` or `useUnsentAutosave` in a new form: they remain only
-  for pages not converted yet.
+- `useAutosave` or `useUnsavedChanges` directly (lint-enforced outside `src/hooks`; the music service
+  editor opts out on its import lines). `useUnsentAutosave` is gone.
+- `onChange={(e) => setX(e.target.value)}` on a control inside a `<form>` (lint-enforced): render it
+  through `form.AppField`. A scratch box that is never saved can opt out with a reason.

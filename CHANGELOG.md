@@ -4,6 +4,30 @@ Each release lists the `feat`, `fix`, `perf` and `revert` commits that reached `
 before. The Release workflow (`.github/workflows/release.yaml`) writes these entries; see
 RUNBOOK.md → Releasing.
 
+## [1.5.0](https://github.com/CandeeGenerations/central-flock/compare/v1.4.0...v1.5.0) (2026-12-11)
+
+### Features
+
+* add Special Music History with undo, redo and Restore to here ([b514d33](https://github.com/CandeeGenerations/central-flock/commit/b514d338df0bfb33da0a3d4401dc9aa220f5f9fd))
+* flag generated Passages whose talking points repeat earlier ones ([#145](https://github.com/CandeeGenerations/central-flock/issues/145)) ([fd0bc84](https://github.com/CandeeGenerations/central-flock/commit/fd0bc84d9bb054ed641f17fad4bdedb525afbc06))
+* **forms:** adopt TanStack Form and Zod, rebuild the form hooks on it ([8f53e1a](https://github.com/CandeeGenerations/central-flock/commit/8f53e1aa36a84421e3c9686aa5562e2cfb1882f2))
+* let Bots read, switch and replace Specials on the Special Music Schedule ([efcdf49](https://github.com/CandeeGenerations/central-flock/commit/efcdf496fde03cc76481c0567930e7851fee4fff))
+* let Grok add Passages to the Passage Pool, with a warning for repeated talking points ([#141](https://github.com/CandeeGenerations/central-flock/issues/141)) ([02628dd](https://github.com/CandeeGenerations/central-flock/commit/02628ddb43a24038acfcf5d2a561ca7fbf9932a6))
+* pin any page to Home ([#143](https://github.com/CandeeGenerations/central-flock/issues/143)) ([c2d94b4](https://github.com/CandeeGenerations/central-flock/commit/c2d94b4b914b92f3d3de8edd8e6c2043e88aa369))
+* shared top bar with page names ([#142](https://github.com/CandeeGenerations/central-flock/issues/142)) ([5da91c2](https://github.com/CandeeGenerations/central-flock/commit/5da91c267f353c76fa2278d298a269e5a8eb4bf7))
+* show the week ahead on Home ([#144](https://github.com/CandeeGenerations/central-flock/issues/144)) ([71ca351](https://github.com/CandeeGenerations/central-flock/commit/71ca35124f46c5cce60e2a54dda1c052b8d92f9e))
+
+### Bug Fixes
+
+* bring a Special back as a one-off when its service time was deleted since ([0dea8c5](https://github.com/CandeeGenerations/central-flock/commit/0dea8c5b643f955bee7629af28bb60192bbb9d0a))
+* hide calendar events for church services in week ahead ([#149](https://github.com/CandeeGenerations/central-flock/issues/149)) ([9d9be04](https://github.com/CandeeGenerations/central-flock/commit/9d9be04e1971e10f7d828a833ba9f3cd09875db3))
+* hide church service events in Week Ahead by service name ([#154](https://github.com/CandeeGenerations/central-flock/issues/154)) ([5f8e3d9](https://github.com/CandeeGenerations/central-flock/commit/5f8e3d97ee39ef27914d1221cb2e56f924ad9866))
+* **music-schedule:** fit the service editor to narrow screens and put its fields on cards ([#147](https://github.com/CandeeGenerations/central-flock/issues/147)) ([2c0ccb8](https://github.com/CandeeGenerations/central-flock/commit/2c0ccb88c2992e41c70aae840ac0672e6e10cba2))
+* re-derive a put-back Special's status from the local date, as the roll-over does ([0bd4fdf](https://github.com/CandeeGenerations/central-flock/commit/0bd4fdf344222b4075e66c6e08bb1ccb005d576a))
+* **tables:** line up the pagination footer and drop the stray bottom border ([#146](https://github.com/CandeeGenerations/central-flock/issues/146)) ([0779b56](https://github.com/CandeeGenerations/central-flock/commit/0779b564c9b3c0437c75cc61daddf5bde050ae4c))
+* **ui:** stop dialogs growing when a writing extension attaches to a field ([#148](https://github.com/CandeeGenerations/central-flock/issues/148)) ([834cf82](https://github.com/CandeeGenerations/central-flock/commit/834cf82b8c277caed348f2428d61071000a3cf36))
+* undo puts back a sheet a Bot's switch or new song moved ([464ca10](https://github.com/CandeeGenerations/central-flock/commit/464ca1097ca895e84a44fe4b25b31cb266dca2c2))
+
 ## [1.4.0](https://github.com/CandeeGenerations/central-flock/compare/v1.3.0...v1.4.0) (2026-12-10)
 
 ### Features

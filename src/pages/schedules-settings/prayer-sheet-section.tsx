@@ -1,18 +1,18 @@
+import {useAppForm} from '@/components/form/app-form'
 import {ColorSwatches} from '@/components/prayer-sheet/color-swatches'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Input} from '@/components/ui/input'
-import {Label} from '@/components/ui/label'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Textarea} from '@/components/ui/textarea'
+import {useFormSavedCopy} from '@/hooks/use-form-saved-copy'
 import type {PrayerSheetMinistryItem, PrayerSheetSettings} from '@/lib/api'
 import {updatePrayerSheetMinistryItems, updatePrayerSheetSettings} from '@/lib/api'
 import {prayerSheetQueries} from '@/lib/queries/prayer-sheet'
 import {queryKeys} from '@/lib/query-keys'
 import {cn} from '@/lib/utils'
+import {useSelector} from '@tanstack/react-form'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Bold, GripVertical, Plus, Trash2} from 'lucide-react'
-import {useEffect, useState} from 'react'
 import {toast} from 'sonner'
 
 const SUNDAY_LABELS = ['1st Sunday', '2nd Sunday', '3rd Sunday', '4th Sunday', '5th Sunday'] as const
@@ -52,39 +52,22 @@ function ministryToDraft(items: PrayerSheetMinistryItem[]): DraftItem[] {
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 export function PrayerSheetSettingsSection() {
-  const queryClient = useQueryClient()
-
   const {data: settings, isLoading: settingsLoading} = useQuery(prayerSheetQueries.settings())
   const {data: ministryItems, isLoading: ministryLoading} = useQuery(prayerSheetQueries.ministryItems())
 
-  // ── Settings form state ──
-  const [title, setTitle] = useState('')
-  const [scriptureText, setScriptureText] = useState('')
-  const [scriptureReference, setScriptureReference] = useState('')
-  const [colors, setColors] = useState<Record<ColorKey, string>>({
-    colorSunday1: '#1D4ED8',
-    colorSunday2: '#15803D',
-    colorSunday3: '#B91C1C',
-    colorSunday4: '#B45309',
-    colorSunday5: '#6D28D9',
-  })
+  if (settingsLoading || ministryLoading || !settings) return <PageSpinner />
 
-  // oxlint-disable-next-line react/set-state-in-effect
-  useEffect(() => {
-    if (!settings) return
-    // oxlint-disable-next-line react/set-state-in-effect
-    setTitle(settings.title)
-    setScriptureText(settings.scriptureText)
-    setScriptureReference(settings.scriptureReference)
-    setColors({
-      colorSunday1: settings.colorSunday1,
-      colorSunday2: settings.colorSunday2,
-      colorSunday3: settings.colorSunday3,
-      colorSunday4: settings.colorSunday4,
-      colorSunday5: settings.colorSunday5,
-    })
-  }, [settings])
+  return (
+    <div className="max-w-2xl space-y-4">
+      <HeaderAndColorsForm settings={settings} />
+      <MinistryListForm items={ministryItems ?? []} />
+    </div>
+  )
+}
 
+/** The header text and the color rotation: one settings save, with a Save button on each card. */
+function HeaderAndColorsForm({settings}: {settings: PrayerSheetSettings}) {
+  const queryClient = useQueryClient()
   const saveSettings = useMutation({
     mutationFn: (data: Partial<PrayerSheetSettings>) => updatePrayerSheetSettings(data),
     onSuccess: () => {
@@ -93,75 +76,50 @@ export function PrayerSheetSettingsSection() {
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : 'Failed to save'),
   })
-
-  // ── Ministry list state ──
-  const [ministryDraft, setMinistryDraft] = useState<DraftItem[]>([])
-
-  useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect
-    if (ministryItems) setMinistryDraft(ministryToDraft(ministryItems))
-  }, [ministryItems])
-
-  const saveMinistry = useMutation({
-    mutationFn: (items: {text: string; bold: boolean; sortOrder: number}[]) => updatePrayerSheetMinistryItems(items),
-    onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: queryKeys.prayerSheetMinistryItems})
-      toast.success('Ministry list saved')
+  const saved = {
+    title: settings.title,
+    scriptureText: settings.scriptureText,
+    scriptureReference: settings.scriptureReference,
+    colors: {
+      colorSunday1: settings.colorSunday1,
+      colorSunday2: settings.colorSunday2,
+      colorSunday3: settings.colorSunday3,
+      colorSunday4: settings.colorSunday4,
+      colorSunday5: settings.colorSunday5,
+    } as Record<ColorKey, string>,
+  }
+  const form = useAppForm({
+    defaultValues: saved,
+    onSubmit: ({value}) => {
+      const {colors, ...text} = value
+      return saveSettings.mutateAsync({...text, ...colors}).catch(() => {})
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : 'Failed to save'),
   })
-
-  if (settingsLoading || ministryLoading) return <PageSpinner />
-
-  function addMinistryItem() {
-    setMinistryDraft((prev) => [...prev, {id: `new-${Date.now()}`, text: '', bold: false}])
-  }
-
-  function updateMinistryItem(id: string, patch: Partial<DraftItem>) {
-    setMinistryDraft((prev) => prev.map((item) => (item.id === id ? {...item, ...patch} : item)))
-  }
-
-  function removeMinistryItem(id: string) {
-    setMinistryDraft((prev) => prev.filter((item) => item.id !== id))
-  }
-
-  function handleSaveSettings() {
-    saveSettings.mutate({
-      title,
-      scriptureText,
-      scriptureReference,
-      ...colors,
-    })
-  }
+  useFormSavedCopy(form, saved)
+  const colors = useSelector(form.store, (s) => s.values.colors)
 
   return (
-    <div className="max-w-2xl space-y-4">
+    <form
+      className="space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void form.handleSubmit()
+      }}
+    >
       {/* ── Title & Scripture ── */}
       <Card>
         <CardHeader>
           <CardTitle>Header</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="space-y-1.5">
-            <Label>Title</Label>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Scripture text</Label>
-            <Textarea
-              value={scriptureText}
-              onChange={(e) => setScriptureText(e.target.value)}
-              rows={3}
-              className="resize-none"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Scripture reference</Label>
-            <Input value={scriptureReference} onChange={(e) => setScriptureReference(e.target.value)} />
-          </div>
-          <Button onClick={handleSaveSettings} disabled={saveSettings.isPending}>
-            {saveSettings.isPending ? 'Saving…' : 'Save'}
-          </Button>
+          <form.AppField name="title">{(f) => <f.TextField label="Title" />}</form.AppField>
+          <form.AppField name="scriptureText">
+            {(f) => <f.TextareaField label="Scripture text" rows={3} className="resize-none" />}
+          </form.AppField>
+          <form.AppField name="scriptureReference">{(f) => <f.TextField label="Scripture reference" />}</form.AppField>
+          <form.AppForm>
+            <form.SubmitButton>Save</form.SubmitButton>
+          </form.AppForm>
         </CardContent>
       </Card>
 
@@ -187,71 +145,111 @@ export function PrayerSheetSettingsSection() {
                     .map(([, v]) => v),
                 )
               }
-              onChange={(v) => setColors((prev) => ({...prev, [key]: v}))}
+              onChange={(v) => form.setFieldValue(`colors.${key}`, v)}
             />
           ))}
-          <Button onClick={handleSaveSettings} disabled={saveSettings.isPending} className="mt-2">
-            {saveSettings.isPending ? 'Saving…' : 'Save Colors'}
-          </Button>
+          <form.AppForm>
+            <form.SubmitButton className="mt-2">Save Colors</form.SubmitButton>
+          </form.AppForm>
         </CardContent>
       </Card>
+    </form>
+  )
+}
 
-      {/* ── Ministry list ── */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Ministry List (Back Page)</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2">
+/** The back page's ministry lines. */
+function MinistryListForm({items}: {items: PrayerSheetMinistryItem[]}) {
+  const queryClient = useQueryClient()
+  const saveMinistry = useMutation({
+    mutationFn: (rows: {text: string; bold: boolean; sortOrder: number}[]) => updatePrayerSheetMinistryItems(rows),
+    onSuccess: () => {
+      queryClient.invalidateQueries({queryKey: queryKeys.prayerSheetMinistryItems})
+      toast.success('Ministry list saved')
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : 'Failed to save'),
+  })
+  const saved = {items: ministryToDraft(items)}
+  const form = useAppForm({
+    defaultValues: saved,
+    onSubmit: ({value}) =>
+      saveMinistry.mutateAsync(value.items.map(({text, bold}, idx) => ({text, bold, sortOrder: idx}))).catch(() => {}),
+  })
+  useFormSavedCopy(form, saved)
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Ministry List (Back Page)</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <form
+          className="space-y-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void form.handleSubmit()
+          }}
+        >
           <p className="text-sm text-muted-foreground">Printed on the back of every prayer sheet. Rarely changes.</p>
-          <div className="space-y-2">
-            {ministryDraft.map((item, idx) => (
-              <div key={item.id} className="flex items-center gap-2">
-                <GripVertical className="w-4 h-4 text-muted-foreground/40 shrink-0" />
-                <span className="text-xs text-muted-foreground w-5 text-right shrink-0">{idx + 1}.</span>
-                <Input
-                  className={cn('flex-1', item.bold && 'font-bold')}
-                  value={item.text}
-                  onChange={(e) => updateMinistryItem(item.id, {text: e.target.value})}
-                />
-                <Button
-                  variant={item.bold ? 'secondary' : 'ghost'}
-                  size="icon-sm"
-                  className="shrink-0"
-                  aria-pressed={item.bold}
-                  onClick={() => updateMinistryItem(item.id, {bold: !item.bold})}
-                  title="Toggle bold"
-                >
-                  <Bold className="w-3.5 h-3.5" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  className="text-muted-foreground hover:text-destructive shrink-0"
-                  onClick={() => removeMinistryItem(item.id)}
-                  title="Remove line"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </Button>
+          <form.Field name="items" mode="array">
+            {(list) => (
+              <div className="space-y-2">
+                {list.state.value.map((item, idx) => (
+                  <div key={item.id} className="flex items-center gap-2">
+                    <GripVertical className="w-4 h-4 text-muted-foreground/40 shrink-0" />
+                    <span className="text-xs text-muted-foreground w-5 text-right shrink-0">{idx + 1}.</span>
+                    <form.Field name={`items[${idx}].text`}>
+                      {(f) => (
+                        <Input
+                          aria-label={`Line ${idx + 1}`}
+                          className={cn('flex-1', item.bold && 'font-bold')}
+                          value={f.state.value}
+                          onChange={(e) => f.handleChange(e.target.value)}
+                          onBlur={f.handleBlur}
+                        />
+                      )}
+                    </form.Field>
+                    <Button
+                      type="button"
+                      variant={item.bold ? 'secondary' : 'ghost'}
+                      size="icon-sm"
+                      className="shrink-0"
+                      aria-pressed={item.bold}
+                      onClick={() => form.setFieldValue(`items[${idx}].bold`, !item.bold)}
+                      title="Toggle bold"
+                    >
+                      <Bold className="w-3.5 h-3.5" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      className="text-muted-foreground hover:text-destructive shrink-0"
+                      onClick={() => list.removeValue(idx)}
+                      title="Remove line"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            )}
+          </form.Field>
           <div className="flex gap-2 pt-2">
-            <Button variant="outline" size="sm" onClick={addMinistryItem}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => form.pushFieldValue('items', {id: `new-${Date.now()}`, text: '', bold: false})}
+            >
               <Plus className="w-3.5 h-3.5 mr-1" />
               Add item
             </Button>
-            <Button
-              size="sm"
-              onClick={() =>
-                saveMinistry.mutate(ministryDraft.map(({text, bold}, idx) => ({text, bold, sortOrder: idx})))
-              }
-              disabled={saveMinistry.isPending}
-            >
-              {saveMinistry.isPending ? 'Saving…' : 'Save Ministry List'}
-            </Button>
+            <form.AppForm>
+              <form.SubmitButton size="sm">Save Ministry List</form.SubmitButton>
+            </form.AppForm>
           </div>
-        </CardContent>
-      </Card>
-    </div>
+        </form>
+      </CardContent>
+    </Card>
   )
 }

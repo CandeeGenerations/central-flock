@@ -132,6 +132,10 @@ is not documented. Sources: [xAI connectors](https://docs.x.ai/grok/connectors),
     last 50 pool Passages" to the same full-history, shared-verse and talking-point rules as the
     MCP tools (revisits excluded), so both sources follow one rule. Revisit retiring it after a few
     months of using Grok.
+    - **Built:** the generator reads the full history (as a cached prompt block) and every
+      generated Passage goes through `checkPassageRepeats` in `server/services/passage-bots.ts`,
+      the add tool's check. A one-off Passage on a devotion shows its warning in a toast; scan
+      auto-fill keeps a warned Passage in the pool and tries one more round for its place.
 
 15. **Two releases, read-only first** (decided 2026-12-08). Grok connects only to production, so
     its first use is on real data, and the first release can't change anything:

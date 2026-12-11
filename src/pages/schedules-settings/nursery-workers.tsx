@@ -238,20 +238,18 @@ export function NurseryWorkersPane() {
             containerClassName="sm:max-w-sm"
           />
         </CardContent>
-        <div className="overflow-x-auto border-t">
-          <DataTable
-            paging={{page: page, onPageChange: setPage, pageSize: PAGE_SIZE, noun: 'workers'}}
-            footerClassName="px-4"
-            data={filtered}
-            columns={columns}
-            getRowId={(worker) => String(worker.id)}
-            rowClassName={(tableRow) => {
-              const worker = tableRow.original
-              return cn('hover:bg-muted/50', !worker.isActive && 'text-muted-foreground')
-            }}
-            emptyMessage={debouncedSearch ? 'No workers match your search.' : 'No workers yet. Add one to get started.'}
-          />
-        </div>
+        <DataTable
+          containerClassName="overflow-x-auto border-t"
+          paging={{page: page, onPageChange: setPage, pageSize: PAGE_SIZE, noun: 'workers'}}
+          data={filtered}
+          columns={columns}
+          getRowId={(worker) => String(worker.id)}
+          rowClassName={(tableRow) => {
+            const worker = tableRow.original
+            return cn('hover:bg-muted/50', !worker.isActive && 'text-muted-foreground')
+          }}
+          emptyMessage={debouncedSearch ? 'No workers match your search.' : 'No workers yet. Add one to get started.'}
+        />
       </Card>
 
       <NurseryWorkerForm

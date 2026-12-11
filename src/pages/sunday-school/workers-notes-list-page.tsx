@@ -181,21 +181,17 @@ export function WorkersNotesListPage() {
             containerClassName="sm:max-w-sm"
           />
         </CardContent>
-        <div className="overflow-x-auto border-t">
-          <DataTable
-            paging={{page: page, onPageChange: setPage, pageSize: PAGE_SIZE, noun: 'editions'}}
-            footerClassName="px-4"
-            data={filtered}
-            columns={columns}
-            getRowId={(e) => String(e.id)}
-            onRowClick={(e) => navigate({to: '/schedules/sunday-school/$id', params: {id: String(e.id)}})}
-            emptyMessage={
-              editions?.length
-                ? 'No editions match your search.'
-                : 'No editions yet. Click "New Edition" to create one.'
-            }
-          />
-        </div>
+        <DataTable
+          containerClassName="overflow-x-auto border-t"
+          paging={{page: page, onPageChange: setPage, pageSize: PAGE_SIZE, noun: 'editions'}}
+          data={filtered}
+          columns={columns}
+          getRowId={(e) => String(e.id)}
+          onRowClick={(e) => navigate({to: '/schedules/sunday-school/$id', params: {id: String(e.id)}})}
+          emptyMessage={
+            editions?.length ? 'No editions match your search.' : 'No editions yet. Click "New Edition" to create one.'
+          }
+        />
       </Card>
 
       <ConfirmDialog

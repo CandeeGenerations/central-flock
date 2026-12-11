@@ -38,7 +38,9 @@ desc: false})`, then `sort` / `onSortChange`. `allowUnsorted` adds a third click
 - Clickable rows are focusable, and Enter opens them.
 - **Hidden columns:** `columnVisibility={{subcode: false}}`; the page owns and persists the choice.
 - `meta`: `headerClassName`, `cellClassName`, `align`, `stopRowClick`. Also `rowClassName`, `emptyMessage`;
-  `containerClassName` / `footerClassName` fit it into a Card.
+  `containerClassName` fits it into a Card: pass the wrapper classes there (`overflow-x-auto border-t`) rather than
+  wrapping `DataTable` in a `div`, so the pagination footer stays a Card child and gets the Card's gap. The footer
+  already lines up with the cells; `footerClassName` is only for extra classes.
 
 ## Don't
 

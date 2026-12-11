@@ -502,7 +502,12 @@ export function DevotionDetailPage() {
         bibleReference: passage.bibleReference,
         talkingPoints: passage.talkingPoints,
       })
-      toast.success('Passage generated')
+      const [repeat] = passage.warnings
+      if (repeat) {
+        toast.warning(`Passage generated, but its points are like ${repeat.earlier}'s`, {description: repeat.reason})
+      } else {
+        toast.success('Passage generated')
+      }
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Generation failed')
     }

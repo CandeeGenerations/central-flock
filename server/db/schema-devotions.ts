@@ -78,4 +78,12 @@ export const generatedPassages = sqliteTable('generated_passages', {
     .default(sql`(datetime('now'))`)
     .notNull(),
   usedAt: text('used_at'),
+  // Where the Passage came from (plans/central-flock-mcp.md decision 11): a Bot ('grok'), the in-app
+  // generator ('claude') or typed in by hand ('manual'). Rows from before the column are 'claude'.
+  source: text('source', {enum: ['grok', 'claude', 'manual']})
+    .default('claude')
+    .notNull(),
+  // What the add tool found when the Passage was added (decisions 7 and 9): JSON PassageWarning[].
+  // Scan auto-fill skips a Passage with any, so it is only ever used by choosing it.
+  warnings: text('warnings').default('[]').notNull(),
 })

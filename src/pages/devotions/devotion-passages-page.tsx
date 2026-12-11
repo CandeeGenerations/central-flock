@@ -1,5 +1,6 @@
 import {AIProgress} from '@/components/ai-progress'
 import {ConfirmDialog} from '@/components/confirm-dialog'
+import {PassageSourceBadge, PassageWarningBadge} from '@/components/devotions/passage-badges'
 import {PageHeader} from '@/components/page-header'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
@@ -69,7 +70,11 @@ export function DevotionPassagesPage() {
     try {
       const data = await startGenerate(() => generatePoolPassages(count, topic))
       queryClient.invalidateQueries({queryKey: queryKeys.passagesPool()})
-      toast.success(`Generated ${data.generated} passages`)
+      if (data.similar > 0) {
+        toast.warning(`Generated ${data.generated} passages; ${data.similar} repeat earlier points and are marked`)
+      } else {
+        toast.success(`Generated ${data.generated} passages`)
+      }
       setGenerateOpen(false)
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Generation failed')
@@ -233,7 +238,6 @@ export function DevotionPassagesPage() {
               allowUnsorted
               paging={{page, onPageChange: setPage, pageSize: PAGE_SIZE, noun: 'passages'}}
               onRowClick={(p) => navigate({to: '/devotions/passages/$id', params: {id: String(p.id)}})}
-              footerClassName="px-4"
             />
           )}
         </div>
@@ -281,7 +285,11 @@ const passageColumns = column.columns([
     meta: {cellClassName: 'font-medium max-w-48'},
     cell: ({row}) => (
       <>
-        {row.original.title}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {row.original.title}
+          <PassageSourceBadge source={row.original.source} />
+          <PassageWarningBadge warnings={row.original.warnings} />
+        </div>
         {row.original.notes && <div className="text-xs text-muted-foreground font-normal">{row.original.notes}</div>}
       </>
     ),

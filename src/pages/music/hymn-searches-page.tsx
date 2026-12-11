@@ -126,7 +126,6 @@ export function HymnSearchesPage() {
           onRowClick={(s) => navigate({to: '/music/hymns/searches/$id', params: {id: String(s.id)}})}
           emptyMessage="No hymn suggestions yet."
           containerClassName="overflow-x-auto border-t"
-          footerClassName="px-4"
         />
       </Card>
 

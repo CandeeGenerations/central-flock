@@ -268,7 +268,6 @@ export function TemplatesPage() {
                     </>
                   }
                   containerClassName="overflow-x-auto border-t"
-                  footerClassName="px-4"
                 />
               </>
             )}
@@ -531,7 +530,6 @@ function VariablesTab() {
             paging={{page, onPageChange: setPage, pageSize, noun: 'variables'}}
             emptyMessage="No global variables yet. Add one above."
             containerClassName="overflow-x-auto border-t"
-            footerClassName="px-4"
           />
         </>
       )}

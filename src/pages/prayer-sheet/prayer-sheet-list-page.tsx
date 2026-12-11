@@ -201,23 +201,21 @@ export function PrayerSheetListPage() {
             </SelectContent>
           </Select>
         </CardContent>
-        <div className="overflow-x-auto border-t">
-          <DataTable
-            paging={{
-              page,
-              onPageChange: setPage,
-              pageSize: data?.limit ?? 25,
-              total: data?.total ?? 0,
-              noun: 'editions',
-            }}
-            footerClassName="px-4"
-            data={data?.items ?? []}
-            columns={columns}
-            getRowId={(edition) => String(edition.id)}
-            onRowClick={(edition) => navigate({to: '/prayer-sheet/$id', params: {id: String(edition.id)}})}
-            emptyMessage="No editions yet. Create one to get started."
-          />
-        </div>
+        <DataTable
+          containerClassName="overflow-x-auto border-t"
+          paging={{
+            page,
+            onPageChange: setPage,
+            pageSize: data?.limit ?? 25,
+            total: data?.total ?? 0,
+            noun: 'editions',
+          }}
+          data={data?.items ?? []}
+          columns={columns}
+          getRowId={(edition) => String(edition.id)}
+          onRowClick={(edition) => navigate({to: '/prayer-sheet/$id', params: {id: String(edition.id)}})}
+          emptyMessage="No editions yet. Create one to get started."
+        />
       </Card>
 
       <PhotoImportDialog open={importOpen} onOpenChange={setImportOpen} />

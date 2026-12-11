@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "e66b9a6b-c3f4-4c03-8522-be865f17dc2b",
+  "id": "a193fdde-0432-495c-afa0-06e22e8ff992",
   "prevId": "1589715b-c20b-4203-8077-8a5edc182564",
   "tables": {
     "recorders": {
@@ -2430,8 +2430,8 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "pins": {
-      "name": "pins",
+    "pinned_items": {
+      "name": "pinned_items",
       "columns": {
         "id": {
           "name": "id",
@@ -2440,16 +2440,16 @@
           "notNull": true,
           "autoincrement": true
         },
-        "path": {
-          "name": "path",
+        "type": {
+          "name": "type",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
         },
-        "label": {
-          "name": "label",
-          "type": "text",
+        "item_id": {
+          "name": "item_id",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
@@ -2470,15 +2470,7 @@
           "default": "(datetime('now'))"
         }
       },
-      "indexes": {
-        "pins_path_unique": {
-          "name": "pins_path_unique",
-          "columns": [
-            "path"
-          ],
-          "isUnique": true
-        }
-      },
+      "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
@@ -3055,6 +3047,22 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'claude'"
+        },
+        "warnings": {
+          "name": "warnings",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'[]'"
         }
       },
       "indexes": {},

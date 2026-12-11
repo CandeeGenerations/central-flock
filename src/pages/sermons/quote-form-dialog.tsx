@@ -1,10 +1,9 @@
 import {ConfirmDialog} from '@/components/confirm-dialog'
+import {useAppForm} from '@/components/form/app-form'
 import {Button} from '@/components/ui/button'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
-import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {ScrollArea} from '@/components/ui/scroll-area'
-import {Textarea} from '@/components/ui/textarea'
 import {queryKeys} from '@/lib/query-keys'
 import {
   type Quote,
@@ -14,10 +13,22 @@ import {
   createQuote,
   updateQuote,
 } from '@/lib/quotes-api'
+import {useSelector} from '@tanstack/react-form'
 import {useMutation, useQueryClient} from '@tanstack/react-query'
 import {Sparkles} from 'lucide-react'
 import {useState} from 'react'
 import {toast} from 'sonner'
+import {z} from 'zod'
+
+const quoteSchema = z.object({
+  title: z.string().trim().min(1, 'Give the quote a title'),
+  author: z.string(),
+  capturedBy: z.string(),
+  dateDisplay: z.string(),
+  summary: z.string().trim().min(1, 'Add a short summary'),
+  quoteText: z.string().trim().min(1, 'Paste the quote'),
+  tagsRaw: z.string(),
+})
 
 interface QuoteFormDialogProps {
   open: boolean
@@ -30,50 +41,9 @@ function QuoteFormDialogInner({open, onOpenChange, quote}: QuoteFormDialogProps)
   const qc = useQueryClient()
   const isEdit = !!quote
 
-  // Initialize state from props — remounting (via key) resets these.
-  const [title, setTitle] = useState(quote?.title ?? '')
-  const [author, setAuthor] = useState(quote?.author ?? '')
-  const [capturedBy, setCapturedBy] = useState(quote?.capturedBy ?? '')
-  const [dateDisplay, setDateDisplay] = useState(quote?.dateDisplay ?? '')
-  const [summary, setSummary] = useState(quote?.summary ?? '')
-  const [quoteText, setQuoteText] = useState(quote?.quoteText ?? '')
-  const [tagsRaw, setTagsRaw] = useState(quote?.tags.join(', ') ?? '')
-
-  const [aiConfirmOpen, setAiConfirmOpen] = useState(false)
-
-  const aiMutation = useMutation({
-    mutationFn: () => aiTagQuote(quoteText),
-    onSuccess: (result) => {
-      setSummary(result.summary)
-      setTagsRaw(result.tags.join(', '))
-      toast.success('AI tags applied')
-    },
-    onError: (err) => toast.error(err instanceof Error ? err.message : 'AI tagging failed'),
-  })
-
-  const requestAiTags = () => {
-    if (tagsRaw.trim().length > 0) {
-      setAiConfirmOpen(true)
-    } else {
-      aiMutation.mutate()
-    }
-  }
-
   const mutation = useMutation({
-    mutationFn: async () => {
-      const tags = tagsRaw
-        .split(',')
-        .map((t) => t.trim())
-        .filter(Boolean)
-
-      if (isEdit && quote) {
-        const input: QuoteUpdateInput = {title, author, capturedBy, dateDisplay, summary, quoteText, tags}
-        return updateQuote(quote.id, input)
-      } else {
-        const input: QuoteCreateInput = {title, author, capturedBy, dateDisplay, summary, quoteText, tags}
-        return createQuote(input)
-      }
-    },
+    mutationFn: async (input: QuoteCreateInput & QuoteUpdateInput) =>
+      isEdit && quote ? updateQuote(quote.id, input) : createQuote(input),
     onSuccess: () => {
       qc.invalidateQueries({queryKey: queryKeys.quotes})
       if (isEdit && quote) qc.invalidateQueries({queryKey: queryKeys.quote(quote.id)})
@@ -85,13 +55,47 @@ function QuoteFormDialogInner({open, onOpenChange, quote}: QuoteFormDialogProps)
     },
   })
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!title.trim() || !summary.trim() || !quoteText.trim()) {
-      toast.error('Title, summary, and quote text are required')
-      return
+  // Remounting (via key) starts the form from the quote again.
+  const form = useAppForm({
+    defaultValues: {
+      title: quote?.title ?? '',
+      author: quote?.author ?? '',
+      capturedBy: quote?.capturedBy ?? '',
+      dateDisplay: quote?.dateDisplay ?? '',
+      summary: quote?.summary ?? '',
+      quoteText: quote?.quoteText ?? '',
+      tagsRaw: quote?.tags.join(', ') ?? '',
+    },
+    validators: {onChange: quoteSchema},
+    onSubmit: ({value}) => {
+      const {tagsRaw, ...fields} = value
+      const tags = tagsRaw
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean)
+      return mutation.mutateAsync({...fields, tags}).catch(() => {})
+    },
+  })
+  const quoteText = useSelector(form.store, (s) => s.values.quoteText)
+
+  const [aiConfirmOpen, setAiConfirmOpen] = useState(false)
+
+  const aiMutation = useMutation({
+    mutationFn: () => aiTagQuote(form.getFieldValue('quoteText')),
+    onSuccess: (result) => {
+      form.setFieldValue('summary', result.summary)
+      form.setFieldValue('tagsRaw', result.tags.join(', '))
+      toast.success('AI tags applied')
+    },
+    onError: (err) => toast.error(err instanceof Error ? err.message : 'AI tagging failed'),
+  })
+
+  const requestAiTags = () => {
+    if (form.getFieldValue('tagsRaw').trim().length > 0) {
+      setAiConfirmOpen(true)
+    } else {
+      aiMutation.mutate()
     }
-    mutation.mutate()
   }
 
   return (
@@ -102,66 +106,49 @@ function QuoteFormDialogInner({open, onOpenChange, quote}: QuoteFormDialogProps)
             <DialogTitle>{isEdit ? 'Edit Quote' : 'Add Quote'}</DialogTitle>
           </DialogHeader>
           <ScrollArea className="max-h-[70vh] pr-4">
-            <form id="quote-form-inner" onSubmit={handleSubmit} className="space-y-4 py-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="qf-title">Title *</Label>
-                <Input
-                  id="qf-title"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Quote title"
-                />
-              </div>
+            <form
+              id="quote-form-inner"
+              onSubmit={(e) => {
+                e.preventDefault()
+                void form.handleSubmit()
+              }}
+              className="space-y-4 py-2"
+            >
+              <form.AppField name="title">
+                {(f) => <f.TextField id="qf-title" label="Title *" placeholder="Quote title" />}
+              </form.AppField>
               <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="qf-author">Author</Label>
-                  <Input
-                    id="qf-author"
-                    value={author}
-                    onChange={(e) => setAuthor(e.target.value)}
-                    placeholder="Cited author"
+                <form.AppField name="author">
+                  {(f) => <f.TextField id="qf-author" label="Author" placeholder="Cited author" />}
+                </form.AppField>
+                <form.AppField name="capturedBy">
+                  {(f) => <f.TextField id="qf-captured-by" label="Captured By" placeholder="e.g. Tyler Candee" />}
+                </form.AppField>
+              </div>
+              <form.AppField name="dateDisplay">
+                {(f) => <f.TextField id="qf-date" label="Date" placeholder="e.g. Apr 13, 2026" />}
+              </form.AppField>
+              <form.AppField name="summary">
+                {(f) => (
+                  <f.TextareaField
+                    id="qf-summary"
+                    label="Summary *"
+                    placeholder="Brief summary of the quote's theme"
+                    rows={3}
                   />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="qf-captured-by">Captured By</Label>
-                  <Input
-                    id="qf-captured-by"
-                    value={capturedBy}
-                    onChange={(e) => setCapturedBy(e.target.value)}
-                    placeholder="e.g. Tyler Candee"
+                )}
+              </form.AppField>
+              <form.AppField name="quoteText">
+                {(f) => (
+                  <f.TextareaField
+                    id="qf-text"
+                    label="Quote Text *"
+                    placeholder={`The quote body...\n◇ Author Name`}
+                    rows={6}
+                    className="font-mono text-sm"
                   />
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="qf-date">Date</Label>
-                <Input
-                  id="qf-date"
-                  value={dateDisplay}
-                  onChange={(e) => setDateDisplay(e.target.value)}
-                  placeholder="e.g. Apr 13, 2026"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="qf-summary">Summary *</Label>
-                <Textarea
-                  id="qf-summary"
-                  value={summary}
-                  onChange={(e) => setSummary(e.target.value)}
-                  placeholder="Brief summary of the quote's theme"
-                  rows={3}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="qf-text">Quote Text *</Label>
-                <Textarea
-                  id="qf-text"
-                  value={quoteText}
-                  onChange={(e) => setQuoteText(e.target.value)}
-                  placeholder={`The quote body...\n◇ Author Name`}
-                  rows={6}
-                  className="font-mono text-sm"
-                />
-              </div>
+                )}
+              </form.AppField>
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="qf-tags">Tags</Label>
@@ -177,22 +164,19 @@ function QuoteFormDialogInner({open, onOpenChange, quote}: QuoteFormDialogProps)
                     {aiMutation.isPending ? 'Generating…' : 'AI Tags'}
                   </Button>
                 </div>
-                <Input
-                  id="qf-tags"
-                  value={tagsRaw}
-                  onChange={(e) => setTagsRaw(e.target.value)}
-                  placeholder="Comma-separated: Faith, Prayer, Wisdom"
-                />
+                <form.AppField name="tagsRaw">
+                  {(f) => <f.TextField id="qf-tags" placeholder="Comma-separated: Faith, Prayer, Wisdom" />}
+                </form.AppField>
               </div>
             </form>
           </ScrollArea>
           <DialogFooter>
-            <Button variant="outline" onClick={() => onOpenChange(false)}>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" form="quote-form-inner" disabled={mutation.isPending}>
-              {mutation.isPending ? 'Saving…' : isEdit ? 'Save Changes' : 'Add Quote'}
-            </Button>
+            <form.AppForm>
+              <form.SubmitButton form="quote-form-inner">{isEdit ? 'Save Changes' : 'Add Quote'}</form.SubmitButton>
+            </form.AppForm>
           </DialogFooter>
         </DialogContent>
       </Dialog>

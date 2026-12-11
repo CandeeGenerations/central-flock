@@ -125,6 +125,7 @@ export function SelectField({
   options,
   placeholder,
   searchable,
+  creatable,
   className,
 }: {
   label?: React.ReactNode
@@ -132,6 +133,8 @@ export function SelectField({
   options: {value: string; label: string}[]
   placeholder?: string
   searchable?: boolean
+  /** Lets the person type a value that isn't in the list (SearchableSelect's "Add …" row). */
+  creatable?: boolean
   className?: string
 }) {
   const {field, error, errorId} = useVisibleError()
@@ -147,6 +150,7 @@ export function SelectField({
         options={options}
         placeholder={placeholder}
         searchable={searchable}
+        creatable={creatable}
         className={className}
       />
     </FieldShell>

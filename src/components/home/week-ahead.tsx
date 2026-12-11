@@ -217,79 +217,89 @@ function ServiceBlock({service}: {service: WeekAheadService}) {
       {service.time && <span className="font-normal text-muted-foreground"> · {formatHHmm(service.time)}</span>}
     </span>
   )
+  // The whole card opens the service (its Service Order, else its week's Music Schedule): the title's
+  // link stretches over the card, and the song, Special and nursery links sit above it.
+  const cardLink = 'block after:absolute after:inset-0 after:rounded-md'
   return (
-    <div className="rounded-md border px-3 py-2 space-y-1">
-      {service.musicScheduleId ? (
+    <div className="relative rounded-md border px-3 py-2 space-y-1 transition-colors hover:bg-muted/40">
+      {service.musicScheduleId && service.musicServiceId ? (
         <Link
-          to="/schedules/music/$id"
-          params={{id: String(service.musicScheduleId)}}
-          className="block hover:underline underline-offset-2"
+          to="/schedules/music/$id/service/$serviceId"
+          params={{id: String(service.musicScheduleId), serviceId: String(service.musicServiceId)}}
+          className={cardLink}
         >
+          {title}
+        </Link>
+      ) : service.musicScheduleId ? (
+        <Link to="/schedules/music/$id" params={{id: String(service.musicScheduleId)}} className={cardLink}>
           {title}
         </Link>
       ) : (
         title
       )}
-      {!service.meeting ? (
-        <p className="text-xs text-muted-foreground">Not meeting this week</p>
-      ) : (
-        <>
-          <ServiceLine icon={Music}>
-            {service.songs === null ? (
-              <Link to="/schedules/music" className="text-muted-foreground hover:underline underline-offset-2">
-                No Music Schedule yet
-              </Link>
-            ) : service.songs.length === 0 ? (
-              <span className="text-muted-foreground">No songs yet</span>
-            ) : (
-              service.songs.map((song, i) => (
-                <span key={i}>
-                  {i > 0 && <span className="text-muted-foreground"> · </span>}
-                  {song.ref && <span className="text-muted-foreground">{song.ref} </span>}
-                  {song.title}
-                </span>
-              ))
-            )}
-          </ServiceLine>
-          {service.special && (
-            <ServiceLine icon={Mic}>
-              <Link
-                to="/special-music/$id"
-                params={{id: String(service.special.scheduleId)}}
-                className="hover:underline underline-offset-2"
-              >
-                {SPECIAL_KIND[service.special.type] ?? 'Special'}
-                {service.special.performers.length > 0 && (
-                  <span className="text-muted-foreground"> · {service.special.performers.join(', ')}</span>
-                )}
-              </Link>
-              {service.special.doubleBooked && (
-                <span className="ml-1.5 inline-flex items-center gap-0.5 text-amber-700 dark:text-amber-400">
-                  <AlertTriangle className="h-3 w-3" />
-                  Double Booking
-                </span>
+      {/* Above the stretched link: a click on plain text falls through to the card, a link takes its own. */}
+      <div className="relative z-10 space-y-1 pointer-events-none [&_a]:pointer-events-auto">
+        {!service.meeting ? (
+          <p className="text-xs text-muted-foreground">Not meeting this week</p>
+        ) : (
+          <>
+            <ServiceLine icon={Music}>
+              {service.songs === null ? (
+                <Link to="/schedules/music" className="text-muted-foreground hover:underline underline-offset-2">
+                  No Music Schedule yet
+                </Link>
+              ) : service.songs.length === 0 ? (
+                <span className="text-muted-foreground">No songs yet</span>
+              ) : (
+                service.songs.map((song, i) => (
+                  <span key={i}>
+                    {i > 0 && <span className="text-muted-foreground"> · </span>}
+                    {song.ref && <span className="text-muted-foreground">{song.ref} </span>}
+                    {song.title}
+                  </span>
+                ))
               )}
             </ServiceLine>
-          )}
-          {service.hasNursery && (
-            <ServiceLine icon={Baby}>
-              {service.nursery && service.nursery.workers.length > 0 ? (
+            {service.special && (
+              <ServiceLine icon={Mic}>
                 <Link
-                  to="/nursery/$id"
-                  params={{id: String(service.nursery.scheduleId)}}
+                  to="/special-music/$id"
+                  params={{id: String(service.special.scheduleId)}}
                   className="hover:underline underline-offset-2"
                 >
-                  {service.nursery.workers.join(', ')}
+                  {SPECIAL_KIND[service.special.type] ?? 'Special'}
+                  {service.special.performers.length > 0 && (
+                    <span className="text-muted-foreground"> · {service.special.performers.join(', ')}</span>
+                  )}
                 </Link>
-              ) : (
-                <Link to="/nursery" className="text-muted-foreground hover:underline underline-offset-2">
-                  No nursery set
-                </Link>
-              )}
-            </ServiceLine>
-          )}
-        </>
-      )}
+                {service.special.doubleBooked && (
+                  <span className="ml-1.5 inline-flex items-center gap-0.5 text-amber-700 dark:text-amber-400">
+                    <AlertTriangle className="h-3 w-3" />
+                    Double Booking
+                  </span>
+                )}
+              </ServiceLine>
+            )}
+            {service.hasNursery && (
+              <ServiceLine icon={Baby}>
+                {service.nursery && service.nursery.workers.length > 0 ? (
+                  <Link
+                    to="/nursery/$id"
+                    params={{id: String(service.nursery.scheduleId)}}
+                    className="hover:underline underline-offset-2"
+                  >
+                    {service.nursery.workers.join(', ')}
+                  </Link>
+                ) : (
+                  <Link to="/nursery" className="text-muted-foreground hover:underline underline-offset-2">
+                    No nursery set
+                  </Link>
+                )}
+              </ServiceLine>
+            )}
+          </>
+        )}
+      </div>
     </div>
   )
 }

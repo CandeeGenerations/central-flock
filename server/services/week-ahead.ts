@@ -34,6 +34,8 @@ export interface WeekService {
   meeting: boolean
   /** The week's Music Schedule, or null when that week has none yet. */
   musicScheduleId: number | null
+  /** The service's own Service Order in that Music Schedule, which the service card opens; null when it has none. */
+  musicServiceId: number | null
   /** The service's songs in order; null when there is no Music Schedule for the week. */
   songs: WeekSong[] | null
   /** Kind and performers, never the song (Tyler, 2026-12-10). */
@@ -164,6 +166,7 @@ function weekServices(days: string[]): WeekService[] {
       serviceTimeId: service.serviceTimeId,
       meeting: service.meeting,
       musicScheduleId: weekId,
+      musicServiceId: service.id,
       songs: songsByService.get(service.id) ?? [],
       special: null,
       nursery: null,
@@ -184,6 +187,7 @@ function weekServices(days: string[]): WeekService[] {
         serviceTimeId: st.id,
         meeting: true,
         musicScheduleId: weekId,
+        musicServiceId: null,
         songs: weekId ? [] : null,
         special: null,
         nursery: null,
@@ -263,6 +267,7 @@ function weekServices(days: string[]): WeekService[] {
         serviceTimeId: sm.serviceTimeId,
         meeting: true,
         musicScheduleId: weekFor(sm.date),
+        musicServiceId: null,
         songs: weekFor(sm.date) ? [] : null,
         special,
         nursery: null,

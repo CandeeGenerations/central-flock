@@ -1,4 +1,5 @@
 import {AIProgress} from '@/components/ai-progress'
+import {PassageSourceBadge, PassageWarningBadge} from '@/components/devotions/passage-badges'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
@@ -197,6 +198,8 @@ function PassagePickerModal({
                 >
                   <div className="flex items-center gap-2">
                     <span className="font-medium text-sm truncate">{p.title}</span>
+                    <PassageSourceBadge source={p.source} />
+                    <PassageWarningBadge warnings={p.warnings} />
                     {p.recorded && (
                       <Badge variant="outline" className="text-green-700 border-green-300 shrink-0">
                         Recorded

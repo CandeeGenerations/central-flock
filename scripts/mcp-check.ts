@@ -3,8 +3,10 @@
  * decision 13): the MCP SDK's own client discovers the OAuth server, registers, signs in through the
  * consent page (clicked in a headless browser), lists its tools and calls each read tool. It runs
  * each write Area's tools in a round trip that leaves nothing behind (the calendar's: add, edit, look
- * up, delete; Special Music's: switch and switch back, change notes and put them back), except one prayer chain Draft named "mcp-check", reused on later runs (a Bot can't
- * delete Drafts). Then it refreshes its token, and checks that the old refresh token no longer works.
+ * up, delete; Special Music's: switch and switch back, change notes and put them back), except two
+ * things a Bot can't delete: one prayer chain Draft named "mcp-check", reused on later runs, and one
+ * Passage named "mcp-check" per run. Then it refreshes its token, and checks that the old refresh
+ * token no longer works.
  *
  *   pnpm mcp:check                                   # the local dev server (pnpm dev)
  *   pnpm mcp:check https://<pr-environment>.up.railway.app
@@ -205,6 +207,23 @@ async function main() {
       if ((back.changes as {after: Cell}[])[0].after.notes !== found.cells[0].notes)
         throw new Error('notes not put back')
     }
+  }
+  // Devotions — add Passages: a Bot can't delete a Passage, so each run adds one named "mcp-check"
+  // (delete it from the pool page). One broken entry shows the rest of a batch still goes in.
+  if (has('add_passages')) {
+    const added = await call('add_passages', {
+      passages: [
+        {
+          reference: 'Jn 10:11',
+          title: 'mcp-check',
+          talkingPoints: ['mcp-check one', 'mcp-check two', 'mcp-check three'],
+        },
+        {reference: 'Hezekiah 1:1', title: 'mcp-check broken', talkingPoints: ['a', 'b', 'c']},
+      ],
+    })
+    const results = added.results as {ok: boolean; reference: string}[]
+    if (!results[0].ok || results[0].reference !== 'John 10:11') throw new Error('add_passages did not add it')
+    if (results[1].ok) throw new Error('add_passages took a reference that is not in the Bible')
   }
   await client.close()
 

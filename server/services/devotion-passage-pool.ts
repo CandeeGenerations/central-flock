@@ -4,6 +4,7 @@ import {db, schema} from '../db/index.js'
 import {parseReference, referenceKeys} from '../lib/bible-reference.js'
 import {HttpError} from '../lib/http-error.js'
 import {generateDevotionPassage} from './devotion-generation.js'
+import {parseWarnings} from './passage-bots.js'
 
 // The passage pool: AI-generated devotion passages waiting to be assigned to a devotion. Served by
 // the server functions in src/lib/server-fns/devotions.functions.ts. Generation is a Claude call
@@ -98,6 +99,7 @@ export function listPoolPassages(query: {used?: unknown; limit?: unknown}) {
 
   return rows.map((r) => ({
     ...r,
+    warnings: parseWarnings(r.warnings),
     scriptureUsageCount: usageCounts.get(r.bibleReference) ?? 0,
     assignedDevotion: r.devotionId != null ? (devotionById.get(r.devotionId) ?? null) : null,
   }))
@@ -173,11 +175,12 @@ export function assignPoolPassage(passageId: number, devotionId: number) {
 export async function pullPassagesForScan(body: {count?: unknown}) {
   const count = Math.min(Math.max(Number(body.count) || 1, 1), 30)
 
-  // Pull available passages from pool, preferring recorded ones first
+  // Pull available passages from pool, preferring recorded ones first. A Passage with a warning
+  // (talking points like an earlier use's) is skipped: it is only ever used by choosing it.
   const available = db
     .select()
     .from(schema.generatedPassages)
-    .where(eq(schema.generatedPassages.used, false))
+    .where(and(eq(schema.generatedPassages.used, false), eq(schema.generatedPassages.warnings, '[]')))
     .orderBy(desc(schema.generatedPassages.recorded), asc(schema.generatedPassages.createdAt))
     .limit(count)
     .all()
@@ -226,12 +229,18 @@ export function updatePoolPassage(
   const b = body as Partial<Record<'title' | 'bibleReference' | 'talkingPoints' | 'subcode', string | null>> & {
     recorded?: boolean | null
   }
+  const bibleReference = b.bibleReference ?? passage.bibleReference
+  const talkingPoints = b.talkingPoints ?? passage.talkingPoints
+  // A warning is about the points as a Bot added them: once you rewrite the points or change the
+  // verse, it no longer applies, and scan auto-fill can use the Passage again.
+  const rewritten = bibleReference !== passage.bibleReference || talkingPoints !== passage.talkingPoints
   return db
     .update(schema.generatedPassages)
     .set({
       title: b.title ?? passage.title,
-      bibleReference: b.bibleReference ?? passage.bibleReference,
-      talkingPoints: b.talkingPoints ?? passage.talkingPoints,
+      bibleReference,
+      talkingPoints,
+      ...(rewritten ? {warnings: '[]'} : {}),
       subcode: b.subcode !== undefined ? b.subcode || null : passage.subcode,
       recorded: b.recorded ?? passage.recorded,
     })

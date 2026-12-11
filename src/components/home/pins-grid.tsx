@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import {navGroups} from '@/lib/nav-config'
+import {usePathName} from '@/lib/page-name'
 import {type Pin, removePin, renamePin, reorderPins} from '@/lib/pins-api'
 import {pinQueries} from '@/lib/queries/pins'
 import {queryKeys} from '@/lib/query-keys'
@@ -142,6 +143,10 @@ function PinTile({
   // `?add=1` comes back as the number the route's schema expects.
   const [pathname, query] = pin.path.split(/\?(.*)/s)
   const search = query ? router.options.parseSearch(`?${query}`) : undefined
+  // A Pin to a page under another (a Nursery Schedule's December 2026) names that page above its label.
+  const {crumbs} = usePathName(pathname, search)
+  const above = crumbs.at(-2)
+  const parent = above?.href && above.label !== pin.label ? above.label : null
 
   return (
     <div
@@ -162,8 +167,11 @@ function PinTile({
         <span className="rounded-md bg-primary/10 p-1 sm:p-1.5 shrink-0">
           {createElement(pinIcon(pin.path), {className: 'h-4 w-4 text-primary'})}
         </span>
-        <span className="line-clamp-2 text-sm font-medium leading-tight sm:truncate sm:leading-normal">
-          {pin.label}
+        <span className="min-w-0">
+          {parent && <span className="block truncate text-xs text-muted-foreground">{parent}</span>}
+          <span className="line-clamp-2 text-sm font-medium leading-tight sm:block sm:truncate sm:leading-normal">
+            {pin.label}
+          </span>
         </span>
       </Link>
       <DropdownMenu>

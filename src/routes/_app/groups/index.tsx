@@ -11,7 +11,7 @@ export const Route = createFileRoute('/_app/groups/')({
   }),
   // Daily core: kept in the main chunk (ADR 0036).
   codeSplitGroupings: [],
-  // The Groups collection the page queries live (Phase 8 pilot).
+  // The Groups collection the page queries live.
   loader: ({context}) => collectionsFor(context.queryClient).groups.preload(),
   component: GroupsPage,
 })

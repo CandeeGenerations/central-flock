@@ -129,7 +129,7 @@ export function GroupsPage() {
     name: string
   } | null>(null)
 
-  // Phase 8 pilot: the groups come from the Groups collection (TanStack DB), filtered by a live query.
+  // The groups come from the Groups collection (TanStack DB), filtered by a live query.
   const {groups: groupsCollection} = useCollections()
   const {data: allGroups = [], isLoading} = useLiveQuery({query: (q) => q.from({group: groupsCollection})})
   const {data: filteredGroups = []} = useLiveQuery({

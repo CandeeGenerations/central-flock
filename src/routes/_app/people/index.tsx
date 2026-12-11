@@ -13,7 +13,7 @@ export const Route = createFileRoute('/_app/people/')({
   }),
   // Daily core: kept in the main chunk (ADR 0036).
   codeSplitGroupings: [],
-  // Every person (the People collection the list queries live, Phase 8 pilot), and the groups for
+  // Every person (the People collection the list queries live), and the groups for
   // the Add Person dialog.
   loader: ({context}) =>
     Promise.all([collectionsFor(context.queryClient).people.preload(), preloadQuery(context, groupsQueries.list())]),

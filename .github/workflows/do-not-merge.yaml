@@ -1,7 +1,6 @@
 name: Do Not Merge
 
 # Every newly opened PR gets the existing "1. do not merge" label, whoever opens it, and the PR's head
-# The status context stays "Do not merge label": the branch ruleset requires it by that name.
 # commit gets a "Do not merge label" commit status that fails while the label is on. With that status
 # required in the branch ruleset, a PR can't merge until Tyler takes the label off (which re-runs this).
 # It's a commit status, not a failing job, because Railway skips the PR environment's deploy when any
@@ -11,6 +10,7 @@ name: Do Not Merge
 # Labeling and checking share one job because a label added with the workflow token fires no
 # `labeled` event, so a separate check could pass before the label lands.
 # PRs from forks get a read-only token, which can neither label nor post the status.
+# The status keeps its "Do not merge label" name, which the branch ruleset requires.
 
 on:
   pull_request:

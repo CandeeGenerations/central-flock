@@ -77,7 +77,8 @@ export function groupByDay(data: WeekAheadData, today: string, nowHHmm: string):
   const serviceNames = new Map<string, string[]>()
   for (const s of data.services) {
     const name = s.name.trim().toLowerCase()
-    if (name) serviceNames.set(s.date, [...(serviceNames.get(s.date) ?? []), name])
+    // 'Service' is the server's placeholder for an unnamed service: it would match "Memorial Service".
+    if (name && name !== 'service') serviceNames.set(s.date, [...(serviceNames.get(s.date) ?? []), name])
   }
   for (const event of data.events) {
     const d = parseUTC(event.startDate)
@@ -86,9 +87,9 @@ export function groupByDay(data: WeekAheadData, today: string, nowHHmm: string):
       : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
     // An all-day event is stored at UTC midnight: its date is the UTC date, not the local one.
     const date = event.allDay ? event.startDate.slice(0, 10) : localIso(d)
-    const title = event.title.toLowerCase()
+    const title = ` ${event.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `
     if (!event.allDay && serviceSlots.has(`${date} ${time}`)) continue
-    if (serviceNames.get(date)?.some((name) => title.includes(name))) continue
+    if (serviceNames.get(date)?.some((name) => title.includes(` ${name.replace(/[^a-z0-9]+/g, ' ').trim()} `))) continue
     push(date, {kind: 'event', sort: time, event})
   }
   for (const message of data.scheduledMessages) {

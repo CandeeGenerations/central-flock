@@ -212,7 +212,6 @@ export function QuotesPage() {
               )
             }
             containerClassName="overflow-x-auto border-t"
-            footerClassName="px-4"
           />
         </Card>
 

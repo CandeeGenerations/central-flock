@@ -186,19 +186,17 @@ export function NurserySchedulesPage() {
             containerClassName="sm:max-w-sm"
           />
         </CardContent>
-        <div className="overflow-x-auto border-t">
-          <DataTable
-            paging={{page: page, onPageChange: setPage, pageSize: PAGE_SIZE, noun: 'schedules'}}
-            footerClassName="px-4"
-            data={filtered}
-            columns={columns}
-            getRowId={(schedule) => String(schedule.id)}
-            onRowClick={(schedule) => navigate({to: '/nursery/$id', params: {id: String(schedule.id)}})}
-            emptyMessage={
-              debouncedSearch ? 'No schedules match your search.' : 'No schedules yet. Generate one to get started.'
-            }
-          />
-        </div>
+        <DataTable
+          containerClassName="overflow-x-auto border-t"
+          paging={{page: page, onPageChange: setPage, pageSize: PAGE_SIZE, noun: 'schedules'}}
+          data={filtered}
+          columns={columns}
+          getRowId={(schedule) => String(schedule.id)}
+          onRowClick={(schedule) => navigate({to: '/nursery/$id', params: {id: String(schedule.id)}})}
+          emptyMessage={
+            debouncedSearch ? 'No schedules match your search.' : 'No schedules yet. Generate one to get started.'
+          }
+        />
       </Card>
 
       {/* Generate Schedule Dialog */}

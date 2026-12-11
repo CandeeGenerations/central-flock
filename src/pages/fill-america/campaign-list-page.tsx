@@ -242,32 +242,31 @@ export function FillAmericaCampaignListPage() {
       <Card size="sm">
         <CardContent className="space-y-3 p-4">
           <SearchInput value={search} onChange={setSearch} placeholder="Search campaigns…" />
-          <div className="overflow-x-auto">
-            <DataTable
-              data={filtered}
-              paging={{
-                page,
-                onPageChange: setPage,
-                pageSize: size,
-                noun: 'campaigns',
-                sizeOptions: CAMPAIGNS_PAGE_SIZES,
-                onPageSizeChange: (next) => {
-                  setSize(next)
-                  setPage(1)
-                },
-              }}
-              getCellProps={(cell) => {
-                const c = cell.row.original
-                if (cell.column.id === 'participants') return {style: heatParticipants(c.uniqueParticipants)}
-                if (cell.column.id === 'tracts') return {style: heatTracts(c.tracts)}
-                if (cell.column.id === 'doorHangers') return {style: heatHangers(c.doorHangers)}
-              }}
-              columns={columns}
-              getRowId={(c) => String(c.id)}
-              onRowClick={(c) => navigate({to: '/fill-america/$id', params: {id: String(c.id)}})}
-              emptyMessage={q ? 'No campaigns match that search.' : 'No campaigns yet. Create one to get started.'}
-            />
-          </div>
+          <DataTable
+            containerClassName="overflow-x-auto"
+            data={filtered}
+            paging={{
+              page,
+              onPageChange: setPage,
+              pageSize: size,
+              noun: 'campaigns',
+              sizeOptions: CAMPAIGNS_PAGE_SIZES,
+              onPageSizeChange: (next) => {
+                setSize(next)
+                setPage(1)
+              },
+            }}
+            getCellProps={(cell) => {
+              const c = cell.row.original
+              if (cell.column.id === 'participants') return {style: heatParticipants(c.uniqueParticipants)}
+              if (cell.column.id === 'tracts') return {style: heatTracts(c.tracts)}
+              if (cell.column.id === 'doorHangers') return {style: heatHangers(c.doorHangers)}
+            }}
+            columns={columns}
+            getRowId={(c) => String(c.id)}
+            onRowClick={(c) => navigate({to: '/fill-america/$id', params: {id: String(c.id)}})}
+            emptyMessage={q ? 'No campaigns match that search.' : 'No campaigns yet. Create one to get started.'}
+          />
         </CardContent>
       </Card>
 

@@ -280,7 +280,6 @@ export function SermonsPage() {
           onRowClick={(s) => navigate({to: '/sermons/social/$id', params: {id: String(s.id)}})}
           emptyMessage="No sermons yet. Upload a transcript to get started."
           containerClassName="overflow-x-auto border-t"
-          footerClassName="px-4"
         />
       </Card>
 

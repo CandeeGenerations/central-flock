@@ -238,7 +238,6 @@ export function DevotionPassagesPage() {
               allowUnsorted
               paging={{page, onPageChange: setPage, pageSize: PAGE_SIZE, noun: 'passages'}}
               onRowClick={(p) => navigate({to: '/devotions/passages/$id', params: {id: String(p.id)}})}
-              footerClassName="px-4"
             />
           )}
         </div>

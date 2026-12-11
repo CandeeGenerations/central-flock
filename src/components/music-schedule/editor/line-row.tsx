@@ -69,7 +69,7 @@ export function LineRow({
         ref={setNodeRef}
         style={style}
         className={cn(
-          'group bg-background flex items-center gap-1 rounded border border-dashed px-1',
+          'group bg-card flex items-center gap-1 rounded border border-dashed px-1',
           isDragging && 'z-10 shadow-lg',
         )}
         onClick={(e) => e.target === e.currentTarget && onSelect(!selected)}
@@ -90,7 +90,7 @@ export function LineRow({
       style={style}
       data-line-key={line.key}
       className={cn(
-        'group bg-background rounded border',
+        'group @container bg-card rounded border',
         selected && 'ring-ring/40 ring-2',
         line.highlight && 'bg-yellow-50 dark:bg-yellow-950/30',
         isDragging && 'relative z-10 shadow-lg',
@@ -117,7 +117,7 @@ export function LineRow({
             <Input
               data-suffix-input={line.key}
               aria-label="Suffix"
-              className={cn(INPUT_SIZE, 'text-muted-foreground w-40 shrink-0')}
+              className={cn(INPUT_SIZE, 'text-muted-foreground w-32 shrink-0 @lg:w-40')}
               placeholder={selected ? '(x2)' : ''}
               value={line.suffix}
               onChange={(e) => onChange({suffix: e.target.value})}
@@ -154,7 +154,7 @@ export function LineRow({
             onChange={(e) => onChange({text: e.target.value})}
           />
         )}
-        <span className="text-muted-foreground hidden w-24 shrink-0 truncate text-right text-[11px] sm:inline">
+        <span className="text-muted-foreground hidden w-24 shrink-0 truncate text-right text-[11px] @xl:inline">
           {line.kind === 'note' ? 'Note' : ROLE_LABELS[line.role]}
         </span>
         <div className={actionsClass}>

@@ -70,7 +70,11 @@ export function DevotionPassagesPage() {
     try {
       const data = await startGenerate(() => generatePoolPassages(count, topic))
       queryClient.invalidateQueries({queryKey: queryKeys.passagesPool()})
-      toast.success(`Generated ${data.generated} passages`)
+      if (data.similar > 0) {
+        toast.warning(`Generated ${data.generated} passages; ${data.similar} repeat earlier points and are marked`)
+      } else {
+        toast.success(`Generated ${data.generated} passages`)
+      }
       setGenerateOpen(false)
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Generation failed')

@@ -12,10 +12,16 @@ vi.mock('../db/index.js', async () => ({
   },
   schema: await vi.importActual('../db/schema.js'),
 }))
-const ai = vi.hoisted(() => ({key: false, reply: '', calls: 0}))
+// `ai.generated` is what the in-app generator gets back, one reply per call, in order.
+const ai = vi.hoisted(() => ({key: false, reply: '', calls: 0, generated: [] as string[], systems: [] as unknown[]}))
 vi.mock('../lib/anthropic-client.js', () => ({
   hasAnthropicKey: () => ai.key,
-  createMessage: async () => {
+  requireAnthropicKey: () => {},
+  createMessage: async (feature: string, params: {system?: unknown}) => {
+    if (feature === 'devotion-generation') {
+      ai.systems.push(params.system)
+      return {content: [{type: 'text', text: ai.generated.shift() ?? ''}], stop_reason: 'end_turn'}
+    }
     ai.calls++
     return {content: [{type: 'text', text: ai.reply}]}
   },
@@ -36,7 +42,7 @@ beforeAll(async () => {
 beforeEach(() => {
   db = openMemoryDb(ddl)
   holder.db = db
-  Object.assign(ai, {key: false, reply: '', calls: 0})
+  Object.assign(ai, {key: false, reply: '', calls: 0, generated: [], systems: []})
   db.insert(schema.devotions)
     .values({
       number: 1,
@@ -129,6 +135,62 @@ describe('addPassagesForBot', () => {
       passage({reference: 'Romans 8:28-29'}),
     ])
     expect(results[1]).toMatchObject({warnings: [{earlier: expect.stringMatching(/^Pool Passage #\d+$/)}]})
+  })
+})
+
+const generatedReply = (verse: string, points: string[]) =>
+  `<title>A Generated Passage</title>\n<verse>${verse}</verse>\n<points>\n${points.map((p) => `- ${p}`).join('\n')}\n</points>`
+const REPEATED = ['The good shepherd gives his life', 'He knows his sheep by name', 'His sheep follow his voice']
+const FRESH = ['A hireling runs from the wolf', 'Jesus stays when danger comes', 'His care costs him everything']
+
+describe('the in-app generator follows the same repeat rules', () => {
+  it('flags generated pool Passages whose points repeat an earlier use, and keeps fresh ones clean', async () => {
+    ai.generated = [generatedReply('John 10:11', REPEATED), generatedReply('Jn 10:11-14', FRESH)]
+    const result = await pool.generatePoolPassages({count: 2})
+    expect(result).toMatchObject({generated: 2, similar: 1})
+    const rows = db.select().from(schema.generatedPassages).all()
+    expect(rows.map((r) => r.source)).toEqual(['claude', 'claude'])
+    expect(rows.map((r) => r.bibleReference)).toEqual(['John 10:11', 'John 10:11-14'])
+    expect(JSON.parse(rows[0].warnings)).toMatchObject([{earlier: 'Devotion #1 (2026-01-04)', method: 'word-overlap'}])
+    expect(rows[1].warnings).toBe('[]')
+  })
+
+  it('checks a later Passage in a run against an earlier one', async () => {
+    ai.generated = [generatedReply('Romans 8:28', FRESH), generatedReply('Romans 8:28-29', FRESH)]
+    const result = await pool.generatePoolPassages({count: 2})
+    expect(result.passages[1].warnings).toMatchObject([{earlier: expect.stringMatching(/^Pool Passage #\d+$/)}])
+  })
+
+  it('gives the generator the full history, every speaker and the pool, as a cached block', async () => {
+    db.insert(schema.devotions)
+      .values({number: 2, date: '2026-01-05', devotionType: 'guest', guestSpeaker: 'Ann', bibleReference: 'Ruth 1:16'})
+      .run()
+    db.insert(schema.devotions)
+      .values({number: 3, date: '2026-01-06', devotionType: 'revisit', bibleReference: 'Jonah 2:9'})
+      .run()
+    db.insert(schema.generatedPassages)
+      .values({title: 'Pooled', bibleReference: 'Micah 6:8', talkingPoints: '- a\n- b\n- c'})
+      .run()
+    ai.generated = [generatedReply('Psalm 23:1', FRESH)]
+    await pool.generatePoolPassages({count: 1})
+    const [, history] = ai.systems[0] as {text: string; cache_control?: unknown}[]
+    expect(history.cache_control).toEqual({type: 'ephemeral'})
+    expect(history.text).toContain('John 10:11')
+    expect(history.text).toContain('Ruth 1:16')
+    expect(history.text).toContain('Micah 6:8')
+    expect(history.text).not.toContain('Jonah 2:9')
+  })
+
+  it('returns warnings with a one-off Passage, and scan auto-fill leaves a repeated one in the pool', async () => {
+    ai.generated = [generatedReply('John 10:11', REPEATED)]
+    expect((await pool.generateOnePassage()).warnings).toHaveLength(1)
+    expect(db.select().from(schema.generatedPassages).all()).toHaveLength(0)
+
+    ai.generated = [generatedReply('John 10:11', REPEATED), generatedReply('Psalm 23:1', FRESH)]
+    const pulled = await pool.pullPassagesForScan({count: 1})
+    expect(pulled).toMatchObject({fromPool: 0, generated: 1, similar: 1})
+    expect(pulled.passages[0].bibleReference).toBe('Psalm 23:1')
+    expect(db.select().from(schema.generatedPassages).all()).toHaveLength(2)
   })
 })
 

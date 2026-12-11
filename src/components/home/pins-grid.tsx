@@ -14,14 +14,22 @@ import {type Pin, removePin, renamePin, reorderPins} from '@/lib/pins-api'
 import {pinQueries} from '@/lib/queries/pins'
 import {queryKeys} from '@/lib/query-keys'
 import {cn} from '@/lib/utils'
-import {DndContext, type DragEndEvent, MouseSensor, closestCenter, useSensor, useSensors} from '@dnd-kit/core'
+import {
+  DndContext,
+  type DragEndEvent,
+  MouseSensor,
+  closestCenter,
+  useDndMonitor,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core'
 import {SortableContext, arrayMove, rectSortingStrategy, useSortable} from '@dnd-kit/sortable'
 import {CSS} from '@dnd-kit/utilities'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, type LinkProps, useRouter} from '@tanstack/react-router'
 import {ArrowDown, ArrowUp, Home, MoreHorizontal, Pencil, Pin as PinIcon, PinOff} from 'lucide-react'
 import type {LucideIcon} from 'lucide-react'
-import {createElement, useState} from 'react'
+import {createElement, useRef, useState} from 'react'
 import {toast} from 'sonner'
 import {z} from 'zod'
 
@@ -139,6 +147,17 @@ function PinTile({
 }) {
   const router = useRouter()
   const {listeners, setNodeRef, transform, transition, isDragging} = useSortable({id: pin.id})
+  // Dropping a dragged tile ends in a click on its link: that click must not open the Pin. The flag
+  // outlives the drag by a moment, so the click that follows the drop still sees it.
+  const dragged = useRef(false)
+  const settle = () => setTimeout(() => (dragged.current = false), 100)
+  useDndMonitor({
+    onDragStart: ({active}) => {
+      if (active.id === pin.id) dragged.current = true
+    },
+    onDragEnd: settle,
+    onDragCancel: settle,
+  })
   // The stored address carries its search string; the router parses it the way it parses a URL, so
   // `?add=1` comes back as the number the route's schema expects.
   const [pathname, query] = pin.path.split(/\?(.*)/s)
@@ -162,6 +181,12 @@ function PinTile({
       <Link
         to={pathname as LinkProps['to']}
         search={search as LinkProps['search']}
+        onClickCapture={(e) => {
+          if (!dragged.current) return
+          e.preventDefault()
+          e.stopPropagation()
+          dragged.current = false
+        }}
         className="flex min-w-0 flex-1 items-center gap-2 px-2 py-2 sm:gap-3 sm:px-3 sm:py-2.5"
       >
         <span className="rounded-md bg-primary/10 p-1 sm:p-1.5 shrink-0">

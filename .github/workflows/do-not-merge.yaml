@@ -1,6 +1,6 @@
 name: Do Not Merge
 
-# Every newly opened PR gets the existing "do not merge" label, whoever opens it, and the PR's head
+# Every newly opened PR gets the existing "1. do not merge" label, whoever opens it, and the PR's head
 # commit gets a "Do not merge label" commit status that fails while the label is on. With that status
 # required in the branch ruleset, a PR can't merge until Tyler takes the label off (which re-runs this).
 # It's a commit status, not a failing job, because Railway skips the PR environment's deploy when any
@@ -10,6 +10,7 @@ name: Do Not Merge
 # Labeling and checking share one job because a label added with the workflow token fires no
 # `labeled` event, so a separate check could pass before the label lands.
 # PRs from forks get a read-only token, which can neither label nor post the status.
+# The status keeps its "Do not merge label" name, which the branch ruleset requires.
 
 on:
   pull_request:
@@ -37,17 +38,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/labels" -f 'labels[]=do not merge' --silent
+        run: gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/labels" -f 'labels[]=1. do not merge' --silent
       - name: Set the status from the label
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          if gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/labels" --jq '.[].name' | grep -qx 'do not merge'; then
-            state=failure description='Remove the "do not merge" label to allow merging'
+          if gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/labels" --jq '.[].name' | grep -Fqx '1. do not merge'; then
+            state=failure description='Remove the "1. do not merge" label to allow merging'
           else
-            state=success description='No "do not merge" label'
+            state=success description='No "1. do not merge" label'
           fi
           echo "$description"
           gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" -f state="$state" -f context='Do not merge label' \

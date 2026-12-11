@@ -3,6 +3,8 @@ import {Checkbox} from '@/components/ui/checkbox'
 import {DatePicker} from '@/components/ui/date-time-picker'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
+import {MultiSelect} from '@/components/ui/multi-select'
+import {PersonPicker} from '@/components/ui/person-picker'
 import {SearchableSelect} from '@/components/ui/searchable-select'
 import {Textarea} from '@/components/ui/textarea'
 import {useSelector} from '@tanstack/react-form'
@@ -151,6 +153,54 @@ export function SelectField({
   )
 }
 
+/** A `MultiSelect` bound to a string array field. */
+export function MultiSelectField({
+  label,
+  description,
+  ...props
+}: Omit<React.ComponentProps<typeof MultiSelect>, 'value' | 'onValueChange'> & {
+  label?: React.ReactNode
+  description?: React.ReactNode
+}) {
+  const {field, error, errorId} = useVisibleError()
+  return (
+    <FieldShell id={field.name} label={label} description={description} error={error} errorId={errorId}>
+      <MultiSelect
+        {...props}
+        value={(field.state.value as string[] | undefined) ?? []}
+        onValueChange={(v) => {
+          field.handleChange(v)
+          field.handleBlur()
+        }}
+      />
+    </FieldShell>
+  )
+}
+
+/** A `PersonPicker` bound to a contact id field (null for none). */
+export function PersonField({
+  label,
+  description,
+  ...props
+}: Omit<React.ComponentProps<typeof PersonPicker>, 'value' | 'onChange'> & {
+  label?: React.ReactNode
+  description?: React.ReactNode
+}) {
+  const {field, error, errorId} = useVisibleError()
+  return (
+    <FieldShell id={field.name} label={label} description={description} error={error} errorId={errorId}>
+      <PersonPicker
+        {...props}
+        value={(field.state.value as number | null | undefined) ?? null}
+        onChange={(v) => {
+          field.handleChange(v)
+          field.handleBlur()
+        }}
+      />
+    </FieldShell>
+  )
+}
+
 /** A `DatePicker` bound to a `yyyy-mm-dd` string field ('' for none). */
 export function DateField({
   label,
@@ -196,8 +246,9 @@ export function CheckboxField({label, id}: {label: React.ReactNode; id?: string}
 }
 
 /**
- * The form's submit button: disabled while submitting or while a shown error blocks it. Put it
- * inside `<form.AppForm>`, in a `<form>` whose onSubmit calls `form.handleSubmit()`.
+ * The form's submit button. Disabled while submitting, or while an error is showing. An error that
+ * isn't showing yet (a field not reached) leaves it enabled, so pressing it reveals what's missing.
+ * Put it inside `<form.AppForm>`, in a `<form>` whose onSubmit calls `form.handleSubmit()`.
  */
 export function SubmitButton({
   children,
@@ -205,10 +256,14 @@ export function SubmitButton({
   ...props
 }: Omit<React.ComponentProps<typeof Button>, 'type'> & {pendingLabel?: React.ReactNode}) {
   const form = useFormContext()
-  const canSubmit = useSelector(form.store, (s) => s.canSubmit)
   const isSubmitting = useSelector(form.store, (s) => s.isSubmitting)
+  const errorShowing = useSelector(form.store, (s) => {
+    const submitted = s.submissionAttempts > 0
+    const metas = Object.values(s.fieldMeta as Record<string, {isBlurred?: boolean; errors?: unknown[]} | undefined>)
+    return metas.some((m) => m && (m.isBlurred || submitted) && (m.errors ?? []).some((e) => errorText(e)))
+  })
   return (
-    <Button {...props} type="submit" disabled={props.disabled || !canSubmit || isSubmitting}>
+    <Button {...props} type="submit" disabled={props.disabled || errorShowing || isSubmitting}>
       {isSubmitting ? pendingLabel : children}
     </Button>
   )

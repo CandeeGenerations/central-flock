@@ -9,7 +9,7 @@ section; the hook layer (autosave, unsaved changes, Unsent Message) moved first.
 
 - **`useAppForm`** from `@/components/form/app-form`, never `useForm` directly. It carries the shared
   field components (`TextField` (with an optional `format`, such as a phone mask), `TextareaField`,
-  `SelectField`, `DateField`, `CheckboxField`) and `SubmitButton`, which show a field's first error
+  `SelectField`, `MultiSelectField`, `DateField`, `PersonField`, `CheckboxField`) and `SubmitButton`, which show a field's first error
   once it has been left or a submit was tried.
 
   ```tsx
@@ -34,6 +34,19 @@ section; the hook layer (autosave, unsaved changes, Unsent Message) moved first.
   `src/pages/sunday-school-roll/roll-view-page.tsx` does.
 - **Reading values to render** (a preview that follows typing): `useSelector(form.store, (s) => …)`,
   selecting only what the component needs.
+- **Save-button forms on settings pages:** `useFormSavedCopy(form, saved)` reseeds the form when the
+  server copy changes and returns whether the values differ, for enabling Save
+  (`src/pages/schedules-settings/shared.tsx`).
+- **Fields that save when left** (settings that never had a Save button): a form-level
+  `listeners: {onBlur: ({formApi}) => void save(validFields(schema, formApi.state.values))}`, where
+  `save` sends only what changed. `validFields` (`src/components/form/valid-fields.ts`) drops the
+  fields that fail the schema, so one invalid field doesn't block saving the others (`handleSubmit`
+  would). Don't reseed after each save: the values already match, and a reset would drop typing in
+  the next field (`src/pages/schedules-settings/fair-booth-section.tsx`).
+- **Lists edited as a whole** (footer blocks, bullets): one array field rendered by a plain
+  `{value, onChange}` list component inside `<form.Field>`.
+- **What stays plain state:** search and filter boxes, and one-field click-to-edit cells in a table
+  (rename a household, edit a variable in its row). They have nothing to validate or submit.
 - **Fields shared by two forms** (Add Person and the person page's editor): `withForm` with the
   schema and default values, rendered as `<PersonFields form={form} … />`
   (`src/components/people/person-form.tsx`).

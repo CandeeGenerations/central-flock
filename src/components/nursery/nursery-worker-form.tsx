@@ -1,11 +1,11 @@
+import {useAppForm} from '@/components/form/app-form'
 import {Button} from '@/components/ui/button'
 import {Checkbox} from '@/components/ui/checkbox'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
-import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
-import {PersonPicker} from '@/components/ui/person-picker'
 import type {NurseryWorker, ServiceConfig} from '@/lib/nursery-api'
-import {useState} from 'react'
+import {useSelector} from '@tanstack/react-form'
+import {z} from 'zod'
 
 interface WorkerFormProps {
   open: boolean
@@ -23,156 +23,163 @@ interface WorkerFormProps {
   isPending?: boolean
 }
 
-export function NurseryWorkerForm({open, onOpenChange, onSave, worker, serviceConfig, isPending}: WorkerFormProps) {
-  const allServices = serviceConfig.filter((s) => s.active).sort((a, b) => a.sortOrder - b.sortOrder)
+type ServiceRow = {serviceTimeId: number; enabled: boolean; maxPerMonth: string}
 
-  const [personId, setPersonId] = useState<number | null>(worker?.personId ?? null)
-  const [name, setName] = useState(worker?.name || '')
-  const [maxPerMonth, setMaxPerMonth] = useState(worker?.maxPerMonth ?? 4)
-  const [allowMultiplePerDay, setAllowMultiplePerDay] = useState(worker?.allowMultiplePerDay ?? false)
-  const [services, setServices] = useState<Record<number, {enabled: boolean; maxPerMonth: string}>>(() =>
-    buildServiceState(allServices, worker),
-  )
+const wholeNumber = (min: number, max: number, message: string) =>
+  z
+    .string()
+    .trim()
+    .refine((v) => /^\d+$/.test(v) && Number(v) >= min && Number(v) <= max, message)
 
-  function buildServiceState(list: ServiceConfig[], w?: NurseryWorker | null) {
-    return list.reduce<Record<number, {enabled: boolean; maxPerMonth: string}>>((acc, svc) => {
-      const existing = w?.services.find((s) => s.serviceTimeId === svc.serviceTimeId)
-      acc[svc.serviceTimeId] = {enabled: !!existing, maxPerMonth: existing?.maxPerMonth?.toString() || ''}
-      return acc
-    }, {})
-  }
+const workerSchema = z.object({
+  personId: z
+    .number()
+    .nullable()
+    .refine((v) => v != null, 'Pick a contact'),
+  name: z.string(),
+  maxPerMonth: wholeNumber(1, 20, 'Enter 1 to 20'),
+  allowMultiplePerDay: z.boolean(),
+  services: z.array(
+    z
+      .object({serviceTimeId: z.number(), enabled: z.boolean(), maxPerMonth: z.string()})
+      // Only a ticked service's limit is checked: an unticked row's box is hidden and isn't saved.
+      .superRefine((row, ctx) => {
+        const v = row.maxPerMonth.trim()
+        if (!row.enabled || v === '' || (/^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 10)) return
+        ctx.addIssue({code: 'custom', path: ['maxPerMonth'], message: 'Enter 1 to 10, or leave it blank'})
+      }),
+  ),
+})
 
-  // Reset form when dialog opens with new worker
-  function resetForm() {
-    setPersonId(worker?.personId ?? null)
-    setName(worker?.name || '')
-    setMaxPerMonth(worker?.maxPerMonth ?? 4)
-    setAllowMultiplePerDay(worker?.allowMultiplePerDay ?? false)
-    setServices(buildServiceState(allServices, worker))
-  }
+function buildServiceState(list: ServiceConfig[], w?: NurseryWorker | null): ServiceRow[] {
+  return list.map((svc) => {
+    const existing = w?.services.find((s) => s.serviceTimeId === svc.serviceTimeId)
+    return {serviceTimeId: svc.serviceTimeId, enabled: !!existing, maxPerMonth: existing?.maxPerMonth?.toString() || ''}
+  })
+}
 
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
-    if (personId == null) return
-
-    const enabledServices = allServices
-      .filter((svc) => services[svc.serviceTimeId]?.enabled)
-      .map((svc) => ({
-        serviceTimeId: svc.serviceTimeId,
-        maxPerMonth: services[svc.serviceTimeId].maxPerMonth ? Number(services[svc.serviceTimeId].maxPerMonth) : null,
-      }))
-
-    onSave({
-      personId,
-      name: name.trim() ? name.trim() : null,
-      maxPerMonth,
-      allowMultiplePerDay,
-      services: enabledServices,
-    })
-  }
-
+export function NurseryWorkerForm({open, onOpenChange, ...props}: WorkerFormProps) {
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(v) => {
-        if (v) resetForm()
-        onOpenChange(v)
-      }}
-    >
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{worker ? 'Edit Worker' : 'Add Worker'}</DialogTitle>
+          <DialogTitle>{props.worker ? 'Edit Worker' : 'Add Worker'}</DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label>Contact</Label>
-            <PersonPicker value={personId} onChange={setPersonId} placeholder="Select contact..." />
-            <p className="text-xs text-muted-foreground">
-              A nursery worker is always a contact — that is what lets us catch her being scheduled to sing during a
-              service she is working.
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="name">Prints as (optional)</Label>
-            <Input
-              id="name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Leave blank to use the contact's name"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="maxPerMonth">Max times per month</Label>
-            <Input
-              id="maxPerMonth"
-              type="number"
-              min={1}
-              max={20}
-              value={maxPerMonth}
-              onChange={(e) => setMaxPerMonth(Number(e.target.value))}
-            />
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Checkbox
-              id="allowMultiple"
-              checked={allowMultiplePerDay}
-              onCheckedChange={(c) => setAllowMultiplePerDay(c === true)}
-            />
-            <Label htmlFor="allowMultiple" className="text-sm">
-              Allow multiple services on the same day
-            </Label>
-          </div>
-
-          <div className="space-y-3">
-            <Label>Eligible Services</Label>
-            {allServices.map((svc) => (
-              <div key={svc.serviceTimeId} className="flex items-center gap-3">
-                <Checkbox
-                  id={`svc-${svc.serviceTimeId}`}
-                  checked={services[svc.serviceTimeId]?.enabled ?? false}
-                  onCheckedChange={(c) =>
-                    setServices((prev) => ({
-                      ...prev,
-                      [svc.serviceTimeId]: {...prev[svc.serviceTimeId], enabled: c === true},
-                    }))
-                  }
-                />
-                <Label htmlFor={`svc-${svc.serviceTimeId}`} className="text-sm flex-1">
-                  {svc.label}
-                </Label>
-                {services[svc.serviceTimeId]?.enabled && (
-                  <Input
-                    type="number"
-                    min={1}
-                    max={10}
-                    placeholder="No limit"
-                    className="w-24 h-8 text-xs"
-                    value={services[svc.serviceTimeId].maxPerMonth}
-                    onChange={(e) =>
-                      setServices((prev) => ({
-                        ...prev,
-                        [svc.serviceTimeId]: {...prev[svc.serviceTimeId], maxPerMonth: e.target.value},
-                      }))
-                    }
-                  />
-                )}
-              </div>
-            ))}
-          </div>
-
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={isPending || personId == null}>
-              {isPending ? 'Saving...' : 'Save'}
-            </Button>
-          </DialogFooter>
-        </form>
+        {/* Mounted with the dialog, so it starts from the worker (or blank) each time it opens. */}
+        {open ? <WorkerFields {...props} onCancel={() => onOpenChange(false)} /> : null}
       </DialogContent>
     </Dialog>
+  )
+}
+
+function WorkerFields({
+  onSave,
+  worker,
+  serviceConfig,
+  isPending,
+  onCancel,
+}: Omit<WorkerFormProps, 'open' | 'onOpenChange'> & {onCancel: () => void}) {
+  const allServices = serviceConfig.filter((s) => s.active).sort((a, b) => a.sortOrder - b.sortOrder)
+
+  const form = useAppForm({
+    defaultValues: {
+      personId: worker?.personId ?? null,
+      name: worker?.name || '',
+      maxPerMonth: String(worker?.maxPerMonth ?? 4),
+      allowMultiplePerDay: worker?.allowMultiplePerDay ?? false,
+      services: buildServiceState(allServices, worker),
+    } as z.input<typeof workerSchema>,
+    validators: {onChange: workerSchema},
+    onSubmit: ({value}) => {
+      if (value.personId == null) return
+      onSave({
+        personId: value.personId,
+        name: value.name.trim() ? value.name.trim() : null,
+        maxPerMonth: Number(value.maxPerMonth),
+        allowMultiplePerDay: value.allowMultiplePerDay,
+        services: value.services
+          .filter((row) => row.enabled)
+          .map((row) => ({
+            serviceTimeId: row.serviceTimeId,
+            maxPerMonth: row.maxPerMonth.trim() ? Number(row.maxPerMonth) : null,
+          })),
+      })
+    },
+  })
+  const services = useSelector(form.store, (s) => s.values.services)
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        void form.handleSubmit()
+      }}
+      className="space-y-4"
+    >
+      <form.AppField name="personId">
+        {(f) => (
+          <f.PersonField
+            label="Contact"
+            description="A nursery worker is always a contact — that is what lets us catch her being scheduled to sing during a service she is working."
+            placeholder="Select contact..."
+          />
+        )}
+      </form.AppField>
+
+      <form.AppField name="name">
+        {(f) => <f.TextField label="Prints as (optional)" placeholder="Leave blank to use the contact's name" />}
+      </form.AppField>
+
+      <form.AppField name="maxPerMonth">
+        {(f) => <f.TextField label="Max times per month" inputMode="numeric" />}
+      </form.AppField>
+
+      <form.AppField name="allowMultiplePerDay">
+        {(f) => <f.CheckboxField id="allowMultiple" label="Allow multiple services on the same day" />}
+      </form.AppField>
+
+      <div className="space-y-3">
+        <Label>Eligible Services</Label>
+        {allServices.map((svc, i) => (
+          <div key={svc.serviceTimeId} className="flex items-start gap-3">
+            <form.AppField name={`services[${i}].enabled`}>
+              {(f) => (
+                <div className="flex flex-1 items-center gap-3 pt-1.5">
+                  <Checkbox
+                    id={`svc-${svc.serviceTimeId}`}
+                    checked={f.state.value ?? false}
+                    onCheckedChange={(c) => f.handleChange(c === true)}
+                  />
+                  <Label htmlFor={`svc-${svc.serviceTimeId}`} className="text-sm flex-1">
+                    {svc.label}
+                  </Label>
+                </div>
+              )}
+            </form.AppField>
+            {services[i]?.enabled && (
+              <form.AppField name={`services[${i}].maxPerMonth`}>
+                {(f) => (
+                  <f.TextField
+                    aria-label={`${svc.label} max per month`}
+                    inputMode="numeric"
+                    placeholder="No limit"
+                    className="w-24 h-8 text-xs"
+                  />
+                )}
+              </form.AppField>
+            )}
+          </div>
+        ))}
+      </div>
+
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onCancel}>
+          Cancel
+        </Button>
+        <form.AppForm>
+          <form.SubmitButton disabled={isPending}>{isPending ? 'Saving...' : 'Save'}</form.SubmitButton>
+        </form.AppForm>
+      </DialogFooter>
+    </form>
   )
 }

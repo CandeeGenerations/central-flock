@@ -8,6 +8,8 @@ export const queryKeys = {
   usage: ['usage'] as const,
   usageRecents: ['usage', 'recents'] as const,
   usageSections: ['usage', 'sections'] as const,
+  /** Every top-bar record name; any saved change refetches the one on screen (src/lib/query-client.ts). */
+  usagePageEntities: ['usage', 'page-entity'] as const,
   usagePageEntity: (path: string) => ['usage', 'page-entity', path] as const,
   stats: ['stats'] as const,
   /** Every stats-over-time range; with no range, the prefix of them all. */

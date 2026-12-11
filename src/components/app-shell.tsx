@@ -21,7 +21,7 @@ import {cn} from '@/lib/utils'
 import {LoginPage} from '@/pages/login-page'
 import {useHotkey} from '@tanstack/react-hotkeys'
 import {useQuery, useQueryClient} from '@tanstack/react-query'
-import {Link, useLocation, useNavigate} from '@tanstack/react-router'
+import {Link, type LinkProps, useLocation, useNavigate} from '@tanstack/react-router'
 import {
   HandHeart,
   Home,
@@ -35,7 +35,7 @@ import {
   Settings,
   Sun,
 } from 'lucide-react'
-import {type ReactNode, useState} from 'react'
+import {Fragment, type ReactNode, useState} from 'react'
 
 // The app's shell: the login gate, the sidebar, the top bar, the mobile tab bar and FAB, and the
 // Cmd+K palette. The _app layout route (src/routes/_app.tsx) renders it around every page.
@@ -305,7 +305,7 @@ function MobileSearchButton() {
 // pageName, or the record it shows) and search. On the phone it also carries Prayer Request, which the
 // computer has in the sidebar. The page's own title row and buttons stay below it.
 function TopBar() {
-  const {name, context} = usePageName()
+  const {name, crumbs} = usePageName()
   const {setOpen} = useCommandPalette()
   return (
     <>
@@ -328,17 +328,32 @@ function TopBar() {
       {/* Computer */}
       <header className="hidden md:flex h-12 items-center gap-3 border-b px-6 bg-background shrink-0">
         {/* Not an h1: the page's own title row keeps that. */}
-        <p className="min-w-0 flex-1 truncate text-sm">
-          {context && <span className="text-muted-foreground">{context} / </span>}
-          <span className="font-semibold">{name}</span>
-        </p>
+        <nav aria-label="Breadcrumb" className="min-w-0 flex-1 truncate text-sm">
+          {crumbs.map((crumb, i) => (
+            <Fragment key={`${i}-${crumb.label}`}>
+              {i > 0 && <span className="text-muted-foreground"> / </span>}
+              {crumb.href ? (
+                // A path built from the URL, not a typed route (docs/conventions/routes.md).
+                <Link to={crumb.href as LinkProps['to']} className="text-muted-foreground hover:text-foreground">
+                  {crumb.label}
+                </Link>
+              ) : i === crumbs.length - 1 ? (
+                <span className="font-semibold" aria-current="page">
+                  {crumb.label}
+                </span>
+              ) : (
+                <span className="text-muted-foreground">{crumb.label}</span>
+              )}
+            </Fragment>
+          ))}
+        </nav>
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="flex h-8 items-center gap-2 rounded-md border px-2.5 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
+          className="flex h-8 w-56 shrink-0 items-center gap-2 rounded-md border px-2.5 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors lg:w-80"
         >
           <Search className="h-4 w-4" />
-          <span>Search</span>
+          <span className="flex-1 text-left">Search</span>
           <kbd className="rounded border bg-muted px-1.5 text-[11px] font-medium">
             <HotkeyLabel hotkey="Mod+K" />
           </kbd>

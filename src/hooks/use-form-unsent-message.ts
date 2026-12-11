@@ -81,7 +81,10 @@ export function useFormUnsentMessage<T>(form: UnsentForm<T>, {key, baseline}: Op
     setRestored(null)
   }, [baseline, form, key])
 
+  /** End the restored state when the caller retires or blanks the form itself. */
+  const dismiss = useCallback(() => setRestored(null), [])
+
   // A new baseline (a save that retires the buffer) ends the restored state, as a new key does.
   const current = restored?.key === key && restored.baseline === baselineJson
-  return {restoredAt: current ? restored.at : null, discard}
+  return {restoredAt: current ? restored.at : null, discard, dismiss}
 }

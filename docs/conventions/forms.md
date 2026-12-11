@@ -38,8 +38,10 @@ section; the hook layer (autosave, unsaved changes, Unsent Message) moved first.
   server copy changes and returns whether the values differ, for enabling Save
   (`src/pages/schedules-settings/shared.tsx`).
 - **Fields that save when left** (settings that never had a Save button): a form-level
-  `listeners: {onBlur: ({formApi}) => formApi.handleSubmit()}`, and an `onSubmit` that sends only what
-  changed. Don't reseed after each save: the values already match, and a reset would drop typing in
+  `listeners: {onBlur: ({formApi}) => void save(validFields(schema, formApi.state.values))}`, where
+  `save` sends only what changed. `validFields` (`src/components/form/valid-fields.ts`) drops the
+  fields that fail the schema, so one invalid field doesn't block saving the others (`handleSubmit`
+  would). Don't reseed after each save: the values already match, and a reset would drop typing in
   the next field (`src/pages/schedules-settings/fair-booth-section.tsx`).
 - **Lists edited as a whole** (footer blocks, bullets): one array field rendered by a plain
   `{value, onChange}` list component inside `<form.Field>`.

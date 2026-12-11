@@ -1,4 +1,5 @@
 import {useAppForm} from '@/components/form/app-form'
+import {validFields} from '@/components/form/valid-fields'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
@@ -65,15 +66,17 @@ export function MessagingSettingsSection() {
   const form = useAppForm({
     defaultValues: {webhookUrl, alertWebhookUrl},
     validators: {onChange: webhookSchema},
-    listeners: {onBlur: ({formApi}) => void formApi.handleSubmit()},
-    onSubmit: async ({value}) => {
-      const url = value.webhookUrl.trim()
-      const alertUrl = value.alertWebhookUrl.trim()
-      if (url !== webhookUrl) await mutation.mutateAsync({key: 'webhookUrl', value: url}).catch(() => {})
-      if (alertUrl !== alertWebhookUrl)
-        await mutation.mutateAsync({key: 'alertWebhookUrl', value: alertUrl}).catch(() => {})
-    },
+    // Save the fields that pass on their own: a bad alert URL never blocks the other URL.
+    listeners: {onBlur: ({formApi}) => void saveUrls(validFields(webhookSchema, formApi.state.values))},
   })
+  const saveUrls = async (value: Partial<{webhookUrl: string; alertWebhookUrl: string}>) => {
+    const url = value.webhookUrl?.trim()
+    const alertUrl = value.alertWebhookUrl?.trim()
+    if (url !== undefined && url !== webhookUrl)
+      await mutation.mutateAsync({key: 'webhookUrl', value: url}).catch(() => {})
+    if (alertUrl !== undefined && alertUrl !== alertWebhookUrl)
+      await mutation.mutateAsync({key: 'alertWebhookUrl', value: alertUrl}).catch(() => {})
+  }
   // The settings arrive after the first render: seed the boxes once they do.
   const loaded = settings !== undefined
   useEffect(() => {
@@ -254,7 +257,8 @@ export function MessagingSettingsSection() {
           <form
             onSubmit={(e) => {
               e.preventDefault()
-              void form.handleSubmit()
+              void form.handleSubmit() // shows any error
+              void saveUrls(validFields(webhookSchema, form.state.values))
             }}
           >
             <div className="space-y-2">

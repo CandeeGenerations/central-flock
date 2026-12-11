@@ -449,7 +449,6 @@ export function DevotionListPage() {
               onRowClick={(d) => navigate({to: '/devotions/$id', params: {id: String(d.id)}})}
               emptyMessage="No devotions found."
               containerClassName="overflow-x-auto border-t"
-              footerClassName="px-4"
             />
           </>
         )}

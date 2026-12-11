@@ -305,19 +305,15 @@ export function MusicSchedulesListPage() {
             </SelectContent>
           </Select>
         </CardContent>
-        <div className="overflow-x-auto border-t">
-          <DataTable
-            paging={{page: page, onPageChange: setPage, pageSize: PAGE_SIZE, noun: 'weeks'}}
-            footerClassName="px-4"
-            data={filtered}
-            columns={columns}
-            getRowId={(w) => String(w.id)}
-            onRowClick={(w) => navigate({to: '/schedules/music/$id', params: {id: String(w.id)}})}
-            emptyMessage={
-              weeks?.length ? 'No weeks match your search.' : 'No weeks yet. Click "New Week" to create one.'
-            }
-          />
-        </div>
+        <DataTable
+          containerClassName="overflow-x-auto border-t"
+          paging={{page: page, onPageChange: setPage, pageSize: PAGE_SIZE, noun: 'weeks'}}
+          data={filtered}
+          columns={columns}
+          getRowId={(w) => String(w.id)}
+          onRowClick={(w) => navigate({to: '/schedules/music/$id', params: {id: String(w.id)}})}
+          emptyMessage={weeks?.length ? 'No weeks match your search.' : 'No weeks yet. Click "New Week" to create one.'}
+        />
       </Card>
 
       <ConfirmDialog

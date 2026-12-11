@@ -5,6 +5,7 @@ import {HymnSearchesPage} from '@/pages/music/hymn-searches-page'
 import {createFileRoute} from '@tanstack/react-router'
 
 export const Route = createFileRoute('/_app/music/hymns/searches/')({
+  staticData: {pageName: 'Song Services'},
   // The page of song services as the page will ask for it (its search box and page are kept in localStorage).
   loader: ({context}) =>
     preloadQuery(

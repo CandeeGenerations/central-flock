@@ -129,7 +129,6 @@ export function QuoteSearchesPage() {
           onRowClick={(s) => navigate({to: '/sermons/searches/$id', params: {id: String(s.id)}})}
           emptyMessage="No searches yet."
           containerClassName="overflow-x-auto border-t"
-          footerClassName="px-4"
         />
       </Card>
 

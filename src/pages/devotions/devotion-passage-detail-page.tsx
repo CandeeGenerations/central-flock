@@ -1,4 +1,5 @@
 import {ConfirmDialog} from '@/components/confirm-dialog'
+import {PassageSourceBadge} from '@/components/devotions/passage-badges'
 import {TalkingPointsPresenter} from '@/components/talking-points-presenter'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
@@ -13,7 +14,7 @@ import {devotionsQueries} from '@/lib/queries/devotions'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
-import {ArrowLeft, ExternalLink, Maximize2, Save, Trash2} from 'lucide-react'
+import {AlertTriangle, ArrowLeft, ExternalLink, Maximize2, Save, Trash2} from 'lucide-react'
 import {useState} from 'react'
 import {toast} from 'sonner'
 
@@ -119,7 +120,34 @@ export function DevotionPassageDetailPage() {
             {matchingDevotions.length}x in devotions
           </Badge>
         )}
+        <PassageSourceBadge source={passage.source} />
       </div>
+
+      {passage.warnings.length > 0 && (
+        <Card className="border-amber-300 dark:border-amber-700">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-amber-700 dark:text-amber-400">
+              <AlertTriangle className="h-4 w-4" /> Talking points like an earlier use
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <p className="text-muted-foreground">
+              Scan auto-fill skips this Passage; you can still pick it. Checked by{' '}
+              {passage.warnings[0].method === 'claude' ? 'Claude' : 'word overlap'}.
+            </p>
+            {passage.warnings.map((w, i) => (
+              <div key={i} className="space-y-1">
+                <div className="font-medium">
+                  {w.earlier}
+                  {w.earlierTitle ? ` · ${w.earlierTitle}` : ''} ({w.sharedVerses})
+                </div>
+                <div className="text-muted-foreground">{w.reason}</div>
+                <pre className="whitespace-pre-wrap font-sans text-xs text-muted-foreground">{w.earlierPoints}</pre>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>

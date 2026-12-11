@@ -6,6 +6,7 @@ import {createFileRoute} from '@tanstack/react-router'
 import {z} from 'zod'
 
 export const Route = createFileRoute('/_app/rsvp/')({
+  staticData: {pageName: 'RSVPs'},
   validateSearch: z.object({
     /** ?new=1 opens the New RSVP List dialog (the Cmd+K "New RSVP List" action links here). */
     new: z.literal(1).optional().catch(undefined),

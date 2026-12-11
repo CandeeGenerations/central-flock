@@ -1,9 +1,11 @@
-import {and, desc, eq, sql} from 'drizzle-orm'
+import type Anthropic from '@anthropic-ai/sdk'
+import {eq} from 'drizzle-orm'
 
 import {db, schema} from '../db/index.js'
 import {effortConfig, resolveModel} from '../lib/ai-models.js'
 import {createMessage, requireAnthropicKey} from '../lib/anthropic-client.js'
 import {parseReference} from '../lib/bible-reference.js'
+import {scriptureHistory} from './scripture-history.js'
 
 export interface GeneratedPassage {
   title: string
@@ -31,7 +33,8 @@ Rules:
 - Provide 3 to 4 talking points only — concise key phrases the speaker can expand on
 - Keep the title concise and compelling (5-8 words ideal)
 - Do NOT include any commentary, explanation, or text outside the XML tags
-- Do NOT repeat the exact same verse or topic as any listed in the previously used list`
+- Prefer a verse and topic that are not in the previously used lists. A used verse is allowed only when your
+  talking points say something clearly different from what was said before: repeated points get flagged`
 
 function getConfiguredModel(): string {
   const row = db
@@ -42,57 +45,39 @@ function getConfiguredModel(): string {
   return resolveModel(row?.value)
 }
 
+// The same full history the Grok devotion bot reads (plans/central-flock-mcp.md decisions 4–6 and 14):
+// every Devotion except revisits, every guest speaker's included, plus every Passage in the pool.
 function getRepetitionContext(): {references: string[]; titles: string[]} {
-  const tylerHistory = db
-    .select({
-      bibleReference: schema.devotions.bibleReference,
-      title: schema.devotions.title,
-    })
-    .from(schema.devotions)
-    .where(
-      and(
-        eq(schema.devotions.devotionType, 'guest'),
-        eq(schema.devotions.guestSpeaker, 'Tyler'),
-        sql`${schema.devotions.bibleReference} IS NOT NULL`,
-      ),
-    )
-    .orderBy(desc(schema.devotions.date))
-    .limit(80)
-    .all()
-
-  const poolHistory = db
-    .select({
-      bibleReference: schema.generatedPassages.bibleReference,
-      title: schema.generatedPassages.title,
-    })
-    .from(schema.generatedPassages)
-    .orderBy(desc(schema.generatedPassages.createdAt))
-    .limit(50)
-    .all()
-
-  const allRows = [...tylerHistory, ...poolHistory]
-  const references = [...new Set(allRows.map((r) => r.bibleReference).filter(Boolean) as string[])]
-  const titles = [...new Set(allRows.map((r) => r.title).filter(Boolean) as string[])]
-
+  const {uses} = scriptureHistory()
+  const references = [...new Set(uses.map((u) => u.reference).filter(Boolean))]
+  const titles = [...new Set(uses.map((u) => u.title?.trim()).filter((t): t is string => !!t))]
   return {references, titles}
 }
 
-function buildUserMessage(extraRefs: string[], extraTitles: string[], topic?: string): string {
+/**
+ * The history as a second system block, the same for every passage in a run, so it is cached after
+ * the first call and later passages pay a fraction for it.
+ */
+function buildHistoryBlock(): string {
   const {references, titles} = getRepetitionContext()
-  const allRefs = [...new Set([...references, ...extraRefs])]
-  const allTitles = [...new Set([...titles, ...extraTitles])]
+  let block = ''
+  if (references.length > 0) block += `Previously used Bible references:\n${references.join(', ')}\n`
+  if (titles.length > 0) block += `\nPreviously used topics:\n${titles.join(', ')}\n`
+  return block.trim() || 'No devotions have been recorded yet.'
+}
 
+function buildUserMessage(extraRefs: string[], extraTitles: string[], topic?: string): string {
   let msg = 'Generate one fresh devotion passage.\n'
 
   if (topic && topic.trim()) {
     msg += `\nThis passage MUST be on the topic: ${topic.trim()}. Choose a fitting verse and title for that theme.\n`
   }
 
-  if (allRefs.length > 0) {
-    msg += `\nPreviously used Bible references (avoid repeating these):\n${allRefs.join(', ')}\n`
+  if (extraRefs.length > 0) {
+    msg += `\nAlready generated in this run (do not repeat these):\n${extraRefs.join(', ')}\n`
   }
-  if (allTitles.length > 0) {
-    msg += `\nPreviously used topics (avoid repeating these):\n${allTitles.join(', ')}\n`
+  if (extraTitles.length > 0) {
+    msg += `\nTopics already generated in this run:\n${extraTitles.join(', ')}\n`
   }
 
   msg += '\nReturn only the XML-formatted output.'
@@ -176,6 +161,10 @@ export async function generateDevotionPassage(
   onProgress?.('querying_history', 'Checking previous passages\u2026', 10)
 
   const model = getConfiguredModel()
+  const system: Anthropic.TextBlockParam[] = [
+    {type: 'text', text: SYSTEM_PROMPT},
+    {type: 'text', text: buildHistoryBlock(), cache_control: {type: 'ephemeral'}},
+  ]
   const results: GeneratedPassage[] = []
   const freshRefs: string[] = []
   const freshTitles: string[] = []
@@ -196,7 +185,7 @@ export async function generateDevotionPassage(
         model,
         max_tokens: 4096,
         ...effortConfig(model, 'medium'),
-        system: SYSTEM_PROMPT,
+        system,
         messages: [{role: 'user', content: attempt === 1 ? userMessage : `${userMessage}${RETRY_NUDGE}`}],
       })
 

@@ -218,10 +218,13 @@ export const messageRecipients = sqliteTable('message_recipients', {
   sentAt: text('sent_at'),
 })
 
-export const pinnedItems = sqliteTable('pinned_items', {
+// A Pin: a page of the app kept on Home (CONTEXT.md → Pin, ADR 0048). It stores the page's address
+// (path and search), not a record, so nothing cascades into it.
+export const pins = sqliteTable('pins', {
   id: integer('id').primaryKey({autoIncrement: true}),
-  type: text('type', {enum: ['person', 'group', 'template']}).notNull(),
-  itemId: integer('item_id').notNull(),
+  // The page's address inside the app: a path starting with "/", with its search string.
+  path: text('path').notNull().unique(),
+  label: text('label').notNull(),
   position: integer('position').notNull(),
   createdAt: text('created_at')
     .default(sql`(datetime('now'))`)

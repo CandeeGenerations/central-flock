@@ -18,7 +18,7 @@ import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 
 import {deliverAlert} from '../lib/alert-delivery.js'
-import '../lib/preview-env.js'
+import {previewEnvironmentName} from '../lib/preview-env.js'
 import {
   type PreMigrationReport,
   pendingMigrations,
@@ -60,6 +60,21 @@ function migrate(): number {
 
 const snapshotDir = process.env.SNAPSHOT_DIR
 const dbPath = process.env.CENTRAL_FLOCK_DB_PATH || './central-flock.db'
+
+// A PR environment's database holds only seed data. When a branch's migrations no longer fit it (one
+// was renumbered after its base merged, so the history this database ran is gone), start it afresh
+// and let the start-up seed fill it again. Never staging: it shares the preview path but holds a copy
+// of real data.
+const preview = previewEnvironmentName()
+if (preview && preview !== 'staging') {
+  let code = migrate()
+  if (code !== 0 && fs.existsSync(dbPath)) {
+    console.warn(`[migrate] ${preview}: migrations failed on the seed database; starting it afresh`)
+    for (const file of [dbPath, `${dbPath}-wal`, `${dbPath}-shm`]) fs.rmSync(file, {force: true})
+    code = migrate()
+  }
+  process.exit(code)
+}
 
 if (!snapshotDir || !fs.existsSync(dbPath)) process.exit(migrate())
 

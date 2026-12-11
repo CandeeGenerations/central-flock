@@ -2,5 +2,6 @@ import {FillAmericaHouseholdsSection} from '@/pages/fill-america/households-sect
 import {createFileRoute} from '@tanstack/react-router'
 
 export const Route = createFileRoute('/_app/attendance/settings/households')({
+  staticData: {pageName: 'Ministry Stats Settings · Households'},
   component: FillAmericaHouseholdsSection,
 })

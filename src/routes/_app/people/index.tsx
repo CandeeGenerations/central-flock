@@ -6,6 +6,7 @@ import {createFileRoute} from '@tanstack/react-router'
 import {z} from 'zod'
 
 export const Route = createFileRoute('/_app/people/')({
+  staticData: {pageName: 'Contacts'},
   validateSearch: z.object({
     /** ?add=1 opens the Add Person dialog (the mobile FAB links here). */
     add: z.literal(1).optional().catch(undefined),

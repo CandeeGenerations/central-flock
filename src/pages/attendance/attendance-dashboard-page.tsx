@@ -386,16 +386,14 @@ function RecordsTable({serviceTimeId, from, to}: {serviceTimeId: number | null; 
       <CardHeader>
         <CardTitle className="text-base">Recent records</CardTitle>
       </CardHeader>
-      <div className="overflow-x-auto border-t">
-        <DataTable
-          paging={{page: page, onPageChange: setPage, pageSize: RECORDS_PAGE_SIZE, noun: 'records'}}
-          footerClassName="px-4"
-          data={all}
-          columns={columns}
-          getRowId={(r) => String(r.id)}
-          emptyMessage="No records in this range."
-        />
-      </div>
+      <DataTable
+        containerClassName="overflow-x-auto border-t"
+        paging={{page: page, onPageChange: setPage, pageSize: RECORDS_PAGE_SIZE, noun: 'records'}}
+        data={all}
+        columns={columns}
+        getRowId={(r) => String(r.id)}
+        emptyMessage="No records in this range."
+      />
       <EditRecordDialog
         record={editing}
         pending={mut.isPending}

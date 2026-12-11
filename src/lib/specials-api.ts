@@ -1,15 +1,20 @@
+import type {HistoryPage} from '@/lib/api'
 import {getHymnFn, getHymnsFn} from '@/lib/server-fns/hymns.functions'
 import {
   createSpecialFn,
   deleteSpecialFn,
   extractSpecialFromYoutubeFn,
   getSpecialFn,
+  getSpecialMusicHistoryFn,
   getSpecialRepeatWarningsFn,
   getSpecialsByHymnFn,
   getSpecialsByPersonFn,
   getSpecialsFn,
   markSpecialReviewedFn,
+  redoSpecialMusicFn,
   removeSpecialSheetMusicFn,
+  restoreSpecialMusicFn,
+  undoSpecialMusicFn,
   updateSpecialFn,
   uploadSpecialSheetMusicFn,
 } from '@/lib/server-fns/specials.functions'
@@ -199,6 +204,23 @@ export const specialsApi = {
 
   byHymn(hymnId: number): Promise<Special[]> {
     return getSpecialsByHymnFn({data: {id: hymnId}}) as Promise<Special[]>
+  },
+
+  // Special Music History (docs/adr/0047), read a page at a time through the shared History slide-over.
+  history(cursor?: number): Promise<HistoryPage> {
+    return getSpecialMusicHistoryFn({data: {cursor}})
+  },
+
+  undo() {
+    return undoSpecialMusicFn()
+  },
+
+  redo() {
+    return redoSpecialMusicFn()
+  },
+
+  restore(id: number) {
+    return restoreSpecialMusicFn({data: {id}})
   },
 }
 

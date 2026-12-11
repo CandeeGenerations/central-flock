@@ -5,6 +5,7 @@ import {ScheduleCellEditor} from '@/components/schedule/schedule-cell-editor'
 import {SchedulePreviewFrame} from '@/components/schedule/schedule-preview-frame'
 import {SendScheduleDialog} from '@/components/schedule/send-schedule-dialog'
 import {SpecialMusicSchedulePreview} from '@/components/schedule/special-music-schedule-preview'
+import {SpecialMusicHistoryControls} from '@/components/specials/history-controls'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
 import {Dialog, DialogContent} from '@/components/ui/dialog'
@@ -273,16 +274,19 @@ export function SpecialMusicScheduleViewPage() {
           {label: 'JPG', onSelect: () => handleExport('jpg')},
         ]}
         actions={
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={isDraft}
-            title={isDraft ? 'Finalize the schedule to send' : undefined}
-            onClick={() => setSendOpen(true)}
-          >
-            <MessageSquare className="mr-1 h-4 w-4" />
-            Send
-          </Button>
+          <>
+            <SpecialMusicHistoryControls />
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={isDraft}
+              title={isDraft ? 'Finalize the schedule to send' : undefined}
+              onClick={() => setSendOpen(true)}
+            >
+              <MessageSquare className="mr-1 h-4 w-4" />
+              Send
+            </Button>
+          </>
         }
         settings={(close) => (
           <>
@@ -404,6 +408,8 @@ export function SpecialMusicScheduleViewPage() {
               onClose={() => setOpenCell(null)}
               onSaved={() => {
                 queryClient.invalidateQueries({queryKey: schedulesKeys.cells(scheduleId)})
+                // The cell is a Special: its lists and the Special Music History changed too.
+                queryClient.invalidateQueries({queryKey: queryKeys.specials})
               }}
             />
           ) : null}

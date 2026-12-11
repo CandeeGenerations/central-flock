@@ -6,6 +6,7 @@ import {AttendanceSettingsLayout} from '@/pages/attendance-settings/attendance-s
 import {createFileRoute} from '@tanstack/react-router'
 
 export const Route = createFileRoute('/_app/attendance/settings')({
+  staticData: {pageName: 'Ministry Stats Settings'},
   // The layout waits for every section's data before it renders (so switching sections never
   // flashes a spinner); load the same set here.
   loader: ({context}) =>

@@ -29,7 +29,6 @@ import {
 } from '@/lib/music-schedule-api'
 import {type MusicBoothSlot, formatServiceTime} from '@/lib/music-schedule-core'
 import {musicScheduleQueries} from '@/lib/queries/music-schedule'
-import {cn} from '@/lib/utils'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {ArrowLeft, Eye, Highlighter, Info, RefreshCw} from 'lucide-react'
@@ -277,7 +276,7 @@ function ServiceEditor({week, initial}: {week: MusicWeek; initial: MusicService}
   )
 
   return (
-    <div className="space-y-4 p-4 md:p-6">
+    <div className="@container space-y-4 p-4 md:p-6">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <Button
           variant="ghost"
@@ -304,7 +303,7 @@ function ServiceEditor({week, initial}: {week: MusicWeek; initial: MusicService}
           <Button
             size="sm"
             variant="outline"
-            className="lg:hidden pointer-coarse:h-10"
+            className="@4xl:hidden pointer-coarse:h-10"
             onClick={() => setPreviewOpen(true)}
           >
             <Eye className="mr-1 h-4 w-4" />
@@ -331,7 +330,7 @@ function ServiceEditor({week, initial}: {week: MusicWeek; initial: MusicService}
         </p>
       ) : null}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid items-start gap-6 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-4">
           <DetailsStrip fields={fields} onChange={changeFields} />
 
@@ -362,63 +361,71 @@ function ServiceEditor({week, initial}: {week: MusicWeek; initial: MusicService}
                 None — they appear once this service has a Motto/Verse/Theme or a Pastor&rsquo;s Selection line.
               </p>
             ) : null}
-            {booth.map((b, i) => (
-              <div key={b.slot} className="space-y-1">
-                <span className="text-muted-foreground text-xs">{SLOT_LABELS[b.slot]}</span>
-                <div className="flex items-center gap-1">
-                  <Input
-                    value={b.text}
-                    onChange={(e) =>
-                      writeBooth(
-                        boothRef.current.map((x, idx) => (idx === i ? {...x, text: e.target.value} : x)),
-                        false,
-                      )
-                    }
-                  />
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant={b.highlight ? 'default' : 'outline'}
-                    aria-label="Highlight this line on the Sound Booth sheet"
-                    title="Highlight this line on the Sound Booth sheet"
-                    className="h-9 w-9 shrink-0 pointer-coarse:h-10 pointer-coarse:w-10"
-                    onClick={() =>
-                      writeBooth(
-                        boothRef.current.map((x, idx) => (idx === i ? {...x, highlight: !x.highlight} : x)),
-                        true,
-                      )
-                    }
-                  >
-                    <Highlighter className="h-3.5 w-3.5" />
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="shrink-0 pointer-coarse:h-10"
-                    title="Replace this wording with a fresh draft from the Service Order"
-                    disabled={rewrite.isPending}
-                    onClick={() => rewrite.mutate(b.slot)}
-                  >
-                    <RefreshCw className="mr-1 h-3 w-3" /> Rewrite
-                  </Button>
-                </div>
-                {b.stale ? (
-                  <p className="text-xs text-amber-700">
-                    Drafted from roles that have since changed — Rewrite for a fresh draft, or keep your wording.
-                  </p>
-                ) : null}
+            {booth.length ? (
+              <div className="bg-card space-y-3 rounded-lg border p-3">
+                {booth.map((b, i) => (
+                  <div key={b.slot} className="space-y-1">
+                    <span className="text-muted-foreground text-xs">{SLOT_LABELS[b.slot]}</span>
+                    <div className="flex items-center gap-1">
+                      <Input
+                        value={b.text}
+                        onChange={(e) =>
+                          writeBooth(
+                            boothRef.current.map((x, idx) => (idx === i ? {...x, text: e.target.value} : x)),
+                            false,
+                          )
+                        }
+                      />
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant={b.highlight ? 'default' : 'outline'}
+                        aria-label="Highlight this line on the Sound Booth sheet"
+                        title="Highlight this line on the Sound Booth sheet"
+                        className="h-9 w-9 shrink-0 pointer-coarse:h-10 pointer-coarse:w-10"
+                        onClick={() =>
+                          writeBooth(
+                            boothRef.current.map((x, idx) => (idx === i ? {...x, highlight: !x.highlight} : x)),
+                            true,
+                          )
+                        }
+                      >
+                        <Highlighter className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="shrink-0 pointer-coarse:h-10"
+                        title="Replace this wording with a fresh draft from the Service Order"
+                        disabled={rewrite.isPending}
+                        onClick={() => rewrite.mutate(b.slot)}
+                      >
+                        <RefreshCw className="mr-1 h-3 w-3" /> Rewrite
+                      </Button>
+                    </div>
+                    {b.stale ? (
+                      <p className="text-xs text-amber-700">
+                        Drafted from roles that have since changed — Rewrite for a fresh draft, or keep your wording.
+                      </p>
+                    ) : null}
+                  </div>
+                ))}
               </div>
-            ))}
+            ) : null}
           </section>
         </div>
 
-        <aside className="sticky top-4 hidden max-h-[calc(100vh-2rem)] overflow-y-auto lg:block">{previewPanel}</aside>
+        <aside className="sticky top-4 hidden max-h-[calc(100vh-2rem)] overflow-y-auto @4xl:block">
+          {previewPanel}
+        </aside>
       </div>
 
-      {/* Below lg (iPad portrait): the same panel slides in from the right and
-          stays non-modal, so the order behind it still scrolls. */}
+      {/* When the page is too narrow for two columns (iPad portrait, or a desktop
+          window with the sidebar open), the same panel slides in from the right and
+          stays non-modal, so the order behind it still scrolls. The breakpoint is
+          the page's own width, not the window's, so the sidebar counts. */}
       <Sheet open={previewOpen} onOpenChange={setPreviewOpen} modal={false}>
-        <SheetContent side="right" className={cn('w-[90vw] overflow-y-auto p-3 sm:max-w-[90vw] lg:hidden')}>
+        <SheetContent side="right" className="w-[90vw] overflow-y-auto p-3 sm:max-w-[90vw]">
           <SheetHeader className="p-0 pr-10">
             <SheetTitle>Preview</SheetTitle>
             <SheetDescription className="sr-only">How this service prints, unsaved edits included</SheetDescription>

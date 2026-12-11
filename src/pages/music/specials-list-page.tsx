@@ -1,3 +1,4 @@
+import {SpecialMusicHistoryControls} from '@/components/specials/history-controls'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
@@ -131,9 +132,12 @@ export function SpecialsListPage() {
           </h1>
           <p className="text-sm text-muted-foreground">Special music performed at services.</p>
         </div>
-        <Button onClick={() => navigate({to: '/music/specials/new'})}>
-          <Plus className="h-4 w-4 mr-1" /> New Special
-        </Button>
+        <div className="flex items-center gap-2">
+          <SpecialMusicHistoryControls />
+          <Button onClick={() => navigate({to: '/music/specials/new'})}>
+            <Plus className="h-4 w-4 mr-1" /> New Special
+          </Button>
+        </div>
       </div>
 
       <Card>

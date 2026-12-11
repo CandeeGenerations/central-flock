@@ -1,4 +1,4 @@
-import {fetchHome, fetchStats, fetchStatsOverTime} from '@/lib/api'
+import {fetchHome, fetchStats, fetchStatsOverTime, fetchWeekAhead} from '@/lib/api'
 import {queryKeys} from '@/lib/query-keys'
 import {queryOptions} from '@tanstack/react-query'
 
@@ -7,11 +7,18 @@ import {queryOptions} from '@tanstack/react-query'
 // usageQueries (./usage.ts).
 
 export const homeQueries = {
-  /** The home page: upcoming dates, attention items, scheduled messages, pins and counts. */
+  /** The home page: the Needs Attention feeds (the Week Ahead has its own query). */
   home: () =>
     queryOptions({
       queryKey: queryKeys.home,
       queryFn: fetchHome,
+    }),
+
+  /** The Week Ahead: seven days from `start` (a local 'YYYY-MM-DD'). */
+  weekAhead: (start: string) =>
+    queryOptions({
+      queryKey: queryKeys.weekAheadFrom(start),
+      queryFn: () => fetchWeekAhead(start),
     }),
 
   /** Messaging totals for the dashboard. */

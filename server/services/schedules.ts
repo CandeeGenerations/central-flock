@@ -7,6 +7,8 @@ import {HttpError, badRequest, notFound} from '../lib/http-error.js'
 import {uploadPath, uploadUrl} from '../lib/uploads.js'
 import {findForSpecialMusic} from './double-booking.js'
 import {DEFAULT_REMINDER_SEND_TIME, REMINDER_SEND_TIME_KEY, sendAtForTargetDay} from './fair-booth-reminders.js'
+import {firstSundayOnOrAfter, parseGuests, shiftDate, specialMusicServiceTimeIds} from './special-music-cells.js'
+import {recordSpecialChange} from './special-music-history.js'
 
 // Schedules: the shared settings (and their logos), households, and the schedule envelope with the
 // Special Music body (its cells over special_music). Served by
@@ -103,20 +105,6 @@ export interface SchedulesSettings {
     // forward from their predecessor instead. See ADR 0006 amendment.
     defaultBlocks: WorkersNotesBlockSeed[]
   }
-}
-
-// Which Service Times the Special Music Schedule covers. Falls back to every
-// active Sunday service if the setting is missing, so a wiped setting degrades
-// to a slightly-wide schedule rather than an empty one.
-function specialMusicServiceTimeIds(): number[] {
-  const configured = readSettings().specialMusic.serviceTimeIds
-  if (configured.length > 0) return configured
-  return db
-    .select({id: schema.serviceTimes.id})
-    .from(schema.serviceTimes)
-    .where(and(eq(schema.serviceTimes.dayOfWeek, 0), eq(schema.serviceTimes.active, true)))
-    .all()
-    .map((r) => r.id)
 }
 
 export function readSettings(): SchedulesSettings {
@@ -498,6 +486,20 @@ export function duplicateSchedule(
   }
 
   const label = b.scopeLabel?.trim() || String(Number(scopeStart.slice(0, 4)))
+  // One History Change for every Special the copy creates (docs/adr/0047).
+  return recordSpecialChange(
+    (r) => `Copied ${r.cellsCopied} Special${r.cellsCopied === 1 ? '' : 's'} into “${label}”`,
+    {created: (r) => r.createdIds},
+    () => copySpecialMusicSchedule({...source, scopeStart: source.scopeStart!}, scopeStart, scopeEnd, label),
+  ).result
+}
+
+function copySpecialMusicSchedule(
+  source: ScheduleRow & {scopeStart: string},
+  scopeStart: string,
+  scopeEnd: string,
+  label: string,
+): {result: ScheduleRow & {cellsCopied: number; cellsSkipped: number}; cellsCopied: number; createdIds: number[]} {
   const newEnv = db
     .insert(schema.schedules)
     .values({scheduleType: 'special_music', scopeKind: 'date_range', scopeStart, scopeEnd, scopeLabel: label})
@@ -527,6 +529,7 @@ export function duplicateSchedule(
 
   let copied = 0
   let skippedExisting = 0
+  const createdIds: number[] = []
   for (const cell of sourceCells) {
     const newDate = shiftDate(cell.date, deltaDays)
     if (newDate < scopeStart || newDate > scopeEnd) continue
@@ -588,9 +591,10 @@ export function duplicateSchedule(
         .run()
     }
     copied += 1
+    createdIds.push(inserted.id)
   }
 
-  return {...newEnv, cellsCopied: copied, cellsSkipped: skippedExisting}
+  return {result: {...newEnv, cellsCopied: copied, cellsSkipped: skippedExisting}, cellsCopied: copied, createdIds}
 }
 
 /** A special_music date-range schedule, or the 404/400 the cells routes answered with. */
@@ -616,16 +620,22 @@ export function clearSpecialMusicCells(id: number): {deleted: number} {
     inArray(schema.specialMusic.serviceTimeId, specialMusicServiceTimeIds()),
   )
   const doomed = db.select({id: schema.specialMusic.id}).from(schema.specialMusic).where(scoped).all()
-  if (doomed.length > 0) {
-    db.delete(schema.specialMusic)
-      .where(
-        inArray(
-          schema.specialMusic.id,
-          doomed.map((r) => r.id),
-        ),
-      )
-      .run()
-  }
+  if (doomed.length === 0) return {deleted: 0}
+  // One undoable History Change (docs/adr/0047).
+  recordSpecialChange(
+    `Cleared ${doomed.length} Special${doomed.length === 1 ? '' : 's'} from “${schedule.scopeLabel}”`,
+    {ids: doomed.map((r) => r.id)},
+    () => {
+      db.delete(schema.specialMusic)
+        .where(
+          inArray(
+            schema.specialMusic.id,
+            doomed.map((r) => r.id),
+          ),
+        )
+        .run()
+    },
+  )
   return {deleted: doomed.length}
 }
 
@@ -735,28 +745,4 @@ export function dayDelta(fromIso: string, toIso: string): number {
   return Math.round((b - a) / 86400000)
 }
 
-export function shiftDate(iso: string, deltaDays: number): string {
-  const d = new Date(iso + 'T12:00:00')
-  d.setDate(d.getDate() + deltaDays)
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
-}
-
-export function firstSundayOnOrAfter(iso: string): string {
-  const d = new Date(iso + 'T12:00:00')
-  while (d.getDay() !== 0) d.setDate(d.getDate() + 1)
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
-}
-export function parseGuests(raw: string): string[] {
-  try {
-    const v = JSON.parse(raw)
-    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
-  } catch {
-    return []
-  }
-}
+export {firstSundayOnOrAfter, parseGuests, shiftDate, specialMusicServiceTimeIds}

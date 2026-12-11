@@ -106,7 +106,7 @@ export interface DataTableProps<TData extends RowData> {
   getCellProps?: (cell: Cell<Features, TData, unknown>) => {style?: CSSProperties; className?: string} | undefined
   /** Wraps the table, such as `overflow-x-auto border-t` inside a Card. */
   containerClassName?: string
-  /** Wraps the pagination footer, such as the Card's padding. */
+  /** Extra classes for the pagination footer. It already lines up with the cells' padding (`px-3`). */
   footerClassName?: string
 }
 
@@ -178,6 +178,7 @@ export function DataTable<TData extends RowData>({
   const columnCount = table.getVisibleLeafColumns().length
   // A totals row shows when any column defines `footer`.
   const hasFooter = table.getVisibleLeafColumns().some((c) => c.columnDef.footer !== undefined)
+  const showPager = paging !== undefined && total > 0
 
   return (
     <>
@@ -224,7 +225,8 @@ export function DataTable<TData extends RowData>({
               </TableRow>
             ))}
           </TableHeader>
-          <TableBody>
+          {/* With nothing below it, the last row's border would sit on top of the Card's bottom padding. */}
+          <TableBody className={cn(!showPager && '[&>tr:last-child]:border-b-0')}>
             {rows.map((row) => (
               <TableRow
                 key={row.id}
@@ -275,8 +277,8 @@ export function DataTable<TData extends RowData>({
           )}
         </Table>
       </div>
-      {paging && total > 0 && (
-        <div className={footerClassName}>
+      {showPager && (
+        <div className={cn('px-3', footerClassName)}>
           <Pagination
             page={page}
             pageSize={pageSize}

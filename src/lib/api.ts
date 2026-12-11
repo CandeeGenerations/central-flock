@@ -84,7 +84,7 @@ import {
   removeGroupMembersFn,
   updateGroupFn,
 } from '@/lib/server-fns/groups.functions'
-import {getHome} from '@/lib/server-fns/home.functions'
+import {getHome, getWeekAheadFn} from '@/lib/server-fns/home.functions'
 import {executeImportFn, previewImportFn} from '@/lib/server-fns/import.functions'
 import {
   cancelMessageFn,
@@ -1072,43 +1072,6 @@ export function fetchStatsOverTime(params?: {from?: string; to?: string}): Promi
 }
 
 // Home
-export interface HomeUpcomingBirthday {
-  personId: number
-  name: string
-  daysUntil: number
-  month: number
-  day: number
-  turningAge: number | null
-}
-
-export interface HomeUpcomingAnniversary {
-  personId: number
-  name: string
-  daysUntil: number
-  month: number
-  day: number
-  years: number | null
-}
-
-export interface HomePinnedItem {
-  id: number
-  type: 'person' | 'group' | 'template'
-  itemId: number
-  name: string
-  subtitle: string
-}
-
-export interface HomeUpcomingChurchEvent {
-  id: string
-  title: string
-  startDate: string
-  endDate: string
-  allDay: boolean
-  location: string | null
-  calendarName: string
-  recurring: boolean
-}
-
 export interface HomeAttention {
   draftsOlderThan2Days: number
   rsvpsNeedingReplies: number
@@ -1117,37 +1080,24 @@ export interface HomeAttention {
   devotionsIncomplete: number
 }
 
-export interface HomeScheduledMessage {
-  id: number
-  scheduledAt: string | null
-  totalRecipients: number
-  preview: string | null
-}
-
 export interface HomeResponse {
-  upcomingBirthdays: HomeUpcomingBirthday[]
-  upcomingAnniversaries: HomeUpcomingAnniversary[]
-  upcomingChurchEvents: HomeUpcomingChurchEvent[]
-  calendarColors: Record<string, string>
-  stats: {
-    people: number
-    groups: number
-    templates: number
-    messagesSentThisMonth: number
-    devotionsTotal: number
-    devotionsLatestNumber: number
-    devotionsCompletionRate: number
-    quotesTotal: number
-    upcomingChurchEventsTotal: number
-  }
   attention: HomeAttention
-  scheduledMessages: HomeScheduledMessage[]
-  pinnedItems: HomePinnedItem[]
 }
 
-// A server function (src/lib/server-fns/home.functions.ts).
 export function fetchHome(): Promise<HomeResponse> {
   return getHome()
+}
+
+/** Home's Week Ahead (CONTEXT.md → Week Ahead), as the server builds it. */
+export type WeekAhead = Awaited<ReturnType<typeof getWeekAheadFn>>
+export type WeekAheadService = WeekAhead['services'][number]
+
+/** Home's Week Ahead for the seven days from `start`, a local date. */
+export function fetchWeekAhead(start: string): Promise<WeekAhead> {
+  const [y, m, d] = start.split('-').map(Number)
+  const from = new Date(y, m - 1, d)
+  const to = new Date(y, m - 1, d + 7)
+  return getWeekAheadFn({data: {start, from: from.toISOString(), to: to.toISOString()}})
 }
 
 // Calendar

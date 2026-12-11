@@ -7,7 +7,9 @@ import type {BotGrant} from '../services/bots.js'
 import {isIsoDate, loadNurseryDay, nextSunday} from '../services/nursery-day.js'
 import {MAX_CHECK_REFERENCES, checkScriptureReferences, scriptureHistory} from '../services/scripture-history.js'
 import {CALENDAR_TOOLS} from './calendar-tools.js'
+import {PASSAGE_TOOLS} from './passage-tools.js'
 import {PRAYER_TOOLS} from './prayer-tools.js'
+import {SPECIAL_MUSIC_TOOLS} from './special-music-tools.js'
 import {type Tool, compactJson, json, toolContext} from './tool.js'
 
 export {toolContext} from './tool.js'
@@ -104,8 +106,10 @@ const TOOLS: Tool[] = [
         },
       ),
   },
+  ...PASSAGE_TOOLS,
   ...CALENDAR_TOOLS,
   ...PRAYER_TOOLS,
+  ...SPECIAL_MUSIC_TOOLS,
 ]
 
 /** The tool names a token with these Areas is offered. */

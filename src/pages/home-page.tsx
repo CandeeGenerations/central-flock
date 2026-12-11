@@ -1,15 +1,10 @@
-import {Badge} from '@/components/ui/badge'
+import {PinsGrid} from '@/components/home/pins-grid'
+import {WeekAhead} from '@/components/home/week-ahead'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {PageSpinner} from '@/components/ui/spinner'
 import {usePrayerRequest} from '@/hooks/use-prayer-request'
-import {
-  type HomeAttention,
-  type HomeResponse,
-  type HomeScheduledMessage,
-  type HomeUpcomingChurchEvent,
-  logout,
-} from '@/lib/api'
+import {type HomeAttention, logout} from '@/lib/api'
 import {localDateFromUTC, localTimeFromUTC} from '@/lib/date'
 import {authQueries} from '@/lib/queries/auth'
 import {homeQueries} from '@/lib/queries/home'
@@ -19,15 +14,12 @@ import {queryKeys} from '@/lib/query-keys'
 import {type RsvpListSummary} from '@/lib/rsvp-api'
 import {dismissUnsent, listUnsent, unsentComposeSearch} from '@/lib/unsent-message'
 import {type RecentEntity} from '@/lib/usage-api'
-import {cn} from '@/lib/utils'
 import {useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, type LinkProps} from '@tanstack/react-router'
 import {
   AlertTriangle,
   Baby,
   BookOpen,
-  Cake,
-  Calendar,
   CalendarCheck,
   ClipboardList,
   FileText,
@@ -35,7 +27,6 @@ import {
   GraduationCap,
   HandHeart,
   Hash,
-  Heart,
   ListMusic,
   LogOut,
   Megaphone,
@@ -44,7 +35,6 @@ import {
   Quote,
   ScrollText,
   Search,
-  Send,
   Settings,
   Sparkles,
   Tent,
@@ -54,18 +44,6 @@ import {
 import type {LucideIcon} from 'lucide-react'
 import {type ReactNode, useState} from 'react'
 
-const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-
-function formatEventDate(month: number, day: number): string {
-  return `${MONTH_NAMES[month - 1]} ${day}`
-}
-
-function daysLabel(days: number): string {
-  if (days === 0) return 'Today'
-  if (days === 1) return 'Tomorrow'
-  return `${days} days`
-}
-
 export function HomePage() {
   const queryClient = useQueryClient()
   const {data, isLoading} = useQuery(homeQueries.home())
@@ -73,22 +51,6 @@ export function HomePage() {
   const {data: recents} = useQuery(usageQueries.recents())
 
   if (isLoading || !data) return <PageSpinner />
-
-  const {
-    upcomingBirthdays,
-    upcomingAnniversaries,
-    upcomingChurchEvents,
-    calendarColors,
-    stats,
-    attention,
-    scheduledMessages,
-  } = data
-
-  // Merge and sort upcoming celebrations
-  const celebrations = [
-    ...upcomingBirthdays.map((b) => ({...b, eventType: 'birthday' as const})),
-    ...upcomingAnniversaries.map((a) => ({...a, eventType: 'anniversary' as const})),
-  ].sort((a, b) => a.daysUntil - b.daysUntil)
 
   return (
     <div className="p-4 md:p-6 space-y-6">
@@ -98,124 +60,19 @@ export function HomePage() {
       </div>
 
       {/* Needs attention */}
-      <NeedsAttention attention={attention} />
+      <NeedsAttention attention={data.attention} />
 
       {/* Today's RSVPs */}
       <TodaysRsvps />
 
+      {/* Pins */}
+      <PinsGrid />
+
       {/* Jump back in */}
       <JumpBackIn recents={recents ?? []} />
 
-      {/* Upcoming */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <UpcomingCard
-          events={upcomingChurchEvents}
-          scheduledMessages={scheduledMessages}
-          calendarColors={calendarColors}
-        />
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Cake className="h-4 w-4 text-muted-foreground" />
-              Upcoming Celebrations
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {celebrations.length === 0 ? (
-              <p className="text-sm text-muted-foreground py-4 text-center">
-                No birthdays or anniversaries in the next 14 days.
-              </p>
-            ) : (
-              <div className="space-y-1">
-                {celebrations.map((event) => (
-                  <Link
-                    key={`${event.eventType}-${event.personId}`}
-                    to="/people/$id"
-                    params={{id: String(event.personId)}}
-                    className="flex items-center gap-3 px-3 py-2 rounded-md hover:bg-muted/50 transition-colors"
-                  >
-                    {event.eventType === 'birthday' ? (
-                      <Cake className="h-4 w-4 text-pink-500 shrink-0" />
-                    ) : (
-                      <Heart className="h-4 w-4 text-red-500 shrink-0" />
-                    )}
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium truncate">{event.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {event.eventType === 'birthday' && 'turningAge' in event && event.turningAge
-                          ? `Turning ${event.turningAge}`
-                          : event.eventType === 'anniversary' && 'years' in event && event.years
-                            ? `${event.years} year${event.years !== 1 ? 's' : ''}`
-                            : event.eventType === 'birthday'
-                              ? 'Birthday'
-                              : 'Anniversary'}
-                      </p>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <Badge
-                        variant={event.daysUntil === 0 ? 'default' : 'secondary'}
-                        className={cn(event.daysUntil === 0 && 'bg-green-600 text-white')}
-                      >
-                        {daysLabel(event.daysUntil)}
-                      </Badge>
-                      <p className="text-[10px] text-muted-foreground mt-0.5">
-                        {formatEventDate(event.month, event.day)}
-                      </p>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Tools */}
-      <section>
-        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">Tools</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <Link to="/dashboard">
-            <ToolCard icon={MessageSquare} title="Messaging">
-              <p className="text-sm text-muted-foreground">
-                {stats.people.toLocaleString()} people &middot; {stats.groups.toLocaleString()} groups
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {stats.messagesSentThisMonth.toLocaleString()} sent this month
-              </p>
-            </ToolCard>
-          </Link>
-          <Link to="/devotions/stats">
-            <ToolCard icon={BookOpen} title="Devotions">
-              <p className="text-sm text-muted-foreground">
-                {stats.devotionsTotal.toLocaleString()} total &middot; Latest #
-                {stats.devotionsLatestNumber.toLocaleString()}
-              </p>
-              <p className="text-sm text-muted-foreground">{stats.devotionsCompletionRate}% pipeline completion</p>
-            </ToolCard>
-          </Link>
-          <Link to="/nursery">
-            <ToolCard icon={Baby} title="Nursery Schedule">
-              <p className="text-sm text-muted-foreground">Generate and manage monthly nursery schedules</p>
-            </ToolCard>
-          </Link>
-          <Link to="/sermons/research">
-            <ToolCard icon={ScrollText} title="Sermon Prep">
-              <p className="text-sm text-muted-foreground">{stats.quotesTotal.toLocaleString()} quotes</p>
-              <p className="text-sm text-muted-foreground">AI-powered topic research</p>
-            </ToolCard>
-          </Link>
-          <Link to="/calendar">
-            <ToolCard icon={Calendar} title="Calendar">
-              <p className="text-sm text-muted-foreground">
-                {stats.upcomingChurchEventsTotal.toLocaleString()} events in next 30 days
-              </p>
-            </ToolCard>
-          </Link>
-        </div>
-      </section>
-
-      {/* Stats footer */}
-      <StatsFooter stats={stats} />
+      {/* The next seven days */}
+      <WeekAhead />
 
       {/* Mobile settings & logout */}
       <div className="md:hidden grid grid-cols-2 gap-3 pt-2">
@@ -480,184 +337,5 @@ function JumpBackIn({recents}: {recents: RecentEntity[]}) {
         })}
       </div>
     </section>
-  )
-}
-
-// --- Upcoming (events + scheduled messages) --------------------------------
-
-function formatChurchEventTime(event: HomeUpcomingChurchEvent): string {
-  if (event.allDay) return 'All day'
-  return formatTime(event.startDate)
-}
-
-function formatTime(iso: string): string {
-  const d = new Date(iso)
-  const h = d.getHours()
-  const m = d.getMinutes()
-  const ampm = h < 12 ? 'AM' : 'PM'
-  const h12 = h === 0 ? 12 : h > 12 ? h - 12 : h
-  const mm = m > 0 ? `:${String(m).padStart(2, '0')}` : ''
-  return `${h12}${mm} ${ampm}`
-}
-
-function relativeDay(iso: string): string {
-  const d = new Date(iso)
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const target = new Date(d.getFullYear(), d.getMonth(), d.getDate())
-  const diff = Math.round((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
-  if (diff === 0) return 'Today'
-  if (diff === 1) return 'Tomorrow'
-  return `${diff} days`
-}
-
-type AgendaRow =
-  | {kind: 'event'; sort: number; event: HomeUpcomingChurchEvent}
-  | {kind: 'message'; sort: number; message: HomeScheduledMessage}
-
-function UpcomingCard({
-  events,
-  scheduledMessages,
-  calendarColors,
-}: {
-  events: HomeUpcomingChurchEvent[]
-  scheduledMessages: HomeScheduledMessage[]
-  calendarColors: Record<string, string>
-}) {
-  const rows: AgendaRow[] = [
-    ...events.map((event) => ({kind: 'event' as const, sort: new Date(event.startDate).getTime(), event})),
-    ...scheduledMessages
-      .filter((m) => m.scheduledAt)
-      .map((message) => ({kind: 'message' as const, sort: new Date(message.scheduledAt!).getTime(), message})),
-  ].sort((a, b) => a.sort - b.sort)
-
-  if (rows.length === 0) return null
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Calendar className="h-4 w-4" />
-          Upcoming Events
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="space-y-1">
-          {rows.map((row, idx) =>
-            row.kind === 'event' ? (
-              <Link
-                key={`event-${row.event.id}-${idx}`}
-                to="/calendar"
-                className="flex items-center gap-3 px-3 py-2 rounded-md hover:bg-muted/50 transition-colors"
-              >
-                <span
-                  className="inline-block h-2.5 w-2.5 rounded-full shrink-0"
-                  style={{
-                    backgroundColor: row.event.recurring
-                      ? '#9CA3AF'
-                      : (calendarColors[row.event.calendarName] ?? '#6B7280'),
-                  }}
-                />
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">{row.event.title || '(No title)'}</p>
-                  {row.event.location && (
-                    <p className="text-xs text-muted-foreground truncate">{row.event.location.split('\n')[0]}</p>
-                  )}
-                </div>
-                <div className="text-right shrink-0">
-                  <Badge variant="secondary" className="text-xs">
-                    {relativeDay(row.event.startDate)}
-                  </Badge>
-                  <p className="text-[10px] text-muted-foreground mt-0.5">{formatChurchEventTime(row.event)}</p>
-                </div>
-              </Link>
-            ) : (
-              <Link
-                key={`msg-${row.message.id}`}
-                to="/messages"
-                search={{tab: 'scheduled'}}
-                className="flex items-center gap-3 px-3 py-2 rounded-md hover:bg-muted/50 transition-colors opacity-70"
-              >
-                <Send className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">
-                    Scheduled message &middot; {row.message.totalRecipients} recipient
-                    {row.message.totalRecipients !== 1 ? 's' : ''}
-                  </p>
-                  {row.message.preview && (
-                    <p className="text-xs text-muted-foreground truncate">{row.message.preview}</p>
-                  )}
-                </div>
-                <div className="text-right shrink-0">
-                  <Badge variant="outline" className="text-xs">
-                    {relativeDay(row.message.scheduledAt!)}
-                  </Badge>
-                  <p className="text-[10px] text-muted-foreground mt-0.5">{formatTime(row.message.scheduledAt!)}</p>
-                </div>
-              </Link>
-            ),
-          )}
-        </div>
-      </CardContent>
-    </Card>
-  )
-}
-
-// --- Tools -----------------------------------------------------------------
-
-// Its caller wraps it in the link to the tool.
-function ToolCard({icon: Icon, title, children}: {icon: LucideIcon; title: string; children: ReactNode}) {
-  return (
-    <Card className="hover:bg-muted/50 transition-colors cursor-pointer h-full">
-      <CardContent className="flex items-start gap-4 p-5">
-        <div className="rounded-lg bg-primary/10 p-3 shrink-0">
-          <Icon className="h-6 w-6 text-primary" />
-        </div>
-        <div className="space-y-1">
-          <h3 className="font-semibold">{title}</h3>
-          {children}
-        </div>
-      </CardContent>
-    </Card>
-  )
-}
-
-// --- Stats footer ----------------------------------------------------------
-
-function StatsFooter({stats}: {stats: HomeResponse['stats']}) {
-  const chips: {
-    label: string
-    value: number
-    icon: LucideIcon
-    to: '/people' | '/groups' | '/messages' | '/templates' | '/calendar' | '/devotions' | '/sermons/quotes'
-  }[] = [
-    {label: 'People', value: stats.people, to: '/people', icon: Users},
-    {label: 'Groups', value: stats.groups, to: '/groups', icon: FolderOpen},
-    {label: 'Messages', value: stats.messagesSentThisMonth, to: '/messages', icon: MessageSquare},
-    {label: 'Templates', value: stats.templates, to: '/templates', icon: FileText},
-    {label: 'Devotions', value: stats.devotionsTotal, to: '/devotions', icon: BookOpen},
-    {label: 'Latest', value: stats.devotionsLatestNumber, to: '/devotions', icon: Hash},
-    {label: 'Quotes', value: stats.quotesTotal, to: '/sermons/quotes', icon: Quote},
-    {label: 'Events', value: stats.upcomingChurchEventsTotal, to: '/calendar', icon: Calendar},
-  ]
-  const className = 'flex items-center gap-1.5 hover:text-foreground transition-colors'
-  return (
-    <div className="flex flex-wrap gap-x-4 gap-y-2 border-t pt-4 text-sm text-muted-foreground">
-      {chips.map((chip) => {
-        const Icon = chip.icon
-        const body = (
-          <>
-            <Icon className="h-3.5 w-3.5 shrink-0" />
-            <span>{chip.label}</span>
-            <span className="font-semibold text-foreground">{chip.value.toLocaleString()}</span>
-          </>
-        )
-        return (
-          <Link key={chip.label} to={chip.to} className={className}>
-            {body}
-          </Link>
-        )
-      })}
-    </div>
   )
 }

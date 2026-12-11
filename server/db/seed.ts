@@ -1,4 +1,5 @@
 import type {BetterSQLite3Database} from 'drizzle-orm/better-sqlite3'
+import {gzipSync} from 'node:zlib'
 
 import * as schema from './schema.js'
 
@@ -52,6 +53,8 @@ const LAST = ['Archer', 'Baker', 'Carter', 'Dawson', 'Ellis', 'Fletcher', 'Garne
 const pad = (n: number) => String(n).padStart(2, '0')
 const isoDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 const sqlDateTime = (d: Date) => `${isoDate(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}:00`
+
+type MusicLineRoleSeed = (typeof schema.musicScheduleLines.$inferInsert)['role']
 
 export function fakePhone(i: number): {e164: string; display: string} {
   const line = 100 + (i % 100) // 0100–0199
@@ -326,6 +329,36 @@ export function seedDatabase(db: Db, today = new Date()): void {
         })),
       )
       .run()
+    // Two from a Bot (plans/central-flock-mcp.md decision 11): one clean, one whose talking points
+    // repeat an earlier use, so the pool and the scan picker show the source and warning badges.
+    tx.insert(schema.generatedPassages)
+      .values([
+        {
+          title: 'The Shepherd Who Stays',
+          bibleReference: 'John 10:11-14',
+          talkingPoints:
+            '- A hireling runs from the wolf\n- Jesus stays when danger comes\n- His care costs him everything',
+          source: 'grok',
+        },
+        {
+          title: 'A Strength Renewed',
+          bibleReference: 'Isaiah 40:31',
+          talkingPoints: '- A seed talking point\n- Another seed point\n- A closing seed point',
+          source: 'grok',
+          warnings: JSON.stringify([
+            {
+              kind: 'similar-points',
+              earlier: 'Pool Passage #1',
+              earlierTitle: 'Strength for the Weary',
+              earlierPoints: '- A seed talking point\n- Another seed point\n- A closing seed point',
+              sharedVerses: 'Isaiah 40:31',
+              reason: 'They share key words: seed, talking, point, closing.',
+              method: 'word-overlap',
+            },
+          ]),
+        },
+      ])
+      .run()
 
     // --- Nursery: workers and this month's schedule ------------------------------------------
     const nurseryPeople = groupDefs[2].members
@@ -363,6 +396,18 @@ export function seedDatabase(db: Db, today = new Date()): void {
     })
 
     // --- Special music -----------------------------------------------------------------------
+    // A Special Music Schedule over this month's Sundays: a date-range view over the Specials below
+    // (ADR 0006), where their History controls and the Bots' switch and replace show.
+    const sundays = sundaysOfMonth(year, month0)
+    tx.insert(schema.schedules)
+      .values({
+        scheduleType: 'special_music',
+        scopeKind: 'date_range',
+        scopeStart: sundays[0],
+        scopeEnd: sundays.at(-1)!,
+        scopeLabel: today.toLocaleString('en-US', {month: 'long', year: 'numeric'}),
+      })
+      .run()
     sundaysOfMonth(year, month0)
       .slice(0, 3)
       .forEach((date, i) => {
@@ -377,15 +422,33 @@ export function seedDatabase(db: Db, today = new Date()): void {
           })
           .returning()
           .get()
+        const performers = people.slice(5 + i * 2, 5 + i * 2 + (i === 0 ? 1 : 2)).map((p, ordering) => ({
+          personId: p.id,
+          ordering,
+          displayFirstNameOnly: null,
+          displayName: null,
+        }))
         tx.insert(schema.specialMusicPerformers)
-          .values(
-            people.slice(5 + i * 2, 5 + i * 2 + (i === 0 ? 1 : 2)).map((p, ordering) => ({
-              specialMusicId: sm.id,
-              personId: p.id,
-              ordering,
-            })),
-          )
+          .values(performers.map((p) => ({...p, specialMusicId: sm.id})))
           .run()
+        // Special Music History (docs/adr/0047): one Change, the second Special's song swapped in, so
+        // the History slide-over has an entry and Undo puts the old song back.
+        if (i === 1) {
+          const day = new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+            timeZone: 'UTC',
+          })
+          const after = {row: sm, performers}
+          const before = {row: {...sm, songTitle: 'Victory in Jesus'}, performers}
+          tx.insert(schema.specialMusicChanges)
+            .values({
+              description: `Edited “Victory in Jesus” on ${day} (${sunday11.name})`,
+              rows: gzipSync(JSON.stringify([{id: sm.id, before, after}])),
+            })
+            .run()
+        }
       })
 
     // --- Attendance: the last six Sundays ----------------------------------------------------
@@ -488,6 +551,79 @@ export function seedDatabase(db: Db, today = new Date()): void {
           createdAt: sqlTime(new Date(today.getTime() - (60 - i) * 3600_000)),
         })),
       )
+      .run()
+
+    // --- Week Ahead (Home) ------------------------------------------------------------------
+    // The 11:00 service has a nursery, and the coming week has a Music Schedule, so Home's Week Ahead
+    // shows songs, a Special and nursery together on Sunday (CONTEXT.md → Week Ahead).
+    tx.insert(schema.nurseryServiceConfig)
+      .values({serviceTimeId: sunday11.id, workerCount: 2})
+      .onConflictDoNothing()
+      .run()
+    const comingSunday = new Date(today.getFullYear(), today.getMonth(), today.getDate() + ((7 - today.getDay()) % 7))
+    const weekStart = isoDate(comingSunday)
+    const weekLabelText = `Week of ${comingSunday.toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric'})}`
+    const msSchedule = tx
+      .insert(schema.schedules)
+      .values({
+        scheduleType: 'music_schedule',
+        scopeKind: 'date_range',
+        scopeStart: weekStart,
+        scopeEnd: isoDate(new Date(comingSunday.getFullYear(), comingSunday.getMonth(), comingSunday.getDate() + 6)),
+        scopeLabel: weekLabelText,
+      })
+      .returning()
+      .get()
+    const msWeek = tx.insert(schema.musicSchedules).values({scheduleId: msSchedule.id, weekStart}).returning().get()
+    const weekSongs: Record<number, [MusicLineRoleSeed, string][]> = {
+      [sunday945.id]: [['opening', 'Jesus Loves Me']],
+      [sunday11.id]: [
+        ['opening', 'Holy, Holy, Holy'],
+        ['choir', 'It Is Well with My Soul'],
+        ['congregational', 'Blessed Assurance'],
+        ['invitation', 'Just As I Am'],
+      ],
+      [sunday630.id]: [
+        ['opening', 'To God Be the Glory'],
+        ['congregational', 'Victory in Jesus'],
+      ],
+    }
+    services
+      .filter((st) => st.active && (st.dayOfWeek === 0 || st.dayOfWeek === 3))
+      .forEach((st, i) => {
+        const date = new Date(
+          comingSunday.getFullYear(),
+          comingSunday.getMonth(),
+          comingSunday.getDate() + st.dayOfWeek,
+        )
+        const svc = tx
+          .insert(schema.musicScheduleServices)
+          .values({musicScheduleId: msWeek.id, serviceTimeId: st.id, date: isoDate(date), sortOrder: i})
+          .returning()
+          .get()
+        const songs = weekSongs[st.id] ?? [['congregational', 'Great Is Thy Faithfulness']]
+        tx.insert(schema.musicScheduleLines)
+          .values(
+            songs.map(([role, title], j) => ({
+              serviceId: svc.id,
+              kind: 'song' as const,
+              role,
+              freeSongTitle: title,
+              sortOrder: j,
+            })),
+          )
+          .run()
+      })
+
+    // Pins (Home): migration 0071 adds the five starting ones; add a record and a filtered list, so
+    // Home shows the kinds of page a Pin can be.
+    const pinCount = tx.select().from(schema.pins).all().length
+    tx.insert(schema.pins)
+      .values([
+        {path: `/groups/${groups[0].id}`, label: groups[0].name, position: pinCount},
+        {path: '/messages?tab=drafts', label: 'Message Drafts', position: pinCount + 1},
+      ])
+      .onConflictDoNothing()
       .run()
   })
 }

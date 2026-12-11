@@ -105,7 +105,6 @@ export function DevotionScripturesPage() {
             paging={{page, onPageChange: setPage, pageSize: perPage, noun: 'scriptures'}}
             onRowClick={setSelected}
             containerClassName="overflow-x-auto border-t"
-            footerClassName="px-4"
           />
         )}
       </Card>

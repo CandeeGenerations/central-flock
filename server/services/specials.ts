@@ -4,8 +4,10 @@ import path from 'path'
 
 import {db, schema} from '../db/index.js'
 import {HttpError} from '../lib/http-error.js'
+import type {PageRequest} from '../lib/paged.js'
 import {uploadPath, uploadUrl, urlToDiskPath} from '../lib/uploads.js'
 import {findForSpecialMusic} from './double-booking.js'
+import {listHistory, recordSpecialChange, redo, restoreTo, undo} from './special-music-history.js'
 import {computeRepeatWarnings} from './specials-repeat.js'
 import {extractFromYoutube} from './youtube-extract.js'
 
@@ -42,6 +44,27 @@ function statusOrder() {
 }
 
 type SpecialRow = typeof schema.specialMusic.$inferSelect
+
+/** A Special in History's plain words: "“Amazing Grace” on Jan 10 (Sunday AM)". */
+export function describeSpecial(
+  row: Pick<SpecialRow, 'date' | 'serviceTimeId' | 'serviceLabel' | 'songTitle' | 'type'>,
+) {
+  const service = row.serviceTimeId
+    ? db
+        .select({name: schema.serviceTimes.name})
+        .from(schema.serviceTimes)
+        .where(eq(schema.serviceTimes.id, row.serviceTimeId))
+        .get()?.name
+    : row.serviceLabel
+  const day = new Date(`${row.date}T00:00:00Z`).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
+  const what = row.songTitle ? `“${row.songTitle}”` : `the ${row.type}`
+  return `${what} on ${day}${service ? ` (${service})` : ''}`
+}
 
 export type PerformerEntry = {
   personId: number
@@ -248,6 +271,14 @@ export function createSpecial(body: unknown) {
   if (typeof parsed === 'string') throw new HttpError(400, parsed)
   const status = deriveStatusFromDate(parsed.date)
   const guests = parsed.guestPerformers ?? []
+  return recordSpecialChange(
+    (created) => `Added ${describeSpecial(created)}`,
+    {created: (created) => [created.id]},
+    () => insertSpecial(parsed, status, guests, body),
+  )
+}
+
+function insertSpecial(parsed: CreateSpecialBody, status: SpecialStatus, guests: string[], body: unknown) {
   const inserted = db
     .insert(schema.specialMusic)
     .values({
@@ -277,8 +308,11 @@ export function createSpecial(body: unknown) {
 
 /** PATCH /api/specials/:id */
 export function updateSpecial(id: number, body: unknown) {
-  findSpecial(id)
+  const existing = findSpecial(id)
+  return recordSpecialChange(`Edited ${describeSpecial(existing)}`, {ids: [id]}, () => applySpecialUpdate(id, body))
+}
 
+function applySpecialUpdate(id: number, body: unknown) {
   const b = (body ?? {}) as Record<string, unknown>
   const updates: Partial<typeof schema.specialMusic.$inferInsert> = {}
 
@@ -321,11 +355,13 @@ export function markSpecialReviewed(id: number) {
   if (existing.status !== 'needs_review') {
     throw new HttpError(409, `Cannot mark reviewed from status '${existing.status}'`)
   }
-  db.update(schema.specialMusic)
-    .set({status: 'performed', updatedAt: sql`(datetime('now'))`})
-    .where(eq(schema.specialMusic.id, id))
-    .run()
-  return withPerformers(id)
+  return recordSpecialChange(`Marked ${describeSpecial(existing)} performed`, {ids: [id]}, () => {
+    db.update(schema.specialMusic)
+      .set({status: 'performed', updatedAt: sql`(datetime('now'))`})
+      .where(eq(schema.specialMusic.id, id))
+      .run()
+    return withPerformers(id)
+  })
 }
 
 function removeSheetMusicFile(sheetMusicPath: string | null): void {
@@ -337,11 +373,13 @@ function removeSheetMusicFile(sheetMusicPath: string | null): void {
   }
 }
 
-/** DELETE /api/specials/:id: drops its sheet music file too. */
+/** DELETE /api/specials/:id: one undoable History Change; its sheet music file is kept for the undo. */
 export function deleteSpecial(id: number): {success: true} {
   const existing = findSpecial(id)
-  removeSheetMusicFile(existing.sheetMusicPath)
-  db.delete(schema.specialMusic).where(eq(schema.specialMusic.id, id)).run()
+  // The sheet stays on disk: undoing the delete brings the Special back with it (History skips files).
+  recordSpecialChange(`Deleted ${describeSpecial(existing)}`, {ids: [id]}, () => {
+    db.delete(schema.specialMusic).where(eq(schema.specialMusic.id, id)).run()
+  })
   return {success: true}
 }
 
@@ -435,4 +473,28 @@ export function listSpecialsByHymn(hymnId: number) {
     .orderBy(desc(schema.specialMusic.date))
     .all()
   return attachPerformers(rows)
+}
+
+// ─── History (docs/adr/0047) ─────────────────────────────────────────────────
+
+/** One page of the Special Music History, newest first. */
+export function getSpecialMusicHistory(request: PageRequest = {}) {
+  return listHistory(request)
+}
+
+export function undoSpecialMusic(): {description: string} {
+  const done = undo()
+  if (!done) throw new HttpError(409, 'Nothing to undo')
+  return done
+}
+
+export function redoSpecialMusic(): {description: string} {
+  const done = redo()
+  if (!done) throw new HttpError(409, 'Nothing to redo')
+  return done
+}
+
+/** Roll back every Change after this one. */
+export function restoreSpecialMusic(id: number): {description: string} {
+  return restoreTo(id)
 }

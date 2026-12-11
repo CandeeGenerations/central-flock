@@ -3,6 +3,7 @@ import {createFileRoute} from '@tanstack/react-router'
 import {z} from 'zod'
 
 export const Route = createFileRoute('/_app/devotions/missing')({
+  staticData: {pageName: 'Missing Devotions'},
   validateSearch: z.object({
     /** Prefills the date field (YYYY-MM-DD). */
     date: z.string().optional().catch(undefined),

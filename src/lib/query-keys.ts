@@ -1,11 +1,19 @@
 export const queryKeys = {
   home: ['home'] as const,
+  /** Home's Week Ahead from a local date; with no date, the prefix of every week. */
+  weekAhead: ['week-ahead'] as const,
+  weekAheadFrom: (start: string) => ['week-ahead', start] as const,
+  /** Pins on Home (CONTEXT.md → Pin). */
+  pins: ['pins'] as const,
   /** Whether a password is required and set; read by the shell, login and the home page. */
   authStatus: ['auth-status'] as const,
   /** Every usage (frecency) key starts with this. */
   usage: ['usage'] as const,
   usageRecents: ['usage', 'recents'] as const,
   usageSections: ['usage', 'sections'] as const,
+  /** Every top-bar record name; any saved change refetches the one on screen (src/lib/query-client.ts). */
+  usagePageEntities: ['usage', 'page-entity'] as const,
+  usagePageEntity: (path: string) => ['usage', 'page-entity', path] as const,
   stats: ['stats'] as const,
   /** Every stats-over-time range; with no range, the prefix of them all. */
   statsOverTime: ['stats-over-time'] as const,
@@ -154,6 +162,8 @@ export const queryKeys = {
     return ['specials', 'by-person'] as const
   },
   specialRepeatWarnings: (input: object) => ['specials', 'repeat-warnings', input] as const,
+  /** Special Music History (docs/adr/0047); under 'specials' so every Specials write refreshes it. */
+  specialMusicHistory: ['specials', 'history'] as const,
   // Hymns read by the Specials song picker; under 'hymns' so a hymns invalidation reaches them.
   // The command palette's hymns index reads the same rows under the same key.
   hymnsAll: ['hymns', 'all'] as const,

@@ -6,6 +6,7 @@ import {SpecialsListPage} from '@/pages/music/specials-list-page'
 import {createFileRoute} from '@tanstack/react-router'
 
 export const Route = createFileRoute('/_app/music/specials/')({
+  staticData: {pageName: 'Specials'},
   // The list as the page will ask for it (its filters are kept in localStorage).
   loader: ({context}) => {
     const statuses = readPersistedState<SpecialStatus[]>('specials.filter.status', [])

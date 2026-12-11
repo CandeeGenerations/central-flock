@@ -1,7 +1,7 @@
 import {db, schema} from '../db/index.js'
 import {AI_MODELS, effortConfig} from '../lib/ai-models.js'
 import {createMessage, hasAnthropicKey} from '../lib/anthropic-client.js'
-import {checkScriptureReferences} from './scripture-history.js'
+import {type ReferenceCheck, checkScriptureReferences} from './scripture-history.js'
 
 // A Bot adds Passages to the Passage Pool (plans/central-flock-mcp.md decisions 7–11). The add call
 // is the final, agreed version from the Bot's conversation, so there is no review step: a Passage is
@@ -151,6 +151,39 @@ async function similarityWarnings(points: string, earlier: Earlier[]): Promise<P
   )
 }
 
+// ── The repeat check, shared with the in-app generator ─────────────────────────
+
+/**
+ * The talking points against every earlier use whose verses overlap this check's reference
+ * (revisits excluded): one warning per earlier use they repeat.
+ */
+async function warningsFor(check: Extract<ReferenceCheck, {ok: true}>, talkingPoints: string) {
+  const earlier: Earlier[] = check.overlaps
+    .filter((o) => o.talkingPoints?.trim())
+    .map((o) => ({
+      label: o.source === 'devotion' ? `Devotion #${o.number} (${o.date})` : `Pool Passage #${o.passageId}`,
+      title: o.title,
+      points: o.talkingPoints!,
+      sharedVerses: o.sharedVerses,
+    }))
+  return similarityWarnings(talkingPoints, earlier)
+}
+
+/**
+ * The same repeat rules the add tool uses (plans/central-flock-mcp.md decisions 7, 9 and 14), for
+ * a Passage from anywhere: the reference in canonical form, and a warning for each earlier use whose
+ * talking points the new ones repeat. A reference that can't be read keeps its own form and gets
+ * no warnings, since there is nothing to compare it with.
+ */
+export async function checkPassageRepeats(
+  reference: string,
+  talkingPoints: string,
+): Promise<{reference: string; warnings: PassageWarning[]}> {
+  const [check] = checkScriptureReferences([reference]).checks
+  if (!check.ok) return {reference, warnings: []}
+  return {reference: check.canonical, warnings: await warningsFor(check, talkingPoints)}
+}
+
 // ── Adding ───────────────────────────────────────────────────────────────────
 
 /** Adds up to 10 Passages, in order; each is checked against the history, earlier ones in the batch included. */
@@ -169,15 +202,7 @@ export async function addPassagesForBot(origin: string, inputs: PassageInput[]):
       .filter(Boolean)
       .map((p) => `- ${p}`)
       .join('\n')
-    const earlier: Earlier[] = check.overlaps
-      .filter((o) => o.talkingPoints?.trim())
-      .map((o) => ({
-        label: o.source === 'devotion' ? `Devotion #${o.number} (${o.date})` : `Pool Passage #${o.passageId}`,
-        title: o.title,
-        points: o.talkingPoints!,
-        sharedVerses: o.sharedVerses,
-      }))
-    const warnings = await similarityWarnings(talkingPoints, earlier)
+    const warnings = await warningsFor(check, talkingPoints)
     const row = db
       .insert(schema.generatedPassages)
       .values({

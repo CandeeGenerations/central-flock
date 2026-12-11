@@ -304,7 +304,7 @@ conventions file and adding its lint rule.
 | 5     | Devtools (dev only), Pacer, Hotkeys                                       | ban `use-debounced-value`, `use-keyboard-shortcuts` imports                         |
 | 6     | Table (shared data-table component)                                       | `react/forbid-elements` on raw `<table>` outside `components/ui`                    |
 | 7     | Form + Zod (hooks layer first: autosave, Unsent Message, unsaved changes) | ban ad-hoc form state patterns where detectable; conventions file is the main guard |
-| 8     | DB pilot on People and Groups, then go/no-go                              | — (decided after the pilot)                                                         |
+| 8     | DB on list pages edited in place (pilot on People and Groups first)       | — conventions file is the guard; collections live only in `src/lib/collections/`    |
 
 **Phase 5 started 2026-12-10.** Devtools and Hotkeys done: `@tanstack/react-hotkeys` 0.35.0 and
 `@tanstack/react-pacer` 0.24.1 pinned; the devtools packages are dev dependencies matched to the
@@ -354,8 +354,11 @@ under keys inside `queryKeys.people` / `queryKeys.groups` so existing invalidati
 The People list searches, filters by status, sorts and pages on the client with `useLiveQuery`; the
 status toggle and delete on People, and delete on Groups, are optimistic and roll back when the server
 refuses. The route loaders preload the collections. Convention:
-[db-collections.md](../docs/conventions/db-collections.md). Rolling it out to other sections waits on
-the go/no-go decision.
+[db-collections.md](../docs/conventions/db-collections.md).
+
+**Phase 8 go, 2026-12-11.** Tyler chose to keep TanStack DB and drop the pilot label: collections are
+the standard for list pages that load a whole table and edit rows in place. Server-paged lists,
+detail pages and forms keep `queryOptions`.
 
 ### After the migration
 

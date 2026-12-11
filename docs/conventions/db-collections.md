@@ -1,10 +1,16 @@
-# Client collections (TanStack DB pilot)
+# Client collections (TanStack DB)
 
-**Status: pilot.** Phase 8 of [plans/tanstack-migration.md](../../plans/tanstack-migration.md) moved
-the People and Groups list pages onto **TanStack DB** (`@tanstack/db`, `@tanstack/react-db` and
-`@tanstack/query-db-collection`, release candidates pinned to exact versions). Whether other sections
-follow is decided after the pilot. Until then, every other page keeps reading through `queryOptions`
-factories ([data-loading.md](./data-loading.md)).
+Phase 8 of [plans/tanstack-migration.md](../../plans/tanstack-migration.md) put list pages on
+**TanStack DB** (`@tanstack/db`, `@tanstack/react-db` and `@tanstack/query-db-collection`, release
+candidates pinned to exact versions until 1.0). It started as a pilot on People and Groups and became
+the standard on 2026-12-11.
+
+**When to use a collection:** a page that loads a whole, small table and edits rows in place (toggles,
+deletes, reorders), where the change should show at once and roll back if the server refuses. Today
+that is People and Groups.
+
+**When not to:** a list the server pages and filters (Devotions, Messages), a detail page, or a form.
+Those keep `queryOptions` factories ([data-loading.md](./data-loading.md)).
 
 ## Use
 
@@ -49,4 +55,5 @@ factories ([data-loading.md](./data-loading.md)).
 - Write a collection in a page, or give it a query key outside `src/lib/collections/`.
 - Pass `{refetch: false}` from a handler. 1.0 RC dropped it; refetch, or write the server's row in
   with `collection.utils.writeUpsert`.
-- Hand-write optimistic `onMutate` / rollback code for People or Groups. The collection does that.
+- Hand-write optimistic `onMutate` / rollback code for a table that has a collection. The collection
+  does that.

@@ -4,10 +4,9 @@ import {queryCollectionOptions} from '@tanstack/query-db-collection'
 import {createCollection} from '@tanstack/react-db'
 import {type QueryClient, useQueryClient} from '@tanstack/react-query'
 
-// Phase 8 pilot (plans/tanstack-migration.md): People and Groups as TanStack DB collections, loaded
-// whole through TanStack Query and edited optimistically. Their keys sit under queryKeys.people and
-// queryKeys.groups, so every invalidation the rest of the app already does refreshes them too.
-// See docs/conventions/db-collections.md.
+// TanStack DB collections (plans/tanstack-migration.md, Phase 8), loaded whole through TanStack Query
+// and edited optimistically. Each key sits under its section's queryKeys entry, so every invalidation
+// the rest of the app already does refreshes the collection too. See docs/conventions/db-collections.md.
 
 /** Every person; a church's contact list is small enough to keep whole on the client. */
 const ALL = 100_000

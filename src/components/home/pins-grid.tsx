@@ -145,7 +145,8 @@ function PinTile({
   const search = query ? router.options.parseSearch(`?${query}`) : undefined
   // A Pin to a page under another (a Nursery Schedule's December 2026) names that page above its label.
   const {crumbs} = usePathName(pathname, search)
-  const parent = crumbs.at(-2)?.href ? crumbs.at(-2)!.label : null
+  const above = crumbs.at(-2)
+  const parent = above?.href && above.label !== pin.label ? above.label : null
 
   return (
     <div

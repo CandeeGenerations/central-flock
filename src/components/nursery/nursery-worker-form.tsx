@@ -40,17 +40,14 @@ const workerSchema = z.object({
   maxPerMonth: wholeNumber(1, 20, 'Enter 1 to 20'),
   allowMultiplePerDay: z.boolean(),
   services: z.array(
-    z.object({
-      serviceTimeId: z.number(),
-      enabled: z.boolean(),
-      maxPerMonth: z
-        .string()
-        .trim()
-        .refine(
-          (v) => v === '' || (/^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 10),
-          'Enter 1 to 10, or leave it blank',
-        ),
-    }),
+    z
+      .object({serviceTimeId: z.number(), enabled: z.boolean(), maxPerMonth: z.string()})
+      // Only a ticked service's limit is checked: an unticked row's box is hidden and isn't saved.
+      .superRefine((row, ctx) => {
+        const v = row.maxPerMonth.trim()
+        if (!row.enabled || v === '' || (/^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 10)) return
+        ctx.addIssue({code: 'custom', path: ['maxPerMonth'], message: 'Enter 1 to 10, or leave it blank'})
+      }),
   ),
 })
 

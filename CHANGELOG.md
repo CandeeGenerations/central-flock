@@ -4,6 +4,12 @@ Each release lists the `feat`, `fix`, `perf` and `revert` commits that reached `
 before. The Release workflow (`.github/workflows/release.yaml`) writes these entries; see
 RUNBOOK.md → Releasing.
 
+## [1.5.1](https://github.com/CandeeGenerations/central-flock/compare/v1.5.0...v1.5.1) (2026-12-11)
+
+### Bug Fixes
+
+* dropping a dragged pin no longer opens it ([8aa940c](https://github.com/CandeeGenerations/central-flock/commit/8aa940c22bf08f8f6d26d7a22cb72af9236ce04e))
+
 ## [1.5.0](https://github.com/CandeeGenerations/central-flock/compare/v1.4.0...v1.5.0) (2026-12-11)
 
 ### Features

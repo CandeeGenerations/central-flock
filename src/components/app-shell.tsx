@@ -329,7 +329,7 @@ function TopBar() {
         </div>
       </header>
       {/* Computer */}
-      <header className="hidden md:flex h-12 items-center gap-3 border-b px-6 bg-background shrink-0">
+      <header className="hidden md:flex h-(--shell-header-h) items-center gap-3 border-b px-6 bg-background shrink-0">
         {/* Not an h1: the page's own title row keeps that. */}
         <nav aria-label="Breadcrumb" className="min-w-0 flex-1 truncate text-sm">
           {crumbs.map((crumb, i) => (
@@ -521,8 +521,8 @@ function AppLayoutInner({
         >
           <div
             className={cn(
-              'flex items-center border-b border-sidebar-border',
-              collapsed ? 'justify-center p-2' : 'gap-2 p-4',
+              'flex h-(--shell-header-h) shrink-0 items-center border-b border-sidebar-border',
+              collapsed ? 'justify-center px-2' : 'gap-2 px-4',
             )}
           >
             {!collapsed && (

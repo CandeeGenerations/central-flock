@@ -39,7 +39,7 @@
   --chart-4: oklch(0.491 0.27 292.581);
   --chart-5: oklch(0.432 0.232 292.759);
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
+  --sidebar: oklch(1 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.541 0.281 293.009);
   --sidebar-primary-foreground: oklch(0.969 0.016 293.756);
@@ -129,6 +129,8 @@
   --radius-4xl: calc(var(--radius) * 2.6);
   --sidebar-width: 16rem;
   --sidebar-width-icon: 3rem;
+  /* The sidebar's logo row and the shared top bar share this height so their bottom borders line up. */
+  --shell-header-h: 3.5rem;
 }
 
 /* Environment bar (components/env-bar.tsx): when <html data-env-bar> is set (staging, a PR
@@ -155,6 +157,10 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  /* The env bar's offset sits on <html>, not <body>: Radix's scroll lock (react-remove-scroll-bar) writes
+     padding-top onto <body> while a menu or dialog is open, which shifted the whole app up under the bar. */
+  html {
     padding-top: var(--env-bar-h);
   }
   /* The app shell owns the only scroller (see <main> in src/components/app-shell.tsx). Pinning the document

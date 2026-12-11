@@ -729,7 +729,7 @@ function MessageComposePage() {
     setUnsentBaseline({key: composeKey, values: composeForm.state.values})
   }, [composeReady, composeKey, unsentBaseline, composeForm])
 
-  const {restoredAt} = useFormUnsentMessage(composeForm, {
+  const {restoredAt, dismiss: dismissRestored} = useFormUnsentMessage(composeForm, {
     key: composeKey,
     baseline: unsentBaseline?.key === composeKey ? unsentBaseline.values : null,
   })
@@ -743,6 +743,7 @@ function MessageComposePage() {
   /** Retires the buffer without touching the form — for a successful send or explicit save. */
   const retire = () => {
     clearUnsent(composeKey)
+    dismissRestored()
     setUnsentBaseline({key: composeKey, values: composeForm.state.values})
   }
 
@@ -750,6 +751,8 @@ function MessageComposePage() {
   // draftId bound to an empty form would let the next "Save Draft" wipe the saved draft.
   const discardUnsent = () => {
     clearUnsent(composeKey)
+    // A blank baseline can equal the one the buffer was restored over, so end the banner here.
+    dismissRestored()
     setUnsentBaseline(null)
     composeForm.reset(
       {

@@ -24,7 +24,7 @@ function checkDate(
 ) {
   const month = Number(value.month)
   const day = Number(value.day)
-  if (value.day && !value.month) ctx.addIssue({code: 'custom', message: 'Pick a month too', path: [path.month]})
+  if (value.day && !value.month) ctx.addIssue({code: 'custom', message: 'Pick a month for this day', path: [path.day]})
   if (month && day && day > daysIn(month, Number(value.year) || undefined))
     ctx.addIssue({code: 'custom', message: 'That day is not in the month', path: [path.day]})
 }

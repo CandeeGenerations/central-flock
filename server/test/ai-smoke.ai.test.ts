@@ -14,6 +14,7 @@ import {runHymnSuggestion} from '../services/hymn-suggestion.js'
 import {buildProposal, weekStartOf} from '../services/music-schedule-scan-process.js'
 import {transcribeSchedulePhotos} from '../services/music-schedule-scan.js'
 import {runMusicSearch} from '../services/music-search.js'
+import {claudeVerdicts} from '../services/passage-bots.js'
 import {parsePrayerSheetPhoto} from '../services/prayer-sheet-ocr.js'
 import {computeQuoteResearch} from '../services/quote-research.js'
 import {generateQuoteTags} from '../services/quote-tags.js'
@@ -190,6 +191,20 @@ describe('features', () => {
     // explainNotFound swallows API errors and returns the input check, so aiChecked proves the call worked.
     const result = await tracked(() => explainNotFound(block, check))
     expect(result.aiChecked).toBe(true)
+  })
+
+  it('passage talking-point similarity', async () => {
+    const verdicts = await tracked(() =>
+      claudeVerdicts('- Jesus gives his life for the sheep\n- He knows each one by name\n- We follow his voice', [
+        {
+          label: 'Devotion #1',
+          title: 'The Good Shepherd',
+          points: '- The shepherd lays down his life\n- He calls his own sheep by name\n- They know his voice',
+          sharedVerses: 'John 10:11',
+        },
+      ]),
+    )
+    expect(verdicts).toEqual([{similar: expect.any(Boolean), reason: expect.any(String)}])
   })
 
   it('sermon social', async () => {

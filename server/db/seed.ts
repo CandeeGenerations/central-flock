@@ -329,6 +329,36 @@ export function seedDatabase(db: Db, today = new Date()): void {
         })),
       )
       .run()
+    // Two from a Bot (plans/central-flock-mcp.md decision 11): one clean, one whose talking points
+    // repeat an earlier use, so the pool and the scan picker show the source and warning badges.
+    tx.insert(schema.generatedPassages)
+      .values([
+        {
+          title: 'The Shepherd Who Stays',
+          bibleReference: 'John 10:11-14',
+          talkingPoints:
+            '- A hireling runs from the wolf\n- Jesus stays when danger comes\n- His care costs him everything',
+          source: 'grok',
+        },
+        {
+          title: 'A Strength Renewed',
+          bibleReference: 'Isaiah 40:31',
+          talkingPoints: '- A seed talking point\n- Another seed point\n- A closing seed point',
+          source: 'grok',
+          warnings: JSON.stringify([
+            {
+              kind: 'similar-points',
+              earlier: 'Pool Passage #1',
+              earlierTitle: 'Strength for the Weary',
+              earlierPoints: '- A seed talking point\n- Another seed point\n- A closing seed point',
+              sharedVerses: 'Isaiah 40:31',
+              reason: 'They share key words: seed, talking, point, closing.',
+              method: 'word-overlap',
+            },
+          ]),
+        },
+      ])
+      .run()
 
     // --- Nursery: workers and this month's schedule ------------------------------------------
     const nurseryPeople = groupDefs[2].members
@@ -585,7 +615,7 @@ export function seedDatabase(db: Db, today = new Date()): void {
           .run()
       })
 
-    // Pins (Home): migration 0070 adds the five starting ones; add a record and a filtered list, so
+    // Pins (Home): migration 0071 adds the five starting ones; add a record and a filtered list, so
     // Home shows the kinds of page a Pin can be.
     const pinCount = tx.select().from(schema.pins).all().length
     tx.insert(schema.pins)

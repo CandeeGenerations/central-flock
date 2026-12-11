@@ -7,6 +7,7 @@ import {HttpError, badRequest, notFound} from '../lib/http-error.js'
 import {uploadPath, uploadUrl} from '../lib/uploads.js'
 import {findForSpecialMusic} from './double-booking.js'
 import {DEFAULT_REMINDER_SEND_TIME, REMINDER_SEND_TIME_KEY, sendAtForTargetDay} from './fair-booth-reminders.js'
+import {firstSundayOnOrAfter, parseGuests, shiftDate, specialMusicServiceTimeIds} from './special-music-cells.js'
 import {recordSpecialChange} from './special-music-history.js'
 
 // Schedules: the shared settings (and their logos), households, and the schedule envelope with the
@@ -104,20 +105,6 @@ export interface SchedulesSettings {
     // forward from their predecessor instead. See ADR 0006 amendment.
     defaultBlocks: WorkersNotesBlockSeed[]
   }
-}
-
-// Which Service Times the Special Music Schedule covers. Falls back to every
-// active Sunday service if the setting is missing, so a wiped setting degrades
-// to a slightly-wide schedule rather than an empty one.
-export function specialMusicServiceTimeIds(): number[] {
-  const configured = readSettings().specialMusic.serviceTimeIds
-  if (configured.length > 0) return configured
-  return db
-    .select({id: schema.serviceTimes.id})
-    .from(schema.serviceTimes)
-    .where(and(eq(schema.serviceTimes.dayOfWeek, 0), eq(schema.serviceTimes.active, true)))
-    .all()
-    .map((r) => r.id)
 }
 
 export function readSettings(): SchedulesSettings {
@@ -758,28 +745,4 @@ export function dayDelta(fromIso: string, toIso: string): number {
   return Math.round((b - a) / 86400000)
 }
 
-export function shiftDate(iso: string, deltaDays: number): string {
-  const d = new Date(iso + 'T12:00:00')
-  d.setDate(d.getDate() + deltaDays)
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
-}
-
-export function firstSundayOnOrAfter(iso: string): string {
-  const d = new Date(iso + 'T12:00:00')
-  while (d.getDay() !== 0) d.setDate(d.getDate() + 1)
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
-}
-export function parseGuests(raw: string): string[] {
-  try {
-    const v = JSON.parse(raw)
-    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
-  } catch {
-    return []
-  }
-}
+export {firstSundayOnOrAfter, parseGuests, shiftDate, specialMusicServiceTimeIds}

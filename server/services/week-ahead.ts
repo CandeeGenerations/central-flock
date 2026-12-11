@@ -3,8 +3,8 @@ import {and, asc, desc, eq, gte, inArray, lt, lte, sql} from 'drizzle-orm'
 import {db, schema} from '../db/index.js'
 import {findDoubleBookings} from './double-booking.js'
 import {workerDisplayName} from './nursery-workers.js'
-import {specialMusicServiceTimeIds} from './schedules.js'
 import {getSetting} from './settings.js'
+import {specialMusicServiceTimeIds} from './special-music-cells.js'
 
 // The Week Ahead (CONTEXT.md → Week Ahead): Home's next seven days. It reads what the other features
 // store and owns no data. Dates are the browser's local dates; calendar events and scheduled messages

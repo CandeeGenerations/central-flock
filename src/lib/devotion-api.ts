@@ -355,8 +355,22 @@ export interface GeneratedPassage {
   notes: string | null
 }
 
+/** An earlier use whose talking points a Bot-added Passage repeats (server/services/passage-bots.ts). */
+export interface PassageWarning {
+  kind: 'similar-points'
+  earlier: string
+  earlierTitle: string | null
+  earlierPoints: string
+  sharedVerses: string
+  reason: string
+  method: 'claude' | 'word-overlap'
+}
+
 export interface PoolPassage extends GeneratedPassage {
   id: number
+  /** Where it came from: a Bot (Grok), the in-app generator (Claude), or typed in. */
+  source: 'grok' | 'claude' | 'manual'
+  warnings: PassageWarning[]
   subcode: string | null
   recorded: boolean
   used: boolean
@@ -388,7 +402,10 @@ export function clearUnusedPoolPassages() {
 }
 
 /** A pool passage as saved, without the list's usage count and assigned devotion. */
-export type PoolPassageRow = Omit<PoolPassage, 'scriptureUsageCount' | 'assignedDevotion'>
+export type PoolPassageRow = Omit<PoolPassage, 'scriptureUsageCount' | 'assignedDevotion' | 'warnings'> & {
+  /** Stored JSON; the list parses it. */
+  warnings: string
+}
 
 /** The fields of a pool passage its detail page edits; only the ones given change. */
 export interface PoolPassageUpdate {

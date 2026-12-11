@@ -3,38 +3,56 @@ import {and, asc, desc, eq, inArray, sql} from 'drizzle-orm'
 import {db, schema} from '../db/index.js'
 import {parseReference, referenceKeys} from '../lib/bible-reference.js'
 import {HttpError} from '../lib/http-error.js'
-import {generateDevotionPassage} from './devotion-generation.js'
+import {type GeneratedPassage, generateDevotionPassage} from './devotion-generation.js'
+import {type PassageWarning, checkPassageRepeats, parseWarnings} from './passage-bots.js'
 
 // The passage pool: AI-generated devotion passages waiting to be assigned to a devotion. Served by
 // the server functions in src/lib/server-fns/devotions.functions.ts. Generation is a Claude call
 // through createMessage, so it refuses in a sandbox with a SandboxBlockedError.
+//
+// Generated Passages follow the same repeat rules as the ones Grok adds (plans/central-flock-mcp.md
+// decision 14): each is checked against the whole history, earlier ones in the same run included,
+// and talking points like an earlier use's get a warning kept on the Passage.
 
 type PassageRow = typeof schema.generatedPassages.$inferSelect
 
-/** POST /api/devotions/generate-passage: one passage on demand, not saved. */
-export async function generateOnePassage() {
-  const passages = await generateDevotionPassage(1)
-  return passages[0]
+/** Saves one generated Passage after its repeat check, so the next one in a run is checked against it. */
+async function saveGenerated(p: GeneratedPassage): Promise<PassageRow> {
+  const {reference, warnings} = await checkPassageRepeats(p.bibleReference, p.talkingPoints)
+  return db
+    .insert(schema.generatedPassages)
+    .values({
+      title: p.title,
+      bibleReference: reference,
+      talkingPoints: p.talkingPoints,
+      notes: p.notes,
+      source: 'claude',
+      warnings: JSON.stringify(warnings),
+    })
+    .returning()
+    .get()
+}
+
+/** POST /api/devotions/generate-passage: one passage on demand, not saved, with any repeat warnings. */
+export async function generateOnePassage(): Promise<GeneratedPassage & {warnings: PassageWarning[]}> {
+  const [passage] = await generateDevotionPassage(1)
+  const {reference, warnings} = await checkPassageRepeats(passage.bibleReference, passage.talkingPoints)
+  return {...passage, bibleReference: reference, warnings}
 }
 
 /** POST /api/devotions/pool/generate: generate 1–20 passages, optionally on a topic, into the pool. */
 export async function generatePoolPassages(body: {count?: unknown; topic?: unknown}) {
   const count = Math.min(Math.max(Number(body.count) || 1, 1), 20)
   const topic = typeof body.topic === 'string' ? body.topic.trim() : undefined
-  const passages = await generateDevotionPassage(count, undefined, topic)
+  const generated = await generateDevotionPassage(count, undefined, topic)
 
-  for (const p of passages) {
-    db.insert(schema.generatedPassages)
-      .values({
-        title: p.title,
-        bibleReference: p.bibleReference,
-        talkingPoints: p.talkingPoints,
-        notes: p.notes,
-      })
-      .run()
+  const passages: (GeneratedPassage & {warnings: PassageWarning[]})[] = []
+  for (const p of generated) {
+    const row = await saveGenerated(p)
+    passages.push({...p, bibleReference: row.bibleReference, warnings: parseWarnings(row.warnings)})
   }
 
-  return {generated: passages.length, passages}
+  return {generated: passages.length, similar: passages.filter((p) => p.warnings.length).length, passages}
 }
 
 /**
@@ -98,6 +116,7 @@ export function listPoolPassages(query: {used?: unknown; limit?: unknown}) {
 
   return rows.map((r) => ({
     ...r,
+    warnings: parseWarnings(r.warnings),
     scriptureUsageCount: usageCounts.get(r.bibleReference) ?? 0,
     assignedDevotion: r.devotionId != null ? (devotionById.get(r.devotionId) ?? null) : null,
   }))
@@ -173,11 +192,12 @@ export function assignPoolPassage(passageId: number, devotionId: number) {
 export async function pullPassagesForScan(body: {count?: unknown}) {
   const count = Math.min(Math.max(Number(body.count) || 1, 1), 30)
 
-  // Pull available passages from pool, preferring recorded ones first
+  // Pull available passages from pool, preferring recorded ones first. A Passage with a warning
+  // (talking points like an earlier use's) is skipped: it is only ever used by choosing it.
   const available = db
     .select()
     .from(schema.generatedPassages)
-    .where(eq(schema.generatedPassages.used, false))
+    .where(and(eq(schema.generatedPassages.used, false), eq(schema.generatedPassages.warnings, '[]')))
     .orderBy(desc(schema.generatedPassages.recorded), asc(schema.generatedPassages.createdAt))
     .limit(count)
     .all()
@@ -192,27 +212,21 @@ export async function pullPassagesForScan(body: {count?: unknown}) {
   })
   const fromPool = available.map(summary)
 
-  // If not enough in pool, generate the remainder
-  const shortage = count - fromPool.length
+  // If not enough in pool, generate the remainder. A generated Passage with a warning stays in the
+  // pool for choosing by hand, like any other, and one more round tries to fill its place.
   const generated: typeof fromPool = []
-  if (shortage > 0) {
-    const newPassages = await generateDevotionPassage(shortage)
+  let similar = 0
+  for (let round = 0; round < 2 && fromPool.length + generated.length < count; round++) {
+    const newPassages = await generateDevotionPassage(count - fromPool.length - generated.length)
     for (const p of newPassages) {
-      const inserted = db
-        .insert(schema.generatedPassages)
-        .values({
-          title: p.title,
-          bibleReference: p.bibleReference,
-          talkingPoints: p.talkingPoints,
-        })
-        .returning()
-        .get()
-      generated.push(summary(inserted))
+      const inserted = await saveGenerated(p)
+      if (inserted.warnings === '[]') generated.push(summary(inserted))
+      else similar++
     }
   }
 
   const passages = [...fromPool, ...generated]
-  return {passages, fromPool: fromPool.length, generated: generated.length}
+  return {passages, fromPool: fromPool.length, generated: generated.length, similar}
 }
 
 /** PUT /api/devotions/pool/:id: only the fields present change; an empty subcode clears it. */
@@ -226,12 +240,18 @@ export function updatePoolPassage(
   const b = body as Partial<Record<'title' | 'bibleReference' | 'talkingPoints' | 'subcode', string | null>> & {
     recorded?: boolean | null
   }
+  const bibleReference = b.bibleReference ?? passage.bibleReference
+  const talkingPoints = b.talkingPoints ?? passage.talkingPoints
+  // A warning is about the points as a Bot added them: once you rewrite the points or change the
+  // verse, it no longer applies, and scan auto-fill can use the Passage again.
+  const rewritten = bibleReference !== passage.bibleReference || talkingPoints !== passage.talkingPoints
   return db
     .update(schema.generatedPassages)
     .set({
       title: b.title ?? passage.title,
-      bibleReference: b.bibleReference ?? passage.bibleReference,
-      talkingPoints: b.talkingPoints ?? passage.talkingPoints,
+      bibleReference,
+      talkingPoints,
+      ...(rewritten ? {warnings: '[]'} : {}),
       subcode: b.subcode !== undefined ? b.subcode || null : passage.subcode,
       recorded: b.recorded ?? passage.recorded,
     })

@@ -275,19 +275,17 @@ export function SpecialMusicSchedulesPage() {
             containerClassName="sm:max-w-sm"
           />
         </CardContent>
-        <div className="overflow-x-auto border-t">
-          <DataTable
-            paging={{page: page, onPageChange: setPage, pageSize: PAGE_SIZE, noun: 'schedules'}}
-            footerClassName="px-4"
-            data={filtered}
-            columns={columns}
-            getRowId={(s) => String(s.id)}
-            onRowClick={(s) => navigate({to: '/special-music/$id', params: {id: String(s.id)}})}
-            emptyMessage={
-              debouncedSearch ? 'No schedules match your search.' : 'No schedules yet. Create one to get started.'
-            }
-          />
-        </div>
+        <DataTable
+          containerClassName="overflow-x-auto border-t"
+          paging={{page: page, onPageChange: setPage, pageSize: PAGE_SIZE, noun: 'schedules'}}
+          data={filtered}
+          columns={columns}
+          getRowId={(s) => String(s.id)}
+          onRowClick={(s) => navigate({to: '/special-music/$id', params: {id: String(s.id)}})}
+          emptyMessage={
+            debouncedSearch ? 'No schedules match your search.' : 'No schedules yet. Create one to get started.'
+          }
+        />
       </Card>
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>

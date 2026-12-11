@@ -8,6 +8,10 @@ export const BOT_AREAS = {
     label: 'Devotions',
     description: 'Read the Scripture used in past devotions and the Passage Pool, and check new references',
   },
+  'devotions:write': {
+    label: 'Devotions — add Passages',
+    description: 'Add Passages to the Passage Pool, each checked against every earlier use of its verses',
+  },
   'nursery:read': {label: 'Nursery', description: 'Read the nursery schedule'},
   'calendar:read': {
     label: 'Calendar',
@@ -24,6 +28,14 @@ export const BOT_AREAS = {
   'prayer:write': {
     label: 'Prayer chains — draft',
     description: 'Start and edit prayer chain Drafts; nothing is sent until you press Send',
+  },
+  'special-music:read': {
+    label: 'Special Music',
+    description: 'Read the Special Music Schedules: who sings what, and when',
+  },
+  'special-music:write': {
+    label: 'Special Music — change',
+    description: 'Switch two Specials on a Special Music Schedule, or replace one (each one undoable in History)',
   },
 } as const satisfies Record<string, {label: string; description: string}>
 

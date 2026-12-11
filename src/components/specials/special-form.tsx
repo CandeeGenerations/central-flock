@@ -63,7 +63,8 @@ export const specialSchema = z
     youtubeUrl: z
       .string()
       .trim()
-      .refine((v) => v === '' || /^https?:\/\/\S+$/.test(v), 'Enter a full link, starting with https://'),
+      // Stored links may lack a scheme (youtu.be/…), as the extraction accepts them; only spaces are wrong.
+      .refine((v) => !/\s/.test(v), 'Enter a link with no spaces'),
     notes: z.string(),
   })
   .superRefine((v, ctx) => {
@@ -71,13 +72,21 @@ export const specialSchema = z
       ctx.addIssue({code: 'custom', message: 'Name the service', path: ['serviceLabel']})
   })
 
+/** A pasted link or bare video id as a full https link, the way it should be stored. */
+export function fullYoutubeUrl(raw: string): string {
+  const v = raw.trim()
+  if (/^[A-Za-z0-9_-]{11}$/.test(v)) return `https://www.youtube.com/watch?v=${v}`
+  if (v && !/^https?:\/\//i.test(v)) return `https://${v}`
+  return v
+}
+
 /** The form values with what a YouTube extraction found filled in (performers it matched, guests it didn't). */
 export function withYoutubeExtraction(
   state: SpecialFormState,
   result: YoutubeExtraction,
   sourceUrl: string,
 ): SpecialFormState {
-  const next: SpecialFormState = {...state, youtubeUrl: sourceUrl}
+  const next: SpecialFormState = {...state, youtubeUrl: fullYoutubeUrl(sourceUrl)}
   if (result.date) next.date = result.date
   if (result.songTitle) next.songTitle = result.songTitle
   if (result.type) next.type = result.type

@@ -6,6 +6,7 @@ import {createFileRoute} from '@tanstack/react-router'
 import {z} from 'zod'
 
 export const Route = createFileRoute('/_app/messages/')({
+  staticData: {pageName: 'Messages'},
   validateSearch: z.object({
     /** The open tab; none (or anything else) is Sent. */
     tab: z.enum(['scheduled', 'drafts', 'upcoming']).optional().catch(undefined),

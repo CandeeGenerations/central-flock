@@ -6,6 +6,7 @@ import {createFileRoute} from '@tanstack/react-router'
 import {z} from 'zod'
 
 export const Route = createFileRoute('/_app/sermons/quotes/')({
+  staticData: {pageName: 'Quotes'},
   validateSearch: z.object({
     /** ?new=1 opens the Add Quote dialog (the Cmd+K "New Quote" action links here). */
     new: z.literal(1).optional().catch(undefined),

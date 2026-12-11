@@ -25,6 +25,14 @@ holds every one of these navigations.
 
 - **One file per URL**: `index.tsx` for the section's list, `$id.tsx` for a detail page, nested
   folders for deeper paths. Route ids start with `/_app`.
+- **Name the page** with `staticData: {pageName: '…'}` on its route ("Contacts", "Document Settings ·
+  Nursery"). The shell's top bar shows a breadcrumb trail of these down the URL (nav group, then each
+  path above the page that has a route, then the page; `·` parts become their own crumbs), and a Pin
+  starts with the page's as its label. A page that shows one record (`/people/42`) is named by that
+  record instead, through the section's resolver in `server/services/usage-entity-resolver.ts`;
+  `pageName` is its fallback, and `namedByRecord: false` keeps the pageName ("Message Detail"). A page
+  whose title follows a search param sets `searchPageNames` (`{editMessageId: 'Edit Scheduled
+Message'}`). A test (`src/lib/page-name.test.ts`) fails on a route without a pageName.
 - **Pages stay in `src/pages/`.** The route file holds what the router needs first (search schema,
   loader, code splitting) and names the page as its `component`. A page reads its route with
   `getRouteApi('/_app/<path>')`, never by importing `Route` from the route file.

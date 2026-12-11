@@ -5,6 +5,7 @@ import {QuoteSearchesPage} from '@/pages/sermons/quote-searches-page'
 import {createFileRoute} from '@tanstack/react-router'
 
 export const Route = createFileRoute('/_app/sermons/searches/')({
+  staticData: {pageName: 'Quote Searches'},
   // The page of searches as the page will ask for it (its search box and page are kept in localStorage).
   loader: ({context}) =>
     preloadQuery(

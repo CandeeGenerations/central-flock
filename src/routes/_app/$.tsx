@@ -5,5 +5,6 @@ import {createFileRoute} from '@tanstack/react-router'
 // keeps the shell (sidebar, tab bar, Cmd+K) around the message: `_app` is pathless, so an unknown
 // path never matches it and TanStack Router would fall back to the root's bare "Not Found".
 export const Route = createFileRoute('/_app/$')({
+  staticData: {pageName: 'Not found'},
   component: NotFoundPage,
 })

@@ -5,6 +5,7 @@ import {createFileRoute} from '@tanstack/react-router'
 import {z} from 'zod'
 
 export const Route = createFileRoute('/_app/special-music/')({
+  staticData: {pageName: 'Special Music'},
   validateSearch: z.object({
     /** ?new=1 opens the New Special Music Schedule dialog (the command palette links here). */
     new: z.literal(1).optional().catch(undefined),

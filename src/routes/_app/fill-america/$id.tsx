@@ -4,6 +4,7 @@ import {FillAmericaCampaignViewPage} from '@/pages/fill-america/campaign-view-pa
 import {createFileRoute} from '@tanstack/react-router'
 
 export const Route = createFileRoute('/_app/fill-america/$id')({
+  staticData: {pageName: 'Fill America Campaign'},
   loader: ({context, params}) => preloadQuery(context, fillAmericaQueries.campaign(params.id)),
   component: FillAmericaCampaignViewPage,
 })

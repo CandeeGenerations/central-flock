@@ -4,6 +4,7 @@ import {SpecialMusicScheduleViewPage} from '@/pages/special-music/special-music-
 import {createFileRoute} from '@tanstack/react-router'
 
 export const Route = createFileRoute('/_app/special-music/$id')({
+  staticData: {pageName: 'Special Music Schedule'},
   // The schedule's cells and the settings its preview prints with.
   loader: ({context, params}) =>
     Promise.all([

@@ -5,6 +5,7 @@ import {createFileRoute} from '@tanstack/react-router'
 import {z} from 'zod'
 
 export const Route = createFileRoute('/_app/calendar/print')({
+  staticData: {pageName: 'Calendar Print'},
   validateSearch: z.object({
     /** ?month=YYYY-MM (from the command palette) picks the month shown on arrival; the page checks it. */
     month: z.string().optional().catch(undefined),

@@ -4,6 +4,7 @@ import {FairBoothSchedulePage} from '@/pages/fair-booth/fair-booth-schedule-page
 import {createFileRoute} from '@tanstack/react-router'
 
 export const Route = createFileRoute('/_app/schedules/fair-booth/$id/')({
+  staticData: {pageName: 'Fair Booth'},
   // The fair and the settings its grid prints with.
   loader: ({context, params}) =>
     Promise.all([

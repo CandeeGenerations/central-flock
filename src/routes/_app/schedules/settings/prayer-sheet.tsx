@@ -4,6 +4,7 @@ import {PrayerSheetSettingsSection} from '@/pages/schedules-settings/prayer-shee
 import {createFileRoute} from '@tanstack/react-router'
 
 export const Route = createFileRoute('/_app/schedules/settings/prayer-sheet')({
+  staticData: {pageName: 'Document Settings · Prayer Sheet'},
   loader: ({context}) =>
     Promise.all([
       preloadQuery(context, prayerSheetQueries.settings()),

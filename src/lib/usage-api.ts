@@ -1,4 +1,4 @@
-import {getRecentsFn, getSectionScoresFn, recordVisitFn} from '@/lib/server-fns/usage.functions'
+import {getPageEntityFn, getRecentsFn, getSectionScoresFn, recordVisitFn} from '@/lib/server-fns/usage.functions'
 
 export interface RecentEntity {
   path: string
@@ -21,4 +21,15 @@ export async function fetchSectionScores(): Promise<Record<string, number>> {
 
 export async function fetchRecents(): Promise<RecentEntity[]> {
   return getRecentsFn().catch(() => [])
+}
+
+export interface PageEntity {
+  entityType: string
+  typeLabel: string
+  label: string
+}
+
+// The record a page shows, for the top bar. A failure only costs the bar its record name.
+export async function fetchPageEntity(path: string): Promise<PageEntity | null> {
+  return getPageEntityFn({data: {path}}).catch(() => null)
 }

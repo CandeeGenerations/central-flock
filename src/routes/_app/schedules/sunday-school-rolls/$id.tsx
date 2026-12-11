@@ -5,6 +5,7 @@ import {RollViewPage} from '@/pages/sunday-school-roll/roll-view-page'
 import {createFileRoute} from '@tanstack/react-router'
 
 export const Route = createFileRoute('/_app/schedules/sunday-school-rolls/$id')({
+  staticData: {pageName: 'Sunday School Roll'},
   // The roll and the settings its sheets print with.
   loader: ({context, params}) =>
     Promise.all([

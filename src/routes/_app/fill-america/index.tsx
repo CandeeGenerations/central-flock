@@ -5,6 +5,7 @@ import {createFileRoute} from '@tanstack/react-router'
 import {z} from 'zod'
 
 export const Route = createFileRoute('/_app/fill-america/')({
+  staticData: {pageName: 'Fill America'},
   validateSearch: z.object({
     /** ?new=1 opens the New Campaign dialog (the command palette's "New Fill America Campaign"). */
     new: z.literal(1).optional().catch(undefined),

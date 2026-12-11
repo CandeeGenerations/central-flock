@@ -8,11 +8,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import {useCollections} from '@/lib/collections'
 import {navGroups} from '@/lib/nav-config'
 import {usePathName} from '@/lib/page-name'
-import {type Pin, removePin, renamePin, reorderPins} from '@/lib/pins-api'
-import {pinQueries} from '@/lib/queries/pins'
-import {queryKeys} from '@/lib/query-keys'
+import type {Pin} from '@/lib/pins-api'
 import {cn} from '@/lib/utils'
 import {
   DndContext,
@@ -25,7 +24,7 @@ import {
 } from '@dnd-kit/core'
 import {SortableContext, arrayMove, rectSortingStrategy, useSortable} from '@dnd-kit/sortable'
 import {CSS} from '@dnd-kit/utilities'
-import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
+import {useLiveQuery} from '@tanstack/react-db'
 import {Link, type LinkProps, useRouter} from '@tanstack/react-router'
 import {ArrowDown, ArrowUp, Home, MoreHorizontal, Pencil, Pin as PinIcon, PinOff} from 'lucide-react'
 import type {LucideIcon} from 'lucide-react'
@@ -53,41 +52,34 @@ export function pinIcon(path: string): LucideIcon {
 }
 
 export function PinsGrid() {
-  const qc = useQueryClient()
-  const {data: pins} = useQuery(pinQueries.all())
+  const {pins: pinsCollection} = useCollections()
+  const {data: pins, isReady} = useLiveQuery({
+    query: (q) => q.from({pin: pinsCollection}).orderBy(({pin}) => pin.position),
+  })
   const [renaming, setRenaming] = useState<Pin | null>(null)
 
   // Mouse only: a keyboard drag would take Enter from the Pin's link, and Move up/down in each
   // tile's menu already reorders from the keyboard (and on a phone).
   const sensors = useSensors(useSensor(MouseSensor, {activationConstraint: {distance: 6}}))
 
-  // Reorder shows at once and puts the server's order back if the save fails.
-  const reorder = useMutation({
-    mutationFn: (next: Pin[]) => reorderPins(next.map((p) => p.id)),
-    onMutate: (next) => {
-      const previous = qc.getQueryData<Pin[]>(queryKeys.pins)
-      qc.setQueryData(queryKeys.pins, next)
-      return {previous}
-    },
-    onError: (err: Error, _next, ctx) => {
-      if (ctx?.previous) qc.setQueryData(queryKeys.pins, ctx.previous)
-      toast.error(err.message)
-    },
-    onSettled: () => qc.invalidateQueries({queryKey: queryKeys.pins}),
-  })
+  if (!isReady) return null
 
-  const unpin = useMutation({
-    mutationFn: (pin: Pin) => removePin(pin.id),
-    onSuccess: () => toast.success('Unpinned from Home'),
-    onError: (err: Error) => toast.error(err.message),
-    onSettled: () => qc.invalidateQueries({queryKey: queryKeys.pins}),
-  })
-
-  if (!pins) return null
-
+  // Reorder and unpin show at once; the collection puts the server's Pins back if a save fails.
   const move = (from: number, to: number) => {
     if (to < 0 || to >= pins.length) return
-    reorder.mutate(arrayMove(pins, from, to))
+    const index = new Map(arrayMove(pins, from, to).map((pin, i) => [pin.id, i]))
+    const tx = pinsCollection.update([...index.keys()], (drafts) => {
+      for (const draft of drafts) draft.position = index.get(draft.id)!
+    })
+    tx.when('settled').catch((err?: Error) => toast.error(err?.message ?? 'Reorder failed'))
+  }
+
+  const unpin = (pin: Pin) => {
+    const tx = pinsCollection.delete(pin.id)
+    tx.when('settled').then(
+      () => toast.success('Unpinned from Home'),
+      (err?: Error) => toast.error(err?.message ?? 'Unpin failed'),
+    )
   }
 
   const onDragEnd = ({active, over}: DragEndEvent) => {
@@ -118,7 +110,7 @@ export function PinsGrid() {
                   last={i === pins.length - 1}
                   onMove={(delta) => move(i, i + delta)}
                   onRename={() => setRenaming(pin)}
-                  onUnpin={() => unpin.mutate(pin)}
+                  onUnpin={() => unpin(pin)}
                 />
               ))}
             </div>
@@ -253,20 +245,18 @@ function RenamePinDialog({pin, onClose}: {pin: Pin | null; onClose: () => void})
 }
 
 function RenamePinForm({pin, onClose}: {pin: Pin; onClose: () => void}) {
-  const qc = useQueryClient()
-  const rename = useMutation({
-    mutationFn: (label: string) => renamePin(pin.id, label),
-    onSuccess: () => {
-      qc.invalidateQueries({queryKey: queryKeys.pins})
-      onClose()
-    },
-    onError: (err: Error) => toast.error(err.message),
-  })
+  const {pins} = useCollections()
   const form = useAppForm({
     defaultValues: {label: pin.label},
     validators: {onChange: renameSchema},
-    // Errors are toasted by the mutation; swallow the rejection so the form is left as typed.
-    onSubmit: ({value}) => rename.mutateAsync(value.label.trim()).catch(() => {}),
+    // The tile shows the new name at once; the dialog closes once it is saved, and stays as typed if not.
+    onSubmit: async ({value}) => {
+      const label = value.label.trim()
+      const tx = pins.update(pin.id, (draft) => {
+        draft.label = label
+      })
+      await tx.when('settled').then(onClose, (err?: Error) => toast.error(err?.message ?? 'Rename failed'))
+    },
   })
   return (
     <form

@@ -1,6 +1,6 @@
 import {createFormHook} from '@tanstack/react-form'
 
-import {SubmitButton, TextField, TextareaField} from './fields'
+import {CheckboxField, DateField, SelectField, SubmitButton, TextField, TextareaField} from './fields'
 import {fieldContext, formContext} from './form-context'
 
 /**
@@ -11,6 +11,6 @@ import {fieldContext, formContext} from './form-context'
 export const {useAppForm, withForm} = createFormHook({
   fieldContext,
   formContext,
-  fieldComponents: {TextField, TextareaField},
+  fieldComponents: {TextField, TextareaField, SelectField, DateField, CheckboxField},
   formComponents: {SubmitButton},
 })

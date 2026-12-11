@@ -174,3 +174,16 @@
     cursor: pointer;
   }
 }
+
+/*
+ * Writing extensions (Grammarly, Superhuman Go) append `display: contents` hosts to a dialog when a text box
+ * is focused. Their shadow children then count as items of the dialog's grid, each adding a gap, so the
+ * dialog grows while a field has focus. Lay the hosts out as one absolute overlay instead, the way
+ * Grammarly's own `grammarly-extension` element already sits.
+ */
+[data-slot='dialog-content'] > [data-grammarly-shadow-root] {
+  display: block !important;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}

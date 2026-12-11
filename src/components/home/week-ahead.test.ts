@@ -28,4 +28,16 @@ describe('groupByDay', () => {
     const items = groupByDay(data, '2026-12-12', '12:00').get(day) ?? []
     expect(items.map((i) => (i.kind === 'event' ? i.event.title : i.kind))).toEqual(['Choir practice', 'service'])
   })
+  it("hides a calendar event whose title names one of the day's services", () => {
+    const data = {
+      days: [day],
+      services: [{date: day, time: '11:00', name: 'Sunday Morning'} as WeekAheadService],
+      events: [event('Sunday Morning Church', local(9, 30)), event('Preaching PM', local(9, 0))],
+      calendarColors: {},
+      scheduledMessages: [],
+      celebrations: [],
+    } as unknown as WeekAhead
+    const items = groupByDay(data, '2026-12-12', '08:00').get(day) ?? []
+    expect(items.map((i) => (i.kind === 'event' ? i.event.title : i.kind))).toEqual(['Preaching PM', 'service'])
+  })
 })

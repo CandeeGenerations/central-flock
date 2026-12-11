@@ -71,9 +71,15 @@ export function groupByDay(data: WeekAheadData, today: string, nowHHmm: string):
     if (service.date === today && service.time && service.time <= nowHHmm) continue
     push(service.date, {kind: 'service', sort: service.time ?? '99:99', service})
   }
-  // A calendar event that starts on a service's day at its time is that service (Sunday Evening Church):
-  // the service card already covers it.
+  // A church calendar event for one of the day's services (Sunday Evening Church) is covered by the service
+  // card: it is hidden when it starts at the service's time or its title names the service.
   const serviceSlots = new Set(data.services.filter((s) => s.time).map((s) => `${s.date} ${s.time}`))
+  const serviceNames = new Map<string, string[]>()
+  for (const s of data.services) {
+    const name = s.name.trim().toLowerCase()
+    // 'Service' is the server's placeholder for an unnamed service: it would match "Memorial Service".
+    if (name && name !== 'service') serviceNames.set(s.date, [...(serviceNames.get(s.date) ?? []), name])
+  }
   for (const event of data.events) {
     const d = parseUTC(event.startDate)
     const time = event.allDay
@@ -81,7 +87,9 @@ export function groupByDay(data: WeekAheadData, today: string, nowHHmm: string):
       : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
     // An all-day event is stored at UTC midnight: its date is the UTC date, not the local one.
     const date = event.allDay ? event.startDate.slice(0, 10) : localIso(d)
+    const title = ` ${event.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `
     if (!event.allDay && serviceSlots.has(`${date} ${time}`)) continue
+    if (serviceNames.get(date)?.some((name) => title.includes(` ${name.replace(/[^a-z0-9]+/g, ' ').trim()} `))) continue
     push(date, {kind: 'event', sort: time, event})
   }
   for (const message of data.scheduledMessages) {

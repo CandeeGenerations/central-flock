@@ -9,7 +9,7 @@ section; the hook layer (autosave, unsaved changes, Unsent Message) moved first.
 
 - **`useAppForm`** from `@/components/form/app-form`, never `useForm` directly. It carries the shared
   field components (`TextField` (with an optional `format`, such as a phone mask), `TextareaField`,
-  `SelectField`, `MultiSelectField`, `DateField`, `PersonField`, `CheckboxField`) and `SubmitButton`, which show a field's first error
+  `SelectField`, `MultiSelectField`, `DateField`, `DateTimeField`, `PersonField`, `CheckboxField`) and `SubmitButton`, which show a field's first error
   once it has been left or a submit was tried.
 
   ```tsx
@@ -43,8 +43,17 @@ section; the hook layer (autosave, unsaved changes, Unsent Message) moved first.
   the next field (`src/pages/schedules-settings/fair-booth-section.tsx`).
 - **Lists edited as a whole** (footer blocks, bullets): one array field rendered by a plain
   `{value, onChange}` list component inside `<form.Field>`.
-- **What stays plain state:** search and filter boxes, and one-field click-to-edit cells in a table
-  (rename a household, edit a variable in its row). They have nothing to validate or submit.
+- **What stays plain state:** search and filter boxes, one-field click-to-edit cells in a table
+  (rename a household, edit a variable in its row), a lone week picker in a dialog, and scratch boxes
+  that are never saved. They have nothing to validate or submit.
+- **Row editors that autosave in channels** (the music service editor's lines, booth lines and service
+  fields) keep `useAutosave` per channel: each row is edited in place with undo, and the channels
+  save separately. A form there would only wrap the same draft.
+- **Seeding without losing typing** (devotion page): reseed in an effect only when the server row
+  changed and the values still match the last seed; keep the last seed in a ref, and move it forward
+  after each save.
+- **Values kept between visits** (Hymns prep): defaults from `usePersistedState`, and a form-level
+  `listeners.onChange` that writes the values back.
 - **Fields shared by two forms** (Add Person and the person page's editor): `withForm` with the
   schema and default values, rendered as `<PersonFields form={form} … />`
   (`src/components/people/person-form.tsx`).

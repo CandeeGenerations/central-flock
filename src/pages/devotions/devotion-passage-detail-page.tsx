@@ -1,22 +1,22 @@
 import {ConfirmDialog} from '@/components/confirm-dialog'
 import {PassageSourceBadge} from '@/components/devotions/passage-badges'
+import {useAppForm} from '@/components/form/app-form'
 import {TalkingPointsPresenter} from '@/components/talking-points-presenter'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
-import {Checkbox} from '@/components/ui/checkbox'
-import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Textarea} from '@/components/ui/textarea'
 import {deletePoolPassage, updatePoolPassage, youtubeSearchUrl} from '@/lib/devotion-api'
 import {devotionsQueries} from '@/lib/queries/devotions'
 import {queryKeys} from '@/lib/query-keys'
+import {useSelector} from '@tanstack/react-form'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
 import {AlertTriangle, ArrowLeft, ExternalLink, Maximize2, Save, Trash2} from 'lucide-react'
-import {useState} from 'react'
+import {useEffect, useState} from 'react'
 import {toast} from 'sonner'
+import {z} from 'zod'
 
 const TYPE_COLORS: Record<string, string> = {
   original: '#ef4444',
@@ -32,13 +32,17 @@ const TYPE_LABELS: Record<string, string> = {
   revisit: 'Revisit',
 }
 
-interface PassageForm {
-  title: string
-  bibleReference: string
-  talkingPoints: string
-  subcode: string
-  recorded: boolean
-}
+const passageSchema = z.object({
+  title: z.string().trim().min(1, 'Enter a title'),
+  bibleReference: z.string().trim().min(1, 'Enter a Bible reference'),
+  talkingPoints: z.string(),
+  subcode: z.string(),
+  recorded: z.boolean(),
+})
+
+type PassageForm = z.infer<typeof passageSchema>
+
+const blankPassage: PassageForm = {title: '', bibleReference: '', talkingPoints: '', subcode: '', recorded: false}
 
 const routeApi = getRouteApi('/_app/devotions/passages/$id')
 
@@ -49,30 +53,34 @@ export function DevotionPassageDetailPage() {
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
   const [presenterOpen, setPresenterOpen] = useState(false)
 
-  const [form, setForm] = useState<PassageForm>({
-    title: '',
-    bibleReference: '',
-    talkingPoints: '',
-    subcode: '',
-    recorded: false,
+  const passageForm = useAppForm({
+    defaultValues: blankPassage,
+    validators: {onChange: passageSchema},
+    onSubmit: ({value}) => saveMutation.mutate(value),
   })
-  const [loadedPassageId, setLoadedPassageId] = useState<number | null>(null)
+  const form = useSelector(passageForm.store, (s) => s.values)
 
   // Fetch all pool passages and find the one we need
   const {data: passages, isLoading} = useQuery(devotionsQueries.passagesPool('all'))
 
   const passage = passages?.find((p) => p.id === Number(id))
 
-  if (passage && loadedPassageId !== passage.id) {
-    setLoadedPassageId(passage.id)
-    setForm({
-      title: passage.title,
-      bibleReference: passage.bibleReference,
-      talkingPoints: passage.talkingPoints,
-      subcode: passage.subcode ?? '',
-      recorded: passage.recorded,
-    })
-  }
+  // Seed once per passage; a background refetch of the pool mustn't overwrite edits.
+  const passageId = passage?.id
+  useEffect(() => {
+    if (!passage) return
+    passageForm.reset(
+      {
+        title: passage.title,
+        bibleReference: passage.bibleReference,
+        talkingPoints: passage.talkingPoints,
+        subcode: passage.subcode ?? '',
+        recorded: passage.recorded,
+      },
+      {keepDefaultValues: true},
+    )
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- only when the passage changes, not on each refetch
+  }, [passageId, passageForm])
 
   // Scripture lookup for this passage's reference
   const {data: scriptureMatches} = useQuery({
@@ -81,7 +89,7 @@ export function DevotionPassageDetailPage() {
   })
 
   const saveMutation = useMutation({
-    mutationFn: () => updatePoolPassage(Number(id), form),
+    mutationFn: (value: PassageForm) => updatePoolPassage(Number(id), value),
     onSuccess: () => {
       queryClient.invalidateQueries({queryKey: queryKeys.passagesPool()})
       toast.success('Passage updated')
@@ -98,8 +106,6 @@ export function DevotionPassageDetailPage() {
     },
     onError: (err: Error) => toast.error(err.message),
   })
-
-  const update = (patch: Partial<PassageForm>) => setForm((f) => ({...f, ...patch}))
 
   if (isLoading) return <PageSpinner />
   if (!passage) return <div className="p-6">Passage not found</div>
@@ -154,17 +160,13 @@ export function DevotionPassageDetailPage() {
           <CardTitle>Details</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
+          <passageForm.AppField name="title">
+            {(field) => <field.TextField label="Title" placeholder="Passage title" />}
+          </passageForm.AppField>
           <div>
-            <Label>Title</Label>
-            <Input value={form.title} onChange={(e) => update({title: e.target.value})} placeholder="Passage title" />
-          </div>
-          <div>
-            <Label>Bible Reference</Label>
-            <Input
-              value={form.bibleReference}
-              onChange={(e) => update({bibleReference: e.target.value})}
-              placeholder="e.g. John 3:16"
-            />
+            <passageForm.AppField name="bibleReference">
+              {(field) => <field.TextField label="Bible Reference" placeholder="e.g. John 3:16" />}
+            </passageForm.AppField>
             {form.bibleReference && (
               <a
                 href={`https://www.biblegateway.com/passage/?search=${encodeURIComponent(form.bibleReference)}&version=AKJV`}
@@ -190,26 +192,24 @@ export function DevotionPassageDetailPage() {
                 Present
               </Button>
             </div>
-            <Textarea
-              value={form.talkingPoints}
-              onChange={(e) => update({talkingPoints: e.target.value})}
-              rows={6}
-              placeholder="Key phrases for the devotion"
-            />
+            <passageForm.AppField name="talkingPoints">
+              {(field) => (
+                <field.TextareaField aria-label="Talking Points" rows={6} placeholder="Key phrases for the devotion" />
+              )}
+            </passageForm.AppField>
           </div>
-          <div>
-            <Label>Subcode</Label>
-            <Input
-              value={form.subcode}
-              onChange={(e) => update({subcode: e.target.value})}
-              placeholder="Recording slot, e.g. 019 - B-B"
-            />
-            <p className="text-xs text-muted-foreground mt-1">Copies to the devotion when this passage is assigned.</p>
-          </div>
-          <label className="flex items-center gap-2 cursor-pointer">
-            <Checkbox checked={form.recorded} onCheckedChange={(checked) => update({recorded: !!checked})} />
-            <span className="text-sm">Recorded</span>
-          </label>
+          <passageForm.AppField name="subcode">
+            {(field) => (
+              <field.TextField
+                label="Subcode"
+                placeholder="Recording slot, e.g. 019 - B-B"
+                description="Copies to the devotion when this passage is assigned."
+              />
+            )}
+          </passageForm.AppField>
+          <passageForm.AppField name="recorded">
+            {(field) => <field.CheckboxField label="Recorded" />}
+          </passageForm.AppField>
 
           {passage.devotionId && (
             <div className="text-sm text-muted-foreground">
@@ -284,7 +284,7 @@ export function DevotionPassageDetailPage() {
           <ArrowLeft className="h-4 w-4 mr-1.5" />
           Back
         </Button>
-        <Button size="sm" onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending}>
+        <Button size="sm" onClick={() => void passageForm.handleSubmit()} disabled={saveMutation.isPending}>
           <Save className="h-4 w-4 mr-1.5" />
           {saveMutation.isPending ? 'Saving...' : 'Save'}
         </Button>

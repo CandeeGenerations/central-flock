@@ -1,5 +1,7 @@
 export const queryKeys = {
   home: ['home'] as const,
+  /** Pins on Home (CONTEXT.md → Pin). */
+  pins: ['pins'] as const,
   /** Whether a password is required and set; read by the shell, login and the home page. */
   authStatus: ['auth-status'] as const,
   /** Every usage (frecency) key starts with this. */

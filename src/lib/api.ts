@@ -1090,14 +1090,6 @@ export interface HomeUpcomingAnniversary {
   years: number | null
 }
 
-export interface HomePinnedItem {
-  id: number
-  type: 'person' | 'group' | 'template'
-  itemId: number
-  name: string
-  subtitle: string
-}
-
 export interface HomeUpcomingChurchEvent {
   id: string
   title: string
@@ -1142,7 +1134,6 @@ export interface HomeResponse {
   }
   attention: HomeAttention
   scheduledMessages: HomeScheduledMessage[]
-  pinnedItems: HomePinnedItem[]
 }
 
 // A server function (src/lib/server-fns/home.functions.ts).

@@ -7,7 +7,7 @@ import {queryOptions} from '@tanstack/react-query'
 // usageQueries (./usage.ts).
 
 export const homeQueries = {
-  /** The home page: upcoming dates, attention items, scheduled messages, pins and counts. */
+  /** The home page: upcoming dates, attention items, scheduled messages and counts. */
   home: () =>
     queryOptions({
       queryKey: queryKeys.home,

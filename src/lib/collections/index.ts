@@ -125,7 +125,8 @@ function makeCollections(queryClient: QueryClient) {
           const statusOnly = transaction.mutations.every((m) =>
             Object.keys(m.changes).every((field) => field === 'status' || field === 'headcount'),
           )
-          if (transaction.mutations.length > 1 && statusOnly && statuses.size === 1) {
+          // An entry that already had the status changes only its headcount, so it has no status to send.
+          if (transaction.mutations.length > 1 && statusOnly && statuses.size === 1 && !statuses.has(undefined)) {
             // A bulk status change from the selection bar is one call.
             const [status] = statuses
             await bulkUpdateRsvpEntries(

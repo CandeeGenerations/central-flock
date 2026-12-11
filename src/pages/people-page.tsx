@@ -260,7 +260,7 @@ export function PeoplePage() {
   const [deleteTarget, setDeleteTarget] = useState<number | null>(null)
   const [sort, setSort] = usePersistedState<PeopleSort>('people.sort', 'createdAt')
   const [sortDir, setSortDir] = usePersistedState<SortDir>('people.sortDir', 'desc')
-  // Phase 8 pilot: every person is in the People collection (TanStack DB); search, status and sort
+  // Every person is in the People collection (TanStack DB); search, status and sort
   // are a live query over it, so they answer at once, and the table pages the result.
   const {people: peopleCollection} = useCollections()
   const {data: people = [], isLoading} = useLiveQuery({

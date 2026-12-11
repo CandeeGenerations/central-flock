@@ -25,7 +25,7 @@ export function PersonEditForm({person, onDone}: {person: Person; onDone: () => 
   const form = useAppForm({
     defaultValues: personFormValues(person),
     validators: {onChange: personFormSchema},
-    onSubmit: ({value}) => updateMutation.mutateAsync(personFromForm(value)).catch(() => {}),
+    onSubmit: ({value}) => updateMutation.mutateAsync(personFromForm(value, 'update')).catch(() => {}),
   })
 
   return (

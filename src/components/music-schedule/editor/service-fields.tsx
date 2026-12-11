@@ -59,78 +59,82 @@ export type FieldChange = (patch: Partial<ServiceFieldsDraft>, opts?: {immediate
 /** Title, Text, their notes, the Occasion and the week-by-week switches — what gets typed every week. */
 export function DetailsStrip({fields, onChange}: {fields: ServiceFieldsDraft; onChange: FieldChange}) {
   return (
-    <div className="grid gap-3 rounded-lg border p-3 md:grid-cols-2">
-      <Field label="Title">
-        <Input value={fields.title} onChange={(e) => onChange({title: e.target.value})} />
-        <Note
-          value={fields.titleNote}
-          highlight={fields.titleHighlight}
-          onChange={(titleNote, immediate) => onChange({titleNote}, {immediate})}
-          onHighlight={(titleHighlight) => onChange({titleHighlight}, {immediate: true})}
-        />
-      </Field>
-      <Field label="Text">
-        <Input value={fields.scripture} onChange={(e) => onChange({scripture: e.target.value})} />
-        <Note
-          value={fields.scriptureNote}
-          highlight={fields.scriptureHighlight}
-          onChange={(scriptureNote, immediate) => onChange({scriptureNote}, {immediate})}
-          onHighlight={(scriptureHighlight) => onChange({scriptureHighlight}, {immediate: true})}
-        />
-      </Field>
-      <Field label="Occasion (this week only, printed on the heading row)">
-        <Input
-          value={fields.occasion}
-          placeholder="e.g. Thanksgiving Eve Candlelight"
-          onChange={(e) => onChange({occasion: e.target.value})}
-        />
-      </Field>
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
-        <Field label="Episode">
-          <div className="flex items-center gap-1">
-            <Button
-              size="icon"
-              variant="outline"
-              className="h-8 w-8 pointer-coarse:h-10 pointer-coarse:w-10"
-              aria-label="Lower the episode number"
-              onClick={() => onChange({episodeNumber: Math.max(1, (fields.episodeNumber ?? 1) - 1)}, {immediate: true})}
-            >
-              −
-            </Button>
-            <span className="w-12 text-center text-sm">
-              {fields.episodeNumber != null ? `#${fields.episodeNumber}` : '—'}
-            </span>
-            <Button
-              size="icon"
-              variant="outline"
-              className="h-8 w-8 pointer-coarse:h-10 pointer-coarse:w-10"
-              aria-label="Raise the episode number"
-              onClick={() => onChange({episodeNumber: (fields.episodeNumber ?? 0) + 1}, {immediate: true})}
-            >
-              +
-            </Button>
-          </div>
+    <div className="@container rounded-lg border bg-card p-3">
+      <div className="grid gap-3 @xl:grid-cols-2">
+        <Field label="Title">
+          <Input value={fields.title} onChange={(e) => onChange({title: e.target.value})} />
+          <Note
+            value={fields.titleNote}
+            highlight={fields.titleHighlight}
+            onChange={(titleNote, immediate) => onChange({titleNote}, {immediate})}
+            onHighlight={(titleHighlight) => onChange({titleHighlight}, {immediate: true})}
+          />
         </Field>
-        <label
-          className="flex h-8 items-center gap-2 text-sm pointer-coarse:h-10"
-          title="Unchecked, it is left off both printed sheets"
-        >
-          <Checkbox
-            checked={fields.meeting}
-            onCheckedChange={(v) => onChange({meeting: v === true}, {immediate: true})}
+        <Field label="Text">
+          <Input value={fields.scripture} onChange={(e) => onChange({scripture: e.target.value})} />
+          <Note
+            value={fields.scriptureNote}
+            highlight={fields.scriptureHighlight}
+            onChange={(scriptureNote, immediate) => onChange({scriptureNote}, {immediate})}
+            onHighlight={(scriptureHighlight) => onChange({scriptureHighlight}, {immediate: true})}
           />
-          Meeting
-        </label>
-        <label
-          className="flex h-8 items-center gap-2 text-sm pointer-coarse:h-10"
-          title="Goes on the podcast feed, so it gets an episode number"
-        >
-          <Checkbox
-            checked={fields.uploaded}
-            onCheckedChange={(v) => onChange({uploaded: v === true}, {immediate: true})}
+        </Field>
+        <Field label="Occasion (this week only, printed on the heading row)">
+          <Input
+            value={fields.occasion}
+            placeholder="e.g. Thanksgiving Eve Candlelight"
+            onChange={(e) => onChange({occasion: e.target.value})}
           />
-          Uploaded
-        </label>
+        </Field>
+        <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
+          <Field label="Episode">
+            <div className="flex items-center gap-1">
+              <Button
+                size="icon"
+                variant="outline"
+                className="h-8 w-8 pointer-coarse:h-10 pointer-coarse:w-10"
+                aria-label="Lower the episode number"
+                onClick={() =>
+                  onChange({episodeNumber: Math.max(1, (fields.episodeNumber ?? 1) - 1)}, {immediate: true})
+                }
+              >
+                −
+              </Button>
+              <span className="w-12 text-center text-sm">
+                {fields.episodeNumber != null ? `#${fields.episodeNumber}` : '—'}
+              </span>
+              <Button
+                size="icon"
+                variant="outline"
+                className="h-8 w-8 pointer-coarse:h-10 pointer-coarse:w-10"
+                aria-label="Raise the episode number"
+                onClick={() => onChange({episodeNumber: (fields.episodeNumber ?? 0) + 1}, {immediate: true})}
+              >
+                +
+              </Button>
+            </div>
+          </Field>
+          <label
+            className="flex h-8 items-center gap-2 text-sm pointer-coarse:h-10"
+            title="Unchecked, it is left off both printed sheets"
+          >
+            <Checkbox
+              checked={fields.meeting}
+              onCheckedChange={(v) => onChange({meeting: v === true}, {immediate: true})}
+            />
+            Meeting
+          </label>
+          <label
+            className="flex h-8 items-center gap-2 text-sm pointer-coarse:h-10"
+            title="Goes on the podcast feed, so it gets an episode number"
+          >
+            <Checkbox
+              checked={fields.uploaded}
+              onCheckedChange={(v) => onChange({uploaded: v === true}, {immediate: true})}
+            />
+            Uploaded
+          </label>
+        </div>
       </div>
     </div>
   )
@@ -148,36 +152,38 @@ function Note({
   onHighlight: (v: boolean) => void
 }) {
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex flex-wrap items-center gap-1">
       <Input
-        className="h-8 text-xs"
+        className="h-8 min-w-40 flex-1 text-xs"
         value={value}
         placeholder="Note — blank prints nothing"
         onChange={(e) => onChange(e.target.value, false)}
       />
-      {NOTE_SUGGESTIONS.map((s) => (
+      <div className="flex shrink-0 items-center gap-1">
+        {NOTE_SUGGESTIONS.map((s) => (
+          <Button
+            key={s}
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-8 shrink-0 px-2 text-xs pointer-coarse:h-10"
+            onClick={() => onChange(`*__(${s})__*`, true)}
+          >
+            ({s})
+          </Button>
+        ))}
         <Button
-          key={s}
           type="button"
-          size="sm"
-          variant="outline"
-          className="h-8 shrink-0 px-2 text-xs pointer-coarse:h-10"
-          onClick={() => onChange(`*__(${s})__*`, true)}
+          size="icon"
+          variant={highlight ? 'default' : 'outline'}
+          aria-label="Highlight this note on the printed sheet"
+          title="Highlight this note on the printed sheet"
+          className="h-8 w-8 shrink-0 pointer-coarse:h-10 pointer-coarse:w-10"
+          onClick={() => onHighlight(!highlight)}
         >
-          ({s})
+          <Highlighter className="h-3.5 w-3.5" />
         </Button>
-      ))}
-      <Button
-        type="button"
-        size="icon"
-        variant={highlight ? 'default' : 'outline'}
-        aria-label="Highlight this note on the printed sheet"
-        title="Highlight this note on the printed sheet"
-        className="h-8 w-8 shrink-0 pointer-coarse:h-10 pointer-coarse:w-10"
-        onClick={() => onHighlight(!highlight)}
-      >
-        <Highlighter className="h-3.5 w-3.5" />
-      </Button>
+      </div>
     </div>
   )
 }

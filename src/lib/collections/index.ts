@@ -12,17 +12,21 @@ import {type QueryClient, useQueryClient} from '@tanstack/react-query'
 /** Every person; a church's contact list is small enough to keep whole on the client. */
 const ALL = 100_000
 
-/** Refetch the other queries under a key, not the collection that just refetched itself. */
-const others = (queryKey: readonly unknown[]) => ({
-  queryKey,
-  predicate: (q: {queryKey: readonly unknown[]}) => !q.queryKey.includes('collection'),
+/** Refetch a section's other queries, not the collection that just refetched itself. */
+const others = (self: readonly unknown[]) => ({
+  queryKey: self.slice(0, -1),
+  predicate: (q: {queryKey: readonly unknown[]}) =>
+    q.queryKey.length !== self.length || q.queryKey.some((part, i) => part !== self[i]),
 })
+
+const PEOPLE_KEY = [...queryKeys.people, 'collection'] as const
+const GROUPS_KEY = [...queryKeys.groups, 'collection'] as const
 
 function makeCollections(queryClient: QueryClient) {
   const people = createCollection(
     queryCollectionOptions({
       id: 'people',
-      queryKey: [...queryKeys.people, 'collection'],
+      queryKey: PEOPLE_KEY,
       queryFn: async () => (await fetchPeople({limit: ALL})).data as Person[],
       queryClient,
       getKey: (person: Person) => person.id,
@@ -32,14 +36,14 @@ function makeCollections(queryClient: QueryClient) {
         await Promise.all(transaction.mutations.map((m) => updatePerson(m.key as number, m.changes)))
         await collection.utils.refetch()
         // The detail pages and pickers read the same people.
-        void queryClient.invalidateQueries(others(queryKeys.people))
+        void queryClient.invalidateQueries(others(PEOPLE_KEY))
       },
       onDelete: async ({transaction, collection}) => {
         await Promise.all(transaction.mutations.map((m) => deletePerson(m.key as number)))
         await collection.utils.refetch()
-        // Groups show member counts.
-        void queryClient.invalidateQueries(others(queryKeys.groups))
-        void queryClient.invalidateQueries(others(queryKeys.people))
+        // Groups show member counts: refresh all of them, the Groups collection included.
+        void queryClient.invalidateQueries({queryKey: queryKeys.groups})
+        void queryClient.invalidateQueries(others(PEOPLE_KEY))
       },
     }),
   )
@@ -47,16 +51,16 @@ function makeCollections(queryClient: QueryClient) {
   const groups = createCollection(
     queryCollectionOptions({
       id: 'groups',
-      queryKey: [...queryKeys.groups, 'collection'],
+      queryKey: GROUPS_KEY,
       queryFn: async () => (await fetchGroups()) as Group[],
       queryClient,
       getKey: (group: Group) => group.id,
       onDelete: async ({transaction, collection}) => {
         await Promise.all(transaction.mutations.map((m) => deleteGroup(m.key as number)))
         await collection.utils.refetch()
-        // People rows list their groups.
-        void queryClient.invalidateQueries(others(queryKeys.people))
-        void queryClient.invalidateQueries(others(queryKeys.groups))
+        // People rows list their groups: refresh all of them, the People collection included.
+        void queryClient.invalidateQueries({queryKey: queryKeys.people})
+        void queryClient.invalidateQueries(others(GROUPS_KEY))
       },
     }),
   )

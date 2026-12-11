@@ -86,9 +86,9 @@ export function usePathName(pathname: string, search: Record<string, unknown> = 
     const parts = entity ? [entity] : step.pageName.split(' · ')
     for (const part of parts) {
       // "Document Settings · Nursery Defaults" under "Document Settings / Nursery" adds only "Defaults".
-      if (crumbs.some((c) => c.label === part)) continue
+      if (!entity && crumbs.some((c) => c.label === part)) continue
       const previous = crumbs.at(-1)?.label
-      const label = previous && part.startsWith(previous + ' ') ? part.slice(previous.length + 1) : part
+      const label = !entity && previous && part.startsWith(previous + ' ') ? part.slice(previous.length + 1) : part
       crumbs.push({label, href: step.path})
     }
   })

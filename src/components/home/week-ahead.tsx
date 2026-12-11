@@ -62,7 +62,7 @@ type DayItem =
   | {kind: 'message'; sort: string; message: WeekAheadData['scheduledMessages'][number]}
   | {kind: 'celebration'; sort: string; celebration: WeekAheadData['celebrations'][number]}
 
-function groupByDay(data: WeekAheadData, today: string, nowHHmm: string): Map<string, DayItem[]> {
+export function groupByDay(data: WeekAheadData, today: string, nowHHmm: string): Map<string, DayItem[]> {
   const byDay = new Map<string, DayItem[]>(data.days.map((d) => [d, []]))
   const push = (date: string, item: DayItem) => byDay.get(date)?.push(item)
   for (const c of data.celebrations) push(c.date, {kind: 'celebration', sort: '00:00', celebration: c})
@@ -71,13 +71,18 @@ function groupByDay(data: WeekAheadData, today: string, nowHHmm: string): Map<st
     if (service.date === today && service.time && service.time <= nowHHmm) continue
     push(service.date, {kind: 'service', sort: service.time ?? '99:99', service})
   }
+  // A calendar event that starts on a service's day at its time is that service (Sunday Evening Church):
+  // the service card already covers it.
+  const serviceSlots = new Set(data.services.filter((s) => s.time).map((s) => `${s.date} ${s.time}`))
   for (const event of data.events) {
     const d = parseUTC(event.startDate)
     const time = event.allDay
       ? '00:01'
       : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
     // An all-day event is stored at UTC midnight: its date is the UTC date, not the local one.
-    push(event.allDay ? event.startDate.slice(0, 10) : localIso(d), {kind: 'event', sort: time, event})
+    const date = event.allDay ? event.startDate.slice(0, 10) : localIso(d)
+    if (!event.allDay && serviceSlots.has(`${date} ${time}`)) continue
+    push(date, {kind: 'event', sort: time, event})
   }
   for (const message of data.scheduledMessages) {
     const d = parseUTC(message.scheduledAt)

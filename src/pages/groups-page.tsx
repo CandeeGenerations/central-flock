@@ -1,16 +1,15 @@
 import {ConfirmDialog} from '@/components/confirm-dialog'
+import {CreateGroupForm} from '@/components/groups/group-forms'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
 import {DataTable, type TableSort, dataTableColumns} from '@/components/ui/data-table'
-import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger} from '@/components/ui/dialog'
-import {Input} from '@/components/ui/input'
-import {Label} from '@/components/ui/label'
+import {Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger} from '@/components/ui/dialog'
 import {SearchInput} from '@/components/ui/search-input'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {PRAYER_REQUEST_GROUP_WARNING, usePrayerRequest} from '@/hooks/use-prayer-request'
-import {type Group, createGroup, deleteGroup, duplicateGroup} from '@/lib/api'
+import {type Group, deleteGroup, duplicateGroup} from '@/lib/api'
 import {formatDate} from '@/lib/date'
 import {groupsQueries} from '@/lib/queries/groups'
 import {queryKeys} from '@/lib/query-keys'
@@ -119,7 +118,6 @@ export function GroupsPage() {
     setAddOpenLocal(open)
     if (!open && addFromParam) navigate({search: (prev) => ({...prev, add: undefined}), replace: true})
   }
-  const [newGroup, setNewGroup] = useState({name: '', description: ''})
   const [search, setSearch] = useState('')
   const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const [page, setPage] = usePersistedState('groups.page', 1)
@@ -138,21 +136,6 @@ export function GroupsPage() {
     const q = debouncedSearch.toLowerCase()
     return groups.filter((g) => g.name.toLowerCase().includes(q) || (g.description || '').toLowerCase().includes(q))
   }, [groups, debouncedSearch])
-
-  const createMutation = useMutation({
-    mutationFn: () =>
-      createGroup({
-        name: newGroup.name,
-        description: newGroup.description || undefined,
-      }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: queryKeys.groups})
-      setAddOpen(false)
-      setNewGroup({name: '', description: ''})
-      toast.success('Group created')
-    },
-    onError: (err: Error) => toast.error(err.message),
-  })
 
   const deleteMutation = useMutation({
     mutationFn: deleteGroup,
@@ -205,30 +188,7 @@ export function GroupsPage() {
             <DialogHeader>
               <DialogTitle>Create Group</DialogTitle>
             </DialogHeader>
-            <div className="space-y-3">
-              <div>
-                <Label>Name</Label>
-                <Input value={newGroup.name} onChange={(e) => setNewGroup((g) => ({...g, name: e.target.value}))} />
-              </div>
-              <div>
-                <Label>Description (optional)</Label>
-                <Input
-                  value={newGroup.description}
-                  onChange={(e) => setNewGroup((g) => ({...g, description: e.target.value}))}
-                />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setAddOpen(false)}>
-                Cancel
-              </Button>
-              <Button
-                onClick={() => createMutation.mutate()}
-                disabled={createMutation.isPending || !newGroup.name.trim()}
-              >
-                {createMutation.isPending ? 'Creating...' : 'Create'}
-              </Button>
-            </DialogFooter>
+            <CreateGroupForm onDone={() => setAddOpen(false)} />
           </DialogContent>
         </Dialog>
       </div>

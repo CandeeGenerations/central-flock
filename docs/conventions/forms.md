@@ -8,7 +8,8 @@ section; the hook layer (autosave, unsaved changes, Unsent Message) moved first.
 ## Use
 
 - **`useAppForm`** from `@/components/form/app-form`, never `useForm` directly. It carries the shared
-  field components (`TextField`, `TextareaField`) and `SubmitButton`, which show a field's first error
+  field components (`TextField` (with an optional `format`, such as a phone mask), `TextareaField`,
+  `SelectField`, `DateField`, `CheckboxField`) and `SubmitButton`, which show a field's first error
   once it has been left or a submit was tried.
 
   ```tsx
@@ -33,6 +34,11 @@ section; the hook layer (autosave, unsaved changes, Unsent Message) moved first.
   `src/pages/sunday-school-roll/roll-view-page.tsx` does.
 - **Reading values to render** (a preview that follows typing): `useSelector(form.store, (s) => …)`,
   selecting only what the component needs.
+- **Fields shared by two forms** (Add Person and the person page's editor): `withForm` with the
+  schema and default values, rendered as `<PersonFields form={form} … />`
+  (`src/components/people/person-form.tsx`).
+- **A small form inside a bigger one** (the template editor's Add variable row): give it its own
+  `useAppForm`, but not its own `<form>` element; submit it from Enter and its button.
 - **Array fields:** `form.pushFieldValue`, `removeFieldValue`, `swapFieldValues`, or
   `setFieldValue(name, (prev) => …)`.
 

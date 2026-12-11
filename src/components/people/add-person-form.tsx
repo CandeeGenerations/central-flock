@@ -18,7 +18,6 @@ import {PersonFields, personFormSchema, personFormValues, personFromForm} from '
 /** The Add Person dialog's body: the person fields, a group picker and Cancel / Create. */
 export function AddPersonForm({groups, onDone}: {groups: Group[] | undefined; onDone: () => void}) {
   const queryClient = useQueryClient()
-  const [selectedGroupIds, setSelectedGroupIds] = useState<Set<number>>(new Set())
 
   const createMutation = useMutation({
     mutationFn: (data: Partial<Person> & {groupIds?: number[]}) => createPerson(data),
@@ -36,10 +35,7 @@ export function AddPersonForm({groups, onDone}: {groups: Group[] | undefined; on
     validators: {onChange: personFormSchema},
     onSubmit: ({value}) =>
       createMutation
-        .mutateAsync({
-          ...personFromForm(value),
-          groupIds: selectedGroupIds.size > 0 ? [...selectedGroupIds] : undefined,
-        })
+        .mutateAsync({...personFromForm(value), groupIds: value.groupIds.length > 0 ? value.groupIds : undefined})
         .catch(() => {}),
   })
 
@@ -53,7 +49,15 @@ export function AddPersonForm({groups, onDone}: {groups: Group[] | undefined; on
       <div className="space-y-3">
         <PersonFields form={form} full={false} layout="dialog" />
         {groups && groups.length > 0 && (
-          <GroupPicker groups={groups} selected={selectedGroupIds} onChange={setSelectedGroupIds} />
+          <form.Field name="groupIds">
+            {(field) => (
+              <GroupPicker
+                groups={groups}
+                selected={new Set(field.state.value)}
+                onChange={(next) => field.handleChange([...next])}
+              />
+            )}
+          </form.Field>
         )}
       </div>
       <DialogFooter className="mt-4">

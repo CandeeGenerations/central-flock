@@ -1,28 +1,24 @@
 import {ConfirmDialog} from '@/components/confirm-dialog'
+import {PersonEditForm} from '@/components/people/person-edit-form'
 import {PersonSpecialsCard} from '@/components/specials/person-specials-card'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
-import {Checkbox} from '@/components/ui/checkbox'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
-import {Input} from '@/components/ui/input'
-import {Label} from '@/components/ui/label'
 import {SearchInput} from '@/components/ui/search-input'
-import {SearchableSelect} from '@/components/ui/searchable-select'
 import {InlineSpinner} from '@/components/ui/spinner'
-import {Textarea} from '@/components/ui/textarea'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
-import {type Person, addGroupMembers, createMacContact, deletePerson, removeGroupMembers, updatePerson} from '@/lib/api'
+import {addGroupMembers, createMacContact, deletePerson, removeGroupMembers} from '@/lib/api'
 import {formatFullName} from '@/lib/format'
 import {groupsQueries} from '@/lib/queries/groups'
 import {peopleQueries} from '@/lib/queries/people'
 import {queryKeys} from '@/lib/query-keys'
-import {cn, maskPhoneDisplay, phoneToE164} from '@/lib/utils'
+import {cn} from '@/lib/utils'
 import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
-import {ArrowLeft, Contact, MessageSquare, Save, Trash2, UserMinus, UserPlus, X} from 'lucide-react'
+import {ArrowLeft, Contact, MessageSquare, Trash2, UserMinus, UserPlus, X} from 'lucide-react'
 import {useMemo, useRef, useState} from 'react'
 import {toast} from 'sonner'
 
@@ -66,7 +62,6 @@ export function PersonDetailPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [editing, setEditing] = useState(false)
-  const [form, setForm] = useState<Partial<Person>>({})
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
   const [addGroupOpen, setAddGroupOpen] = useState(false)
   const [selectedGroupIds, setSelectedGroupIds] = useState<Set<number>>(new Set())
@@ -79,17 +74,6 @@ export function PersonDetailPage() {
   const {data: person, isLoading} = useQuery({
     ...peopleQueries.detail(id ?? 0),
     enabled: !!id,
-  })
-
-  const updateMutation = useMutation({
-    mutationFn: (data: Partial<Person>) => updatePerson(Number(id), data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: queryKeys.person(id!)})
-      queryClient.invalidateQueries({queryKey: queryKeys.people})
-      setEditing(false)
-      toast.success('Person updated')
-    },
-    onError: (err: Error) => toast.error(err.message),
   })
 
   const deleteMutation = useMutation({
@@ -166,29 +150,6 @@ export function PersonDetailPage() {
   const removeGroup = removeGroupMutation.mutate
   const columns = useMemo(() => groupColumns((group) => removeGroup(group.id)), [removeGroup])
 
-  const startEditing = () => {
-    if (person) {
-      setForm({
-        firstName: person.firstName,
-        lastName: person.lastName,
-        phoneNumber: person.phoneNumber,
-        phoneDisplay: person.phoneDisplay,
-        status: person.status,
-        notes: person.notes,
-        birthMonth: person.birthMonth,
-        birthDay: person.birthDay,
-        birthYear: person.birthYear,
-        anniversaryMonth: person.anniversaryMonth,
-        anniversaryDay: person.anniversaryDay,
-        anniversaryYear: person.anniversaryYear,
-        displayFirstNameOnly: person.displayFirstNameOnly,
-        isHispanic: person.isHispanic,
-        isPreacher: person.isPreacher,
-      })
-      setEditing(true)
-    }
-  }
-
   if (isLoading) return <InlineSpinner />
   if (!person) return <div className="p-6">Person not found</div>
 
@@ -213,7 +174,7 @@ export function PersonDetailPage() {
           <CardTitle>Details</CardTitle>
           <div className="flex flex-wrap gap-2">
             {!editing && (
-              <Button variant="outline" size="sm" onClick={startEditing}>
+              <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
                 Edit
               </Button>
             )}
@@ -250,201 +211,7 @@ export function PersonDetailPage() {
         </CardHeader>
         <CardContent className="space-y-4">
           {editing ? (
-            <>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <Label>First Name</Label>
-                  <Input
-                    value={form.firstName || ''}
-                    onChange={(e) => setForm((f) => ({...f, firstName: e.target.value}))}
-                  />
-                </div>
-                <div>
-                  <Label>Last Name</Label>
-                  <Input
-                    value={form.lastName || ''}
-                    onChange={(e) => setForm((f) => ({...f, lastName: e.target.value}))}
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <Label>Phone Number</Label>
-                  <Input
-                    value={form.phoneDisplay || ''}
-                    onChange={(e) => {
-                      const masked = maskPhoneDisplay(e.target.value)
-                      setForm((f) => ({
-                        ...f,
-                        phoneDisplay: masked,
-                        phoneNumber: phoneToE164(masked),
-                      }))
-                    }}
-                    placeholder="(555) 123-4567"
-                  />
-                  {(() => {
-                    const digits = (form.phoneDisplay || '').replace(/\D/g, '')
-                    return digits.length > 0 && digits.length !== 10 ? (
-                      <p className="text-xs text-destructive mt-1">Must be 10 digits ({digits.length}/10)</p>
-                    ) : null
-                  })()}
-                </div>
-                <div>
-                  <Label>E.164 Format</Label>
-                  <p className="text-sm font-mono mt-1">{form.phoneNumber || '—'}</p>
-                </div>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <Label>Status</Label>
-                  <SearchableSelect
-                    value={form.status || 'active'}
-                    onValueChange={(v) => setForm((f) => ({...f, status: v as Person['status']}))}
-                    options={[
-                      {value: 'active', label: 'Active'},
-                      {value: 'inactive', label: 'Inactive'},
-                      {value: 'do_not_contact', label: 'Do Not Contact'},
-                    ]}
-                    searchable={false}
-                    className="w-48"
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-3 gap-4">
-                <div>
-                  <Label>Birth Month</Label>
-                  <SearchableSelect
-                    value={form.birthMonth ? String(form.birthMonth) : ''}
-                    onValueChange={(v) => setForm((f) => ({...f, birthMonth: v ? Number(v) : null}))}
-                    options={[
-                      {value: '', label: 'None'},
-                      ...Array.from({length: 12}, (_, i) => ({
-                        value: String(i + 1),
-                        label: new Date(2000, i).toLocaleString('default', {month: 'long'}),
-                      })),
-                    ]}
-                    className="w-full"
-                  />
-                </div>
-                <div>
-                  <Label>Birth Day</Label>
-                  <SearchableSelect
-                    value={form.birthDay ? String(form.birthDay) : ''}
-                    onValueChange={(v) => setForm((f) => ({...f, birthDay: v ? Number(v) : null}))}
-                    options={[
-                      {value: '', label: 'None'},
-                      ...Array.from({length: 31}, (_, i) => ({value: String(i + 1), label: String(i + 1)})),
-                    ]}
-                    className="w-full"
-                  />
-                </div>
-                <div>
-                  <Label>Birth Year</Label>
-                  <Input
-                    type="number"
-                    value={form.birthYear ?? ''}
-                    onChange={(e) =>
-                      setForm((f) => ({...f, birthYear: e.target.value ? Number(e.target.value) : null}))
-                    }
-                    placeholder="Optional"
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-3 gap-4">
-                <div>
-                  <Label>Anniversary Month</Label>
-                  <SearchableSelect
-                    value={form.anniversaryMonth ? String(form.anniversaryMonth) : ''}
-                    onValueChange={(v) => setForm((f) => ({...f, anniversaryMonth: v ? Number(v) : null}))}
-                    options={[
-                      {value: '', label: 'None'},
-                      ...Array.from({length: 12}, (_, i) => ({
-                        value: String(i + 1),
-                        label: new Date(2000, i).toLocaleString('default', {month: 'long'}),
-                      })),
-                    ]}
-                    className="w-full"
-                  />
-                </div>
-                <div>
-                  <Label>Anniversary Day</Label>
-                  <SearchableSelect
-                    value={form.anniversaryDay ? String(form.anniversaryDay) : ''}
-                    onValueChange={(v) => setForm((f) => ({...f, anniversaryDay: v ? Number(v) : null}))}
-                    options={[
-                      {value: '', label: 'None'},
-                      ...Array.from({length: 31}, (_, i) => ({value: String(i + 1), label: String(i + 1)})),
-                    ]}
-                    className="w-full"
-                  />
-                </div>
-                <div>
-                  <Label>Anniversary Year</Label>
-                  <Input
-                    type="number"
-                    value={form.anniversaryYear ?? ''}
-                    onChange={(e) =>
-                      setForm((f) => ({...f, anniversaryYear: e.target.value ? Number(e.target.value) : null}))
-                    }
-                    placeholder="Optional"
-                  />
-                </div>
-              </div>
-              <div>
-                <Label>Notes</Label>
-                <Textarea
-                  value={form.notes || ''}
-                  onChange={(e) => setForm((f) => ({...f, notes: e.target.value}))}
-                  rows={3}
-                />
-              </div>
-              <div className="flex items-center gap-2">
-                <Checkbox
-                  id="display-first-name-only"
-                  checked={!!form.displayFirstNameOnly}
-                  onCheckedChange={(v) => setForm((f) => ({...f, displayFirstNameOnly: v === true}))}
-                />
-                <Label htmlFor="display-first-name-only" className="cursor-pointer text-sm font-normal">
-                  Show only first name on schedules
-                </Label>
-              </div>
-              <div className="flex items-center gap-2">
-                <Checkbox
-                  id="is-hispanic"
-                  checked={!!form.isHispanic}
-                  onCheckedChange={(v) => setForm((f) => ({...f, isHispanic: v === true}))}
-                />
-                <Label htmlFor="is-hispanic" className="cursor-pointer text-sm font-normal">
-                  Hispanic (drives Fair Booth coverage)
-                </Label>
-              </div>
-              <div className="flex items-center gap-2">
-                <Checkbox
-                  id="is-preacher"
-                  checked={!!form.isPreacher}
-                  onCheckedChange={(v) => setForm((f) => ({...f, isPreacher: v === true}))}
-                />
-                <Label htmlFor="is-preacher" className="cursor-pointer text-sm font-normal">
-                  Preacher (offered as a sermon speaker)
-                </Label>
-              </div>
-              <div className="flex gap-2">
-                <Button
-                  onClick={() => updateMutation.mutate(form)}
-                  disabled={
-                    updateMutation.isPending ||
-                    ((form.phoneDisplay || '').replace(/\D/g, '').length > 0 &&
-                      (form.phoneDisplay || '').replace(/\D/g, '').length !== 10)
-                  }
-                >
-                  <Save className="h-4 w-4 mr-1" />
-                  {updateMutation.isPending ? 'Saving...' : 'Save'}
-                </Button>
-                <Button variant="outline" onClick={() => setEditing(false)}>
-                  Cancel
-                </Button>
-              </div>
-            </>
+            <PersonEditForm person={person} onDone={() => setEditing(false)} />
           ) : (
             <div className="space-y-3">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

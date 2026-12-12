@@ -1,6 +1,6 @@
+import {useAppForm} from '@/components/form/app-form'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
-import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {PageSpinner} from '@/components/ui/spinner'
 import {schedulesQueries} from '@/lib/queries/schedules'
@@ -37,17 +37,10 @@ export function SundaySchoolDefaultsPane() {
               </span>
             </Label>
           </div>
-          <div className="space-y-1.5">
-            <Label className="text-sm font-medium">Church name</Label>
-            <Input
-              defaultValue={settings.workersNotes.churchName}
-              disabled={settings.workersNotes.useLogoHeader}
-              onBlur={(e) => {
-                const v = e.target.value
-                if (v !== settings.workersNotes.churchName) saveType(queryClient, {workersNotes: {churchName: v}})
-              }}
-            />
-          </div>
+          <ChurchNameForm
+            churchName={settings.workersNotes.churchName}
+            disabled={settings.workersNotes.useLogoHeader}
+          />
         </CardContent>
       </Card>
 
@@ -71,5 +64,27 @@ export function SundaySchoolDefaultsPane() {
         </CardContent>
       </Card>
     </div>
+  )
+}
+
+/** The church name, saved when the field is left with a change. */
+function ChurchNameForm({churchName, disabled}: {churchName: string; disabled: boolean}) {
+  const queryClient = useQueryClient()
+  const form = useAppForm({
+    defaultValues: {churchName},
+    listeners: {onBlur: ({formApi}) => void formApi.handleSubmit()},
+    onSubmit: ({value}) => {
+      if (value.churchName !== churchName) return saveType(queryClient, {workersNotes: {churchName: value.churchName}})
+    },
+  })
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        void form.handleSubmit()
+      }}
+    >
+      <form.AppField name="churchName">{(f) => <f.TextField label="Church name" disabled={disabled} />}</form.AppField>
+    </form>
   )
 }

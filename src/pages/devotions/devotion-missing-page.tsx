@@ -1,6 +1,6 @@
+import {useAppForm} from '@/components/form/app-form'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
-import {DatePicker} from '@/components/ui/date-time-picker'
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
@@ -12,6 +12,16 @@ import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {BookOpen, Plus, Video} from 'lucide-react'
 import {useState} from 'react'
 import {toast} from 'sonner'
+import {z} from 'zod'
+
+const missingDevotionSchema = z.object({
+  date: z.string().min(1, 'Pick a date'),
+  number: z.string().regex(/^\d+$/, 'Enter the devotion number'),
+  bibleReference: z.string().trim().min(1, 'Enter a Bible reference'),
+  songName: z.string(),
+})
+
+type MissingDevotion = z.infer<typeof missingDevotionSchema>
 
 const routeApi = getRouteApi('/_app/devotions/missing')
 
@@ -21,11 +31,6 @@ export function DevotionMissingPage() {
 
   const [url, setUrl] = useState('')
   const [analysis, setAnalysis] = useState('')
-
-  const [date, setDate] = useState(params.date ?? '')
-  const [number, setNumber] = useState(params.number !== undefined ? String(params.number) : '')
-  const [bibleReference, setBibleReference] = useState('')
-  const [songName, setSongName] = useState('')
 
   const [analyzeError, setAnalyzeError] = useState<{
     message: string
@@ -61,7 +66,7 @@ export function DevotionMissingPage() {
   })
 
   const createMutation = useMutation({
-    mutationFn: () =>
+    mutationFn: ({date, number, bibleReference, songName}: MissingDevotion) =>
       createDevotion({
         date,
         number: parseInt(number, 10),
@@ -81,7 +86,16 @@ export function DevotionMissingPage() {
     onError: (err) => toast.error(err instanceof Error ? err.message : 'Failed to create devotion'),
   })
 
-  const canSubmit = date.trim() !== '' && number.trim() !== '' && bibleReference.trim() !== ''
+  const form = useAppForm({
+    defaultValues: {
+      date: params.date ?? '',
+      number: params.number !== undefined ? String(params.number) : '',
+      bibleReference: '',
+      songName: '',
+    } satisfies MissingDevotion,
+    validators: {onChange: missingDevotionSchema},
+    onSubmit: ({value}) => createMutation.mutateAsync(value).catch(() => {}),
+  })
 
   return (
     <div className="p-4 md:p-6 space-y-4 md:space-y-5 max-w-3xl">
@@ -137,60 +151,56 @@ export function DevotionMissingPage() {
             Add Devotion
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="space-y-2">
-              <Label htmlFor="devo-date">Date</Label>
-              <DatePicker value={date} onChange={setDate} />
+        <CardContent>
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void form.handleSubmit()
+            }}
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <form.AppField name="date">{(field) => <field.DateField label="Date" />}</form.AppField>
+              <form.AppField name="number">
+                {(field) => <field.TextField label="Number" inputMode="numeric" placeholder="e.g. 1234" />}
+              </form.AppField>
             </div>
+            <form.AppField name="bibleReference">
+              {(field) => <field.TextField label="Bible Reference" placeholder='e.g. "John 3:16"' />}
+            </form.AppField>
+            <form.AppField name="songName">
+              {(field) => <field.TextField label="Song Name (optional)" placeholder="e.g. Amazing Grace" />}
+            </form.AppField>
             <div className="space-y-2">
-              <Label htmlFor="devo-number">Number</Label>
-              <Input
-                id="devo-number"
-                type="number"
-                value={number}
-                onChange={(e) => setNumber(e.target.value)}
-                placeholder="e.g. 1234"
+              <Label htmlFor="devo-notes">Analysis notes (not saved)</Label>
+              <Textarea
+                id="devo-notes"
+                value={analysis}
+                // oxlint-disable-next-line central-flock-forms/no-field-state-in-form -- scratch space, never saved
+                onChange={(e) => setAnalysis(e.target.value)}
+                rows={4}
+                placeholder="Scratch space — e.g. paste references from above to pick one"
               />
             </div>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="devo-ref">Bible Reference</Label>
-            <Input
-              id="devo-ref"
-              value={bibleReference}
-              onChange={(e) => setBibleReference(e.target.value)}
-              placeholder='e.g. "John 3:16"'
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="devo-song">Song Name (optional)</Label>
-            <Input
-              id="devo-song"
-              value={songName}
-              onChange={(e) => setSongName(e.target.value)}
-              placeholder="e.g. Amazing Grace"
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="devo-notes">Analysis notes (not saved)</Label>
-            <Textarea
-              id="devo-notes"
-              value={analysis}
-              onChange={(e) => setAnalysis(e.target.value)}
-              rows={4}
-              placeholder="Scratch space — e.g. paste references from above to pick one"
-            />
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="outline" onClick={() => navigate({to: '/devotions/audit'})}>
-              Cancel
-            </Button>
-            <Button onClick={() => createMutation.mutate()} disabled={!canSubmit || createMutation.isPending}>
-              {createMutation.isPending ? <Spinner className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-              Add Devotion
-            </Button>
-          </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => navigate({to: '/devotions/audit'})}>
+                Cancel
+              </Button>
+              <form.AppForm>
+                <form.SubmitButton
+                  pendingLabel={
+                    <>
+                      <Spinner className="h-4 w-4" />
+                      Add Devotion
+                    </>
+                  }
+                >
+                  <Plus className="h-4 w-4" />
+                  Add Devotion
+                </form.SubmitButton>
+              </form.AppForm>
+            </div>
+          </form>
         </CardContent>
       </Card>
 

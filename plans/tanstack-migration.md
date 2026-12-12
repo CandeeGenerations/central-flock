@@ -1,7 +1,8 @@
 # TanStack Migration
 
-Status: **Phases 1–3 done: Phase 1 2026-11-24, Phase 3 2026-11-27, Phase 2 (Railway) 2026-12-02.
-Phase 4, the Start rewrite, is next.** The numbered decisions further
+Status: **Done 2026-12-11. All eight phases are complete:** Phase 1 2026-11-24, Phase 3 2026-11-27,
+Phase 2 (Railway) 2026-12-02, Phases 4–6 2026-12-10, Phases 7–8 2026-12-11. What's left is under
+"After the migration". The numbered decisions further
 down are the record of why; the "Phased plan" section is what to do.
 
 Researched 2026-11-24. Maturity labels come from [tanstack.com/libraries](https://tanstack.com/libraries)
@@ -304,7 +305,7 @@ conventions file and adding its lint rule.
 | 5     | Devtools (dev only), Pacer, Hotkeys                                       | ban `use-debounced-value`, `use-keyboard-shortcuts` imports                         |
 | 6     | Table (shared data-table component)                                       | `react/forbid-elements` on raw `<table>` outside `components/ui`                    |
 | 7     | Form + Zod (hooks layer first: autosave, Unsent Message, unsaved changes) | ban ad-hoc form state patterns where detectable; conventions file is the main guard |
-| 8     | DB pilot on People and Groups, then go/no-go                              | — (decided after the pilot)                                                         |
+| 8     | DB on list pages edited in place (pilot on People and Groups first)       | — conventions file is the guard; collections live only in `src/lib/collections/`    |
 
 **Phase 5 started 2026-12-10.** Devtools and Hotkeys done: `@tanstack/react-hotkeys` 0.35.0 and
 `@tanstack/react-pacer` 0.24.1 pinned; the devtools packages are dev dependencies matched to the
@@ -335,6 +336,34 @@ and `sortable-table-head` is deleted. The allowlist is gone: the rule is off onl
 and the Sunday School quarter grid opts out on its import line with a reason. Along the way DataTable
 gained hidden columns, a totals footer, per-cell props for heatmaps, keyboard-openable rows, and calls
 cell renderers rather than mounting them, so inline edits keep focus. Phase 7 (Form + Zod) is next.
+
+**Phase 7 done 2026-12-11.** `@tanstack/react-form` and Zod 4. The hook layer moved first (PR 137:
+`useFormAutosave`, `useFormUnsavedChanges`, `useFormUnsentMessage`), then the forms section by
+section (PRs 150 to 155 and this one): every form is `useAppForm` with a Zod schema, shared field
+components (`src/components/form/fields.tsx`) that show an error once a field is left or a submit is
+tried, and a `SubmitButton` that disables only while an error is showing. Compose holds its message in
+one form (in the shape a Draft and the Unsent Message buffer already stored, so old buffers restore)
+and uses `useFormUnsentMessage`; `useUnsentAutosave` is deleted. The music service editor keeps
+`useAutosave` per channel (rows edited in place, saved separately), opted out on its import lines.
+Lint (`lint/form-rules.js`) bans the pre-Form hooks outside `src/hooks` and a `setX(e.target.value)`
+binding inside a `<form>`; search boxes and click-to-edit cells stay plain state. Convention:
+[forms.md](../docs/conventions/forms.md). Phase 8 (DB pilot on People and Groups) is next.
+
+**Phase 8 pilot built 2026-12-11.** TanStack DB 1.0.0-rc.1.8 and `query-db-collection` 1.5.4, pinned.
+People and Groups are collections (`src/lib/collections/index.ts`) loaded whole through TanStack Query,
+under keys inside `queryKeys.people` / `queryKeys.groups` so existing invalidations still refresh them.
+The People list searches, filters by status, sorts and pages on the client with `useLiveQuery`; the
+status toggle and delete on People, and delete on Groups, are optimistic and roll back when the server
+refuses. The route loaders preload the collections. Convention:
+[db-collections.md](../docs/conventions/db-collections.md).
+
+**Phase 8 go, 2026-12-11.** Tyler chose to keep TanStack DB and drop the pilot label: collections are
+the standard for list pages that load a whole table and edit rows in place. Server-paged lists,
+detail pages and forms keep `queryOptions`. Home's Pins (#160) and an RSVP list's entries (#161) moved
+onto collections the same day. Looked at and left on `queryOptions`: Devotions, which the server pages
+and filters (the chain-issue filter is worked out on the server), and Hymns, a search tool rather than
+a list edited in place. **Phase 8 done, and with it the migration.** When TanStack DB reaches 1.0,
+bump the pinned release candidates and recheck the People, Groups, Pins and RSVP pages.
 
 ### After the migration
 

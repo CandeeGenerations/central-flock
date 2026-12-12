@@ -19,9 +19,10 @@ its message points back here. CLAUDE.md links each file under "Key Patterns".
 | [pacer.md](./pacer.md)                           | Debounced values and work with TanStack Pacer.                            |
 | [tables.md](./tables.md)                         | List tables with the shared DataTable (TanStack Table). Lint-enforced.    |
 | [forms.md](./forms.md)                           | Forms with TanStack Form and Zod, and the autosave/unsaved hooks.         |
+| [db-collections.md](./db-collections.md)         | TanStack DB collections for list pages edited in place.                   |
 
-More files land with the TanStack phases ([plans/tanstack-migration.md](../../plans/tanstack-migration.md),
-decision 25): DB (if adopted) when its phase finishes.
+These files came with the TanStack phases ([plans/tanstack-migration.md](../../plans/tanstack-migration.md),
+decision 25).
 
 ## Adding a convention
 

@@ -1,9 +1,9 @@
+import {useAppForm} from '@/components/form/app-form'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {type DateRange, DateRangePicker} from '@/components/ui/date-range-picker'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
-import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {type Metric, type RecordEdit, type ServiceRecordRow, updateRecord} from '@/lib/attendance-api'
@@ -16,6 +16,7 @@ import {Church, History, Pencil, TrendingDown, TrendingUp} from 'lucide-react'
 import {useMemo, useState} from 'react'
 import {Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis} from 'recharts'
 import {toast} from 'sonner'
+import {z} from 'zod'
 
 const METRIC_LABELS: Record<Metric, string> = {attendance: 'Attendance', streaming: 'Streaming', total: 'Total'}
 
@@ -447,22 +448,16 @@ function HistoryDialog({record, onClose}: {record: ServiceRecordRow | null; onCl
   )
 }
 
+const countOrBlank = z.string().trim().regex(/^\d*$/, 'Enter a whole number, or leave it blank')
+const recordSchema = z.object({attendance: countOrBlank, streaming: countOrBlank})
+
 function EditRecordDialog(props: {
   record: ServiceRecordRow | null
   pending: boolean
   onClose: () => void
   onSave: (d: {id: number; attendance: number | null; streaming: number | null}) => void
 }) {
-  const {record, pending, onClose, onSave} = props
-  const [att, setAtt] = useState('')
-  const [strm, setStrm] = useState('')
-  const [lastId, setLastId] = useState<number | null>(null)
-  if (record && record.id !== lastId) {
-    setLastId(record.id)
-    setAtt(record.attendance == null ? '' : String(record.attendance))
-    setStrm(record.streaming == null ? '' : String(record.streaming))
-  }
-  const parse = (s: string) => (s.trim() === '' ? null : Number(s))
+  const {record, onClose} = props
   return (
     <Dialog open={!!record} onOpenChange={(v) => !v && onClose()}>
       <DialogContent>
@@ -471,42 +466,51 @@ function EditRecordDialog(props: {
             {record?.serviceTimeName} · {record ? formatDate(record.serviceDate) : ''}
           </DialogTitle>
         </DialogHeader>
-        <div className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="ed-att">Attendance</Label>
-            <Input
-              id="ed-att"
-              type="number"
-              min={0}
-              value={att}
-              onChange={(e) => setAtt(e.target.value)}
-              placeholder="blank = not recorded"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="ed-strm">Streaming</Label>
-            <Input
-              id="ed-strm"
-              type="number"
-              min={0}
-              value={strm}
-              onChange={(e) => setStrm(e.target.value)}
-              placeholder="blank = not recorded"
-            />
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            disabled={pending}
-            onClick={() => record && onSave({id: record.id, attendance: parse(att), streaming: parse(strm)})}
-          >
-            Save
-          </Button>
-        </DialogFooter>
+        {record ? <EditRecordForm key={record.id} {...props} record={record} /> : null}
       </DialogContent>
     </Dialog>
+  )
+}
+
+function EditRecordForm({
+  record,
+  pending,
+  onClose,
+  onSave,
+}: React.ComponentProps<typeof EditRecordDialog> & {record: ServiceRecordRow}) {
+  const parse = (v: string) => (v.trim() === '' ? null : Number(v))
+  const form = useAppForm({
+    defaultValues: {
+      attendance: record.attendance == null ? '' : String(record.attendance),
+      streaming: record.streaming == null ? '' : String(record.streaming),
+    },
+    validators: {onChange: recordSchema},
+    onSubmit: ({value}) =>
+      onSave({id: record.id, attendance: parse(value.attendance), streaming: parse(value.streaming)}),
+  })
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        void form.handleSubmit()
+      }}
+    >
+      <div className="space-y-4">
+        <form.AppField name="attendance">
+          {(f) => <f.TextField id="ed-att" label="Attendance" inputMode="numeric" placeholder="blank = not recorded" />}
+        </form.AppField>
+        <form.AppField name="streaming">
+          {(f) => <f.TextField id="ed-strm" label="Streaming" inputMode="numeric" placeholder="blank = not recorded" />}
+        </form.AppField>
+      </div>
+      <DialogFooter className="mt-4">
+        <Button type="button" variant="outline" onClick={onClose}>
+          Cancel
+        </Button>
+        <form.AppForm>
+          <form.SubmitButton disabled={pending}>Save</form.SubmitButton>
+        </form.AppForm>
+      </DialogFooter>
+    </form>
   )
 }

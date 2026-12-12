@@ -1,17 +1,17 @@
+import {useAppForm} from '@/components/form/app-form'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
-import {Label} from '@/components/ui/label'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Textarea} from '@/components/ui/textarea'
 import {workersNotesQueries} from '@/lib/queries/workers-notes'
 import {type BettyLukensStory, saveBettyLukensStory, workersNotesKeys} from '@/lib/workers-notes-api'
 import {MAX_LESSON_NUMBER} from '@/lib/workers-notes-core'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {useMemo, useState} from 'react'
 import {toast} from 'sonner'
+import {z} from 'zod'
 
 // The Betty Lukens catalogue. The number is what a Lesson Row prints; the title
 // only labels the picker and seeds Points to Emphasize, so a title typo is
@@ -20,7 +20,6 @@ export function SundaySchoolLessonsPane() {
   const queryClient = useQueryClient()
   const [query, setQuery] = useState('')
   const [editing, setEditing] = useState<BettyLukensStory | null>(null)
-  const [draft, setDraft] = useState({title: '', page: '', lastPoints: ''})
 
   const {data: stories, isLoading} = useQuery(workersNotesQueries.stories())
 
@@ -48,7 +47,6 @@ export function SundaySchoolLessonsPane() {
 
   function openEditor(s: BettyLukensStory) {
     setEditing(s)
-    setDraft({title: s.title, page: s.page == null ? '' : String(s.page), lastPoints: s.lastPoints ?? ''})
   }
 
   const column = dataTableColumns<(typeof filtered)[number]>()
@@ -130,55 +128,79 @@ export function SundaySchoolLessonsPane() {
               The number is what prints on page 2. The title labels the lesson picker and never prints.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <Label className="text-sm font-medium">Title</Label>
-              <Input value={draft.title} onChange={(e) => setDraft((d) => ({...d, title: e.target.value}))} />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-sm font-medium">Page in book</Label>
-              <Input
-                value={draft.page}
-                onChange={(e) => setDraft((d) => ({...d, page: e.target.value}))}
-                className="w-24"
-                placeholder="—"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-sm font-medium">Last points written</Label>
-              <p className="text-muted-foreground text-xs">
-                What a new lesson row prefills with when it lands on this story. Saving an edition&apos;s lesson table
-                overwrites this with whatever you wrote there.
-              </p>
-              <Textarea
-                rows={3}
-                value={draft.lastPoints}
-                onChange={(e) => setDraft((d) => ({...d, lastPoints: e.target.value}))}
-                placeholder="God speaks to us in the Bible. (Psalm 119:24)"
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditing(null)}>
-              Cancel
-            </Button>
-            <Button
-              disabled={save.isPending}
-              onClick={() =>
-                editing &&
-                save.mutate({
-                  number: editing.number,
-                  title: draft.title,
-                  page: draft.page.trim() === '' ? null : Number(draft.page),
-                  lastPoints: draft.lastPoints.trim() === '' ? null : draft.lastPoints,
-                })
-              }
-            >
-              Save
-            </Button>
-          </DialogFooter>
+          {editing ? (
+            <StoryForm
+              story={editing}
+              onCancel={() => setEditing(null)}
+              onSave={(body) => save.mutateAsync({number: editing.number, ...body}).catch(() => {})}
+            />
+          ) : null}
         </DialogContent>
       </Dialog>
     </div>
+  )
+}
+
+const storySchema = z.object({
+  title: z.string().trim().min(1, 'Give the story a title'),
+  page: z.string().trim().regex(/^\d*$/, 'Enter a page number, or leave it blank'),
+  lastPoints: z.string(),
+})
+
+function StoryForm({
+  story,
+  onCancel,
+  onSave,
+}: {
+  story: BettyLukensStory
+  onCancel: () => void
+  onSave: (body: {title: string; page: number | null; lastPoints: string | null}) => Promise<unknown>
+}) {
+  const form = useAppForm({
+    defaultValues: {
+      title: story.title,
+      page: story.page == null ? '' : String(story.page),
+      lastPoints: story.lastPoints ?? '',
+    },
+    validators: {onChange: storySchema},
+    onSubmit: ({value}) =>
+      onSave({
+        title: value.title.trim(),
+        page: value.page.trim() === '' ? null : Number(value.page),
+        lastPoints: value.lastPoints.trim() === '' ? null : value.lastPoints,
+      }),
+  })
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        void form.handleSubmit()
+      }}
+    >
+      <div className="space-y-4">
+        <form.AppField name="title">{(f) => <f.TextField label="Title" />}</form.AppField>
+        <form.AppField name="page">
+          {(f) => <f.TextField label="Page in book" inputMode="numeric" className="w-24" placeholder="—" />}
+        </form.AppField>
+        <form.AppField name="lastPoints">
+          {(f) => (
+            <f.TextareaField
+              label="Last points written"
+              description="What a new lesson row prefills with when it lands on this story. Saving an edition's lesson table overwrites this with whatever you wrote there."
+              rows={3}
+              placeholder="God speaks to us in the Bible. (Psalm 119:24)"
+            />
+          )}
+        </form.AppField>
+      </div>
+      <DialogFooter className="mt-4">
+        <Button type="button" variant="outline" onClick={onCancel}>
+          Cancel
+        </Button>
+        <form.AppForm>
+          <form.SubmitButton>Save</form.SubmitButton>
+        </form.AppForm>
+      </DialogFooter>
+    </form>
   )
 }

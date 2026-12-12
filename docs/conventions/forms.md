@@ -8,7 +8,8 @@ section; the hook layer (autosave, unsaved changes, Unsent Message) moved first.
 ## Use
 
 - **`useAppForm`** from `@/components/form/app-form`, never `useForm` directly. It carries the shared
-  field components (`TextField`, `TextareaField`) and `SubmitButton`, which show a field's first error
+  field components (`TextField` (with an optional `format`, such as a phone mask), `TextareaField`,
+  `SelectField`, `MultiSelectField`, `DateField`, `DateTimeField`, `PersonField`, `CheckboxField`) and `SubmitButton`, which show a field's first error
   once it has been left or a submit was tried.
 
   ```tsx
@@ -33,6 +34,33 @@ section; the hook layer (autosave, unsaved changes, Unsent Message) moved first.
   `src/pages/sunday-school-roll/roll-view-page.tsx` does.
 - **Reading values to render** (a preview that follows typing): `useSelector(form.store, (s) => …)`,
   selecting only what the component needs.
+- **Save-button forms on settings pages:** `useFormSavedCopy(form, saved)` reseeds the form when the
+  server copy changes and returns whether the values differ, for enabling Save
+  (`src/pages/schedules-settings/shared.tsx`).
+- **Fields that save when left** (settings that never had a Save button): a form-level
+  `listeners: {onBlur: ({formApi}) => void save(validFields(schema, formApi.state.values))}`, where
+  `save` sends only what changed. `validFields` (`src/components/form/valid-fields.ts`) drops the
+  fields that fail the schema, so one invalid field doesn't block saving the others (`handleSubmit`
+  would). Don't reseed after each save: the values already match, and a reset would drop typing in
+  the next field (`src/pages/schedules-settings/fair-booth-section.tsx`).
+- **Lists edited as a whole** (footer blocks, bullets): one array field rendered by a plain
+  `{value, onChange}` list component inside `<form.Field>`.
+- **What stays plain state:** search and filter boxes, one-field click-to-edit cells in a table
+  (rename a household, edit a variable in its row), a lone week picker in a dialog, and scratch boxes
+  that are never saved. They have nothing to validate or submit.
+- **Row editors that autosave in channels** (the music service editor's lines, booth lines and service
+  fields) keep `useAutosave` per channel: each row is edited in place with undo, and the channels
+  save separately. A form there would only wrap the same draft.
+- **Seeding without losing typing** (devotion page): reseed in an effect only when the server row
+  changed and the values still match the last seed; keep the last seed in a ref, and move it forward
+  after each save.
+- **Values kept between visits** (Hymns prep): defaults from `usePersistedState`, and a form-level
+  `listeners.onChange` that writes the values back.
+- **Fields shared by two forms** (Add Person and the person page's editor): `withForm` with the
+  schema and default values, rendered as `<PersonFields form={form} … />`
+  (`src/components/people/person-form.tsx`).
+- **A small form inside a bigger one** (the template editor's Add variable row): give it its own
+  `useAppForm`, but not its own `<form>` element; submit it from Enter and its button.
 - **Array fields:** `form.pushFieldValue`, `removeFieldValue`, `swapFieldValues`, or
   `setFieldValue(name, (prev) => …)`.
 
@@ -52,6 +80,12 @@ section; the hook layer (autosave, unsaved changes, Unsent Message) moved first.
 - With autosave, a committed pick that should save now: `setFieldValue`, then `autosave.flush()`.
 - Render `<UnsavedChangesDialog blocker={blocker} onSave={…}>` as before.
 
+- **A big page whose state isn't all fields** (Compose): keep the message in one form, in the shape it
+  is saved and buffered in, and give the rest of the page accessors over it (`content`/`setContent`,
+  a `Set` view over a stored id list). Fill it from the server copy with `form.reset(…, {keepDefaultValues:
+true})` in an effect, and capture the Unsent Message baseline once the form is ready
+  (`src/pages/message-compose-page.tsx`).
+
 The devtools panel ([devtools.md](./devtools.md)) has a Form tab.
 
 ## Don't
@@ -59,5 +93,7 @@ The devtools panel ([devtools.md](./devtools.md)) has a Form tab.
 - A `useState` per field, or a hand-rolled `dirty` comparison, in a new or changed form.
 - `useForm` from `@tanstack/react-form`; use `useAppForm` (lint-enforced).
 - Hand-written validation messages in `onClick`; put the rule in the schema.
-- The old `useAutosave`, `useUnsavedChanges` or `useUnsentAutosave` in a new form: they remain only
-  for pages not converted yet.
+- `useAutosave` or `useUnsavedChanges` directly (lint-enforced outside `src/hooks`; the music service
+  editor opts out on its import lines). `useUnsentAutosave` is gone.
+- `onChange={(e) => setX(e.target.value)}` on a control inside a `<form>` (lint-enforced): render it
+  through `form.AppField`. A scratch box that is never saved can opt out with a reason.

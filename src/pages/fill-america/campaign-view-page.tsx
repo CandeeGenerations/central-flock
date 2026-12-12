@@ -1,3 +1,4 @@
+import {useAppForm} from '@/components/form/app-form'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
@@ -22,12 +23,14 @@ import {
 import {SEASON_LABELS, seasonalPredecessors, weekLabel} from '@/lib/fill-america-core'
 import {fillAmericaQueries, invalidateFillAmericaTotals} from '@/lib/queries/fill-america'
 import {queryKeys} from '@/lib/query-keys'
+import {useSelector} from '@tanstack/react-form'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, getRouteApi} from '@tanstack/react-router'
 import {ArrowLeft, Eraser, Megaphone, Plus, Send, Trash2} from 'lucide-react'
 import {useMemo, useState} from 'react'
 import {Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis} from 'recharts'
 import {toast} from 'sonner'
+import {z} from 'zod'
 
 import {SendResultsDialog} from './send-results-dialog'
 
@@ -481,69 +484,85 @@ function AddHouseholdDialog({
   onClose: () => void
   onPick: (householdId: number) => void
 }) {
-  const qc = useQueryClient()
-  const [picked, setPicked] = useState('')
-  const [newName, setNewName] = useState('')
-
-  const {data: households} = useQuery({...fillAmericaQueries.households(false), enabled: open})
-
-  const available = (households ?? []).filter((h) => !alreadyOn.has(h.id))
-
-  const create = useMutation({
-    mutationFn: (name: string) => createHousehold(name),
-    onSuccess: (row) => {
-      qc.invalidateQueries({queryKey: queryKeys.fillAmericaHouseholds()})
-      setNewName('')
-      onPick(row.id)
-    },
-    onError: (e) => toast.error(e instanceof Error ? e.message : 'Could not create household'),
-  })
-
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Add household to this campaign</DialogTitle>
         </DialogHeader>
-        <div className="space-y-4">
-          <div className="space-y-1.5">
-            <Label>Existing household</Label>
-            <SearchableSelect
-              value={picked}
-              onValueChange={setPicked}
+        {open ? <AddHouseholdForm alreadyOn={alreadyOn} onClose={onClose} onPick={onPick} /> : null}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+const addHouseholdSchema = z
+  .object({picked: z.string(), newName: z.string()})
+  .refine((v) => v.picked || v.newName.trim(), {message: 'Pick a household or name a new one', path: ['picked']})
+
+/** Pick a household that isn't on yet, or name a new one: a typed name wins. */
+function AddHouseholdForm({
+  alreadyOn,
+  onClose,
+  onPick,
+}: {
+  alreadyOn: Set<number>
+  onClose: () => void
+  onPick: (householdId: number) => void
+}) {
+  const qc = useQueryClient()
+  const {data: households} = useQuery(fillAmericaQueries.households(false))
+  const available = (households ?? []).filter((h) => !alreadyOn.has(h.id))
+
+  const create = useMutation({
+    mutationFn: (name: string) => createHousehold(name),
+    onSuccess: (row) => {
+      qc.invalidateQueries({queryKey: queryKeys.fillAmericaHouseholds()})
+      onPick(row.id)
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : 'Could not create household'),
+  })
+
+  const form = useAppForm({
+    defaultValues: {picked: '', newName: ''},
+    validators: {onChange: addHouseholdSchema},
+    onSubmit: ({value}) => {
+      if (value.newName.trim()) return create.mutateAsync(value.newName.trim()).catch(() => {})
+      onPick(Number(value.picked))
+    },
+  })
+  const creating = useSelector(form.store, (st) => st.values.newName.trim().length > 0)
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        void form.handleSubmit()
+      }}
+    >
+      <div className="space-y-4">
+        <form.AppField name="picked">
+          {(f) => (
+            <f.SelectField
+              label="Existing household"
               options={available.map((h) => ({value: String(h.id), label: h.name}))}
               placeholder={available.length ? 'Search households…' : 'All households are already on'}
             />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="fa-new-household">Or create a new one</Label>
-            <Input
-              id="fa-new-household"
-              value={newName}
-              placeholder="Newcombs"
-              onChange={(e) => setNewName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && newName.trim()) create.mutate(newName.trim())
-              }}
-            />
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          {newName.trim() ? (
-            <Button disabled={create.isPending} onClick={() => create.mutate(newName.trim())}>
-              Create &amp; add
-            </Button>
-          ) : (
-            <Button disabled={!picked} onClick={() => onPick(Number(picked))}>
-              Add
-            </Button>
           )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </form.AppField>
+        <form.AppField name="newName">
+          {(f) => <f.TextField id="fa-new-household" label="Or create a new one" placeholder="Newcombs" />}
+        </form.AppField>
+      </div>
+      <DialogFooter className="mt-4">
+        <Button type="button" variant="outline" onClick={onClose}>
+          Cancel
+        </Button>
+        <form.AppForm>
+          <form.SubmitButton pendingLabel="Adding…">{creating ? <>Create &amp; add</> : 'Add'}</form.SubmitButton>
+        </form.AppForm>
+      </DialogFooter>
+    </form>
   )
 }
 

@@ -7,7 +7,7 @@ the standard on 2026-12-11.
 
 **When to use a collection:** a page that loads a whole, small table and edits rows in place (toggles,
 deletes, reorders), where the change should show at once and roll back if the server refuses. Today
-that is People, Groups and Home's Pins.
+that is People, Groups, Home's Pins and an RSVP list's entries.
 
 **When not to:** a list the server pages and filters (Devotions, Messages), a detail page, or a form.
 Those keep `queryOptions` factories ([data-loading.md](./data-loading.md)).

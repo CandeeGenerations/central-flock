@@ -1,7 +1,8 @@
 # TanStack Migration
 
-Status: **Phases 1–3 done: Phase 1 2026-11-24, Phase 3 2026-11-27, Phase 2 (Railway) 2026-12-02.
-Phase 4, the Start rewrite, is next.** The numbered decisions further
+Status: **Done 2026-12-11. All eight phases are complete:** Phase 1 2026-11-24, Phase 3 2026-11-27,
+Phase 2 (Railway) 2026-12-02, Phases 4–6 2026-12-10, Phases 7–8 2026-12-11. What's left is under
+"After the migration". The numbered decisions further
 down are the record of why; the "Phased plan" section is what to do.
 
 Researched 2026-11-24. Maturity labels come from [tanstack.com/libraries](https://tanstack.com/libraries)
@@ -358,7 +359,11 @@ refuses. The route loaders preload the collections. Convention:
 
 **Phase 8 go, 2026-12-11.** Tyler chose to keep TanStack DB and drop the pilot label: collections are
 the standard for list pages that load a whole table and edit rows in place. Server-paged lists,
-detail pages and forms keep `queryOptions`.
+detail pages and forms keep `queryOptions`. Home's Pins (#160) and an RSVP list's entries (#161) moved
+onto collections the same day. Looked at and left on `queryOptions`: Devotions, which the server pages
+and filters (the chain-issue filter is worked out on the server), and Hymns, a search tool rather than
+a list edited in place. **Phase 8 done, and with it the migration.** When TanStack DB reaches 1.0,
+bump the pinned release candidates and recheck the People, Groups, Pins and RSVP pages.
 
 ### After the migration
 

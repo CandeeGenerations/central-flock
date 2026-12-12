@@ -1,6 +1,8 @@
 import {type Group, type Person, deleteGroup, deletePerson, fetchGroups, fetchPeople, updatePerson} from '@/lib/api'
 import {type Pin, addPin, fetchPins, removePin, renamePin, reorderPins} from '@/lib/pins-api'
+import {rsvpQueries} from '@/lib/queries/rsvp'
 import {queryKeys} from '@/lib/query-keys'
+import {type RsvpEntry, bulkUpdateRsvpEntries, updateRsvpEntry} from '@/lib/rsvp-api'
 import {queryCollectionOptions} from '@tanstack/query-db-collection'
 import {createCollection} from '@tanstack/react-db'
 import {type QueryClient, useQueryClient} from '@tanstack/react-query'
@@ -98,7 +100,76 @@ function makeCollections(queryClient: QueryClient) {
     }),
   )
 
-  return {people, groups, pins}
+  // One RSVP list's entries, a collection per list. It reads through the list's own query, so the
+  // page header and the entries come from one request, and invalidating queryKeys.rsvpList(id)
+  // refreshes both.
+  const rsvpEntriesByList = new Map<number, ReturnType<typeof makeRsvpEntries>>()
+  const makeRsvpEntries = (listId: number) => {
+    const key = [...queryKeys.rsvpList(listId), 'collection'] as const
+    // The list summaries count entries by status; the composer's context counts who is on the list.
+    const refreshOthers = () => {
+      void queryClient.invalidateQueries(others(key))
+      void queryClient.invalidateQueries({queryKey: queryKeys.rsvpLists()})
+      void queryClient.invalidateQueries({queryKey: queryKeys.rsvpListContext(listId)})
+    }
+    return createCollection(
+      queryCollectionOptions({
+        id: `rsvp-entries-${listId}`,
+        queryKey: key,
+        queryFn: async () => (await queryClient.fetchQuery({...rsvpQueries.detail(listId), staleTime: 0})).entries,
+        queryClient,
+        getKey: (entry: RsvpEntry) => entry.id,
+        onUpdate: async ({transaction, collection}) => {
+          const statuses = new Set(transaction.mutations.map((m) => m.changes.status))
+          // A status change may also fill in a blank headcount; the server does that on its own.
+          const statusOnly = transaction.mutations.every((m) =>
+            Object.keys(m.changes).every((field) => field === 'status' || field === 'headcount'),
+          )
+          // An entry that already had the status changes only its headcount, so it has no status to send.
+          if (transaction.mutations.length > 1 && statusOnly && statuses.size === 1 && !statuses.has(undefined)) {
+            // A bulk status change from the selection bar is one call.
+            const [status] = statuses
+            await bulkUpdateRsvpEntries(
+              transaction.mutations.map((m) => m.key as number),
+              {status},
+            )
+          } else {
+            await Promise.all(
+              transaction.mutations.map((m) =>
+                updateRsvpEntry(m.key as number, {
+                  status: m.changes.status,
+                  headcount: m.changes.headcount,
+                  note: m.changes.note,
+                }),
+              ),
+            )
+          }
+          await collection.utils.refetch()
+          refreshOthers()
+        },
+        onDelete: async ({transaction, collection}) => {
+          await bulkUpdateRsvpEntries(
+            transaction.mutations.map((m) => m.key as number),
+            {removeFromList: true},
+          )
+          await collection.utils.refetch()
+          refreshOthers()
+          // The removed people can be added again.
+          void queryClient.invalidateQueries({queryKey: queryKeys.rsvpNonEntries(listId)})
+        },
+      }),
+    )
+  }
+  const rsvpEntries = (listId: number) => {
+    let found = rsvpEntriesByList.get(listId)
+    if (!found) {
+      found = makeRsvpEntries(listId)
+      rsvpEntriesByList.set(listId, found)
+    }
+    return found
+  }
+
+  return {people, groups, pins, rsvpEntries}
 }
 
 type Collections = ReturnType<typeof makeCollections>

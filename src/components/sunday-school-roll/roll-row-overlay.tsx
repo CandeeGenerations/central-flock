@@ -76,7 +76,24 @@ export function RollRowOverlay({
     if (!root) return
     const observer = new ResizeObserver(measure)
     observer.observe(root)
-    return () => observer.disconnect()
+    // The page box is a fixed size, so the observer above never fires when
+    // something inside it moves the grid. The logo is the usual culprit: it
+    // loads after the first measure and pushes the table down by its height,
+    // leaving every input a logo-height too high (over the title and header).
+    // `load`/`error` don't bubble, so listen in the capture phase; fonts can
+    // shift the title's line box the same way.
+    root.addEventListener('load', measure, true)
+    root.addEventListener('error', measure, true)
+    let cancelled = false
+    document.fonts?.ready.then(() => {
+      if (!cancelled) measure()
+    })
+    return () => {
+      cancelled = true
+      observer.disconnect()
+      root.removeEventListener('load', measure, true)
+      root.removeEventListener('error', measure, true)
+    }
   }, [measure, pageRef])
 
   useEffect(() => {

@@ -4,6 +4,12 @@ Each release lists the `feat`, `fix`, `perf` and `revert` commits that reached `
 before. The Release workflow (`.github/workflows/release.yaml`) writes these entries; see
 RUNBOOK.md → Releasing.
 
+## [1.5.2](https://github.com/CandeeGenerations/central-flock/compare/v1.5.1...v1.5.2) (2026-12-13)
+
+### Bug Fixes
+
+* re-place the roll preview's name inputs after the logo loads ([03dd792](https://github.com/CandeeGenerations/central-flock/commit/03dd792db6f05d8f18f34dd4cc8a6c4f337687ba))
+
 ## [1.5.1](https://github.com/CandeeGenerations/central-flock/compare/v1.5.0...v1.5.1) (2026-12-11)
 
 ### Bug Fixes

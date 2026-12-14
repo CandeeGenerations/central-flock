@@ -89,6 +89,15 @@
             ]
           }
         ],
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "confirm",
+            "message": "Ask with useConfirm / ConfirmDialog from @/components/confirm-dialog, not the browser's confirm."
+          },
+          {"name": "alert", "message": "Show a toast (sonner) or a Dialog, not the browser's alert."},
+          {"name": "prompt", "message": "Ask in a Dialog with an Input, not the browser's prompt."}
+        ],
         "central-flock-tables/use-data-table": "error",
         "central-flock-forms/no-legacy-form-hooks": "error",
         "central-flock-forms/no-field-state-in-form": "error"

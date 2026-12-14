@@ -1,3 +1,4 @@
+import {useConfirm} from '@/components/confirm-dialog'
 import {useAppForm} from '@/components/form/app-form'
 import {ScaledPage} from '@/components/print/scaled-page'
 import {DocumentHeader, SettingsAction} from '@/components/schedule/document-header'
@@ -80,6 +81,7 @@ export function RollViewPage() {
 }
 
 function RollEditor({rollId, roll, settings}: {rollId: number; roll: SundaySchoolRoll; settings: SchedulesSettings}) {
+  const {confirm, dialog: confirmDialog} = useConfirm()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [exporting, setExporting] = useState(false)
@@ -150,6 +152,7 @@ function RollEditor({rollId, roll, settings}: {rollId: number; roll: SundaySchoo
 
   return (
     <div className="space-y-6 p-4 md:p-8">
+      {confirmDialog}
       <UnsavedChangesDialog blocker={blocker} onSave={() => save.mutateAsync(drafts)} what="your edits to this roll" />
 
       <DocumentHeader
@@ -183,12 +186,18 @@ function RollEditor({rollId, roll, settings}: {rollId: number; roll: SundaySchoo
             },
           },
         ]}
-        settings={() => (
+        settings={(close) => (
           <SettingsAction
             icon={<Trash2 />}
             destructive
             onClick={() => {
-              if (confirm(`Delete the ${label} roll? This cannot be undone.`)) remove.mutate()
+              close()
+              confirm({
+                title: `Delete the ${label} roll?`,
+                description: 'This cannot be undone.',
+                confirmLabel: 'Delete',
+                onConfirm: () => remove.mutate(),
+              })
             }}
           >
             Delete this roll
@@ -280,8 +289,11 @@ function RollEditor({rollId, roll, settings}: {rollId: number; roll: SundaySchoo
                     size="icon"
                     variant="ghost"
                     onClick={() => {
-                      if (confirm(`Remove the "${sheet.label || 'untitled'}" sheet from this roll?`))
-                        form.removeFieldValue('sheets', sheetIndex)
+                      confirm({
+                        title: `Remove the "${sheet.label || 'untitled'}" sheet from this roll?`,
+                        confirmLabel: 'Remove',
+                        onConfirm: () => form.removeFieldValue('sheets', sheetIndex),
+                      })
                     }}
                   >
                     <Trash2 className="h-4 w-4" />

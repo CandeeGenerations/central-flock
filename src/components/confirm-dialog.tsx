@@ -1,5 +1,6 @@
 import {Button} from '@/components/ui/button'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
+import {useCallback, useState} from 'react'
 
 interface ConfirmDialogProps {
   open: boolean
@@ -45,4 +46,40 @@ export function ConfirmDialog({
       </DialogContent>
     </Dialog>
   )
+}
+
+export interface ConfirmRequest {
+  title: string
+  description?: string
+  confirmLabel?: string
+  variant?: 'default' | 'destructive'
+  onConfirm: () => void
+}
+
+/**
+ * The app's stand-in for `window.confirm`: `confirm({title, onConfirm})` opens a ConfirmDialog,
+ * and the returned `dialog` element renders it. Put `dialog` anywhere in the component's output.
+ */
+export function useConfirm() {
+  const [request, setRequest] = useState<ConfirmRequest | null>(null)
+  const [open, setOpen] = useState(false)
+  const confirm = useCallback((next: ConfirmRequest) => {
+    setRequest(next)
+    setOpen(true)
+  }, [])
+  const dialog = (
+    <ConfirmDialog
+      open={open}
+      onOpenChange={setOpen}
+      title={request?.title ?? ''}
+      description={request?.description}
+      confirmLabel={request?.confirmLabel}
+      variant={request?.variant ?? 'destructive'}
+      onConfirm={() => {
+        setOpen(false)
+        request?.onConfirm()
+      }}
+    />
+  )
+  return {confirm, dialog}
 }

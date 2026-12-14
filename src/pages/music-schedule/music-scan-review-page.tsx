@@ -1,3 +1,4 @@
+import {useConfirm} from '@/components/confirm-dialog'
 import {FitWidth} from '@/components/music-schedule/editor/preview-panel'
 import {ScanPhotoViewer} from '@/components/music-schedule/scan-photo-viewer'
 import {BoothServiceBlock, MusicServiceBlock} from '@/components/music-schedule/service-block'
@@ -44,6 +45,7 @@ const routeApi = getRouteApi('/_app/schedules/music/scans/$id')
  * to the Music Schedule until Create week.
  */
 export function MusicScanReviewPage() {
+  const {confirm, dialog: confirmDialog} = useConfirm()
   const scanId = Number(routeApi.useParams().id)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -89,6 +91,7 @@ export function MusicScanReviewPage() {
 
   return (
     <div className="space-y-4 p-4 md:p-6">
+      {confirmDialog}
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="ghost" size="icon" onClick={() => navigate({to: '/schedules/music'})}>
           <ArrowLeft className="h-4 w-4" />
@@ -111,7 +114,12 @@ export function MusicScanReviewPage() {
               <Button
                 variant="ghost"
                 onClick={() => {
-                  if (confirm('Discard this scan? Its photos are deleted and no week is created.')) discard.mutate()
+                  confirm({
+                    title: 'Discard this scan?',
+                    description: 'Its photos are deleted and no week is created.',
+                    confirmLabel: 'Discard',
+                    onConfirm: () => discard.mutate(),
+                  })
                 }}
               >
                 Discard

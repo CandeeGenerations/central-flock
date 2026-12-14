@@ -4,6 +4,12 @@ Each release lists the `feat`, `fix`, `perf` and `revert` commits that reached `
 before. The Release workflow (`.github/workflows/release.yaml`) writes these entries; see
 RUNBOOK.md → Releasing.
 
+## [1.6.1](https://github.com/CandeeGenerations/central-flock/compare/v1.6.0...v1.6.1) (2026-12-14)
+
+### Bug Fixes
+
+* let the OAuth consent page scroll on phones so Allow is reachable ([2419b23](https://github.com/CandeeGenerations/central-flock/commit/2419b2353666f152768864374b46f53b328b9d66))
+
 ## [1.6.0](https://github.com/CandeeGenerations/central-flock/compare/v1.5.3...v1.6.0) (2026-12-14)
 
 ### Features

@@ -1,4 +1,5 @@
 import {ConfirmDialog} from '@/components/confirm-dialog'
+import {PageHeader} from '@/components/page-header'
 import {RsvpAddPersonDialog} from '@/components/rsvp/rsvp-add-person-dialog'
 import {RsvpEntryEditModal} from '@/components/rsvp/rsvp-entry-edit-modal'
 import {RsvpListEditDialog} from '@/components/rsvp/rsvp-list-edit-dialog'
@@ -383,36 +384,35 @@ export function RsvpDetailPage() {
 
   return (
     <div className="p-4 md:p-6 space-y-4">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={() => navigate({to: '/rsvp'})} aria-label="Back to RSVPs">
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <h2 className="text-2xl font-bold">{list.name}</h2>
-        </div>
-        <div className="flex gap-2 flex-wrap">
-          <Button onClick={handleSendInvites} disabled={audienceCount === 0}>
-            <Send className="h-4 w-4 mr-2" />
-            Send Invites ({audienceCount})
-          </Button>
-          <Button variant="outline" onClick={handleSendMessage} disabled={audienceCount === 0}>
-            <Send className="h-4 w-4 mr-2" />
-            Send Message ({audienceCount})
-          </Button>
-          <Button variant="outline" onClick={() => setAddPersonOpen(true)}>
-            <UserPlus className="h-4 w-4 mr-2" />
-            Add Person
-          </Button>
-          <Button variant="outline" onClick={() => setEditListOpen(true)}>
-            <Pencil className="h-4 w-4 mr-2" />
-            Edit
-          </Button>
-          <Button variant="destructive" onClick={() => setDeleteConfirmOpen(true)}>
-            <Trash2 className="h-4 w-4 mr-2" />
-            Delete
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title={list.name}
+        onBack={() => navigate({to: '/rsvp'})}
+        backLabel="Back to RSVPs"
+        actions={
+          <>
+            <Button onClick={handleSendInvites} disabled={audienceCount === 0}>
+              <Send className="h-4 w-4 mr-2" />
+              Send Invites ({audienceCount})
+            </Button>
+            <Button variant="outline" onClick={handleSendMessage} disabled={audienceCount === 0}>
+              <Send className="h-4 w-4 mr-2" />
+              Send Message ({audienceCount})
+            </Button>
+            <Button variant="outline" onClick={() => setAddPersonOpen(true)}>
+              <UserPlus className="h-4 w-4 mr-2" />
+              Add Person
+            </Button>
+            <Button variant="outline" onClick={() => setEditListOpen(true)}>
+              <Pencil className="h-4 w-4 mr-2" />
+              Edit
+            </Button>
+            <Button variant="destructive" onClick={() => setDeleteConfirmOpen(true)}>
+              <Trash2 className="h-4 w-4 mr-2" />
+              Delete
+            </Button>
+          </>
+        }
+      />
 
       <Card size="sm">
         <CardContent className="space-y-1">

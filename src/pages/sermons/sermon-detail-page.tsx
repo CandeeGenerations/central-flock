@@ -1,6 +1,7 @@
 import {AIProgress} from '@/components/ai-progress'
 import {ConfirmDialog} from '@/components/confirm-dialog'
 import {useAppForm} from '@/components/form/app-form'
+import {PageHeader} from '@/components/page-header'
 import {ReflectionCard} from '@/components/sermons/reflection-card'
 import {SocialQuoteCard} from '@/components/sermons/social-quote-card'
 import {Badge} from '@/components/ui/badge'
@@ -16,7 +17,7 @@ import {queryKeys} from '@/lib/query-keys'
 import {type SermonDetail, regenerateSermon, updateSermon} from '@/lib/sermons-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {getRouteApi, useNavigate} from '@tanstack/react-router'
-import {ArrowLeft, Pencil, RefreshCw} from 'lucide-react'
+import {Pencil, RefreshCw} from 'lucide-react'
 import {useState} from 'react'
 import {toast} from 'sonner'
 import {z} from 'zod'
@@ -74,27 +75,32 @@ export function SermonDetailPage() {
 
   return (
     <div className="p-4 md:p-6 space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="space-y-1">
-          <Button variant="ghost" size="sm" className="-ml-2" onClick={() => navigate({to: '/sermons/social'})}>
-            <ArrowLeft className="h-4 w-4 mr-1" /> Social Content
-          </Button>
-          <h2 className="text-2xl font-bold">{sermon.title || fmtDate(sermon.sermonDate)}</h2>
-          <p className="text-sm text-muted-foreground">
+      <PageHeader
+        title={sermon.title || fmtDate(sermon.sermonDate)}
+        onBack={() => navigate({to: '/sermons/social'})}
+        backLabel="Back to Social Content"
+        subtitle={
+          <>
             {sermon.serviceTimeName} · {fmtDate(sermon.sermonDate)} · {sermon.speaker}
             {sermon.series ? ` · ${sermon.series}` : ''}
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setEditOpen(true)}>
-            <Pencil className="h-4 w-4 mr-1" /> Edit
-          </Button>
-          <Button variant="outline" onClick={() => setConfirmRegenerate(true)} disabled={regenerateMutation.isPending}>
-            <RefreshCw className="h-4 w-4 mr-1" />
-            {regenerateMutation.isPending ? 'Regenerating…' : 'Regenerate'}
-          </Button>
-        </div>
-      </div>
+          </>
+        }
+        actions={
+          <>
+            <Button variant="outline" onClick={() => setEditOpen(true)}>
+              <Pencil className="h-4 w-4 mr-1" /> Edit
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => setConfirmRegenerate(true)}
+              disabled={regenerateMutation.isPending}
+            >
+              <RefreshCw className="h-4 w-4 mr-1" />
+              {regenerateMutation.isPending ? 'Regenerating…' : 'Regenerate'}
+            </Button>
+          </>
+        }
+      />
 
       {genState.isRunning && (
         <Card size="sm">

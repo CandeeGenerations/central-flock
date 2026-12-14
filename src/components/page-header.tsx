@@ -2,7 +2,7 @@ import {Button} from '@/components/ui/button'
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from '@/components/ui/dropdown-menu'
 import type {AppPath} from '@/lib/navigate-href'
 import {Link} from '@tanstack/react-router'
-import {MoreHorizontal} from 'lucide-react'
+import {ArrowLeft, MoreHorizontal} from 'lucide-react'
 import type {ComponentType, ReactNode} from 'react'
 
 export interface HeaderAction {
@@ -14,21 +14,46 @@ export interface HeaderAction {
 }
 
 /**
- * A list page's title row. On a phone the secondary actions fold into a ⋯ menu so
+ * A page's title row. On a phone the secondary actions fold into a ⋯ menu so
  * the row never runs off screen; from sm up they sit inline before the primary.
+ * Detail pages pass `onBack` for the ← button, `badges` for status next to the title and
+ * `subtitle` for a line under it;
+ * `actions` holds anything that isn't a plain HeaderAction (a toggle, a menu, a field).
  */
 export function PageHeader({
   title,
+  onBack,
+  backLabel = 'Back',
+  badges,
+  subtitle,
+  actions,
   primary,
   secondary = [],
 }: {
   title: ReactNode
+  onBack?: () => void
+  backLabel?: string
+  badges?: ReactNode
+  subtitle?: ReactNode
+  actions?: ReactNode
   primary?: HeaderAction
   secondary?: HeaderAction[]
 }) {
   return (
     <div className="flex items-center gap-2">
-      <h2 className="min-w-0 flex-1 truncate text-2xl font-bold">{title}</h2>
+      {onBack ? (
+        <Button variant="ghost" size="icon" className="shrink-0" aria-label={backLabel} onClick={onBack}>
+          <ArrowLeft className="h-4 w-4" />
+        </Button>
+      ) : null}
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h2 className="min-w-0 truncate text-2xl font-bold">{title}</h2>
+          {badges}
+        </div>
+        {subtitle ? <p className="text-muted-foreground text-sm">{subtitle}</p> : null}
+      </div>
+      {actions ? <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">{actions}</div> : null}
       {secondary.map((a) => (
         <HeaderButton key={a.label} action={a} variant="outline" className="hidden sm:inline-flex" />
       ))}

@@ -1,6 +1,7 @@
 import {ConfirmDialog} from '@/components/confirm-dialog'
 import {ScriptureFindings} from '@/components/devotions/scripture-findings'
 import {useAppForm} from '@/components/form/app-form'
+import {PageHeader} from '@/components/page-header'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog'
@@ -26,7 +27,7 @@ import {gwendolynDevotionsQueries} from '@/lib/queries/gwendolyn-devotions'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {getRouteApi, useNavigate} from '@tanstack/react-router'
-import {ArrowLeft, Copy, Edit, MessageSquare, Trash2} from 'lucide-react'
+import {Copy, Edit, MessageSquare, Trash2} from 'lucide-react'
 import {useMemo, useState} from 'react'
 import {toast} from 'sonner'
 import {z} from 'zod'
@@ -166,12 +167,7 @@ export function GwendolynDetailPage() {
   if (editing) {
     return (
       <div className="p-4 md:p-6 max-w-3xl space-y-6">
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => setEditing(false)}>
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <h1 className="text-2xl font-bold">Edit Devotional</h1>
-        </div>
+        <PageHeader title="Edit Devotional" onBack={() => setEditing(false)} />
         <Card>
           <CardHeader>
             <CardTitle>Details</CardTitle>
@@ -203,15 +199,11 @@ export function GwendolynDetailPage() {
   return (
     <div className="p-4 md:p-6 max-w-6xl space-y-6">
       {/* Header */}
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate({to: '/devotions/gwendolyn'})}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <div className="space-y-0.5">
-          <h1 className="text-2xl font-bold">{devotional.title}</h1>
-          <p className="text-muted-foreground text-sm">{formatDate(devotional.date)}</p>
-        </div>
-      </div>
+      <PageHeader
+        title={devotional.title}
+        subtitle={formatDate(devotional.date)}
+        onBack={() => navigate({to: '/devotions/gwendolyn'})}
+      />
 
       <div className="flex flex-col lg:flex-row gap-6">
         <div className="flex-1 min-w-0 max-w-3xl space-y-6">

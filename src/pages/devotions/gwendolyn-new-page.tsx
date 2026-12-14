@@ -1,3 +1,4 @@
+import {PageHeader} from '@/components/page-header'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Spinner} from '@/components/ui/spinner'
@@ -6,7 +7,6 @@ import {type ParseResult, createGwendolynDevotional, parseGwendolynDevotional} f
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQueryClient} from '@tanstack/react-query'
 import {useNavigate} from '@tanstack/react-router'
-import {ArrowLeft} from 'lucide-react'
 import {useState} from 'react'
 import {toast} from 'sonner'
 
@@ -44,12 +44,7 @@ export function GwendolynNewPage() {
 
   return (
     <div className="p-4 md:p-6 max-w-3xl space-y-6">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate({to: '/devotions/gwendolyn'})}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <h1 className="text-2xl font-bold">New Devotional</h1>
-      </div>
+      <PageHeader title="New Devotional" onBack={() => navigate({to: '/devotions/gwendolyn'})} />
 
       {!parsed ? (
         <Card size="sm">

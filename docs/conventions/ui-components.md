@@ -7,21 +7,21 @@ stragglers over and added lint rules where the drift can be caught.
 
 ## Use
 
-| Need                                  | Use                                                                                           |
-| ------------------------------------- | --------------------------------------------------------------------------------------------- |
-| A list page's title row and actions   | `PageHeader` (`src/components/page-header.tsx`); secondary actions fold into ⋯ on phones      |
-| A button, icon button or small action | `Button` with a `variant` (`ghost`, `outline`, `link`…) and `size` (`xs`, `icon-xs`…)         |
-| A ⋯ / overflow menu                   | `DropdownMenu`, or `OverflowMenu` from `page-header.tsx` for `HeaderAction`s                  |
-| "Are you sure?"                       | `useConfirm()` or `ConfirmDialog` (`src/components/confirm-dialog.tsx`)                       |
-| Loading                               | `Spinner`, `PageSpinner`, `InlineSpinner` (`src/components/ui/spinner.tsx`)                   |
-| Switching views on a page             | `Tabs` / `TabsList` / `TabsTrigger`                                                           |
-| A table of rows                       | `DataTable` (see [tables.md](./tables.md))                                                    |
-| A form field                          | the `useAppForm` fields (see [forms.md](./forms.md)); `Input`, `Textarea`, `Select`           |
-| A checkbox / one-of-several choice    | `Checkbox` / `RadioGroup` + `RadioGroupItem`                                                  |
-| A date range                          | `DateRangePicker` (presets included); one date: `DatePicker`; date and time: `DateTimePicker` |
-| Picking a person / from a long list   | `PersonPicker`, `SearchableSelect`, `MultiSelect`                                             |
-| A search box                          | `SearchInput` (clear button and its Mod+Shift+K shortcut)                                     |
-| A song                                | `SongInput` (`src/components/songs/song-input.tsx`)                                           |
+| Need                                  | Use                                                                                                                                 |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| A page's title row and actions        | `PageHeader` (`src/components/page-header.tsx`): `onBack`, `badges`, `subtitle`, `actions`; secondary actions fold into ⋯ on phones |
+| A button, icon button or small action | `Button` with a `variant` (`ghost`, `outline`, `link`…) and `size` (`xs`, `icon-xs`…)                                               |
+| A ⋯ / overflow menu                   | `DropdownMenu`, or `OverflowMenu` from `page-header.tsx` for `HeaderAction`s                                                        |
+| "Are you sure?"                       | `useConfirm()` or `ConfirmDialog` (`src/components/confirm-dialog.tsx`)                                                             |
+| Loading                               | `Spinner`, `PageSpinner`, `InlineSpinner` (`src/components/ui/spinner.tsx`)                                                         |
+| Switching views on a page             | `Tabs` / `TabsList` / `TabsTrigger`                                                                                                 |
+| A table of rows                       | `DataTable` (see [tables.md](./tables.md))                                                                                          |
+| A form field                          | the `useAppForm` fields (see [forms.md](./forms.md)); `Input`, `Textarea`, `Select`                                                 |
+| A checkbox / one-of-several choice    | `Checkbox` / `RadioGroup` + `RadioGroupItem`                                                                                        |
+| A date range                          | `DateRangePicker` (presets included); one date: `DatePicker`; date and time: `DateTimePicker`                                       |
+| Picking a person / from a long list   | `PersonPicker`, `SearchableSelect`, `MultiSelect`                                                                                   |
+| A search box                          | `SearchInput` (clear button and its Mod+Shift+K shortcut)                                                                           |
+| A song                                | `SongInput` (`src/components/songs/song-input.tsx`)                                                                                 |
 
 Example (`src/pages/rsvp/rsvp-list-page.tsx`):
 

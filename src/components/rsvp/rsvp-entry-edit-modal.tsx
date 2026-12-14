@@ -1,9 +1,8 @@
 import {useAppForm} from '@/components/form/app-form'
 import {Button} from '@/components/ui/button'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
-import {queryKeys} from '@/lib/query-keys'
-import {type RsvpEntry, updateRsvpEntry} from '@/lib/rsvp-api'
-import {useMutation, useQueryClient} from '@tanstack/react-query'
+import {useCollections} from '@/lib/collections'
+import type {RsvpEntry} from '@/lib/rsvp-api'
 import {toast} from 'sonner'
 import {z} from 'zod'
 
@@ -43,28 +42,25 @@ function EditForm({
   listId: number
   onOpenChange: (open: boolean) => void
 }) {
-  const queryClient = useQueryClient()
-
-  const updateMutation = useMutation({
-    mutationFn: (value: z.infer<typeof entrySchema>) =>
-      updateRsvpEntry(entry.id, {
-        headcount: value.headcount.trim() === '' ? null : Number(value.headcount),
-        note: value.note.trim() === '' ? null : value.note,
-      }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: queryKeys.rsvpList(listId)})
-      queryClient.invalidateQueries({queryKey: queryKeys.rsvpLists()})
-      toast.success('Entry updated')
-      onOpenChange(false)
-    },
-    onError: (err: Error) => toast.error(err.message),
-  })
+  const entries = useCollections().rsvpEntries(listId)
 
   const form = useAppForm({
     defaultValues: {headcount: entry.headcount?.toString() ?? '', note: entry.note ?? ''},
     validators: {onChange: entrySchema},
-    // Errors are toasted by the mutation; swallow the rejection so the form is left as typed.
-    onSubmit: ({value}) => updateMutation.mutateAsync(value).catch(() => {}),
+    // The row shows the change at once; the dialog closes once it is saved, and stays as typed if not.
+    onSubmit: async ({value}) => {
+      const tx = entries.update(entry.id, (draft) => {
+        draft.headcount = value.headcount.trim() === '' ? null : Number(value.headcount)
+        draft.note = value.note.trim() === '' ? null : value.note
+      })
+      await tx.when('settled').then(
+        () => {
+          toast.success('Entry updated')
+          onOpenChange(false)
+        },
+        (err?: Error) => toast.error(err?.message ?? 'Update failed'),
+      )
+    },
   })
 
   return (

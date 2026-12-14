@@ -1,14 +1,13 @@
+import {useAppForm} from '@/components/form/app-form'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {DateRangePicker} from '@/components/ui/date-range-picker'
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
-import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import type {PageSize} from '@/components/ui/pagination'
 import {SearchInput} from '@/components/ui/search-input'
-import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
 import {type CampaignSummary, createCampaign} from '@/lib/fill-america-api'
 import {
@@ -21,11 +20,13 @@ import {
   weekLabel,
 } from '@/lib/fill-america-core'
 import {fillAmericaQueries, invalidateFillAmericaTotals} from '@/lib/queries/fill-america'
+import {useSelector} from '@tanstack/react-form'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
 import {ArrowRight, Megaphone, Plus} from 'lucide-react'
 import {useMemo, useState} from 'react'
 import {toast} from 'sonner'
+import {z} from 'zod'
 
 import {FillAmericaDashboard} from './campaign-dashboard'
 
@@ -352,36 +353,44 @@ function NewCampaignDialog({
   onClose: () => Promise<void>
   onCreated: (id: number) => void
 }) {
+  return (
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>New Campaign</DialogTitle>
+          <DialogDescription>
+            Weeks are derived from the dates. The roster copies forward from the previous campaign.
+          </DialogDescription>
+        </DialogHeader>
+        {open ? <NewCampaignForm onClose={onClose} onCreated={onCreated} /> : null}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+const newCampaignSchema = z
+  .object({
+    startDate: z.string(),
+    endDate: z.string(),
+    season: z.enum(SEASONS as unknown as [Season, ...Season[]]),
+    title: z.string(),
+    goal: z.string(),
+  })
+  .superRefine((v, ctx) => {
+    if (!v.startDate || !v.endDate || v.endDate < v.startDate)
+      ctx.addIssue({code: 'custom', message: 'End date must be on or after the start date.', path: ['endDate']})
+  })
+
+/** Mounted with the dialog, so every New Campaign starts from the coming Saturday. */
+function NewCampaignForm({onClose, onCreated}: {onClose: () => Promise<void>; onCreated: (id: number) => void}) {
   const qc = useQueryClient()
-  const [startDate, setStartDate] = useState(() => nearestSaturday(todayIso()))
+  const start = nearestSaturday(todayIso())
   // Three weeks is what every campaign has been; the end date stays editable
   // and the week count follows it.
-  const [endDate, setEndDate] = useState(() => addDaysIso(nearestSaturday(todayIso()), 14))
-  const [season, setSeason] = useState<Season>(() => defaultSeason(nearestSaturday(todayIso())))
-  const [title, setTitle] = useState('')
-  const [seasonTouched, setSeasonTouched] = useState(false)
-  const [titleTouched, setTitleTouched] = useState(false)
-  const [goal, setGoal] = useState('')
-
-  const valid = startDate && endDate && endDate >= startDate
-  const weeks = valid ? campaignWeekDates(startDate, endDate) : []
-  const derivedTitle = valid ? defaultTitle(startDate, endDate) : ''
-
-  function changeRange(nextStart: string, nextEnd: string) {
-    setStartDate(nextStart)
-    setEndDate(nextEnd)
-    if (!seasonTouched && nextStart) setSeason(defaultSeason(nextStart))
-  }
+  const end = addDaysIso(start, 14)
 
   const create = useMutation({
-    mutationFn: () =>
-      createCampaign({
-        startDate,
-        endDate,
-        season,
-        title: titleTouched && title.trim() ? title.trim() : undefined,
-        doorHangerGoal: goal.trim() === '' ? null : Number(goal),
-      }),
+    mutationFn: createCampaign,
     onSuccess: async (row) => {
       // A new campaign is a new point on the dashboard's campaign axis, so its charts go too.
       invalidateFillAmericaTotals(qc)
@@ -392,94 +401,111 @@ function NewCampaignDialog({
     onError: (e) => toast.error(e instanceof Error ? e.message : 'Failed to create campaign'),
   })
 
+  const form = useAppForm({
+    defaultValues: {
+      startDate: start,
+      endDate: end,
+      season: defaultSeason(start),
+      title: defaultTitle(start, end),
+      goal: '',
+    } as z.input<typeof newCampaignSchema>,
+    validators: {onChange: newCampaignSchema},
+    onSubmit: ({value}) =>
+      create
+        .mutateAsync({
+          startDate: value.startDate,
+          endDate: value.endDate,
+          season: value.season,
+          // A title the person typed; otherwise the server derives the same default shown here.
+          title: form.getFieldMeta('title')?.isDirty && value.title.trim() ? value.title.trim() : undefined,
+          doorHangerGoal: value.goal.trim() === '' ? null : Number(value.goal),
+        })
+        .catch(() => {}),
+  })
+  const startDate = useSelector(form.store, (st) => st.values.startDate)
+  const endDate = useSelector(form.store, (st) => st.values.endDate)
+  const valid = startDate && endDate && endDate >= startDate
+  const weeks = valid ? campaignWeekDates(startDate, endDate) : []
+
+  function changeRange(nextStart: string, nextEnd: string) {
+    form.setFieldValue('startDate', nextStart)
+    form.setFieldValue('endDate', nextEnd)
+    // Season and title follow the dates until the person sets them.
+    if (!form.getFieldMeta('season')?.isDirty && nextStart)
+      form.setFieldValue('season', defaultSeason(nextStart), {dontUpdateMeta: true})
+    if (!form.getFieldMeta('title')?.isDirty && nextStart && nextEnd && nextEnd >= nextStart)
+      form.setFieldValue('title', defaultTitle(nextStart, nextEnd), {dontUpdateMeta: true})
+  }
+
   return (
-    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>New Campaign</DialogTitle>
-          <DialogDescription>
-            Weeks are derived from the dates. The roster copies forward from the previous campaign.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-4">
-          <div className="space-y-1.5">
-            <Label>Dates</Label>
-            {/* No presets: none of the standing ranges ("Year to date", "Last 30
-                days") describes a campaign, which is a specific fortnight. */}
-            <DateRangePicker
-              value={{from: startDate, to: endDate}}
-              onChange={(r) => changeRange(r.from, r.to)}
-              presets={[]}
-              className="w-full"
-            />
-          </div>
-
-          <p className="text-muted-foreground text-sm">
-            {valid ? (
-              <>
-                <span className="text-foreground font-medium">{weeks.length} weeks</span> —{' '}
-                {weeks.map((w) => w.slice(5)).join(', ')}
-              </>
-            ) : (
-              'End date must be on or after the start date.'
-            )}
-          </p>
-
-          <div className="space-y-1.5">
-            <Label>Season</Label>
-            <Select
-              value={season}
-              onValueChange={(v) => {
-                setSeason(v as Season)
-                setSeasonTouched(true)
-              }}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {SEASONS.map((s) => (
-                  <SelectItem key={s} value={s}>
-                    {SEASON_LABELS[s]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="fa-goal">Door hanger goal</Label>
-            <Input
-              id="fa-goal"
-              inputMode="numeric"
-              value={goal}
-              placeholder="Optional"
-              onChange={(e) => setGoal(e.target.value.replace(/[^\d]/g, ''))}
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label htmlFor="fa-title">Title</Label>
-            <Input
-              id="fa-title"
-              value={titleTouched ? title : derivedTitle}
-              placeholder={derivedTitle}
-              onChange={(e) => {
-                setTitle(e.target.value)
-                setTitleTouched(true)
-              }}
-            />
-          </div>
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        void form.handleSubmit()
+      }}
+    >
+      <div className="space-y-4">
+        <div className="space-y-1.5">
+          <Label>Dates</Label>
+          {/* No presets: none of the standing ranges ("Year to date", "Last 30
+              days") describes a campaign, which is a specific fortnight. */}
+          <DateRangePicker
+            value={{from: startDate, to: endDate}}
+            onChange={(r) => changeRange(r.from, r.to)}
+            presets={[]}
+            className="w-full"
+          />
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button disabled={!valid || create.isPending} onClick={() => create.mutate()}>
+
+        <p
+          className={valid ? 'text-muted-foreground text-sm' : 'text-destructive text-sm'}
+          role={valid ? undefined : 'alert'}
+        >
+          {valid ? (
+            <>
+              <span className="text-foreground font-medium">{weeks.length} weeks</span> —{' '}
+              {weeks.map((w) => w.slice(5)).join(', ')}
+            </>
+          ) : (
+            'End date must be on or after the start date.'
+          )}
+        </p>
+
+        <form.AppField name="season">
+          {(f) => (
+            <f.SelectField
+              label="Season"
+              searchable={false}
+              className="w-full"
+              options={SEASONS.map((x) => ({value: x, label: SEASON_LABELS[x]}))}
+            />
+          )}
+        </form.AppField>
+
+        <form.AppField name="goal">
+          {(f) => (
+            <f.TextField
+              id="fa-goal"
+              label="Door hanger goal"
+              inputMode="numeric"
+              placeholder="Optional"
+              format={(raw) => raw.replace(/[^\d]/g, '')}
+            />
+          )}
+        </form.AppField>
+
+        <form.AppField name="title">{(f) => <f.TextField id="fa-title" label="Title" />}</form.AppField>
+      </div>
+      <DialogFooter className="mt-4">
+        <Button type="button" variant="outline" onClick={onClose}>
+          Cancel
+        </Button>
+        <form.AppForm>
+          <form.SubmitButton disabled={!valid} pendingLabel="Creating…">
             Create
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </form.SubmitButton>
+        </form.AppForm>
+      </DialogFooter>
+    </form>
   )
 }

@@ -1,5 +1,4 @@
-import {groupsQueries} from '@/lib/queries/groups'
-import {preloadQuery} from '@/lib/route-loaders'
+import {collectionsFor} from '@/lib/collections'
 import {GroupsPage} from '@/pages/groups-page'
 import {createFileRoute} from '@tanstack/react-router'
 import {z} from 'zod'
@@ -12,6 +11,7 @@ export const Route = createFileRoute('/_app/groups/')({
   }),
   // Daily core: kept in the main chunk (ADR 0036).
   codeSplitGroupings: [],
-  loader: ({context}) => preloadQuery(context, groupsQueries.list()),
+  // The Groups collection the page queries live.
+  loader: ({context}) => collectionsFor(context.queryClient).groups.preload(),
   component: GroupsPage,
 })

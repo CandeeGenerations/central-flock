@@ -1,20 +1,27 @@
+import {useAppForm} from '@/components/form/app-form'
 import {Button} from '@/components/ui/button'
-import {DatePicker} from '@/components/ui/date-time-picker'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
-import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {MultiSelect} from '@/components/ui/multi-select'
-import {SearchableSelect} from '@/components/ui/searchable-select'
-import {Tabs, TabsContent, TabsList, TabsTrigger} from '@/components/ui/tabs'
-import {formatDate, formatDateTime, localDateFromUTC, localTimeFromUTC} from '@/lib/date'
+import {formatDate, formatDateTime} from '@/lib/date'
 import {groupsQueries} from '@/lib/queries/groups'
 import {rsvpQueries} from '@/lib/queries/rsvp'
 import {queryKeys} from '@/lib/query-keys'
 import {createRsvpList} from '@/lib/rsvp-api'
+import {useSelector} from '@tanstack/react-form'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {useNavigate} from '@tanstack/react-router'
-import {useState} from 'react'
+import {useEffect, useRef, useState} from 'react'
 import {toast} from 'sonner'
+
+import {
+  RsvpListFields,
+  type RsvpListFormValues,
+  blankRsvpList,
+  eventDateTimes,
+  rsvpListFromForm,
+  rsvpListSchema,
+} from './rsvp-list-form'
 
 interface Props {
   open: boolean
@@ -38,61 +45,47 @@ export function RsvpListCreateDialog(props: Props) {
   )
 }
 
-type Mode = 'calendar' | 'standalone'
-
+/** The New RSVP List form, mounted with the dialog so it starts from the prefill each time. */
 function CreateForm({onOpenChange, prefillGroupId, prefillCalendarEventUid, prefillName}: Props) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const hasCalendarPrefill = Boolean(prefillCalendarEventUid)
-  const [mode, setMode] = useState<Mode>(hasCalendarPrefill ? 'calendar' : 'standalone')
-  const [nameInput, setNameInput] = useState(prefillName || '')
-  const [nameTouched, setNameTouched] = useState(Boolean(prefillName))
-  const [standaloneDate, setStandaloneDate] = useState('')
-  const [standaloneTime, setStandaloneTime] = useState('')
-  const [standaloneEndTime, setStandaloneEndTime] = useState('')
-  const [eventTitleOverride, setEventTitleOverride] = useState('')
   const [groupIds, setGroupIds] = useState<string[]>(prefillGroupId ? [String(prefillGroupId)] : [])
 
-  const {data: groups} = useQuery(groupsQueries.list())
-  const {data: calendarEvents} = useQuery({
-    ...rsvpQueries.calendarEvents(),
-    enabled: mode === 'calendar',
+  const form = useAppForm({
+    defaultValues: {
+      ...blankRsvpList,
+      mode: prefillCalendarEventUid ? 'calendar' : 'standalone',
+      // Link by the stable event_uid (prefill is already a uid).
+      calendarEventUid: prefillCalendarEventUid ?? '',
+      name: prefillName ?? '',
+    } as RsvpListFormValues,
+    validators: {onChange: rsvpListSchema},
+    onSubmit: ({value}) =>
+      createMutation
+        .mutateAsync({...rsvpListFromForm(value), seedGroupIds: groupIds.map((g) => Number(g))})
+        .catch(() => {}),
   })
 
-  // Link by the stable event_uid (prefill is already a uid).
-  const [calendarEventUid, setCalendarEventUid] = useState<string>(prefillCalendarEventUid ?? '')
+  const mode = useSelector(form.store, (s) => s.values.mode)
+  const {data: groups} = useQuery(groupsQueries.list())
+  const {data: calendarEvents} = useQuery({...rsvpQueries.calendarEvents(), enabled: mode === 'calendar'})
 
-  // When a calendar event is picked, repopulate the date/time fields from the event
-  // (user can then override). Reset every time the picked event changes.
-  const [lastSyncedEventUid, setLastSyncedEventUid] = useState('')
-  if (mode === 'calendar' && calendarEventUid !== lastSyncedEventUid && calendarEvents) {
-    setLastSyncedEventUid(calendarEventUid)
-    const ev = calendarEvents.find((e) => e.eventUid === calendarEventUid)
-    if (ev) {
-      setStandaloneDate(ev.allDay ? ev.startDate.slice(0, 10) : localDateFromUTC(ev.startDate))
-      setStandaloneTime(!ev.allDay ? localTimeFromUTC(ev.startDate) : '')
-      setStandaloneEndTime(!ev.allDay && ev.endDate ? localTimeFromUTC(ev.endDate) : '')
-    }
-  }
-
-  // Derived name: if user hasn't typed, default from selected calendar event title.
-  const derivedName =
-    mode === 'calendar' && calendarEventUid
-      ? calendarEvents?.find((e) => e.eventUid === calendarEventUid)?.title || ''
-      : ''
-  const name = nameTouched ? nameInput : derivedName || nameInput
+  // A prefilled event fills the date, times and (unless prefilled too) the name once the events load.
+  const prefillApplied = useRef(false)
+  useEffect(() => {
+    if (prefillApplied.current || !prefillCalendarEventUid || !calendarEvents) return
+    prefillApplied.current = true
+    const ev = calendarEvents.find((e) => e.eventUid === prefillCalendarEventUid)
+    if (!ev) return
+    const times = eventDateTimes(ev)
+    form.setFieldValue('date', times.date, {dontUpdateMeta: true})
+    form.setFieldValue('time', times.time, {dontUpdateMeta: true})
+    form.setFieldValue('endTime', times.endTime, {dontUpdateMeta: true})
+    if (!prefillName) form.setFieldValue('name', ev.title, {dontUpdateMeta: true})
+  }, [calendarEvents, prefillCalendarEventUid, prefillName, form])
 
   const createMutation = useMutation({
-    mutationFn: () =>
-      createRsvpList({
-        name: name.trim(),
-        calendarEventUid: mode === 'calendar' && calendarEventUid ? calendarEventUid : null,
-        standaloneTitle: mode === 'calendar' ? eventTitleOverride.trim() || null : name.trim(),
-        standaloneDate: standaloneDate || null,
-        standaloneTime: standaloneTime || null,
-        standaloneEndTime: standaloneEndTime || null,
-        seedGroupIds: groupIds.map((g) => Number(g)),
-      }),
+    mutationFn: createRsvpList,
     onSuccess: async (list) => {
       queryClient.invalidateQueries({queryKey: queryKeys.rsvpLists()})
       toast.success('RSVP list created')
@@ -105,109 +98,43 @@ function CreateForm({onOpenChange, prefillGroupId, prefillCalendarEventUid, pref
     onError: (err: Error) => toast.error(err.message),
   })
 
-  const canSubmit =
-    name.trim().length > 0 && (mode === 'calendar' ? Boolean(calendarEventUid) : Boolean(standaloneDate))
-
   return (
-    <>
-      <div className="space-y-4">
-        <Tabs value={mode} onValueChange={(v) => setMode(v as Mode)}>
-          <TabsList className="w-full">
-            <TabsTrigger value="calendar" className="flex-1">
-              Calendar event
-            </TabsTrigger>
-            <TabsTrigger value="standalone" className="flex-1">
-              Standalone
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="calendar" className="space-y-3 mt-3">
-            <div className="space-y-1">
-              <Label htmlFor="rsvp-calendar-event">Event</Label>
-              <SearchableSelect
-                value={calendarEventUid}
-                onValueChange={setCalendarEventUid}
-                options={(calendarEvents || []).map((ev) => ({
-                  value: ev.eventUid,
-                  label: `${ev.title} — ${ev.allDay ? formatDate(ev.startDate) : formatDateTime(ev.startDate)}`,
-                }))}
-                placeholder="Pick a calendar event"
-                className="w-full"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="rsvp-title-override">Event title (override, optional)</Label>
-              <Input
-                id="rsvp-title-override"
-                value={eventTitleOverride}
-                onChange={(e) => setEventTitleOverride(e.target.value)}
-                placeholder="Leave blank to use the calendar event title"
-              />
-            </div>
-          </TabsContent>
-        </Tabs>
-
-        <div className="space-y-2">
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        void form.handleSubmit()
+      }}
+    >
+      <RsvpListFields
+        form={form}
+        calendarEvents={calendarEvents}
+        eventOptions={(calendarEvents || []).map((ev) => ({
+          value: ev.eventUid,
+          label: `${ev.title} — ${ev.allDay ? formatDate(ev.startDate) : formatDateTime(ev.startDate)}`,
+        }))}
+        nameFromEvent={!prefillName}
+        extra={
           <div className="space-y-1">
-            <Label htmlFor="rsvp-date">Date{mode === 'calendar' ? ' (override)' : ''}</Label>
-            <DatePicker value={standaloneDate} onChange={setStandaloneDate} />
+            <Label>Seed from groups (optional)</Label>
+            <MultiSelect
+              value={groupIds}
+              onValueChange={setGroupIds}
+              options={(groups || []).map((g) => ({value: String(g.id), label: g.name}))}
+              allLabel="All groups"
+              placeholder="Pick groups to seed"
+              className="w-full"
+            />
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-            <div className="space-y-1">
-              <Label htmlFor="rsvp-time">Start{mode === 'calendar' ? ' (override)' : ' (optional)'}</Label>
-              <Input
-                id="rsvp-time"
-                type="time"
-                value={standaloneTime}
-                onChange={(e) => setStandaloneTime(e.target.value)}
-                className="max-w-[10rem]"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="rsvp-end-time">End{mode === 'calendar' ? ' (override)' : ' (optional)'}</Label>
-              <Input
-                id="rsvp-end-time"
-                type="time"
-                value={standaloneEndTime}
-                onChange={(e) => setStandaloneEndTime(e.target.value)}
-                className="max-w-[10rem]"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="space-y-1">
-          <Label htmlFor="rsvp-name">List name</Label>
-          <Input
-            id="rsvp-name"
-            value={name}
-            onChange={(e) => {
-              setNameInput(e.target.value)
-              setNameTouched(true)
-            }}
-            placeholder="e.g. Extravaganza — Members"
-          />
-        </div>
-
-        <div className="space-y-1">
-          <Label>Seed from groups (optional)</Label>
-          <MultiSelect
-            value={groupIds}
-            onValueChange={setGroupIds}
-            options={(groups || []).map((g) => ({value: String(g.id), label: g.name}))}
-            allLabel="All groups"
-            placeholder="Pick groups to seed"
-            className="w-full"
-          />
-        </div>
-      </div>
-      <DialogFooter>
-        <Button variant="outline" onClick={() => onOpenChange(false)}>
+        }
+      />
+      <DialogFooter className="mt-4">
+        <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
           Cancel
         </Button>
-        <Button disabled={!canSubmit || createMutation.isPending} onClick={() => createMutation.mutate()}>
-          {createMutation.isPending ? 'Creating…' : 'Create'}
-        </Button>
+        <form.AppForm>
+          <form.SubmitButton pendingLabel="Creating…">Create</form.SubmitButton>
+        </form.AppForm>
       </DialogFooter>
-    </>
+    </form>
   )
 }

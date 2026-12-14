@@ -1,21 +1,63 @@
+import {useAppForm} from '@/components/form/app-form'
+import {validFields} from '@/components/form/valid-fields'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
-import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {MultiSelect} from '@/components/ui/multi-select'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Textarea} from '@/components/ui/textarea'
+import type {Group} from '@/lib/api'
 import {groupsQueries} from '@/lib/queries/groups'
 import {schedulesQueries} from '@/lib/queries/schedules'
+import type {SchedulesSettings} from '@/lib/schedules-api'
 import {useQuery, useQueryClient} from '@tanstack/react-query'
+import {z} from 'zod'
 
 import {FairBoothFooterEditor, saveType} from './shared'
 
 export function FairBoothSettingsSection() {
-  const queryClient = useQueryClient()
   const {data: settings} = useQuery(schedulesQueries.settings())
   const {data: groups} = useQuery(groupsQueries.list())
 
   if (!settings) return <PageSpinner />
+  return <FairBoothSettings settings={settings} groups={groups} />
+}
+
+const fairBoothSchema = z.object({
+  titlePrefix: z.string(),
+  minSignupsForBold: z.string().trim().regex(/^\d+$/, 'Enter a whole number'),
+  personalShiftsIntro: z.string(),
+  reminderSendTime: z.string().regex(/^\d{2}:\d{2}$/, 'Pick a time'),
+})
+
+/**
+ * The Fair Booth settings. Each text field saves when it is left with a change. No reseed after the
+ * save: the values already match, and a reset would drop typing in the next field.
+ */
+function FairBoothSettings({settings, groups}: {settings: SchedulesSettings; groups: Group[] | undefined}) {
+  const queryClient = useQueryClient()
+  const fb = settings.fairBooth
+  const saved = {
+    titlePrefix: fb.titlePrefix,
+    minSignupsForBold: String(fb.minSignupsForBold),
+    personalShiftsIntro: fb.personalShiftsIntro,
+    reminderSendTime: fb.reminderSendTime,
+  }
+  const form = useAppForm({
+    defaultValues: saved,
+    validators: {onChange: fairBoothSchema},
+    // Save the fields that pass on their own: one field with an error never blocks the others.
+    listeners: {onBlur: ({formApi}) => void save(validFields(fairBoothSchema, formApi.state.values))},
+  })
+  const save = (value: Partial<typeof saved>) => {
+    const patch: Partial<SchedulesSettings['fairBooth']> = {}
+    if (value.titlePrefix !== undefined && value.titlePrefix !== fb.titlePrefix) patch.titlePrefix = value.titlePrefix
+    if (value.minSignupsForBold !== undefined && Number(value.minSignupsForBold) !== fb.minSignupsForBold)
+      patch.minSignupsForBold = Number(value.minSignupsForBold)
+    if (value.personalShiftsIntro !== undefined && value.personalShiftsIntro !== fb.personalShiftsIntro)
+      patch.personalShiftsIntro = value.personalShiftsIntro
+    if (value.reminderSendTime !== undefined && value.reminderSendTime !== fb.reminderSendTime)
+      patch.reminderSendTime = value.reminderSendTime
+    if (Object.keys(patch).length > 0) return saveType(queryClient, {fairBooth: patch})
+  }
 
   return (
     <div className="max-w-2xl space-y-4">
@@ -25,16 +67,7 @@ export function FairBoothSettingsSection() {
           <CardTitle>Fair Booth</CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
-          <div className="space-y-1.5">
-            <Label className="text-sm font-medium">Title prefix</Label>
-            <Input
-              defaultValue={settings.fairBooth.titlePrefix}
-              onBlur={(e) => {
-                const v = e.target.value
-                if (v !== settings.fairBooth.titlePrefix) saveType(queryClient, {fairBooth: {titlePrefix: v}})
-              }}
-            />
-          </div>
+          <form.AppField name="titlePrefix">{(f) => <f.TextField label="Title prefix" />}</form.AppField>
           <div className="space-y-1.5">
             <Label className="text-sm font-medium">Roster groups</Label>
             <p className="text-muted-foreground text-xs">
@@ -52,23 +85,16 @@ export function FairBoothSettingsSection() {
               className="w-full"
             />
           </div>
-          <div className="space-y-1.5">
-            <Label className="text-sm font-medium">Bold threshold (signups)</Label>
-            <p className="text-muted-foreground text-xs">
-              Roster names with fewer than this many signups render bold. Default 3.
-            </p>
-            <Input
-              type="number"
-              min={0}
-              defaultValue={settings.fairBooth.minSignupsForBold}
-              onBlur={(e) => {
-                const n = Number(e.target.value)
-                if (!Number.isNaN(n) && n !== settings.fairBooth.minSignupsForBold)
-                  saveType(queryClient, {fairBooth: {minSignupsForBold: n}})
-              }}
-              className="w-24"
-            />
-          </div>
+          <form.AppField name="minSignupsForBold">
+            {(f) => (
+              <f.TextField
+                label="Bold threshold (signups)"
+                description="Roster names with fewer than this many signups render bold. Default 3."
+                inputMode="numeric"
+                className="w-24"
+              />
+            )}
+          </form.AppField>
           <FairBoothFooterEditor
             label="Grid page footer"
             blocks={settings.fairBooth.gridPageFooterBlocks}
@@ -79,39 +105,25 @@ export function FairBoothSettingsSection() {
             blocks={settings.fairBooth.rosterPageFooterBlocks}
             onSave={(blocks) => saveType(queryClient, {fairBooth: {rosterPageFooterBlocks: blocks}})}
           />
-          <div className="space-y-1.5">
-            <Label className="text-sm font-medium">&quot;Your Shifts&quot; card copy</Label>
-            <p className="text-muted-foreground text-xs">
-              Shown under the person&apos;s name on the shifts image you export or text them. Reword &quot;let me
-              know&quot; here if you want it to name someone.
-            </p>
-            <Textarea
-              rows={4}
-              defaultValue={settings.fairBooth.personalShiftsIntro}
-              onBlur={(e) => {
-                const v = e.target.value
-                if (v !== settings.fairBooth.personalShiftsIntro)
-                  saveType(queryClient, {fairBooth: {personalShiftsIntro: v}})
-              }}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-sm font-medium">Reminder send time</Label>
-            <p className="text-muted-foreground text-xs">
-              What time the nightly &quot;you&apos;re up next&quot; texts go out, the evening before each fair day.
-              Changing this re-times every reminder still waiting to send.
-            </p>
-            <Input
-              type="time"
-              defaultValue={settings.fairBooth.reminderSendTime}
-              onBlur={(e) => {
-                const v = e.target.value
-                if (/^\d{2}:\d{2}$/.test(v) && v !== settings.fairBooth.reminderSendTime)
-                  saveType(queryClient, {fairBooth: {reminderSendTime: v}})
-              }}
-              className="w-32"
-            />
-          </div>
+          <form.AppField name="personalShiftsIntro">
+            {(f) => (
+              <f.TextareaField
+                label='"Your Shifts" card copy'
+                description="Shown under the person's name on the shifts image you export or text them. Reword “let me know” here if you want it to name someone."
+                rows={4}
+              />
+            )}
+          </form.AppField>
+          <form.AppField name="reminderSendTime">
+            {(f) => (
+              <f.TextField
+                label="Reminder send time"
+                description="What time the nightly “you're up next” texts go out, the evening before each fair day. Changing this re-times every reminder still waiting to send."
+                type="time"
+                className="w-32"
+              />
+            )}
+          </form.AppField>
         </CardContent>
       </Card>
     </div>

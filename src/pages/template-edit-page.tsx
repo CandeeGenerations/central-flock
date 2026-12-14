@@ -1,85 +1,97 @@
 import {ConfirmDialog} from '@/components/confirm-dialog'
+import {useAppForm} from '@/components/form/app-form'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
-import {Input} from '@/components/ui/input'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {InlineSpinner} from '@/components/ui/spinner'
-import {Textarea} from '@/components/ui/textarea'
 import {PRAYER_REQUEST_TEMPLATE_WARNING, usePrayerRequest} from '@/hooks/use-prayer-request'
 import {createTemplate, deleteTemplates, updateTemplate} from '@/lib/api'
-import type {TemplateVariable} from '@/lib/api'
+import type {Template, TemplateVariable} from '@/lib/api'
 import {globalVariablesQueries} from '@/lib/queries/global-variables'
 import {templatesQueries} from '@/lib/queries/templates'
 import {queryKeys} from '@/lib/query-keys'
+import {useSelector} from '@tanstack/react-form'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {useNavigate, useParams, useRouter} from '@tanstack/react-router'
 import {format} from 'date-fns'
 import {Calendar, ChevronDown, ChevronRight, Globe, Save, Send, Trash2, Type, X} from 'lucide-react'
 import {type ReactNode, useCallback, useRef, useState} from 'react'
 import {toast} from 'sonner'
+import {z} from 'zod'
 
 const RESERVED_NAMES = new Set(['firstName', 'lastName', 'fullName'])
 const VAR_NAME_REGEX = /^[a-zA-Z][a-zA-Z0-9]*$/
 
+const templateSchema = z.object({
+  name: z.string().trim().min(1, 'Give the template a name'),
+  content: z.string(),
+  customVariables: z.array(z.object({name: z.string(), type: z.enum(['text', 'date'])})),
+})
+
+function parseVariables(json: string | null | undefined): TemplateVariable[] {
+  if (!json) return []
+  try {
+    return JSON.parse(json)
+  } catch {
+    return []
+  }
+}
+
 // Both /templates/new (no id) and /templates/$id/edit.
 export function TemplateEditPage() {
   const {id} = useParams({strict: false})
+  const isEdit = !!id
+  const {data: templateData, isLoading} = useQuery({...templatesQueries.detail(id ?? 0), enabled: isEdit})
+
+  if (isEdit && isLoading) {
+    return <InlineSpinner />
+  }
+  return <TemplateEditor key={templateData?.id ?? 'new'} id={isEdit ? Number(id) : null} template={templateData} />
+}
+
+function TemplateEditor({id, template}: {id: number | null; template: Template | undefined}) {
   const prayerRequest = usePrayerRequest()
   const navigate = useNavigate()
   const router = useRouter()
   const queryClient = useQueryClient()
-  const isEdit = !!id
-
-  const [name, setName] = useState('')
-  const [content, setContent] = useState('')
-  const [customVariables, setCustomVariables] = useState<TemplateVariable[]>([])
-  const [newVarName, setNewVarName] = useState('')
-  const [newVarType, setNewVarType] = useState<'text' | 'date'>('text')
-
-  // Load existing template
-  const [loadedId, setLoadedId] = useState<number | null>(null)
-  const {data: templateData, isLoading} = useQuery({...templatesQueries.detail(id ?? 0), enabled: isEdit})
-
-  if (templateData && loadedId !== templateData.id) {
-    setLoadedId(templateData.id)
-    setName(templateData.name)
-    setContent(templateData.content)
-    if (templateData.customVariables) {
-      try {
-        setCustomVariables(JSON.parse(templateData.customVariables))
-      } catch {
-        /* ignore */
-      }
-    }
-  }
+  const isEdit = id !== null
 
   const saveMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (value: z.infer<typeof templateSchema>) => {
       const payload = {
-        name,
-        content,
-        customVariables: customVariables.length > 0 ? JSON.stringify(customVariables) : null,
+        name: value.name.trim(),
+        content: value.content,
+        customVariables: value.customVariables.length > 0 ? JSON.stringify(value.customVariables) : null,
       }
-      if (isEdit) {
-        return updateTemplate(Number(id), payload)
-      }
-      return createTemplate(payload)
+      return isEdit ? updateTemplate(id, payload) : createTemplate(payload)
     },
-    onSuccess: (template) => {
+    onSuccess: (saved) => {
       queryClient.invalidateQueries({queryKey: queryKeys.templates()})
       if (isEdit) {
-        queryClient.invalidateQueries({queryKey: queryKeys.template(id!)})
+        queryClient.invalidateQueries({queryKey: queryKeys.template(id)})
       }
       toast.success(isEdit ? 'Template updated' : 'Template created')
       if (!isEdit) {
         // The edit route mounts its own page: hand it the saved template so it opens without a fetch.
-        queryClient.setQueryData(queryKeys.template(template.id), template)
-        navigate({to: '/templates/$id/edit', params: {id: String(template.id)}, replace: true})
+        queryClient.setQueryData(queryKeys.template(saved.id), saved)
+        navigate({to: '/templates/$id/edit', params: {id: String(saved.id)}, replace: true})
       }
     },
     onError: (err: Error) => toast.error(err.message),
   })
+
+  const form = useAppForm({
+    defaultValues: {
+      name: template?.name ?? '',
+      content: template?.content ?? '',
+      customVariables: parseVariables(template?.customVariables),
+    },
+    validators: {onChange: templateSchema},
+    onSubmit: ({value}) => saveMutation.mutateAsync(value).catch(() => {}),
+  })
+  const content = useSelector(form.store, (s) => s.values.content)
+  const customVariables = useSelector(form.store, (s) => s.values.customVariables)
 
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
 
@@ -93,49 +105,33 @@ export function TemplateEditPage() {
     onError: (err: Error) => toast.error(err.message),
   })
 
-  const handleAddVariable = () => {
-    const trimmed = newVarName.trim()
-    if (!trimmed) return
-    if (!VAR_NAME_REGEX.test(trimmed)) {
-      toast.error('Variable name must be alphanumeric and start with a letter')
-      return
-    }
-    if (RESERVED_NAMES.has(trimmed)) {
-      toast.error(`"${trimmed}" is a reserved variable name`)
-      return
-    }
-    if (customVariables.some((v) => v.name === trimmed)) {
-      toast.error(`Variable "${trimmed}" already exists`)
-      return
-    }
-    setCustomVariables([...customVariables, {name: trimmed, type: newVarType}])
-    setNewVarName('')
-  }
-
   const removeVariable = (varName: string) => {
-    setCustomVariables(customVariables.filter((v) => v.name !== varName))
+    form.setFieldValue('customVariables', (vars) => vars.filter((v) => v.name !== varName))
   }
 
   const {data: globalVariables} = useQuery(globalVariablesQueries.list())
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
-  const insertVariable = useCallback((varName: string) => {
-    const text = `{{${varName}}}`
-    const el = textareaRef.current
-    if (!el) {
-      setContent((c) => c + text)
-      return
-    }
-    const start = el.selectionStart
-    const end = el.selectionEnd
-    setContent((c) => c.substring(0, start) + text + c.substring(end))
-    requestAnimationFrame(() => {
-      el.focus()
-      const pos = start + text.length
-      el.setSelectionRange(pos, pos)
-    })
-  }, [])
+  const insertVariable = useCallback(
+    (varName: string) => {
+      const text = `{{${varName}}}`
+      const el = textareaRef.current
+      if (!el) {
+        form.setFieldValue('content', (c) => c + text)
+        return
+      }
+      const start = el.selectionStart
+      const end = el.selectionEnd
+      form.setFieldValue('content', (c) => c.substring(0, start) + text + c.substring(end))
+      requestAnimationFrame(() => {
+        el.focus()
+        const pos = start + text.length
+        el.setSelectionRange(pos, pos)
+      })
+    },
+    [form],
+  )
 
   // Preview rendering
   const renderPreview = () => {
@@ -158,23 +154,17 @@ export function TemplateEditPage() {
     return preview
   }
 
-  const handleSave = () => {
-    if (!name.trim()) {
-      toast.error('Template name is required')
-      return
-    }
-    saveMutation.mutate()
-  }
-
-  if (isEdit && isLoading) {
-    return <InlineSpinner />
-  }
-
   return (
-    <div className="p-4 md:p-6">
+    <form
+      className="p-4 md:p-6"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void form.handleSubmit()
+      }}
+    >
       {/* Header */}
       <div className="flex items-center gap-3 mb-6">
-        <Button variant="ghost" size="icon" onClick={() => router.history.back()}>
+        <Button type="button" variant="ghost" size="icon" onClick={() => router.history.back()}>
           <X className="h-4 w-4" />
         </Button>
         <h2 className="text-xl font-semibold">{isEdit ? 'Edit Template' : 'Create Template'}</h2>
@@ -191,12 +181,9 @@ export function TemplateEditPage() {
               <p className="text-sm text-muted-foreground">Give your template a descriptive name.</p>
             </CardHeader>
             <CardContent>
-              <Input
-                autoFocus
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Event Invitation"
-              />
+              <form.AppField name="name">
+                {(f) => <f.TextField autoFocus aria-label="Template name" placeholder="e.g. Event Invitation" />}
+              </form.AppField>
             </CardContent>
           </Card>
 
@@ -211,13 +198,13 @@ export function TemplateEditPage() {
               <div className="space-y-2">
                 <VariableDropdown label="Person Variables">
                   <div className="flex flex-wrap gap-2 mt-2">
-                    <Button variant="outline" size="sm" onClick={() => insertVariable('firstName')}>
+                    <Button type="button" variant="outline" size="sm" onClick={() => insertVariable('firstName')}>
                       {'{{firstName}}'}
                     </Button>
-                    <Button variant="outline" size="sm" onClick={() => insertVariable('lastName')}>
+                    <Button type="button" variant="outline" size="sm" onClick={() => insertVariable('lastName')}>
                       {'{{lastName}}'}
                     </Button>
-                    <Button variant="outline" size="sm" onClick={() => insertVariable('fullName')}>
+                    <Button type="button" variant="outline" size="sm" onClick={() => insertVariable('fullName')}>
                       {'{{fullName}}'}
                     </Button>
                   </div>
@@ -225,28 +212,10 @@ export function TemplateEditPage() {
 
                 <VariableDropdown label="Custom Variables" count={customVariables.length} defaultOpen>
                   <div className="space-y-3 mt-2">
-                    <div className="flex gap-2 items-end">
-                      <div className="flex-1">
-                        <Input
-                          value={newVarName}
-                          onChange={(e) => setNewVarName(e.target.value)}
-                          placeholder="variableName"
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') handleAddVariable()
-                          }}
-                        />
-                      </div>
-                      <Select value={newVarType} onValueChange={(v) => setNewVarType(v as 'text' | 'date')}>
-                        <SelectTrigger className="w-28">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="text">Text</SelectItem>
-                          <SelectItem value="date">Date</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <Button onClick={handleAddVariable}>Add</Button>
-                    </div>
+                    <AddVariable
+                      existing={customVariables.map((v) => v.name)}
+                      onAdd={(v) => form.setFieldValue('customVariables', (vars) => [...vars, v])}
+                    />
                     {customVariables.length > 0 && (
                       <>
                         <div className="flex flex-wrap gap-2">
@@ -267,7 +236,13 @@ export function TemplateEditPage() {
                         <div className="flex flex-wrap gap-2">
                           <span className="text-xs text-muted-foreground self-center mr-1">Insert:</span>
                           {customVariables.map((v) => (
-                            <Button key={v.name} variant="outline" size="sm" onClick={() => insertVariable(v.name)}>
+                            <Button
+                              key={v.name}
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => insertVariable(v.name)}
+                            >
                               {v.type === 'date' ? (
                                 <Calendar className="h-3 w-3 mr-1" />
                               ) : (
@@ -286,7 +261,13 @@ export function TemplateEditPage() {
                   <VariableDropdown label="Global Variables" count={globalVariables.length} defaultOpen>
                     <div className="flex flex-wrap gap-2 mt-2">
                       {globalVariables.map((v) => (
-                        <Button key={v.name} variant="outline" size="sm" onClick={() => insertVariable(v.name)}>
+                        <Button
+                          key={v.name}
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => insertVariable(v.name)}
+                        >
                           <Globe className="h-3 w-3 mr-1" />
                           {`{{${v.name}}}`}
                         </Button>
@@ -296,31 +277,36 @@ export function TemplateEditPage() {
                 )}
               </div>
 
-              <Textarea
-                ref={textareaRef}
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                rows={8}
-                className="min-h-48 md:min-h-0"
-                placeholder="Type your template message here..."
-              />
+              <form.AppField name="content">
+                {(f) => (
+                  <f.TextareaField
+                    ref={textareaRef}
+                    aria-label="Message body"
+                    rows={8}
+                    className="min-h-48 md:min-h-0"
+                    placeholder="Type your template message here..."
+                  />
+                )}
+              </form.AppField>
             </CardContent>
           </Card>
 
           {/* Bottom actions */}
           <div className="flex items-center justify-between">
             {isEdit ? (
-              <Button variant="destructive" size="sm" onClick={() => setConfirmDeleteOpen(true)}>
+              <Button type="button" variant="destructive" size="sm" onClick={() => setConfirmDeleteOpen(true)}>
                 <Trash2 className="h-4 w-4 mr-1.5" />
                 Delete
               </Button>
             ) : (
               <div />
             )}
-            <Button size="sm" onClick={handleSave} disabled={saveMutation.isPending || !name.trim()}>
-              <Save className="h-4 w-4 mr-1.5" />
-              {saveMutation.isPending ? 'Saving...' : isEdit ? 'Update Template' : 'Create Template'}
-            </Button>
+            <form.AppForm>
+              <form.SubmitButton size="sm" pendingLabel="Saving...">
+                <Save className="h-4 w-4 mr-1.5" />
+                {isEdit ? 'Update Template' : 'Create Template'}
+              </form.SubmitButton>
+            </form.AppForm>
           </div>
         </div>
 
@@ -391,7 +377,7 @@ export function TemplateEditPage() {
         onOpenChange={setConfirmDeleteOpen}
         title="Delete Template"
         description={
-          Number(id) === prayerRequest.templateId
+          id === prayerRequest.templateId
             ? `Are you sure you want to delete this template? This action cannot be undone. ${PRAYER_REQUEST_TEMPLATE_WARNING}`
             : 'Are you sure you want to delete this template? This action cannot be undone.'
         }
@@ -400,7 +386,7 @@ export function TemplateEditPage() {
         loading={deleteMutation.isPending}
         onConfirm={() => deleteMutation.mutate()}
       />
-    </div>
+    </form>
   )
 }
 
@@ -433,6 +419,66 @@ function VariableDropdown({
         )}
       </button>
       {open && <div className="mx-2 mt-2 mb-2 rounded-2xl bg-card p-3">{children}</div>}
+    </div>
+  )
+}
+
+/**
+ * The name + type row that adds a custom variable. Not a nested `<form>` (the editor is one): Enter
+ * adds here and never saves the template.
+ */
+function AddVariable({existing, onAdd}: {existing: string[]; onAdd: (v: TemplateVariable) => void}) {
+  const schema = z.object({
+    name: z
+      .string()
+      .trim()
+      .refine((n) => !n || VAR_NAME_REGEX.test(n), 'Letters and numbers only, starting with a letter')
+      .refine((n) => !RESERVED_NAMES.has(n), 'That name is built in')
+      .refine((n) => !existing.includes(n), 'That variable already exists'),
+    type: z.enum(['text', 'date']),
+  })
+  const form = useAppForm({
+    defaultValues: {name: '', type: 'text'} as z.input<typeof schema>,
+    validators: {onChange: schema},
+    onSubmit: ({value}) => {
+      // A blank name adds nothing, and isn't an error.
+      if (!value.name.trim()) return
+      onAdd({name: value.name.trim(), type: value.type})
+      form.reset({name: '', type: value.type})
+    },
+  })
+  const type = useSelector(form.store, (s) => s.values.type)
+
+  return (
+    <div className="flex gap-2 items-start">
+      <div className="flex-1">
+        <form.AppField name="name">
+          {(f) => (
+            <f.TextField
+              aria-label="New variable name"
+              placeholder="variableName"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  void form.handleSubmit()
+                }
+              }}
+            />
+          )}
+        </form.AppField>
+      </div>
+      <Select value={type} onValueChange={(v) => form.setFieldValue('type', v as 'text' | 'date')}>
+        <SelectTrigger className="w-28">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="text">Text</SelectItem>
+          <SelectItem value="date">Date</SelectItem>
+        </SelectContent>
+      </Select>
+      <Button type="button" onClick={() => void form.handleSubmit()}>
+        Add
+      </Button>
     </div>
   )
 }

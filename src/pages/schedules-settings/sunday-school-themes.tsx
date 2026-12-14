@@ -1,10 +1,8 @@
+import {useAppForm} from '@/components/form/app-form'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
-import {Input} from '@/components/ui/input'
-import {Label} from '@/components/ui/label'
 import {PageSpinner} from '@/components/ui/spinner'
-import {Textarea} from '@/components/ui/textarea'
 import {workersNotesQueries} from '@/lib/queries/workers-notes'
 import {type YearlyTheme, deleteYearlyTheme, saveYearlyTheme, workersNotesKeys} from '@/lib/workers-notes-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
@@ -193,72 +191,60 @@ export function ThemeForm({
   saving: boolean
   onSave: (fields: ThemeFields) => void
 }) {
-  const [fields, setFields] = useState<ThemeFields>(() => ({
-    songTitle: theme.songTitle,
-    songCredit: theme.songCredit,
-    chorusLyrics: theme.chorusLyrics,
-    tagLyrics: theme.tagLyrics,
-    verseText: theme.verseText,
-    verseRef: theme.verseRef,
-    growthPlan: theme.growthPlan,
-  }))
-  const set = <K extends keyof ThemeFields>(key: K, value: ThemeFields[K]) => setFields((f) => ({...f, [key]: value}))
+  const form = useAppForm({
+    defaultValues: {
+      songTitle: theme.songTitle,
+      songCredit: theme.songCredit,
+      chorusLyrics: theme.chorusLyrics,
+      tagLyrics: theme.tagLyrics,
+      verseText: theme.verseText,
+      verseRef: theme.verseRef,
+      growthPlan: theme.growthPlan,
+    } as ThemeFields,
+    onSubmit: ({value}) => onSave(value),
+  })
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>{theme.year} Theme</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <p className="text-muted-foreground text-sm">
-          Shared by all three {theme.year} editions. Editing it changes every one of them.
-        </p>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label className="text-sm font-medium">Theme song</Label>
-            <Input value={fields.songTitle} onChange={(e) => set('songTitle', e.target.value)} />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-sm font-medium">Credit</Label>
-            <Input
-              value={fields.songCredit}
-              onChange={(e) => set('songCredit', e.target.value)}
-              placeholder="Words &amp; Music by …"
-            />
-          </div>
-        </div>
-        <div className="space-y-1.5">
-          <Label className="text-sm font-medium">Chorus</Label>
-          <Textarea rows={5} value={fields.chorusLyrics} onChange={(e) => set('chorusLyrics', e.target.value)} />
-        </div>
-        <div className="space-y-1.5">
-          <Label className="text-sm font-medium">Tag</Label>
-          <Textarea rows={3} value={fields.tagLyrics} onChange={(e) => set('tagLyrics', e.target.value)} />
-        </div>
-        <div className="space-y-1.5">
-          <Label className="text-sm font-medium">Theme verse</Label>
-          <Textarea rows={2} value={fields.verseText} onChange={(e) => set('verseText', e.target.value)} />
-        </div>
-        <div className="space-y-1.5">
-          <Label className="text-sm font-medium">Verse reference</Label>
-          <Input
-            value={fields.verseRef}
-            onChange={(e) => set('verseRef', e.target.value)}
-            placeholder="Philippians 4:4"
-            className="max-w-xs"
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label className="text-sm font-medium">Growth plan</Label>
-          <p className="text-muted-foreground text-xs">
-            Prints after &quot;Our growth plan for the year {theme.year} will be:&quot;. Inline markup: *bold*,
-            __italic__, _underline_.
+      <CardContent>
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void form.handleSubmit()
+          }}
+        >
+          <p className="text-muted-foreground text-sm">
+            Shared by all three {theme.year} editions. Editing it changes every one of them.
           </p>
-          <Textarea rows={4} value={fields.growthPlan} onChange={(e) => set('growthPlan', e.target.value)} />
-        </div>
-        <Button onClick={() => onSave(fields)} disabled={saving}>
-          Save {theme.year} theme
-        </Button>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <form.AppField name="songTitle">{(f) => <f.TextField label="Theme song" />}</form.AppField>
+            <form.AppField name="songCredit">
+              {(f) => <f.TextField label="Credit" placeholder="Words &amp; Music by …" />}
+            </form.AppField>
+          </div>
+          <form.AppField name="chorusLyrics">{(f) => <f.TextareaField label="Chorus" rows={5} />}</form.AppField>
+          <form.AppField name="tagLyrics">{(f) => <f.TextareaField label="Tag" rows={3} />}</form.AppField>
+          <form.AppField name="verseText">{(f) => <f.TextareaField label="Theme verse" rows={2} />}</form.AppField>
+          <form.AppField name="verseRef">
+            {(f) => <f.TextField label="Verse reference" placeholder="Philippians 4:4" className="max-w-xs" />}
+          </form.AppField>
+          <form.AppField name="growthPlan">
+            {(f) => (
+              <f.TextareaField
+                label="Growth plan"
+                description={`Prints after "Our growth plan for the year ${theme.year} will be:". Inline markup: *bold*, __italic__, _underline_.`}
+                rows={4}
+              />
+            )}
+          </form.AppField>
+          <Button type="submit" disabled={saving}>
+            Save {theme.year} theme
+          </Button>
+        </form>
       </CardContent>
     </Card>
   )

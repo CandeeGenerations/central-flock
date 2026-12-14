@@ -1,9 +1,12 @@
+import {useAppForm} from '@/components/form/app-form'
 import {
-  SpecialForm,
+  SpecialFields,
   SpecialFormSaveBar,
   type SpecialFormState,
   emptySpecialFormState,
+  specialSchema,
   toCreateBody,
+  withYoutubeExtraction,
 } from '@/components/specials/special-form'
 import {YoutubeExtractCard} from '@/components/specials/youtube-extract-card'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
@@ -11,16 +14,14 @@ import {queryKeys} from '@/lib/query-keys'
 import {type YoutubeExtraction, specialsApi} from '@/lib/specials-api'
 import {useMutation, useQueryClient} from '@tanstack/react-query'
 import {useNavigate} from '@tanstack/react-router'
-import {useState} from 'react'
 import {toast} from 'sonner'
 
 export function SpecialNewPage() {
   const navigate = useNavigate()
   const qc = useQueryClient()
-  const [state, setState] = useState<SpecialFormState>(emptySpecialFormState())
 
   const createMutation = useMutation({
-    mutationFn: () => specialsApi.create(toCreateBody(state)),
+    mutationFn: (state: SpecialFormState) => specialsApi.create(toCreateBody(state)),
     onSuccess: (created) => {
       toast.success('Special created')
       qc.invalidateQueries({queryKey: queryKeys.specials})
@@ -29,24 +30,15 @@ export function SpecialNewPage() {
     onError: (err: Error) => toast.error(err.message),
   })
 
+  const form = useAppForm({
+    defaultValues: emptySpecialFormState(),
+    validators: {onChange: specialSchema},
+    onSubmit: ({value}) => createMutation.mutateAsync(value).catch(() => {}),
+  })
+
   const onYoutubeExtracted = (result: YoutubeExtraction, sourceUrl: string) => {
-    const next: SpecialFormState = {...state, youtubeUrl: sourceUrl}
-    if (result.date) next.date = result.date
-    if (result.songTitle) next.songTitle = result.songTitle
-    if (result.type) next.type = result.type
-    if (result.hymnSuggestion) next.hymnId = result.hymnSuggestion.hymnId
-    const newPerformerIds = [...next.performerIds]
-    const newGuests = [...next.guestPerformers]
-    for (const sug of result.performerSuggestions) {
-      if (sug.candidatePersonIds.length === 1) {
-        if (!newPerformerIds.includes(sug.candidatePersonIds[0])) newPerformerIds.push(sug.candidatePersonIds[0])
-      } else if (sug.candidatePersonIds.length === 0) {
-        if (!newGuests.includes(sug.name)) newGuests.push(sug.name)
-      }
-    }
-    next.performerIds = newPerformerIds
-    next.guestPerformers = newGuests
-    setState(next)
+    const next = withYoutubeExtraction(form.state.values, result, sourceUrl)
+    for (const key of Object.keys(next) as (keyof SpecialFormState)[]) form.setFieldValue(key, next[key] as never)
   }
 
   return (
@@ -59,20 +51,17 @@ export function SpecialNewPage() {
         <CardHeader>
           <CardTitle className="text-base">Details</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-6">
-          <SpecialForm state={state} onChange={setState} />
-          <SpecialFormSaveBar
-            onSave={() => {
-              if (!state.songTitle.trim()) {
-                toast.error('Song title is required')
-                return
-              }
-              createMutation.mutate()
+        <CardContent>
+          <form
+            className="space-y-6"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void form.handleSubmit()
             }}
-            onCancel={() => navigate({to: '/music/specials'})}
-            saving={createMutation.isPending}
-            saveLabel="Create"
-          />
+          >
+            <SpecialFields form={form} excludeSpecialId={undefined} />
+            <SpecialFormSaveBar form={form} onCancel={() => navigate({to: '/music/specials'})} saveLabel="Create" />
+          </form>
         </CardContent>
       </Card>
     </div>

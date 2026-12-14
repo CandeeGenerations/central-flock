@@ -1,29 +1,25 @@
 import {AIProgress} from '@/components/ai-progress'
 import {ConfirmDialog} from '@/components/confirm-dialog'
+import {useAppForm} from '@/components/form/app-form'
 import {ReflectionCard} from '@/components/sermons/reflection-card'
 import {SocialQuoteCard} from '@/components/sermons/social-quote-card'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
-import {DatePicker} from '@/components/ui/date-time-picker'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
-import {Input} from '@/components/ui/input'
-import {Label} from '@/components/ui/label'
-import {PersonPicker} from '@/components/ui/person-picker'
-import {SearchableSelect} from '@/components/ui/searchable-select'
-import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Tabs, TabsContent, TabsList, TabsTrigger} from '@/components/ui/tabs'
 import {useServiceTimes} from '@/hooks/use-service-times'
 import {useProgressOperation} from '@/hooks/use-sse'
 import {sermonsQueries} from '@/lib/queries/sermons'
 import {queryKeys} from '@/lib/query-keys'
-import {regenerateSermon, updateSermon} from '@/lib/sermons-api'
+import {type SermonDetail, regenerateSermon, updateSermon} from '@/lib/sermons-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {ArrowLeft, Pencil, RefreshCw} from 'lucide-react'
 import {useState} from 'react'
 import {toast} from 'sonner'
+import {z} from 'zod'
 
 const routeApi = getRouteApi('/_app/sermons/social/$id')
 
@@ -45,37 +41,7 @@ export function SermonDetailPage() {
   const queryClient = useQueryClient()
   const [confirmRegenerate, setConfirmRegenerate] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
-  const [form, setForm] = useState<{
-    serviceTimeId: number | null
-    sermonDate: string
-    speakerPersonId: number | null
-    title: string
-    series: string
-  }>({serviceTimeId: null, sermonDate: '', speakerPersonId: null, title: '', series: ''})
-
   const {data: sermon, isLoading} = useQuery({...sermonsQueries.detail(sermonId), enabled: Number.isFinite(sermonId)})
-
-  // The shared Service Times cache, so editing a Service Time in Attendance settings reaches this page.
-  const serviceTimes = useServiceTimes().active
-
-  const {data: seriesOptions} = useQuery({...sermonsQueries.series(), enabled: editOpen})
-
-  const editMutation = useMutation({
-    mutationFn: () =>
-      updateSermon(sermonId, {
-        serviceTimeId: form.serviceTimeId ?? undefined,
-        sermonDate: form.sermonDate || undefined,
-        speakerPersonId: form.speakerPersonId ?? undefined,
-        title: form.title,
-        series: form.series,
-      }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: queryKeys.sermons})
-      toast.success('Sermon updated')
-      setEditOpen(false)
-    },
-    onError: (err) => toast.error(err instanceof Error ? err.message : 'Update failed'),
-  })
 
   const {state: genState, start: startGenerate} = useProgressOperation(
     [
@@ -120,19 +86,7 @@ export function SermonDetailPage() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button
-            variant="outline"
-            onClick={() => {
-              setForm({
-                serviceTimeId: sermon.serviceTimeId,
-                sermonDate: sermon.sermonDate,
-                speakerPersonId: sermon.speakerPersonId,
-                title: sermon.title ?? '',
-                series: sermon.series ?? '',
-              })
-              setEditOpen(true)
-            }}
-          >
+          <Button variant="outline" onClick={() => setEditOpen(true)}>
             <Pencil className="h-4 w-4 mr-1" /> Edit
           </Button>
           <Button variant="outline" onClick={() => setConfirmRegenerate(true)} disabled={regenerateMutation.isPending}>
@@ -213,68 +167,7 @@ export function SermonDetailPage() {
           <DialogHeader>
             <DialogTitle>Edit sermon</DialogTitle>
           </DialogHeader>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label>Service</Label>
-              <Select
-                value={form.serviceTimeId ? String(form.serviceTimeId) : undefined}
-                onValueChange={(v) => setForm((f) => ({...f, serviceTimeId: Number(v)}))}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select service…" />
-                </SelectTrigger>
-                <SelectContent>
-                  {serviceTimes.map((st) => (
-                    <SelectItem key={st.id} value={String(st.id)}>
-                      {st.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label>Date preached</Label>
-              <DatePicker value={form.sermonDate} onChange={(v) => setForm((f) => ({...f, sermonDate: v}))} />
-            </div>
-            <div className="space-y-2">
-              <Label>Speaker</Label>
-              <PersonPicker
-                value={form.speakerPersonId}
-                onChange={(id) => setForm((f) => ({...f, speakerPersonId: id}))}
-                preachersOnly
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Series</Label>
-              <SearchableSelect
-                value={form.series}
-                onValueChange={(series) => setForm((f) => ({...f, series}))}
-                options={[
-                  {value: '', label: 'No series'},
-                  ...(seriesOptions ?? []).map((name) => ({value: name, label: name})),
-                ]}
-                placeholder="Select or add a series…"
-                creatable
-                className="w-full"
-              />
-            </div>
-            <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="edit-title">Title</Label>
-              <Input
-                id="edit-title"
-                value={form.title}
-                onChange={(e) => setForm((f) => ({...f, title: e.target.value}))}
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={() => editMutation.mutate()} disabled={editMutation.isPending}>
-              {editMutation.isPending ? 'Saving…' : 'Save'}
-            </Button>
-          </DialogFooter>
+          {editOpen ? <EditSermonForm sermon={sermon} onDone={() => setEditOpen(false)} /> : null}
         </DialogContent>
       </Dialog>
 
@@ -289,5 +182,103 @@ export function SermonDetailPage() {
         onConfirm={() => regenerateMutation.mutate()}
       />
     </div>
+  )
+}
+
+const editSermonSchema = z.object({
+  serviceTimeId: z.string().min(1, 'Pick a service'),
+  sermonDate: z.string().min(1, 'Pick the date'),
+  speakerPersonId: z
+    .number()
+    .nullable()
+    .refine((v) => v != null, 'Pick the speaker'),
+  title: z.string(),
+  series: z.string(),
+})
+
+/** The Edit sermon dialog's form, mounted when the dialog opens so it starts from the sermon. */
+function EditSermonForm({sermon, onDone}: {sermon: SermonDetail; onDone: () => void}) {
+  const queryClient = useQueryClient()
+  // The shared Service Times cache, so editing a Service Time in Attendance settings reaches this page.
+  const serviceTimes = useServiceTimes().active
+  const {data: seriesOptions} = useQuery(sermonsQueries.series())
+
+  const editMutation = useMutation({
+    mutationFn: (v: z.infer<typeof editSermonSchema>) =>
+      updateSermon(sermon.id, {
+        serviceTimeId: v.serviceTimeId ? Number(v.serviceTimeId) : undefined,
+        sermonDate: v.sermonDate || undefined,
+        speakerPersonId: v.speakerPersonId ?? undefined,
+        title: v.title,
+        series: v.series,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({queryKey: queryKeys.sermons})
+      toast.success('Sermon updated')
+      onDone()
+    },
+    onError: (err) => toast.error(err instanceof Error ? err.message : 'Update failed'),
+  })
+
+  const form = useAppForm({
+    defaultValues: {
+      serviceTimeId: sermon.serviceTimeId ? String(sermon.serviceTimeId) : '',
+      sermonDate: sermon.sermonDate,
+      speakerPersonId: sermon.speakerPersonId,
+      title: sermon.title ?? '',
+      series: sermon.series ?? '',
+    } as z.input<typeof editSermonSchema>,
+    validators: {onChange: editSermonSchema},
+    onSubmit: ({value}) => editMutation.mutateAsync(editSermonSchema.parse(value)).catch(() => {}),
+  })
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        void form.handleSubmit()
+      }}
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        <form.AppField name="serviceTimeId">
+          {(f) => (
+            <f.SelectField
+              label="Service"
+              searchable={false}
+              placeholder="Select service…"
+              options={serviceTimes.map((st) => ({value: String(st.id), label: st.name}))}
+              className="w-full"
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="sermonDate">{(f) => <f.DateField label="Date preached" />}</form.AppField>
+        <form.AppField name="speakerPersonId">{(f) => <f.PersonField label="Speaker" preachersOnly />}</form.AppField>
+        <form.AppField name="series">
+          {(f) => (
+            <f.SelectField
+              label="Series"
+              options={[
+                {value: '', label: 'No series'},
+                ...(seriesOptions ?? []).map((name) => ({value: name, label: name})),
+              ]}
+              placeholder="Select or add a series…"
+              creatable
+              className="w-full"
+            />
+          )}
+        </form.AppField>
+        <div className="sm:col-span-2">
+          <form.AppField name="title">{(f) => <f.TextField id="edit-title" label="Title" />}</form.AppField>
+        </div>
+      </div>
+      <DialogFooter className="mt-4">
+        <Button type="button" variant="outline" onClick={onDone}>
+          Cancel
+        </Button>
+        <form.AppForm>
+          <form.SubmitButton>Save</form.SubmitButton>
+        </form.AppForm>
+      </DialogFooter>
+    </form>
   )
 }

@@ -1,13 +1,11 @@
 import {ConfirmDialog} from '@/components/confirm-dialog'
 import {ScriptureFindings} from '@/components/devotions/scripture-findings'
+import {useAppForm} from '@/components/form/app-form'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
-import {DateTimePicker} from '@/components/ui/date-time-picker'
 import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog'
-import {Label} from '@/components/ui/label'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner, Spinner} from '@/components/ui/spinner'
-import {Textarea} from '@/components/ui/textarea'
 import {formatDate} from '@/lib/date'
 import {
   type BlockCheck,
@@ -31,6 +29,7 @@ import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {ArrowLeft, Copy, Edit, MessageSquare, Trash2} from 'lucide-react'
 import {useMemo, useState} from 'react'
 import {toast} from 'sonner'
+import {z} from 'zod'
 
 import {GwendolynDevotionalForm} from './gwendolyn-devotional-form'
 
@@ -85,8 +84,6 @@ export function GwendolynDetailPage() {
   const [editing, setEditing] = useState(false)
   const [showDelete, setShowDelete] = useState(false)
   const [scheduleOpen, setScheduleOpen] = useState(false)
-  const [scheduleWhen, setScheduleWhen] = useState('')
-  const [scheduleContent, setScheduleContent] = useState('')
 
   const {data: devotional, isLoading} = useQuery({
     ...gwendolynDevotionsQueries.detail(id ?? 0),
@@ -146,10 +143,6 @@ export function GwendolynDetailPage() {
   }, [devotional])
 
   const openScheduleDialog = () => {
-    // Default to the devotional's date at 8 AM local
-    const local = devotional ? `${devotional.date}T08:00` : ''
-    setScheduleWhen(local)
-    setScheduleContent(devoUrl)
     setScheduleOpen(true)
   }
 
@@ -371,40 +364,20 @@ export function GwendolynDetailPage() {
           <DialogHeader>
             <DialogTitle>Schedule text to Gwendolyn</DialogTitle>
           </DialogHeader>
-          <div className="space-y-3">
-            <div className="space-y-1.5">
-              <Label className="text-xs">Send at</Label>
-              <DateTimePicker value={scheduleWhen} onChange={setScheduleWhen} />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">Message</Label>
-              <Textarea
-                value={scheduleContent}
-                onChange={(e) => setScheduleContent(e.target.value)}
-                rows={4}
-                placeholder={devoUrl}
-              />
-              <p className="text-xs text-muted-foreground break-all">Link: {devoUrl}</p>
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" size="sm" onClick={() => setScheduleOpen(false)}>
-                Cancel
-              </Button>
-              <Button
-                size="sm"
-                disabled={!scheduleWhen || scheduleMutation.isPending}
-                onClick={() =>
-                  scheduleMutation.mutate({
-                    scheduledAt: new Date(scheduleWhen).toISOString(),
-                    content: scheduleContent || undefined,
-                  })
-                }
-              >
-                {scheduleMutation.isPending ? <Spinner size="sm" className="mr-1" /> : null}
-                Schedule
-              </Button>
-            </div>
-          </div>
+          {scheduleOpen && devotional ? (
+            <ScheduleMessageForm
+              // Defaults to the devotional's date at 8 AM local, with the reel link as the text
+              defaultWhen={`${devotional.date}T08:00`}
+              devoUrl={devoUrl}
+              onCancel={() => setScheduleOpen(false)}
+              onSchedule={(when, content) =>
+                scheduleMutation.mutateAsync({
+                  scheduledAt: new Date(when).toISOString(),
+                  content: content || undefined,
+                })
+              }
+            />
+          ) : null}
         </DialogContent>
       </Dialog>
 
@@ -419,5 +392,65 @@ export function GwendolynDetailPage() {
         loading={deleteMutation.isPending}
       />
     </div>
+  )
+}
+
+const scheduleSchema = z.object({
+  when: z
+    .string()
+    .min(1, 'Pick when to send it')
+    .refine((v) => !v || new Date(v).getTime() > Date.now(), 'Pick a time in the future'),
+  content: z.string(),
+})
+
+function ScheduleMessageForm({
+  defaultWhen,
+  devoUrl,
+  onCancel,
+  onSchedule,
+}: {
+  defaultWhen: string
+  devoUrl: string
+  onCancel: () => void
+  onSchedule: (when: string, content: string) => Promise<unknown>
+}) {
+  const form = useAppForm({
+    defaultValues: {when: defaultWhen, content: devoUrl},
+    validators: {onChange: scheduleSchema},
+    onSubmit: ({value}) => onSchedule(value.when, value.content).catch(() => {}),
+  })
+  return (
+    <form
+      className="space-y-3"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void form.handleSubmit()
+      }}
+    >
+      <form.AppField name="when">{(field) => <field.DateTimeField label="Send at" />}</form.AppField>
+      <form.AppField name="content">
+        {(field) => (
+          <field.TextareaField label="Message" rows={4} placeholder={devoUrl} description={`Link: ${devoUrl}`} />
+        )}
+      </form.AppField>
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="outline" size="sm" onClick={onCancel}>
+          Cancel
+        </Button>
+        <form.AppForm>
+          <form.SubmitButton
+            size="sm"
+            pendingLabel={
+              <>
+                <Spinner size="sm" className="mr-1" />
+                Schedule
+              </>
+            }
+          >
+            Schedule
+          </form.SubmitButton>
+        </form.AppForm>
+      </div>
+    </form>
   )
 }

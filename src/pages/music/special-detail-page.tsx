@@ -1,5 +1,13 @@
 import {ConfirmDialog} from '@/components/confirm-dialog'
-import {SpecialForm, SpecialFormSaveBar, type SpecialFormState, toCreateBody} from '@/components/specials/special-form'
+import {useAppForm} from '@/components/form/app-form'
+import {
+  SpecialFields,
+  SpecialFormSaveBar,
+  type SpecialFormState,
+  specialSchema,
+  toCreateBody,
+  withYoutubeExtraction,
+} from '@/components/specials/special-form'
 import {YoutubeExtractCard} from '@/components/specials/youtube-extract-card'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
@@ -20,6 +28,7 @@ import {
   performerDisplayName,
   specialsApi,
 } from '@/lib/specials-api'
+import {useSelector} from '@tanstack/react-form'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
 import {AlertTriangle, Check, FileText, Trash2, Upload} from 'lucide-react'
@@ -70,7 +79,6 @@ function SpecialEditor({data}: SpecialEditorProps) {
   const qc = useQueryClient()
   const fileRef = useRef<HTMLInputElement>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const [formState, setFormState] = useState<SpecialFormState>(() => detailToFormState(data))
 
   const updateMutation = useMutation({
     mutationFn: (state: SpecialFormState) => specialsApi.update(id, toCreateBody(state)),
@@ -124,24 +132,17 @@ function SpecialEditor({data}: SpecialEditorProps) {
     onError: (err: Error) => toast.error(err.message),
   })
 
+  const form = useAppForm({
+    defaultValues: detailToFormState(data),
+    validators: {onChange: specialSchema},
+    onSubmit: ({value}) => updateMutation.mutateAsync(value).catch(() => {}),
+  })
+
+  const youtubeUrl = useSelector(form.store, (st) => st.values.youtubeUrl)
+
   const onYoutubeExtracted = (result: YoutubeExtraction, sourceUrl: string) => {
-    const next: SpecialFormState = {...formState, youtubeUrl: sourceUrl}
-    if (result.date) next.date = result.date
-    if (result.songTitle) next.songTitle = result.songTitle
-    if (result.type) next.type = result.type
-    if (result.hymnSuggestion) next.hymnId = result.hymnSuggestion.hymnId
-    const newPerformerIds = [...next.performerIds]
-    const newGuests = [...next.guestPerformers]
-    for (const sug of result.performerSuggestions) {
-      if (sug.candidatePersonIds.length === 1) {
-        if (!newPerformerIds.includes(sug.candidatePersonIds[0])) newPerformerIds.push(sug.candidatePersonIds[0])
-      } else if (sug.candidatePersonIds.length === 0) {
-        if (!newGuests.includes(sug.name)) newGuests.push(sug.name)
-      }
-    }
-    next.performerIds = newPerformerIds
-    next.guestPerformers = newGuests
-    setFormState(next)
+    const next = withYoutubeExtraction(form.state.values, result, sourceUrl)
+    for (const key of Object.keys(next) as (keyof SpecialFormState)[]) form.setFieldValue(key, next[key] as never)
   }
 
   const onPickSheetFile = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -238,7 +239,7 @@ function SpecialEditor({data}: SpecialEditorProps) {
               />
             </div>
           ) : (
-            <YoutubeExtractCard initialUrl={formState.youtubeUrl} onExtracted={onYoutubeExtracted} />
+            <YoutubeExtractCard initialUrl={youtubeUrl} onExtracted={onYoutubeExtracted} />
           )}
 
           <div>
@@ -287,13 +288,17 @@ function SpecialEditor({data}: SpecialEditorProps) {
         <CardHeader>
           <CardTitle className="text-base">Edit details</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-6">
-          <SpecialForm state={formState} onChange={setFormState} excludeSpecialId={id} />
-          <SpecialFormSaveBar
-            onSave={() => updateMutation.mutate(formState)}
-            saving={updateMutation.isPending}
-            saveLabel="Save changes"
-          />
+        <CardContent>
+          <form
+            className="space-y-6"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void form.handleSubmit()
+            }}
+          >
+            <SpecialFields form={form} excludeSpecialId={id} />
+            <SpecialFormSaveBar form={form} onCancel={undefined} saveLabel="Save changes" />
+          </form>
         </CardContent>
       </Card>
 

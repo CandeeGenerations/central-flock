@@ -1,7 +1,7 @@
+import {useAppForm} from '@/components/form/app-form'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
-import {Input} from '@/components/ui/input'
 import {signInQueries} from '@/lib/queries/sign-in'
 import {queryKeys} from '@/lib/query-keys'
 import {
@@ -17,6 +17,7 @@ import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {KeyRound, LogOut, Pencil, Plus, Trash2} from 'lucide-react'
 import {useState} from 'react'
 import {toast} from 'sonner'
+import {z} from 'zod'
 
 // Settings → Sign-in (ADR 0046): the Owner's Passkeys, and "Sign out everywhere". Removing a Passkey
 // cuts it off on every device that syncs it and signs out every other session.
@@ -228,27 +229,31 @@ function RenameForm({
   onCancel: () => void
   onSave: (name: string) => void
 }) {
-  const [name, setName] = useState(passkey.name)
+  const form = useAppForm({
+    defaultValues: {name: passkey.name},
+    validators: {onChange: z.object({name: z.string().trim().min(1, 'Give the passkey a name')})},
+    onSubmit: ({value}) => onSave(value.name.trim()),
+  })
   return (
     <form
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault()
-        onSave(name)
+        void form.handleSubmit()
       }}
     >
       <DialogHeader>
         <DialogTitle>Rename passkey</DialogTitle>
         <DialogDescription>Name it for where it&rsquo;s kept, such as iCloud Keychain or Bitwarden.</DialogDescription>
       </DialogHeader>
-      <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} autoFocus aria-label="Name" />
+      <form.AppField name="name">{(f) => <f.TextField maxLength={60} autoFocus aria-label="Name" />}</form.AppField>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="submit" disabled={saving || !name.trim()}>
-          {saving ? 'Saving…' : 'Save'}
-        </Button>
+        <form.AppForm>
+          <form.SubmitButton disabled={saving}>{saving ? 'Saving…' : 'Save'}</form.SubmitButton>
+        </form.AppForm>
       </DialogFooter>
     </form>
   )

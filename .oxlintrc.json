@@ -89,7 +89,9 @@
             ]
           }
         ],
-        "central-flock-tables/use-data-table": "error"
+        "central-flock-tables/use-data-table": "error",
+        "central-flock-forms/no-legacy-form-hooks": "error",
+        "central-flock-forms/no-field-state-in-form": "error"
       }
     },
     {
@@ -105,7 +107,8 @@
         "src/lib/*-api.ts",
         "src/**/*.test.ts",
         "src/**/*.test.tsx",
-        "src/lib/search/use-search-index.ts"
+        "src/lib/search/use-search-index.ts",
+        "src/lib/collections/**"
       ],
       "rules": {
         "central-flock/no-inline-query-key": "off",
@@ -117,7 +120,19 @@
       "rules": {
         "central-flock-tables/use-data-table": "off"
       }
+    },
+    {
+      "files": ["src/hooks/**"],
+      "rules": {
+        "central-flock-forms/no-legacy-form-hooks": "off"
+      }
     }
   ],
-  "jsPlugins": ["./lint/query-rules.js", "./lint/server-fn-rules.js", "./lint/hotkey-rules.js", "./lint/table-rules.js"]
+  "jsPlugins": [
+    "./lint/query-rules.js",
+    "./lint/server-fn-rules.js",
+    "./lint/hotkey-rules.js",
+    "./lint/table-rules.js",
+    "./lint/form-rules.js"
+  ]
 }

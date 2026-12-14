@@ -1,4 +1,5 @@
 import {ConfirmDialog} from '@/components/confirm-dialog'
+import {useAppForm} from '@/components/form/app-form'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
@@ -28,6 +29,7 @@ import {Link, useNavigate} from '@tanstack/react-router'
 import {Calendar, Check, Copy, Pencil, Plus, Trash2, Type, X} from 'lucide-react'
 import {useMemo, useState} from 'react'
 import {toast} from 'sonner'
+import {z} from 'zod'
 
 const templateColumn = dataTableColumns<Template>()
 const variableColumn = dataTableColumns<GlobalVariable>()
@@ -301,8 +303,6 @@ function VariablesTab() {
   const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const [newName, setNewName] = useState('')
-  const [newValue, setNewValue] = useState('')
   const [editingId, setEditingId] = useState<number | null>(null)
   const [editName, setEditName] = useState('')
   const [editValue, setEditValue] = useState('')
@@ -327,19 +327,6 @@ function VariablesTab() {
       setSelectedIds(new Set(variables.map((v) => v.id)))
     }
   }
-
-  const createMutation = useMutation({
-    mutationFn: () => createGlobalVariable({name: newName.trim(), value: newValue}),
-    onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: queryKeys.globalVariables()})
-      toast.success(`Variable "${newName.trim()}" created`)
-      setNewName('')
-      setNewValue('')
-    },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : 'Failed to create variable')
-    },
-  })
 
   const updateMutation = useMutation({
     mutationFn: (variable: {id: number; name: string; value: string}) =>
@@ -371,14 +358,6 @@ function VariablesTab() {
     setEditingId(variable.id)
     setEditName(variable.name)
     setEditValue(variable.value)
-  }
-
-  const handleCreate = () => {
-    if (!newName.trim()) {
-      toast.error('Variable name is required')
-      return
-    }
-    createMutation.mutate()
   }
 
   const handleUpdate = () => {
@@ -488,33 +467,7 @@ function VariablesTab() {
           )}
         </div>
 
-        {/* Add new variable */}
-        <div className="flex gap-2 items-end">
-          <div className="w-48">
-            <Input
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              placeholder="variableName"
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleCreate()
-              }}
-            />
-          </div>
-          <div className="flex-1">
-            <Input
-              value={newValue}
-              onChange={(e) => setNewValue(e.target.value)}
-              placeholder="Variable value..."
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleCreate()
-              }}
-            />
-          </div>
-          <Button onClick={handleCreate} disabled={createMutation.isPending}>
-            <Plus className="h-4 w-4 mr-2" />
-            Add
-          </Button>
-        </div>
+        <AddGlobalVariableForm />
       </CardContent>
 
       {isLoading ? (
@@ -544,5 +497,58 @@ function VariablesTab() {
         onConfirm={() => deleteMutation.mutate()}
       />
     </>
+  )
+}
+
+const globalVariableSchema = z.object({
+  name: z.string().trim().min(1, 'Name the variable'),
+  value: z.string(),
+})
+
+/** The name + value row that adds a global variable. Enter in either box adds it. */
+function AddGlobalVariableForm() {
+  const queryClient = useQueryClient()
+  const createMutation = useMutation({
+    mutationFn: (v: {name: string; value: string}) => createGlobalVariable(v),
+    onSuccess: (_, v) => {
+      queryClient.invalidateQueries({queryKey: queryKeys.globalVariables()})
+      toast.success(`Variable "${v.name}" created`)
+      form.reset()
+    },
+    onError: (error) => {
+      toast.error(error instanceof Error ? error.message : 'Failed to create variable')
+    },
+  })
+  const form = useAppForm({
+    defaultValues: {name: '', value: ''},
+    validators: {onSubmit: globalVariableSchema},
+    onSubmit: ({value}) => createMutation.mutateAsync({name: value.name.trim(), value: value.value}).catch(() => {}),
+  })
+
+  return (
+    <form
+      className="flex gap-2 items-start"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void form.handleSubmit()
+      }}
+    >
+      <div className="w-48">
+        <form.AppField name="name">
+          {(f) => <f.TextField aria-label="New variable name" placeholder="variableName" />}
+        </form.AppField>
+      </div>
+      <div className="flex-1">
+        <form.AppField name="value">
+          {(f) => <f.TextField aria-label="New variable value" placeholder="Variable value..." />}
+        </form.AppField>
+      </div>
+      <form.AppForm>
+        <form.SubmitButton pendingLabel="Adding...">
+          <Plus className="h-4 w-4 mr-2" />
+          Add
+        </form.SubmitButton>
+      </form.AppForm>
+    </form>
   )
 }

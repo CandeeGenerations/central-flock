@@ -1,15 +1,18 @@
+import {useAppForm} from '@/components/form/app-form'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
+import {useFormSavedCopy} from '@/hooks/use-form-saved-copy'
 import {useServiceTimes} from '@/hooks/use-service-times'
 import {schedulesQueries} from '@/lib/queries/schedules'
 import {schedulesKeys, uploadSchedulesLogo} from '@/lib/schedules-api'
+import {useSelector} from '@tanstack/react-form'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {ImagePlus, Trash2} from 'lucide-react'
-import {useEffect, useRef, useState} from 'react'
+import {useRef} from 'react'
 import {toast} from 'sonner'
 
 import {TypeDefaultsCard, saveType} from './shared'
@@ -37,13 +40,7 @@ export function MusicScheduleSettingsSection() {
     onError: (e) => toast.error(e instanceof Error ? e.message : 'Failed to upload graphic'),
   })
 
-  const [headings, setHeadings] = useState<Record<string, {music: string; booth: string}>>({})
-  // oxlint-disable-next-line react/set-state-in-effect
-  useEffect(() => setHeadings(settings?.musicSchedule.serviceHeadings ?? {}), [settings?.musicSchedule.serviceHeadings])
-
   if (!settings) return <PageSpinner />
-
-  const dirty = JSON.stringify(headings) !== JSON.stringify(settings.musicSchedule.serviceHeadings)
 
   return (
     <div className="max-w-2xl space-y-4">
@@ -58,52 +55,11 @@ export function MusicScheduleSettingsSection() {
             footerBlocks={settings.musicSchedule.footerBlocks}
             onSave={(p) => saveType(queryClient, {musicSchedule: p})}
             middleSlot={
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Service headings</Label>
-                <p className="text-muted-foreground text-xs">
-                  The Music Sheet and the Sound Booth Sheet name the same service differently. Blank falls back to the
-                  Service Time's name.
-                </p>
-                <div className="space-y-2">
-                  <div className="text-muted-foreground grid grid-cols-[1fr_1fr_1fr] gap-2 text-xs">
-                    <span>Service Time</span>
-                    <span>Music Sheet</span>
-                    <span>Sound Booth</span>
-                  </div>
-                  {active.map((t) => (
-                    <div key={t.id} className="grid grid-cols-[1fr_1fr_1fr] items-center gap-2">
-                      <span className="text-sm">{t.name}</span>
-                      <Input
-                        className="h-8 text-xs"
-                        placeholder={t.name}
-                        value={headings[String(t.id)]?.music ?? ''}
-                        onChange={(e) =>
-                          setHeadings((prev) => ({
-                            ...prev,
-                            [t.id]: {music: e.target.value, booth: prev[String(t.id)]?.booth ?? ''},
-                          }))
-                        }
-                      />
-                      <Input
-                        className="h-8 text-xs"
-                        placeholder={t.name}
-                        value={headings[String(t.id)]?.booth ?? ''}
-                        onChange={(e) =>
-                          setHeadings((prev) => ({
-                            ...prev,
-                            [t.id]: {music: prev[String(t.id)]?.music ?? '', booth: e.target.value},
-                          }))
-                        }
-                      />
-                    </div>
-                  ))}
-                </div>
-                {dirty ? (
-                  <Button size="sm" onClick={() => saveType(queryClient, {musicSchedule: {serviceHeadings: headings}})}>
-                    Save headings
-                  </Button>
-                ) : null}
-              </div>
+              <ServiceHeadingsForm
+                serviceTimes={active}
+                saved={settings.musicSchedule.serviceHeadings}
+                onSave={(headings) => saveType(queryClient, {musicSchedule: {serviceHeadings: headings}})}
+              />
             }
           />
 
@@ -178,5 +134,74 @@ export function MusicScheduleSettingsSection() {
         </CardContent>
       </Card>
     </div>
+  )
+}
+
+type Headings = Record<string, {music: string; booth: string}>
+
+/** How the Music Sheet and the Sound Booth Sheet name each Service Time. */
+function ServiceHeadingsForm({
+  serviceTimes,
+  saved,
+  onSave,
+}: {
+  serviceTimes: {id: number; name: string}[]
+  saved: Headings
+  onSave: (headings: Headings) => Promise<void>
+}) {
+  const form = useAppForm({defaultValues: {headings: saved}, onSubmit: ({value}) => onSave(value.headings)})
+  const dirty = useFormSavedCopy(form, {headings: saved})
+  const headings = useSelector(form.store, (s) => s.values.headings)
+  const set = (id: number, which: 'music' | 'booth', text: string) =>
+    form.setFieldValue('headings', (prev) => ({
+      ...prev,
+      [id]: {music: prev[String(id)]?.music ?? '', booth: prev[String(id)]?.booth ?? '', [which]: text},
+    }))
+
+  return (
+    <form
+      className="space-y-2"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void form.handleSubmit()
+      }}
+    >
+      <Label className="text-sm font-medium">Service headings</Label>
+      <p className="text-muted-foreground text-xs">
+        The Music Sheet and the Sound Booth Sheet name the same service differently. Blank falls back to the Service
+        Time's name.
+      </p>
+      <div className="space-y-2">
+        <div className="text-muted-foreground grid grid-cols-[1fr_1fr_1fr] gap-2 text-xs">
+          <span>Service Time</span>
+          <span>Music Sheet</span>
+          <span>Sound Booth</span>
+        </div>
+        {serviceTimes.map((t) => (
+          <div key={t.id} className="grid grid-cols-[1fr_1fr_1fr] items-center gap-2">
+            <span className="text-sm">{t.name}</span>
+            <Input
+              aria-label={`${t.name} on the Music Sheet`}
+              className="h-8 text-xs"
+              placeholder={t.name}
+              value={headings[String(t.id)]?.music ?? ''}
+              onChange={(e) => set(t.id, 'music', e.target.value)}
+            />
+            <Input
+              aria-label={`${t.name} on the Sound Booth Sheet`}
+              className="h-8 text-xs"
+              placeholder={t.name}
+              value={headings[String(t.id)]?.booth ?? ''}
+              onChange={(e) => set(t.id, 'booth', e.target.value)}
+            />
+          </div>
+        ))}
+      </div>
+      {dirty ? (
+        <form.AppForm>
+          <form.SubmitButton size="sm">Save headings</form.SubmitButton>
+        </form.AppForm>
+      ) : null}
+    </form>
   )
 }

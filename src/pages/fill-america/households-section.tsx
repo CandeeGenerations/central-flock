@@ -1,9 +1,7 @@
+import {NameDialog} from '@/components/form/name-dialog'
 import {Button} from '@/components/ui/button'
 import {Card} from '@/components/ui/card'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
-import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
-import {Input} from '@/components/ui/input'
-import {Label} from '@/components/ui/label'
 import {PageSpinner} from '@/components/ui/spinner'
 import {
   type Household,
@@ -215,43 +213,17 @@ function HouseholdDialog(props: {
   onSave: (name: string) => void
 }) {
   const {open, initial, pending, onClose, onSave} = props
-  const [name, setName] = useState('')
-
-  // Reset fields whenever the dialog target changes.
-  const targetKey = initial?.id ?? 'new'
-  const [lastKey, setLastKey] = useState<string | number>('')
-  if (open && lastKey !== targetKey) {
-    setLastKey(targetKey)
-    setName(initial?.name ?? '')
-  }
-
   return (
-    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{initial ? 'Edit Household' : 'Add Household'}</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-1.5">
-          <Label htmlFor="fa-household-name">Name</Label>
-          <Input
-            id="fa-household-name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Newcombs"
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && name.trim()) onSave(name.trim())
-            }}
-          />
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button disabled={pending || !name.trim()} onClick={() => onSave(name.trim())}>
-            Save
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <NameDialog
+      key={initial?.id ?? 'new'}
+      open={open}
+      title={initial ? 'Edit Household' : 'Add Household'}
+      initialName={initial?.name ?? ''}
+      placeholder="Newcombs"
+      inputId="fa-household-name"
+      pending={pending}
+      onClose={onClose}
+      onSave={onSave}
+    />
   )
 }

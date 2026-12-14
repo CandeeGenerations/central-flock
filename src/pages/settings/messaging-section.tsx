@@ -1,7 +1,8 @@
+import {useAppForm} from '@/components/form/app-form'
+import {validFields} from '@/components/form/valid-fields'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
-import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {SearchableSelect} from '@/components/ui/searchable-select'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
@@ -12,10 +13,17 @@ import {settingsQueries} from '@/lib/queries/settings'
 import {templatesQueries} from '@/lib/queries/templates'
 import {sendTestSermonAlert} from '@/lib/sermons-api'
 import {useQuery} from '@tanstack/react-query'
-import {useState} from 'react'
+import {useEffect, useState} from 'react'
 import {toast} from 'sonner'
+import {z} from 'zod'
 
 import {useSettingMutation} from './use-setting-mutation'
+
+const optionalUrl = z
+  .string()
+  .trim()
+  .refine((v) => v === '' || /^https?:\/\/\S+$/.test(v), 'Enter a full URL, starting with https://')
+const webhookSchema = z.object({webhookUrl: optionalUrl, alertWebhookUrl: optionalUrl})
 
 // Settings → Messaging: the Prayer Request shortcut, birthday and anniversary texts, and the
 // webhooks that text and alert the Owner.
@@ -54,6 +62,28 @@ export function MessagingSettingsSection() {
 
   const webhookUrl = settings?.webhookUrl ?? ''
   const alertWebhookUrl = settings?.alertWebhookUrl ?? ''
+  // The webhook URLs save when a field is left with a change (not on every keystroke).
+  const form = useAppForm({
+    defaultValues: {webhookUrl, alertWebhookUrl},
+    validators: {onChange: webhookSchema},
+    // Save the fields that pass on their own: a bad alert URL never blocks the other URL.
+    listeners: {onBlur: ({formApi}) => void saveUrls(validFields(webhookSchema, formApi.state.values))},
+  })
+  const saveUrls = async (value: Partial<{webhookUrl: string; alertWebhookUrl: string}>) => {
+    const url = value.webhookUrl?.trim()
+    const alertUrl = value.alertWebhookUrl?.trim()
+    if (url !== undefined && url !== webhookUrl)
+      await mutation.mutateAsync({key: 'webhookUrl', value: url}).catch(() => {})
+    if (alertUrl !== undefined && alertUrl !== alertWebhookUrl)
+      await mutation.mutateAsync({key: 'alertWebhookUrl', value: alertUrl}).catch(() => {})
+  }
+  // The settings arrive after the first render: seed the boxes once they do.
+  const loaded = settings !== undefined
+  useEffect(() => {
+    if (loaded) form.reset({webhookUrl, alertWebhookUrl})
+    // Only on load: a reseed after each save would drop typing in the other box.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, form])
   const prayerGroupId = settings?.[PRAYER_REQUEST_GROUP_KEY] ?? ''
   const prayerTemplateId = settings?.[PRAYER_REQUEST_TEMPLATE_KEY] ?? ''
   const sendTime = settings?.birthdaySendTime ?? '07:00'
@@ -224,44 +254,49 @@ export function MessagingSettingsSection() {
           <CardTitle>Send-me-a-text Webhook</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-2">
-            <Label>Webhook URL</Label>
-            <Input
-              type="url"
-              placeholder="https://..."
-              value={webhookUrl}
-              onChange={(e) => mutation.mutate({key: 'webhookUrl', value: e.target.value})}
-              className="w-full"
-            />
-            <p className="text-xs text-muted-foreground">
-              Used for birthday reminders, RSVP responses, and other admin notifications. n8n receives{' '}
-              <code>{'{message: string}'}</code> and sends an SMS.
-            </p>
-            {webhookUrl && (
-              <Button variant="outline" size="sm" onClick={testWebhook} disabled={testingWebhook}>
-                {testingWebhook ? 'Testing...' : 'Test Webhook'}
-              </Button>
-            )}
-          </div>
-          <div className="mt-6 space-y-2">
-            <Label>Mattermost Alert Webhook URL</Label>
-            <Input
-              type="url"
-              placeholder="https://..."
-              value={alertWebhookUrl}
-              onChange={(e) => mutation.mutate({key: 'alertWebhookUrl', value: e.target.value})}
-              className="w-full"
-            />
-            <p className="text-xs text-muted-foreground">
-              Used for sermon-ready alerts. The n8n <code>Send Mattermost Alert</code> workflow posts them to{' '}
-              <code>n8n-alerts</code>. If it fails, the alert goes to the Mattermost hook directly, then by text.
-            </p>
-            {alertWebhookUrl && (
-              <Button variant="outline" size="sm" onClick={testAlert} disabled={testingAlert}>
-                {testingAlert ? 'Sending...' : 'Send Test Alert'}
-              </Button>
-            )}
-          </div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              void form.handleSubmit() // shows any error
+              void saveUrls(validFields(webhookSchema, form.state.values))
+            }}
+          >
+            <div className="space-y-2">
+              <form.AppField name="webhookUrl">
+                {(f) => <f.TextField label="Webhook URL" type="url" placeholder="https://..." className="w-full" />}
+              </form.AppField>
+              <p className="text-xs text-muted-foreground">
+                Used for birthday reminders, RSVP responses, and other admin notifications. n8n receives{' '}
+                <code>{'{message: string}'}</code> and sends an SMS.
+              </p>
+              {webhookUrl && (
+                <Button type="button" variant="outline" size="sm" onClick={testWebhook} disabled={testingWebhook}>
+                  {testingWebhook ? 'Testing...' : 'Test Webhook'}
+                </Button>
+              )}
+            </div>
+            <div className="mt-6 space-y-2">
+              <form.AppField name="alertWebhookUrl">
+                {(f) => (
+                  <f.TextField
+                    label="Mattermost Alert Webhook URL"
+                    type="url"
+                    placeholder="https://..."
+                    className="w-full"
+                  />
+                )}
+              </form.AppField>
+              <p className="text-xs text-muted-foreground">
+                Used for sermon-ready alerts. The n8n <code>Send Mattermost Alert</code> workflow posts them to{' '}
+                <code>n8n-alerts</code>. If it fails, the alert goes to the Mattermost hook directly, then by text.
+              </p>
+              {alertWebhookUrl && (
+                <Button type="button" variant="outline" size="sm" onClick={testAlert} disabled={testingAlert}>
+                  {testingAlert ? 'Sending...' : 'Send Test Alert'}
+                </Button>
+              )}
+            </div>
+          </form>
         </CardContent>
       </Card>
     </div>

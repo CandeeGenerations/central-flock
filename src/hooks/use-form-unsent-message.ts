@@ -21,8 +21,8 @@ type Options<T> = {
 }
 
 /**
- * The Unsent Message buffer (ADR 0035) for a TanStack Form, replacing `useUnsentAutosave` as each
- * compose form moves to Form.
+ * The Unsent Message buffer (ADR 0035) for a TanStack Form; Compose uses it. It replaced
+ * `useUnsentAutosave`.
  *
  * - Once `baseline` is set, a stored buffer that differs from it is restored into the form (so the
  *   form is dirty), and `restoredAt` says when it was captured.
@@ -34,7 +34,7 @@ type Options<T> = {
  * Don't reseed the form from a refetch while it holds edits; the next write would follow the reseed.
  */
 export function useFormUnsentMessage<T>(form: UnsentForm<T>, {key, baseline}: Options<T>) {
-  const [restored, setRestored] = useState<{key: string; at: number} | null>(null)
+  const [restored, setRestored] = useState<{key: string; baseline: string; at: number} | null>(null)
 
   // The baseline as JSON, so the effects below restart only when its content changes.
   const baselineJson = baseline === null ? null : JSON.stringify(baseline)
@@ -53,7 +53,7 @@ export function useFormUnsentMessage<T>(form: UnsentForm<T>, {key, baseline}: Op
     if (!stored || JSON.stringify(stored.data) === baselineJson) return
     form.reset(stored.data, {keepDefaultValues: true})
     // oxlint-disable-next-line react/set-state-in-effect
-    setRestored({key, at: stored.savedAt})
+    setRestored({key, baseline: baselineJson, at: stored.savedAt})
   }, [baselineJson, form, key])
 
   useEffect(() => {
@@ -81,5 +81,10 @@ export function useFormUnsentMessage<T>(form: UnsentForm<T>, {key, baseline}: Op
     setRestored(null)
   }, [baseline, form, key])
 
-  return {restoredAt: restored?.key === key ? restored.at : null, discard}
+  /** End the restored state when the caller retires or blanks the form itself. */
+  const dismiss = useCallback(() => setRestored(null), [])
+
+  // A new baseline (a save that retires the buffer) ends the restored state, as a new key does.
+  const current = restored?.key === key && restored.baseline === baselineJson
+  return {restoredAt: current ? restored.at : null, discard, dismiss}
 }

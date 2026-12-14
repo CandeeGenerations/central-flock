@@ -1,17 +1,16 @@
 import {ConfirmDialog} from '@/components/confirm-dialog'
+import {GroupEditForm} from '@/components/groups/group-forms'
 import {RsvpListCreateDialog} from '@/components/rsvp/rsvp-list-create-dialog'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
-import {Input} from '@/components/ui/input'
-import {Label} from '@/components/ui/label'
 import {SearchInput} from '@/components/ui/search-input'
 import {InlineSpinner} from '@/components/ui/spinner'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {PRAYER_REQUEST_GROUP_WARNING, usePrayerRequest} from '@/hooks/use-prayer-request'
-import {type Person, addGroupMembers, deleteGroup, exportGroupCSV, removeGroupMembers, updateGroup} from '@/lib/api'
+import {type Person, addGroupMembers, deleteGroup, exportGroupCSV, removeGroupMembers} from '@/lib/api'
 import {formatFullName} from '@/lib/format'
 import {groupsQueries} from '@/lib/queries/groups'
 import {queryKeys} from '@/lib/query-keys'
@@ -19,18 +18,7 @@ import {cn} from '@/lib/utils'
 import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useInfiniteQuery, useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
-import {
-  ArrowLeft,
-  CheckSquare,
-  Download,
-  MessageSquare,
-  Save,
-  Trash2,
-  UserMinus,
-  UserPlus,
-  UserX,
-  X,
-} from 'lucide-react'
+import {ArrowLeft, CheckSquare, Download, MessageSquare, Trash2, UserMinus, UserPlus, UserX, X} from 'lucide-react'
 import {useCallback, useMemo, useRef, useState} from 'react'
 import {toast} from 'sonner'
 
@@ -99,7 +87,6 @@ export function GroupDetailPage() {
   const groupId = Number(id)
 
   const [editing, setEditing] = useState(false)
-  const [form, setForm] = useState({name: '', description: ''})
   const [addMembersOpen, setAddMembersOpen] = useState(false)
   const [memberSearch, setMemberSearch] = useState('')
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
@@ -181,16 +168,6 @@ export function GroupDetailPage() {
     queryClient.invalidateQueries({queryKey: queryKeys.drafts()})
   }
 
-  const updateMutation = useMutation({
-    mutationFn: () => updateGroup(groupId, form),
-    onSuccess: () => {
-      queryClient.invalidateQueries({queryKey: queryKeys.group(id!)})
-      queryClient.invalidateQueries({queryKey: queryKeys.groups})
-      setEditing(false)
-      toast.success('Group updated')
-    },
-  })
-
   const deleteMutation = useMutation({
     mutationFn: () => deleteGroup(groupId),
     onSuccess: () => {
@@ -239,13 +216,6 @@ export function GroupDetailPage() {
     },
   })
 
-  const startEditing = () => {
-    if (group) {
-      setForm({name: group.name, description: group.description || ''})
-      setEditing(true)
-    }
-  }
-
   if (isLoading) return <InlineSpinner />
   if (!group) return <div className="p-6">Group not found</div>
 
@@ -265,7 +235,7 @@ export function GroupDetailPage() {
           <CardTitle>Group Info</CardTitle>
           <div className="flex flex-wrap gap-2">
             {!editing && (
-              <Button variant="outline" size="sm" onClick={startEditing}>
+              <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
                 Edit
               </Button>
             )}
@@ -298,28 +268,7 @@ export function GroupDetailPage() {
         </CardHeader>
         <CardContent>
           {editing ? (
-            <div className="space-y-3">
-              <div>
-                <Label>Name</Label>
-                <Input value={form.name} onChange={(e) => setForm((f) => ({...f, name: e.target.value}))} />
-              </div>
-              <div>
-                <Label>Description</Label>
-                <Input
-                  value={form.description}
-                  onChange={(e) => setForm((f) => ({...f, description: e.target.value}))}
-                />
-              </div>
-              <div className="flex gap-2">
-                <Button onClick={() => updateMutation.mutate()} disabled={updateMutation.isPending}>
-                  <Save className="h-4 w-4 mr-1" />
-                  Save
-                </Button>
-                <Button variant="outline" onClick={() => setEditing(false)}>
-                  Cancel
-                </Button>
-              </div>
-            </div>
+            <GroupEditForm group={group} onDone={() => setEditing(false)} />
           ) : (
             <p className="text-muted-foreground">{group.description || 'No description'}</p>
           )}

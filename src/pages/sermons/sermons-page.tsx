@@ -1,17 +1,13 @@
 import {AIProgress} from '@/components/ai-progress'
 import {ConfirmDialog} from '@/components/confirm-dialog'
+import {useAppForm} from '@/components/form/app-form'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
-import {DatePicker} from '@/components/ui/date-time-picker'
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
-import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
-import {PersonPicker} from '@/components/ui/person-picker'
 import {SearchInput} from '@/components/ui/search-input'
-import {SearchableSelect} from '@/components/ui/searchable-select'
-import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {useServiceTimes} from '@/hooks/use-service-times'
@@ -20,12 +16,14 @@ import {sermonsQueries} from '@/lib/queries/sermons'
 import {queryKeys} from '@/lib/query-keys'
 import {type SermonListItem, createSermon, deleteSermon} from '@/lib/sermons-api'
 import {cn} from '@/lib/utils'
+import {useSelector} from '@tanstack/react-form'
 import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {useNavigate} from '@tanstack/react-router'
 import {FileText, Plus, Trash2, Upload, X} from 'lucide-react'
-import {useState} from 'react'
+import {useRef, useState} from 'react'
 import {toast} from 'sonner'
+import {z} from 'zod'
 
 const PAGE_SIZE = 25
 
@@ -145,40 +143,10 @@ export function SermonsPage() {
     5000,
   )
 
-  // Remembered between uploads — the same service and speaker week after week.
-  const [serviceTimeId, setServiceTimeId] = usePersistedState<number | null>('sermons.new.serviceTimeId', null)
-  const [speakerPersonId, setSpeakerPersonId] = usePersistedState<number | null>('sermons.new.speakerPersonId', null)
-  const [sermonDate, setSermonDate] = useState(todayIso())
-  // Once a filename or a deliberate edit has named the date, picking a service
-  // stops overwriting it.
-  const [dateLocked, setDateLocked] = useState(false)
-  const [title, setTitle] = useState('')
-  const [series, setSeries] = useState('')
-  const [transcript, setTranscript] = useState('')
-  const [fileName, setFileName] = useState('')
-  const [dragging, setDragging] = useState(false)
-
   const {data, isLoading} = useQuery(sermonsQueries.list({q: debouncedSearch || undefined, page, pageSize: PAGE_SIZE}))
 
-  // The shared Service Times cache, so editing a Service Time in Attendance settings reaches this page.
-  const serviceTimes = useServiceTimes().active
-
-  // The series list is just the distinct values already on sermons — picking an existing one keeps
-  // the spelling consistent, and the "Add …" row covers the first sermon of a new series.
-  const {data: seriesOptions} = useQuery(sermonsQueries.series())
-
   const createMutation = useMutation({
-    mutationFn: () =>
-      startGenerate(() =>
-        createSermon({
-          serviceTimeId: serviceTimeId as number,
-          sermonDate,
-          speakerPersonId: speakerPersonId as number,
-          title: title.trim() || undefined,
-          series: series.trim() || undefined,
-          transcript,
-        }),
-      ),
+    mutationFn: (input: Parameters<typeof createSermon>[0]) => startGenerate(() => createSermon(input)),
     onSuccess: (res) => {
       queryClient.invalidateQueries({queryKey: queryKeys.sermons})
       if (res.skippedQuotes > 0) {
@@ -187,10 +155,6 @@ export function SermonsPage() {
         toast.success('Sermon added')
       }
       setDialogOpen(false)
-      setTranscript('')
-      setFileName('')
-      setTitle('')
-      setDateLocked(false)
       navigate({to: '/sermons/social/$id', params: {id: String(res.id)}})
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : 'Generation failed'),
@@ -206,46 +170,6 @@ export function SermonsPage() {
     onError: (err) => toast.error(err instanceof Error ? err.message : 'Delete failed'),
   })
 
-  // The transcript is read here and sent to the server on save — it is never rendered into the
-  // dialog. 40 KB of unbroken ASR in a textarea is unreadable and invites accidental edits.
-  function handleFile(file: File | undefined) {
-    if (!file) return
-    if (file.type && file.type !== 'text/plain' && !file.name.toLowerCase().endsWith('.txt')) {
-      toast.error('Transcripts must be plain .txt files')
-      return
-    }
-    const reader = new FileReader()
-    reader.onload = () => {
-      setTranscript(String(reader.result ?? ''))
-      setFileName(file.name)
-      const fromName = dateFromFilename(file.name)
-      if (fromName) {
-        setSermonDate(fromName)
-        setDateLocked(true)
-      }
-    }
-    reader.onerror = () => toast.error('Could not read that file')
-    reader.readAsText(file)
-  }
-
-  // Remembered service + remembered date do not go together: the service is the
-  // same every week, the date never is. Opening the dialog re-derives it.
-  function dateForService(id: number): string | null {
-    const st = serviceTimes.find((s) => s.id === id)
-    return st ? lastOccurrenceIso(st.dayOfWeek) : null
-  }
-
-  function openNewSermon() {
-    setDateLocked(false)
-    if (serviceTimeId != null) {
-      const d = dateForService(serviceTimeId)
-      if (d) setSermonDate(d)
-    }
-    setDialogOpen(true)
-  }
-
-  const canSubmit = serviceTimeId != null && speakerPersonId != null && sermonDate && transcript.trim().length > 0
-
   const columns = sermonColumns(setPendingDelete)
 
   if (isLoading && !data) return <PageSpinner />
@@ -257,7 +181,7 @@ export function SermonsPage() {
           Social Content
           {data ? <span className="ml-2 text-base font-normal text-muted-foreground">({data.total})</span> : null}
         </h2>
-        <Button onClick={openNewSermon}>
+        <Button onClick={() => setDialogOpen(true)}>
           <Plus className="h-4 w-4 mr-1" /> New Sermon
         </Button>
       </div>
@@ -292,71 +216,200 @@ export function SermonsPage() {
             </DialogDescription>
           </DialogHeader>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label>Service</Label>
-              <Select
-                value={serviceTimeId ? String(serviceTimeId) : undefined}
-                onValueChange={(v) => {
-                  const id = Number(v)
-                  setServiceTimeId(id)
-                  if (!dateLocked) {
-                    const d = dateForService(id)
-                    if (d) setSermonDate(d)
-                  }
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select service…" />
-                </SelectTrigger>
-                <SelectContent>
-                  {serviceTimes.map((st) => (
-                    <SelectItem key={st.id} value={String(st.id)}>
-                      {st.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label>Date</Label>
-              <DatePicker
-                value={sermonDate}
-                onChange={(v) => {
-                  setSermonDate(v)
-                  setDateLocked(true)
-                }}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Speaker</Label>
-              <PersonPicker
-                value={speakerPersonId}
-                onChange={setSpeakerPersonId}
-                placeholder="Select speaker…"
-                preachersOnly
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Series (optional)</Label>
-              <SearchableSelect
-                value={series}
-                onValueChange={setSeries}
-                options={[
-                  {value: '', label: 'No series'},
-                  ...(seriesOptions ?? []).map((name) => ({value: name, label: name})),
-                ]}
-                placeholder="Select or add a series…"
-                creatable
-                className="w-full"
-              />
-            </div>
-            <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="sermon-title">Title (optional)</Label>
-              <Input id="sermon-title" value={title} onChange={(e) => setTitle(e.target.value)} />
-            </div>
-          </div>
+          {dialogOpen ? (
+            <NewSermonForm
+              pending={createMutation.isPending}
+              progress={genState.isRunning ? genState : null}
+              onCreate={(input) => createMutation.mutateAsync(input).catch(() => {})}
+              onCancel={() => setDialogOpen(false)}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
 
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => !open && setPendingDelete(null)}
+        title="Delete sermon?"
+        description={
+          pendingDelete
+            ? `This permanently removes the transcript and every quote and post generated from ${fmtDate(pendingDelete.sermonDate)}.`
+            : undefined
+        }
+        confirmLabel="Delete"
+        variant="destructive"
+        loading={deleteMutation.isPending}
+        onConfirm={() => pendingDelete && deleteMutation.mutate(pendingDelete.id)}
+      />
+    </div>
+  )
+}
+
+const newSermonSchema = z.object({
+  serviceTimeId: z.string().min(1, 'Pick a service'),
+  sermonDate: z.string().min(1, 'Pick the date'),
+  speakerPersonId: z
+    .number()
+    .nullable()
+    .refine((v) => v != null, 'Pick the speaker'),
+  series: z.string(),
+  title: z.string(),
+  transcript: z.string().refine((v) => v.trim().length > 0, 'Add the transcript'),
+  fileName: z.string(),
+})
+
+/**
+ * The New Sermon dialog's form, mounted when the dialog opens. Service and speaker are remembered
+ * between uploads; the date follows the service until a filename or an edit names it.
+ */
+function NewSermonForm({
+  pending,
+  progress,
+  onCreate,
+  onCancel,
+}: {
+  pending: boolean
+  progress: {message: string | null; progress: number} | null
+  onCreate: (input: Parameters<typeof createSermon>[0]) => Promise<unknown>
+  onCancel: () => void
+}) {
+  // Remembered between uploads — the same service and speaker week after week.
+  const [savedServiceTimeId, setSavedServiceTimeId] = usePersistedState<number | null>(
+    'sermons.new.serviceTimeId',
+    null,
+  )
+  const [savedSpeakerId, setSavedSpeakerId] = usePersistedState<number | null>('sermons.new.speakerPersonId', null)
+  // The shared Service Times cache, so editing a Service Time in Attendance settings reaches this page.
+  const serviceTimes = useServiceTimes().active
+  // The series list is just the distinct values already on sermons — picking an existing one keeps
+  // the spelling consistent, and the "Add …" row covers the first sermon of a new series.
+  const {data: seriesOptions} = useQuery(sermonsQueries.series())
+  // Once a filename or a deliberate edit has named the date, picking a service stops overwriting it.
+  const [dateLocked, setDateLocked] = useState(false)
+  const [dragging, setDragging] = useState(false)
+  // Set while this form moves the date itself, so only a person's edit locks it.
+  const movingDate = useRef(false)
+  const moveDate = (date: string) => {
+    movingDate.current = true
+    form.setFieldValue('sermonDate', date)
+    movingDate.current = false
+  }
+
+  // Remembered service + remembered date do not go together: the service is the
+  // same every week, the date never is. Opening the dialog re-derives it.
+  const dateForService = (id: number): string | null => {
+    const st = serviceTimes.find((x) => x.id === id)
+    return st ? lastOccurrenceIso(st.dayOfWeek) : null
+  }
+
+  const form = useAppForm({
+    defaultValues: {
+      serviceTimeId: savedServiceTimeId != null ? String(savedServiceTimeId) : '',
+      sermonDate: (savedServiceTimeId != null && dateForService(savedServiceTimeId)) || todayIso(),
+      speakerPersonId: savedSpeakerId,
+      series: '',
+      title: '',
+      transcript: '',
+      fileName: '',
+    } as z.input<typeof newSermonSchema>,
+    validators: {onChange: newSermonSchema},
+    onSubmit: ({value}) =>
+      onCreate({
+        serviceTimeId: Number(value.serviceTimeId),
+        sermonDate: value.sermonDate,
+        speakerPersonId: value.speakerPersonId as number,
+        title: value.title.trim() || undefined,
+        series: value.series.trim() || undefined,
+        transcript: value.transcript,
+      }),
+  })
+  const transcript = useSelector(form.store, (st) => st.values.transcript)
+  const fileName = useSelector(form.store, (st) => st.values.fileName)
+
+  // The transcript is read here and sent to the server on save — it is never rendered into the
+  // dialog. 40 KB of unbroken ASR in a textarea is unreadable and invites accidental edits.
+  function handleFile(file: File | undefined) {
+    if (!file) return
+    if (file.type && file.type !== 'text/plain' && !file.name.toLowerCase().endsWith('.txt')) {
+      toast.error('Transcripts must be plain .txt files')
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = () => {
+      form.setFieldValue('transcript', String(reader.result ?? ''))
+      form.setFieldValue('fileName', file.name)
+      const fromName = dateFromFilename(file.name)
+      if (fromName) {
+        form.setFieldValue('sermonDate', fromName)
+        setDateLocked(true)
+      }
+    }
+    reader.onerror = () => toast.error('Could not read that file')
+    reader.readAsText(file)
+  }
+
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault()
+        void form.handleSubmit()
+      }}
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        <form.AppField
+          name="serviceTimeId"
+          listeners={{
+            onChange: ({value}) => {
+              if (!value) return
+              const id = Number(value)
+              setSavedServiceTimeId(id)
+              if (!dateLocked) {
+                const d = dateForService(id)
+                if (d) moveDate(d)
+              }
+            },
+          }}
+        >
+          {(f) => (
+            <f.SelectField
+              label="Service"
+              searchable={false}
+              placeholder="Select service…"
+              options={serviceTimes.map((st) => ({value: String(st.id), label: st.name}))}
+              className="w-full"
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="sermonDate" listeners={{onChange: () => !movingDate.current && setDateLocked(true)}}>
+          {(f) => <f.DateField label="Date" />}
+        </form.AppField>
+        <form.AppField name="speakerPersonId" listeners={{onChange: ({value}) => setSavedSpeakerId(value)}}>
+          {(f) => <f.PersonField label="Speaker" placeholder="Select speaker…" preachersOnly />}
+        </form.AppField>
+        <form.AppField name="series">
+          {(f) => (
+            <f.SelectField
+              label="Series (optional)"
+              options={[
+                {value: '', label: 'No series'},
+                ...(seriesOptions ?? []).map((name) => ({value: name, label: name})),
+              ]}
+              placeholder="Select or add a series…"
+              creatable
+              className="w-full"
+            />
+          )}
+        </form.AppField>
+        <div className="sm:col-span-2">
+          <form.AppField name="title">
+            {(f) => <f.TextField id="sermon-title" label="Title (optional)" />}
+          </form.AppField>
+        </div>
+      </div>
+
+      <form.Field name="transcript">
+        {(f) => (
           <div className="space-y-2">
             <Label>Transcript</Label>
             {fileName ? (
@@ -370,11 +423,13 @@ export function SermonsPage() {
                   </p>
                 </div>
                 <Button
+                  type="button"
                   variant="ghost"
                   size="icon"
+                  aria-label="Remove transcript"
                   onClick={() => {
-                    setTranscript('')
-                    setFileName('')
+                    form.setFieldValue('transcript', '')
+                    form.setFieldValue('fileName', '')
                   }}
                 >
                   <X className="h-4 w-4" />
@@ -419,35 +474,25 @@ export function SermonsPage() {
                 />
               </label>
             )}
+            {f.form.state.submissionAttempts > 0 && !transcript.trim() ? (
+              <p role="alert" className="text-destructive text-xs">
+                Add the transcript
+              </p>
+            ) : null}
           </div>
+        )}
+      </form.Field>
 
-          {genState.isRunning && <AIProgress message={genState.message} progress={genState.progress} />}
+      {progress && <AIProgress message={progress.message} progress={progress.progress} />}
 
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)} disabled={createMutation.isPending}>
-              Cancel
-            </Button>
-            <Button onClick={() => createMutation.mutate()} disabled={!canSubmit || createMutation.isPending}>
-              {createMutation.isPending ? 'Generating…' : 'Save & Generate'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <ConfirmDialog
-        open={pendingDelete !== null}
-        onOpenChange={(open) => !open && setPendingDelete(null)}
-        title="Delete sermon?"
-        description={
-          pendingDelete
-            ? `This permanently removes the transcript and every quote and post generated from ${fmtDate(pendingDelete.sermonDate)}.`
-            : undefined
-        }
-        confirmLabel="Delete"
-        variant="destructive"
-        loading={deleteMutation.isPending}
-        onConfirm={() => pendingDelete && deleteMutation.mutate(pendingDelete.id)}
-      />
-    </div>
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>
+          Cancel
+        </Button>
+        <form.AppForm>
+          <form.SubmitButton pendingLabel="Generating…">Save &amp; Generate</form.SubmitButton>
+        </form.AppForm>
+      </DialogFooter>
+    </form>
   )
 }

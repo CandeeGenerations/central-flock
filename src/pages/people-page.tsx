@@ -6,7 +6,7 @@ import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
 import {DataTable, type TableSort, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger} from '@/components/ui/dialog'
-import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover'
+import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from '@/components/ui/dropdown-menu'
 import {SearchInput} from '@/components/ui/search-input'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
@@ -332,19 +332,16 @@ export function PeoplePage() {
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-2xl font-bold">Contacts</h2>
         <div className="flex gap-2 items-center">
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline" size="icon">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon" aria-label="More actions">
                 <EllipsisVertical className="h-4 w-4" />
               </Button>
-            </PopoverTrigger>
-            <PopoverContent
-              className="w-auto gap-0 p-1.5 space-y-0.5 bg-popover/70 backdrop-blur-2xl backdrop-saturate-150"
-              align="end"
-            >
-              <button
-                className="hidden md:flex w-full items-center gap-2.5 text-left text-sm font-medium px-3 py-2 rounded-2xl hover:bg-foreground/10 transition-colors cursor-pointer"
-                onClick={async () => {
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                className="hidden md:flex"
+                onSelect={async () => {
                   try {
                     await exportPeopleCSV()
                     toast.success('CSV exported')
@@ -355,30 +352,21 @@ export function PeoplePage() {
               >
                 <Download className="h-4 w-4" />
                 Export CSV
-              </button>
-              <button
-                className="hidden md:flex w-full items-center gap-2.5 text-left text-sm font-medium px-3 py-2 rounded-2xl hover:bg-foreground/10 transition-colors cursor-pointer"
-                onClick={() => navigate({to: '/import'})}
-              >
+              </DropdownMenuItem>
+              <DropdownMenuItem className="hidden md:flex" onSelect={() => navigate({to: '/import'})}>
                 <Upload className="h-4 w-4" />
                 Import CSV
-              </button>
-              <button
-                className="flex w-full items-center gap-2.5 text-left text-sm font-medium px-3 py-2 rounded-2xl hover:bg-foreground/10 transition-colors cursor-pointer"
-                onClick={() => navigate({to: '/import/contacts'})}
-              >
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => navigate({to: '/import/contacts'})}>
                 <BookUser className="h-4 w-4" />
                 Import from Contacts
-              </button>
-              <button
-                className="flex w-full items-center gap-2.5 text-left text-sm font-medium px-3 py-2 rounded-2xl hover:bg-foreground/10 transition-colors cursor-pointer"
-                onClick={() => setDuplicatesOpen(true)}
-              >
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setDuplicatesOpen(true)}>
                 <Users className="h-4 w-4" />
                 Find Duplicates
-              </button>
-            </PopoverContent>
-          </Popover>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Dialog open={duplicatesOpen} onOpenChange={setDuplicatesOpen}>
             <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
               <DialogHeader>

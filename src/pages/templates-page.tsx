@@ -8,6 +8,7 @@ import {DataTable, type TableSort, dataTableColumns} from '@/components/ui/data-
 import {Input} from '@/components/ui/input'
 import {SearchInput} from '@/components/ui/search-input'
 import {PageSpinner} from '@/components/ui/spinner'
+import {Tabs, TabsList, TabsTrigger} from '@/components/ui/tabs'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {PRAYER_REQUEST_TEMPLATE_WARNING, usePrayerRequest} from '@/hooks/use-prayer-request'
 import {useSetToggle} from '@/hooks/use-set-toggle'
@@ -180,39 +181,28 @@ export function TemplatesPage() {
       </div>
 
       <Card size="sm">
-        {/* Tab toggle */}
-        <div className="flex border-b">
-          <button
-            className={`flex-1 px-4 py-2 text-sm font-medium border-b-2 transition-colors flex items-center justify-center gap-2 cursor-pointer ${
-              activeTab === 'templates'
-                ? 'border-primary text-primary'
-                : 'border-transparent text-muted-foreground hover:text-foreground'
-            }`}
-            onClick={() => setActiveTab('templates')}
-          >
-            Templates
-            {templates && templates.length > 0 && (
-              <Badge variant="secondary" className="text-xs">
-                {templates.length}
-              </Badge>
-            )}
-          </button>
-          <button
-            className={`flex-1 px-4 py-2 text-sm font-medium border-b-2 transition-colors flex items-center justify-center gap-2 cursor-pointer ${
-              activeTab === 'variables'
-                ? 'border-primary text-primary'
-                : 'border-transparent text-muted-foreground hover:text-foreground'
-            }`}
-            onClick={() => setActiveTab('variables')}
-          >
-            Variables
-            {globalVariables && globalVariables.length > 0 && (
-              <Badge variant="secondary" className="text-xs">
-                {globalVariables.length}
-              </Badge>
-            )}
-          </button>
-        </div>
+        <CardContent>
+          <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'templates' | 'variables')}>
+            <TabsList className="w-full">
+              <TabsTrigger value="templates">
+                Templates
+                {templates && templates.length > 0 && (
+                  <Badge variant="secondary" className="text-xs">
+                    {templates.length}
+                  </Badge>
+                )}
+              </TabsTrigger>
+              <TabsTrigger value="variables">
+                Variables
+                {globalVariables && globalVariables.length > 0 && (
+                  <Badge variant="secondary" className="text-xs">
+                    {globalVariables.length}
+                  </Badge>
+                )}
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </CardContent>
 
         {activeTab === 'templates' && (
           <>

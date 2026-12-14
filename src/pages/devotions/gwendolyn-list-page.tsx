@@ -66,9 +66,9 @@ function CopyMenu({devotional}: {devotional: GwendolynDevotional}) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button className="p-1 rounded hover:bg-muted cursor-pointer" onClick={(e) => e.stopPropagation()}>
+        <Button variant="ghost" size="icon-xs" aria-label="Copy" onClick={(e) => e.stopPropagation()}>
           <EllipsisVertical className="h-4 w-4 text-muted-foreground" />
-        </button>
+        </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
         <DropdownMenuLabel>Copy</DropdownMenuLabel>
@@ -128,12 +128,15 @@ function devotionalColumns(onDelete: (devotional: GwendolynDevotional) => void) 
       cell: ({row}) => (
         <div className="flex items-center gap-1">
           <CopyMenu devotional={row.original} />
-          <button
-            className="p-1 rounded hover:bg-destructive/10 text-destructive cursor-pointer"
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-label="Delete"
+            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
             onClick={() => onDelete(row.original)}
           >
             <Trash2 className="h-4 w-4" />
-          </button>
+          </Button>
         </div>
       ),
     }),

@@ -9,6 +9,7 @@ import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, Di
 import {Input} from '@/components/ui/input'
 import {SearchInput} from '@/components/ui/search-input'
 import {PageSpinner} from '@/components/ui/spinner'
+import {Tabs, TabsList, TabsTrigger} from '@/components/ui/tabs'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {useSetToggle} from '@/hooks/use-set-toggle'
 import {
@@ -808,69 +809,47 @@ export function MessageHistoryPage() {
           )}
         </CardContent>
 
-        {/* Tab toggle */}
-        <div className="flex border-b">
-          <button
-            className={`flex-1 px-4 py-2 text-sm font-medium border-b-2 transition-colors flex items-center justify-center gap-2 cursor-pointer ${
-              activeTab === 'sent'
-                ? 'border-primary text-primary'
-                : 'border-transparent text-muted-foreground hover:text-foreground'
-            }`}
-            onClick={() => setActiveTab('sent')}
+        <CardContent>
+          <Tabs
+            value={activeTab}
+            onValueChange={(v) => setActiveTab(v as 'sent' | 'scheduled' | 'drafts' | 'upcoming')}
           >
-            Sent
-            {sentMessages && sentMessages.length > 0 && (
-              <Badge variant="secondary" className="text-xs">
-                {sentMessages.length}
-              </Badge>
-            )}
-          </button>
-          <button
-            className={`flex-1 px-4 py-2 text-sm font-medium border-b-2 transition-colors flex items-center justify-center gap-2 cursor-pointer ${
-              activeTab === 'scheduled'
-                ? 'border-primary text-primary'
-                : 'border-transparent text-muted-foreground hover:text-foreground'
-            }`}
-            onClick={() => setActiveTab('scheduled')}
-          >
-            Scheduled
-            {scheduledMessages && scheduledMessages.length > 0 && (
-              <Badge variant="secondary" className="text-xs">
-                {scheduledMessages.length}
-              </Badge>
-            )}
-          </button>
-          <button
-            className={`flex-1 px-4 py-2 text-sm font-medium border-b-2 transition-colors flex items-center justify-center gap-2 cursor-pointer ${
-              activeTab === 'drafts'
-                ? 'border-primary text-primary'
-                : 'border-transparent text-muted-foreground hover:text-foreground'
-            }`}
-            onClick={() => setActiveTab('drafts')}
-          >
-            Drafts
-            {drafts && drafts.length > 0 && (
-              <Badge variant="secondary" className="text-xs">
-                {drafts.length}
-              </Badge>
-            )}
-          </button>
-          <button
-            className={`flex-1 px-4 py-2 text-sm font-medium border-b-2 transition-colors flex items-center justify-center gap-2 cursor-pointer ${
-              activeTab === 'upcoming'
-                ? 'border-primary text-primary'
-                : 'border-transparent text-muted-foreground hover:text-foreground'
-            }`}
-            onClick={() => setActiveTab('upcoming')}
-          >
-            Upcoming
-            {sortedUpcomingEvents.length > 0 && (
-              <Badge variant="secondary" className="text-xs">
-                {sortedUpcomingEvents.length}
-              </Badge>
-            )}
-          </button>
-        </div>
+            <TabsList className="w-full">
+              <TabsTrigger value="sent">
+                Sent
+                {sentMessages && sentMessages.length > 0 && (
+                  <Badge variant="secondary" className="text-xs">
+                    {sentMessages.length}
+                  </Badge>
+                )}
+              </TabsTrigger>
+              <TabsTrigger value="scheduled">
+                Scheduled
+                {scheduledMessages && scheduledMessages.length > 0 && (
+                  <Badge variant="secondary" className="text-xs">
+                    {scheduledMessages.length}
+                  </Badge>
+                )}
+              </TabsTrigger>
+              <TabsTrigger value="drafts">
+                Drafts
+                {drafts && drafts.length > 0 && (
+                  <Badge variant="secondary" className="text-xs">
+                    {drafts.length}
+                  </Badge>
+                )}
+              </TabsTrigger>
+              <TabsTrigger value="upcoming">
+                Upcoming
+                {sortedUpcomingEvents.length > 0 && (
+                  <Badge variant="secondary" className="text-xs">
+                    {sortedUpcomingEvents.length}
+                  </Badge>
+                )}
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </CardContent>
 
         {/* Sent Messages Tab */}
         {activeTab === 'sent' && (

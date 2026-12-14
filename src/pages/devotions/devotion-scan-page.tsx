@@ -43,6 +43,7 @@ import {
   CircleX,
   Flag,
   History,
+  Pencil,
   Save,
   Sparkles,
   StickyNote,
@@ -1236,28 +1237,18 @@ export function DevotionScanPage() {
                 <TooltipProvider>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <button
-                        className="p-0.5 rounded hover:bg-muted cursor-pointer shrink-0"
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label="Edit reference number"
+                        className="shrink-0"
                         onClick={() => {
                           setEditChainRow(i)
                           setEditChainValue(String(row.devotion.referencedDevotions[0] || ''))
                         }}
                       >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="12"
-                          height="12"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          className="text-muted-foreground"
-                        >
-                          <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
-                        </svg>
-                      </button>
+                        <Pencil className="text-muted-foreground" />
+                      </Button>
                     </TooltipTrigger>
                     <TooltipContent>Edit reference number</TooltipContent>
                   </Tooltip>
@@ -1283,11 +1274,11 @@ export function DevotionScanPage() {
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <button className="p-1 rounded hover:bg-muted cursor-pointer" onClick={() => toggleFlag(i)}>
+                    <Button variant="ghost" size="icon-xs" onClick={() => toggleFlag(i)}>
                       <Flag
                         className={`h-3.5 w-3.5 ${row.devotion.flagged ? 'text-red-500 fill-red-500' : 'text-muted-foreground'}`}
                       />
-                    </button>
+                    </Button>
                   </TooltipTrigger>
                   <TooltipContent>{row.devotion.flagged ? 'Unflag' : 'Flag'}</TooltipContent>
                 </Tooltip>
@@ -1295,18 +1286,24 @@ export function DevotionScanPage() {
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <button className="p-1 rounded hover:bg-muted cursor-pointer" onClick={() => openNotes(i)}>
+                    <Button variant="ghost" size="icon-xs" onClick={() => openNotes(i)}>
                       <StickyNote
                         className={`h-3.5 w-3.5 ${row.devotion.notes ? 'text-amber-500 fill-amber-100' : 'text-muted-foreground'}`}
                       />
-                    </button>
+                    </Button>
                   </TooltipTrigger>
                   <TooltipContent>{row.devotion.notes ? 'Edit notes' : 'Add notes'}</TooltipContent>
                 </Tooltip>
               </TooltipProvider>
-              <button className="p-1 rounded hover:bg-destructive/10 cursor-pointer" onClick={() => removeRow(i)}>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                aria-label="Remove row"
+                className="hover:bg-destructive/10"
+                onClick={() => removeRow(i)}
+              >
                 <Trash2 className="h-3.5 w-3.5 text-muted-foreground hover:text-destructive" />
-              </button>
+              </Button>
             </div>
           </>
         )

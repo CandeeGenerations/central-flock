@@ -1,4 +1,5 @@
 import {ConfirmDialog} from '@/components/confirm-dialog'
+import {PageHeader} from '@/components/page-header'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
@@ -150,13 +151,10 @@ export function FairBoothSchedulesPage() {
 
   return (
     <div className="p-4 md:p-6 space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold">Fair Booth Schedules</h2>
-        <Button onClick={() => setCreateOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
-          New Schedule
-        </Button>
-      </div>
+      <PageHeader
+        title="Fair Booth Schedules"
+        primary={{label: 'New Schedule', icon: Plus, onClick: () => setCreateOpen(true)}}
+      />
 
       <Card size="sm">
         <CardContent>

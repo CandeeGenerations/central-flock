@@ -1,3 +1,4 @@
+import {PageHeader} from '@/components/page-header'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
@@ -237,9 +238,7 @@ export function DevotionAuditPage() {
   return (
     <div className="p-4 md:p-6 space-y-4 md:space-y-5">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold">Auditing</h2>
-      </div>
+      <PageHeader title="Auditing" />
 
       {/* Summary Card */}
       <Card className={hasIssues ? 'border-amber-500/50' : 'border-green-500/50'}>

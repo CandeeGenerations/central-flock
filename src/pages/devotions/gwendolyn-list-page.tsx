@@ -1,4 +1,5 @@
 import {ConfirmDialog} from '@/components/confirm-dialog'
+import {PageHeader} from '@/components/page-header'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
@@ -28,7 +29,7 @@ import {gwendolynDevotionsQueries} from '@/lib/queries/gwendolyn-devotions'
 import {queryKeys} from '@/lib/query-keys'
 import {useDebouncedValue} from '@tanstack/react-pacer'
 import {keepPreviousData, useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
-import {Link, useNavigate} from '@tanstack/react-router'
+import {useNavigate} from '@tanstack/react-router'
 import {EllipsisVertical, Plus, Trash2} from 'lucide-react'
 import {useEffect, useState} from 'react'
 import {toast} from 'sonner'
@@ -184,15 +185,7 @@ export function GwendolynListPage() {
 
   return (
     <div className="p-4 md:p-6 max-w-6xl space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold">Gwendolyn's</h1>
-        <Button asChild size="sm">
-          <Link to="/devotions/gwendolyn/new">
-            <Plus className="h-4 w-4 mr-1" />
-            New
-          </Link>
-        </Button>
-      </div>
+      <PageHeader title={"Gwendolyn's"} primary={{label: 'New', icon: Plus, to: '/devotions/gwendolyn/new'}} />
 
       {isLoading ? (
         <PageSpinner />

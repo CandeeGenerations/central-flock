@@ -20,6 +20,7 @@ its message points back here. CLAUDE.md links each file under "Key Patterns".
 | [tables.md](./tables.md)                         | List tables with the shared DataTable (TanStack Table). Lint-enforced.    |
 | [forms.md](./forms.md)                           | Forms with TanStack Form and Zod, and the autosave/unsaved hooks.         |
 | [db-collections.md](./db-collections.md)         | TanStack DB collections for list pages edited in place.                   |
+| [ui-components.md](./ui-components.md)           | Shared UI components instead of hand-rolled HTML. Partly lint-enforced.   |
 
 These files came with the TanStack phases ([plans/tanstack-migration.md](../../plans/tanstack-migration.md),
 decision 25).

@@ -4,6 +4,7 @@ import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Input} from '@/components/ui/input'
+import {Spinner} from '@/components/ui/spinner'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {
   type DismissedContact,
@@ -23,7 +24,6 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
-  Loader2,
   Phone,
   RefreshCw,
   RotateCcw,
@@ -347,7 +347,7 @@ export function ContactsImportPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        <Spinner size="lg" />
         <span className="ml-3 text-muted-foreground">Loading contacts from macOS...</span>
       </div>
     )

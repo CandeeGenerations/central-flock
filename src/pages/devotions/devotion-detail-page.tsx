@@ -9,7 +9,7 @@ import {Checkbox} from '@/components/ui/checkbox'
 import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
-import {PageSpinner} from '@/components/ui/spinner'
+import {PageSpinner, Spinner} from '@/components/ui/spinner'
 import {useProgressOperation} from '@/hooks/use-sse'
 import {
   type Devotion,
@@ -43,7 +43,6 @@ import {
   ExternalLink,
   Flag,
   Library,
-  Loader2,
   Maximize2,
   Save,
   Sparkles,
@@ -234,9 +233,7 @@ function PassagePickerModal({
         />
         <div className="overflow-y-auto flex-1 -mx-6 px-6">
           {isLoading ? (
-            <div className="flex justify-center py-8">
-              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-            </div>
+            <PageSpinner />
           ) : sorted.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-8">No available passages found.</p>
           ) : (
@@ -774,7 +771,7 @@ export function DevotionDetailPage() {
                       <Button variant="outline" size="sm" onClick={handleGenerate} disabled={genState.isRunning}>
                         {genState.isRunning ? (
                           <>
-                            <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+                            <Spinner size="sm" className="text-current mr-1.5" />
                             Generating...
                           </>
                         ) : (
@@ -1004,7 +1001,7 @@ export function DevotionDetailPage() {
                           }
                         >
                           {insertChainMutation.isPending ? (
-                            <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+                            <Spinner size="sm" className="text-current mr-1.5" />
                           ) : (
                             <Sparkles className="h-4 w-4 mr-1.5" />
                           )}
@@ -1167,7 +1164,7 @@ export function DevotionDetailPage() {
                                 onClick={() => insertChainMutation.mutate([d.number])}
                               >
                                 {insertChainMutation.isPending && insertChainMutation.variables?.includes(d.number) ? (
-                                  <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                                  <Spinner className="h-3 w-3 text-current mr-1" />
                                 ) : null}
                                 Add to chain
                               </Button>

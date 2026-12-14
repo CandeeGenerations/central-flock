@@ -82,6 +82,11 @@
                 "message": "Routing is TanStack Router: Link, useNavigate and useLocation from @tanstack/react-router. See docs/conventions/routes.md."
               },
               {
+                "name": "lucide-react",
+                "importNames": ["Loader2", "LoaderCircle"],
+                "message": "Loading indicators are Spinner, PageSpinner or InlineSpinner from @/components/ui/spinner."
+              },
+              {
                 "name": "@tanstack/react-form",
                 "importNames": ["useForm"],
                 "message": "Forms use useAppForm from @/components/form/app-form, which carries the shared fields. See docs/conventions/forms.md."
@@ -101,6 +106,12 @@
         "central-flock-tables/use-data-table": "error",
         "central-flock-forms/no-legacy-form-hooks": "error",
         "central-flock-forms/no-field-state-in-form": "error"
+      }
+    },
+    {
+      "files": ["src/components/ui/spinner.tsx"],
+      "rules": {
+        "no-restricted-imports": "off"
       }
     },
     {

@@ -9,6 +9,7 @@ import {DatePicker} from '@/components/ui/date-time-picker'
 import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
+import {PageSpinner, Spinner} from '@/components/ui/spinner'
 import {Textarea} from '@/components/ui/textarea'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {ZoomableImage} from '@/components/zoomable-image'
@@ -42,7 +43,6 @@ import {
   CircleX,
   Flag,
   History,
-  Loader2,
   Save,
   Sparkles,
   StickyNote,
@@ -181,9 +181,7 @@ function PassagePickerModal({
         />
         <div className="overflow-y-auto flex-1 -mx-6 px-6">
           {isLoading ? (
-            <div className="flex justify-center py-8">
-              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-            </div>
+            <PageSpinner />
           ) : sorted.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-8">No available passages found.</p>
           ) : (
@@ -292,9 +290,7 @@ function PreviousTylerPickerModal({
         )}
         <div className="overflow-y-auto flex-1 -mx-6 px-6">
           {isLoading ? (
-            <div className="flex justify-center py-8">
-              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-            </div>
+            <PageSpinner />
           ) : filtered.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-8">No previous Tyler devotions found.</p>
           ) : (
@@ -1425,7 +1421,7 @@ export function DevotionScanPage() {
                     <Button size="sm" onClick={handleParse} disabled={parseState.isRunning}>
                       {parseState.isRunning ? (
                         <>
-                          <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+                          <Spinner size="sm" className="text-current mr-1.5" />
                           Parsing with AI...
                         </>
                       ) : (
@@ -1486,7 +1482,7 @@ export function DevotionScanPage() {
                   {warningCount} warning{warningCount > 1 ? 's' : ''}
                 </Badge>
               )}
-              {validating && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+              {validating && <Spinner size="sm" />}
               {hasNumberingIssue && (
                 <Button variant="outline" size="sm" className="ml-auto" onClick={renumberFromFirst}>
                   Renumber by date
@@ -1565,7 +1561,7 @@ export function DevotionScanPage() {
                   {duplicatePassageCount} duplicate passage{duplicatePassageCount > 1 ? 's' : ''}
                 </Badge>
               )}
-              {enriching && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+              {enriching && <Spinner size="sm" />}
             </CardTitle>
           </CardHeader>
           <DataTable
@@ -1651,7 +1647,7 @@ export function DevotionScanPage() {
                 Discard
               </Button>
               <Button variant="outline" size="sm" onClick={handleSaveDraft} disabled={saving}>
-                {saving ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <Save className="h-4 w-4 mr-1.5" />}
+                {saving ? <Spinner size="sm" className="text-current mr-1.5" /> : <Save className="h-4 w-4 mr-1.5" />}
                 Save Draft
               </Button>
               <Button
@@ -1663,7 +1659,7 @@ export function DevotionScanPage() {
               >
                 {importing ? (
                   <>
-                    <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+                    <Spinner size="sm" className="text-current mr-1.5" />
                     Importing...
                   </>
                 ) : (
@@ -1703,7 +1699,7 @@ export function DevotionScanPage() {
                 Cancel
               </Button>
               <Button size="sm" onClick={handleEditChainSave} disabled={editChainLoading}>
-                {editChainLoading ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : null}
+                {editChainLoading ? <Spinner size="sm" className="text-current mr-1.5" /> : null}
                 Save
               </Button>
             </div>

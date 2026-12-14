@@ -98,8 +98,9 @@ export function LoginPage() {
 
   return (
     <div className={isDark ? 'dark' : ''}>
-      <div className="min-h-[calc(100dvh-var(--env-bar-h))] flex items-center justify-center bg-background p-4">
-        <Card className="w-full max-w-sm">
+      {/* html and body don't scroll (src/index.css), so this page scrolls itself; m-auto keeps tall content reachable */}
+      <div className="flex h-[calc(100dvh-var(--env-bar-h))] overflow-y-auto overscroll-contain bg-background p-4">
+        <Card className="m-auto w-full max-w-sm">
           <CardHeader className="text-center">
             <img src="/logos/default-monochrome.svg" alt="Central Flock" className="h-8 mx-auto dark:hidden" />
             <img

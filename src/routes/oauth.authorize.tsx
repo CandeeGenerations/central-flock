@@ -57,10 +57,13 @@ function AuthorizeRoute() {
   )
 }
 
+// html and body don't scroll (src/index.css: the app shell owns the only scroller), and this page is outside
+// the shell, so it scrolls itself. `m-auto` rather than items-center: it centres short content but lets
+// tall content (a long Area list on a phone) start at the top instead of overflowing out of reach.
 function Centered({children}: {children: React.ReactNode}) {
   return (
-    <div className="flex min-h-[calc(100dvh-var(--env-bar-h))] items-center justify-center bg-background p-4 text-foreground">
-      {children}
+    <div className="flex h-[calc(100dvh-var(--env-bar-h))] overflow-y-auto overscroll-contain bg-background p-4 text-foreground">
+      <div className="m-auto flex w-full justify-center">{children}</div>
     </div>
   )
 }

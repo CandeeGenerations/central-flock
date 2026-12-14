@@ -1,3 +1,4 @@
+import {Input} from '@/components/ui/input'
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover'
 import {specialsQueries} from '@/lib/queries/specials'
 import type {HymnRow} from '@/lib/specials-api'
@@ -164,7 +165,7 @@ export function SongPicker({songTitle, hymnId, onChange, className}: SongPickerP
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
           <div className="px-2 pt-2 pb-1">
-            <input
+            <Input
               ref={inputRef}
               value={search}
               onChange={(e) => {
@@ -173,7 +174,7 @@ export function SongPicker({songTitle, hymnId, onChange, className}: SongPickerP
               }}
               onKeyDown={handleKeyDown}
               placeholder="Search hymnal or past specials..."
-              className="flex h-8 w-full rounded-2xl border border-input bg-transparent px-3 py-1 text-sm outline-none placeholder:text-muted-foreground"
+              className="h-8"
             />
           </div>
           <div className="max-h-72 overflow-y-auto overscroll-contain p-1.5">

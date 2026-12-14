@@ -104,6 +104,7 @@
           {"name": "prompt", "message": "Ask in a Dialog with an Input, not the browser's prompt."}
         ],
         "central-flock-tables/use-data-table": "error",
+        "central-flock-tables/no-raw-table": "error",
         "central-flock-forms/no-legacy-form-hooks": "error",
         "central-flock-forms/no-field-state-in-form": "error"
       }
@@ -138,7 +139,8 @@
     {
       "files": ["src/components/ui/**"],
       "rules": {
-        "central-flock-tables/use-data-table": "off"
+        "central-flock-tables/use-data-table": "off",
+        "central-flock-tables/no-raw-table": "off"
       }
     },
     {

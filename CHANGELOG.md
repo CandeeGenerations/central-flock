@@ -4,6 +4,24 @@ Each release lists the `feat`, `fix`, `perf` and `revert` commits that reached `
 before. The Release workflow (`.github/workflows/release.yaml`) writes these entries; see
 RUNBOOK.md → Releasing.
 
+## [1.6.0](https://github.com/CandeeGenerations/central-flock/compare/v1.5.3...v1.6.0) (2026-12-14)
+
+### Features
+
+* **db:** move home pins onto a tanstack db collection ([#160](https://github.com/CandeeGenerations/central-flock/issues/160)) ([4a77d0d](https://github.com/CandeeGenerations/central-flock/commit/4a77d0d6468c309e8c9663cf1f7d745acf78959d))
+* **db:** move rsvp list entries onto tanstack db collections ([#161](https://github.com/CandeeGenerations/central-flock/issues/161)) ([c21ce14](https://github.com/CandeeGenerations/central-flock/commit/c21ce140a00a6b97ba99fddf90c8db7543e44f56))
+* **db:** move the people and groups lists to tanstack db collections ([#157](https://github.com/CandeeGenerations/central-flock/issues/157)) ([4aac34f](https://github.com/CandeeGenerations/central-flock/commit/4aac34f16c6d0c83fddfd2bbd77a23618c479569))
+* **forms:** move Attendance, Sunday School stats and Fill America forms to TanStack Form ([#153](https://github.com/CandeeGenerations/central-flock/issues/153)) ([f534555](https://github.com/CandeeGenerations/central-flock/commit/f5345556e447f64aeb07844e52bf062678b0e0fa))
+* **forms:** move Compose onto TanStack Form and add the form lint rules ([#156](https://github.com/CandeeGenerations/central-flock/issues/156)) ([da597cd](https://github.com/CandeeGenerations/central-flock/commit/da597cd884459cce09c7c30fc219194fcf4db7dc))
+* **forms:** move Devotions and Hymns prep forms to TanStack Form ([#155](https://github.com/CandeeGenerations/central-flock/issues/155)) ([a60ea87](https://github.com/CandeeGenerations/central-flock/commit/a60ea87854966c34356f28bd9c3aaeb76569942d))
+* **forms:** move People, Groups, RSVP list and template forms to TanStack Form ([#150](https://github.com/CandeeGenerations/central-flock/issues/150)) ([ad3a00e](https://github.com/CandeeGenerations/central-flock/commit/ad3a00eab568cc37c1599dc7f89f89507f797613))
+* **forms:** move schedules settings and app settings forms to TanStack Form ([#151](https://github.com/CandeeGenerations/central-flock/issues/151)) ([dc77eca](https://github.com/CandeeGenerations/central-flock/commit/dc77ecad18108620d7253fcf7aa494edc14c3c74))
+* **forms:** move Sermons and Special Music forms to TanStack Form ([#152](https://github.com/CandeeGenerations/central-flock/issues/152)) ([3cc5d39](https://github.com/CandeeGenerations/central-flock/commit/3cc5d39b472ae58cb9910c18f18617ff5daa71cb))
+
+### Bug Fixes
+
+* **shell:** stop menus shifting the app, align the top bar, white sidebar ([#162](https://github.com/CandeeGenerations/central-flock/issues/162)) ([e011d3b](https://github.com/CandeeGenerations/central-flock/commit/e011d3b2c2324ffbdef5ac6a6e4230bcb5428136))
+
 ## [1.5.3](https://github.com/CandeeGenerations/central-flock/compare/v1.5.2...v1.5.3) (2026-12-14)
 
 ## [1.5.2](https://github.com/CandeeGenerations/central-flock/compare/v1.5.1...v1.5.2) (2026-12-13)

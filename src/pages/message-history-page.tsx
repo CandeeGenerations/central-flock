@@ -8,6 +8,7 @@ import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
 import {SearchInput} from '@/components/ui/search-input'
+import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Tabs, TabsList, TabsTrigger} from '@/components/ui/tabs'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
@@ -30,7 +31,7 @@ import {queryKeys} from '@/lib/query-keys'
 import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
-import {AlertCircle, Bot, Copy, FileText, Pencil, Plus, RotateCcw, Trash2} from 'lucide-react'
+import {Bot, Copy, FileText, Pencil, Plus, RotateCcw, Trash2} from 'lucide-react'
 import {useEffect, useMemo, useState} from 'react'
 import {toast} from 'sonner'
 
@@ -776,37 +777,38 @@ export function MessageHistoryPage() {
       {/* Search & Tabs */}
       <Card size="sm">
         <CardContent>
-          <SearchInput
-            placeholder={activeTab === 'drafts' ? 'Search drafts...' : 'Search messages...'}
-            value={search}
-            onChange={(v) => {
-              setSearch(v)
-              setSentPage(1)
-              setScheduledPage(1)
-              setDraftsPage(1)
-              setUpcomingPage(1)
-            }}
-            containerClassName="sm:max-w-sm"
-          />
-          {activeTab === 'sent' && (
-            <Button
-              variant={failedOnly ? 'destructive' : 'outline'}
-              size="sm"
-              className="mt-3"
-              onClick={() => {
-                setFailedOnly((v) => !v)
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <SearchInput
+              placeholder={activeTab === 'drafts' ? 'Search drafts...' : 'Search messages...'}
+              value={search}
+              onChange={(v) => {
+                setSearch(v)
                 setSentPage(1)
-                setSelectedIds(new Set())
+                setScheduledPage(1)
+                setDraftsPage(1)
+                setUpcomingPage(1)
               }}
-              aria-pressed={failedOnly}
-            >
-              <AlertCircle className="h-4 w-4 mr-1" />
-              Failed only
-              <Badge variant="secondary" className="ml-2 text-xs">
-                {failedCount}
-              </Badge>
-            </Button>
-          )}
+              containerClassName="flex-1 sm:max-w-sm"
+            />
+            {activeTab === 'sent' && (
+              <Select
+                value={failedOnly ? 'failed' : 'all'}
+                onValueChange={(v) => {
+                  setFailedOnly(v === 'failed')
+                  setSentPage(1)
+                  setSelectedIds(new Set())
+                }}
+              >
+                <SelectTrigger className="w-full sm:w-48">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All messages</SelectItem>
+                  <SelectItem value="failed">Failed only ({failedCount})</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+          </div>
         </CardContent>
 
         <CardContent>

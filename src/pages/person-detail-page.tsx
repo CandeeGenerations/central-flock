@@ -1,4 +1,5 @@
 import {ConfirmDialog} from '@/components/confirm-dialog'
+import {PageHeader} from '@/components/page-header'
 import {PersonEditForm} from '@/components/people/person-edit-form'
 import {PersonSpecialsCard} from '@/components/specials/person-specials-card'
 import {Badge} from '@/components/ui/badge'
@@ -18,7 +19,7 @@ import {cn} from '@/lib/utils'
 import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
-import {ArrowLeft, Contact, MessageSquare, Trash2, UserMinus, UserPlus, X} from 'lucide-react'
+import {Contact, MessageSquare, Trash2, UserMinus, UserPlus, X} from 'lucide-react'
 import {useMemo, useRef, useState} from 'react'
 import {toast} from 'sonner'
 
@@ -155,19 +156,19 @@ export function PersonDetailPage() {
 
   return (
     <div className="p-4 md:p-6 space-y-6 max-w-2xl">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate({to: '/people'})}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <h2 className="text-2xl font-bold">{formatFullName(person)}</h2>
-        <Badge
-          variant={
-            person.status === 'active' ? 'default' : person.status === 'do_not_contact' ? 'destructive' : 'secondary'
-          }
-        >
-          {person.status === 'do_not_contact' ? 'do not contact' : person.status}
-        </Badge>
-      </div>
+      <PageHeader
+        title={formatFullName(person)}
+        onBack={() => navigate({to: '/people'})}
+        badges={
+          <Badge
+            variant={
+              person.status === 'active' ? 'default' : person.status === 'do_not_contact' ? 'destructive' : 'secondary'
+            }
+          >
+            {person.status === 'do_not_contact' ? 'do not contact' : person.status}
+          </Badge>
+        }
+      />
 
       <Card>
         <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">

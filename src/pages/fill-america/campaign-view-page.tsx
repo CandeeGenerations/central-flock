@@ -1,4 +1,5 @@
 import {useAppForm} from '@/components/form/app-form'
+import {PageHeader} from '@/components/page-header'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
@@ -25,8 +26,8 @@ import {fillAmericaQueries, invalidateFillAmericaTotals} from '@/lib/queries/fil
 import {queryKeys} from '@/lib/query-keys'
 import {useSelector} from '@tanstack/react-form'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
-import {Link, getRouteApi} from '@tanstack/react-router'
-import {ArrowLeft, Eraser, Megaphone, Plus, Send, Trash2} from 'lucide-react'
+import {getRouteApi, useNavigate} from '@tanstack/react-router'
+import {Eraser, Megaphone, Plus, Send, Trash2} from 'lucide-react'
 import {useMemo, useState} from 'react'
 import {Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis} from 'recharts'
 import {toast} from 'sonner'
@@ -37,6 +38,7 @@ import {SendResultsDialog} from './send-results-dialog'
 const routeApi = getRouteApi('/_app/fill-america/$id')
 
 export function FillAmericaCampaignViewPage() {
+  const navigate = useNavigate()
   const {id} = routeApi.useParams()
   const qc = useQueryClient()
   const [sendOpen, setSendOpen] = useState(false)
@@ -89,37 +91,37 @@ export function FillAmericaCampaignViewPage() {
 
   return (
     <div className="space-y-4 p-4 md:p-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <Button variant="ghost" size="icon" asChild>
-          <Link to="/fill-america" aria-label="Back to campaigns">
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
-        </Button>
-        <Megaphone className="h-6 w-6" />
-        <h2 className="text-2xl font-bold">{campaign.title}</h2>
-        <Badge variant="secondary">{SEASON_LABELS[campaign.season]}</Badge>
-        <div className="ml-auto flex items-center gap-2">
-          <Label htmlFor="fa-hanger-goal" className="text-muted-foreground text-sm">
-            Door hanger goal
-          </Label>
-          <NumberCell
-            value={campaign.doorHangerGoal}
-            className="w-24"
-            onCommit={(v) => doorHangerGoal.mutate(v)}
-            inputId="fa-hanger-goal"
-          />
-          {campaign.doorHangerGoal ? (
-            <span className="text-muted-foreground text-sm tabular-nums">
-              {Math.round((totals.doorHangers / campaign.doorHangerGoal) * 100)}% &middot;{' '}
-              {totals.doorHangers.toLocaleString()} of {campaign.doorHangerGoal.toLocaleString()}
-            </span>
-          ) : null}
-        </div>
-        <Button variant="outline" onClick={() => setSendOpen(true)}>
-          <Send className="mr-2 h-4 w-4" />
-          Send Results
-        </Button>
-      </div>
+      <PageHeader
+        title={
+          <span className="flex items-center gap-3">
+            <Megaphone className="h-6 w-6 shrink-0" />
+            {campaign.title}
+          </span>
+        }
+        onBack={() => navigate({to: '/fill-america'})}
+        backLabel="Back to campaigns"
+        badges={<Badge variant="secondary">{SEASON_LABELS[campaign.season]}</Badge>}
+        secondary={[{label: 'Send Results', icon: Send, onClick: () => setSendOpen(true)}]}
+        actions={
+          <>
+            <Label htmlFor="fa-hanger-goal" className="text-muted-foreground text-sm">
+              Door hanger goal
+            </Label>
+            <NumberCell
+              value={campaign.doorHangerGoal}
+              className="w-24"
+              onCommit={(v) => doorHangerGoal.mutate(v)}
+              inputId="fa-hanger-goal"
+            />
+            {campaign.doorHangerGoal ? (
+              <span className="text-muted-foreground text-sm tabular-nums">
+                {Math.round((totals.doorHangers / campaign.doorHangerGoal) * 100)}% &middot;{' '}
+                {totals.doorHangers.toLocaleString()} of {campaign.doorHangerGoal.toLocaleString()}
+              </span>
+            ) : null}
+          </>
+        }
+      />
 
       <SeasonalComparison campaignId={campaign.id} totals={totals} />
 

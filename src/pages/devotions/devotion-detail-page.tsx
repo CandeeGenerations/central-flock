@@ -1,6 +1,7 @@
 import {AIProgress} from '@/components/ai-progress'
 import {ConfirmDialog} from '@/components/confirm-dialog'
 import {useAppForm} from '@/components/form/app-form'
+import {PageHeader} from '@/components/page-header'
 import {TalkingPointsPresenter} from '@/components/talking-points-presenter'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
@@ -774,24 +775,23 @@ export function DevotionDetailPage() {
 
   return (
     <div className="p-4 md:p-6 space-y-6 w-full">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate({to: '/devotions'})}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <h2 className="text-2xl font-bold">
-          {isNew ? 'New Devotion' : `Devotion #${String(devotion?.number ?? id).padStart(3, '0')}`}
-        </h2>
-        {!isNew && devotion && (
-          <a
-            href={youtubeSearchUrl(devotion.number)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-muted-foreground hover:text-foreground"
-          >
-            <ExternalLink className="h-4 w-4" />
-          </a>
-        )}
-      </div>
+      <PageHeader
+        title={isNew ? 'New Devotion' : `Devotion #${String(devotion?.number ?? id).padStart(3, '0')}`}
+        onBack={() => navigate({to: '/devotions'})}
+        badges={
+          !isNew && devotion ? (
+            <a
+              href={youtubeSearchUrl(devotion.number)}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Find on YouTube"
+              className="text-muted-foreground hover:text-foreground"
+            >
+              <ExternalLink className="h-4 w-4" />
+            </a>
+          ) : null
+        }
+      />
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 xl:gap-6">
         {/* Col 1: Details */}

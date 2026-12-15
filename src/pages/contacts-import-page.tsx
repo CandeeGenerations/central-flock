@@ -18,19 +18,8 @@ import {
 import {contactsQueries} from '@/lib/queries/contacts'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
-import {Link} from '@tanstack/react-router'
-import {
-  ArrowLeft,
-  CheckCircle,
-  ExternalLink,
-  Eye,
-  EyeOff,
-  Phone,
-  RefreshCw,
-  RotateCcw,
-  Trash2,
-  UserPlus,
-} from 'lucide-react'
+import {Link, useNavigate} from '@tanstack/react-router'
+import {CheckCircle, ExternalLink, Eye, EyeOff, Phone, RefreshCw, RotateCcw, Trash2, UserPlus} from 'lucide-react'
 import {useMemo, useState} from 'react'
 import {toast} from 'sonner'
 
@@ -38,6 +27,7 @@ const contactColumn = dataTableColumns<MacContactMatch>()
 const dismissedColumn = dataTableColumns<DismissedContact>()
 
 export function ContactsImportPage() {
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState<Set<string>>(new Set())
@@ -372,12 +362,7 @@ export function ContactsImportPage() {
 
   return (
     <div className="p-4 md:p-6 space-y-6">
-      <div className="flex items-center gap-3">
-        <Link to="/people" className="text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="h-5 w-5" />
-        </Link>
-        <h2 className="text-2xl font-bold">Import from Contacts</h2>
-      </div>
+      <PageHeader title="Import from Contacts" onBack={() => navigate({to: '/people'})} backLabel="Back to Contacts" />
 
       {/* Import result */}
       {importResult && (

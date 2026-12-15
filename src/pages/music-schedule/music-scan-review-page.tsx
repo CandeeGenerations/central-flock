@@ -2,6 +2,7 @@ import {useConfirm} from '@/components/confirm-dialog'
 import {FitWidth} from '@/components/music-schedule/editor/preview-panel'
 import {ScanPhotoViewer} from '@/components/music-schedule/scan-photo-viewer'
 import {BoothServiceBlock, MusicServiceBlock} from '@/components/music-schedule/service-block'
+import {PageHeader} from '@/components/page-header'
 import {SongInput, type SongValue} from '@/components/songs/song-input'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
@@ -26,7 +27,7 @@ import {ROLE_LABELS, hymnRef, toTitleCase, weekLabel} from '@/lib/music-schedule
 import {musicScanQueries} from '@/lib/queries/music-scans'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {getRouteApi, useNavigate} from '@tanstack/react-router'
-import {AlertTriangle, ArrowLeft, Check, Images, StickyNote} from 'lucide-react'
+import {AlertTriangle, Check, Images, StickyNote} from 'lucide-react'
 import {useState} from 'react'
 import {toast} from 'sonner'
 
@@ -92,50 +93,52 @@ export function MusicScanReviewPage() {
   return (
     <div className="space-y-4 p-4 md:p-6">
       {confirmDialog}
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="ghost" size="icon" onClick={() => navigate({to: '/schedules/music'})}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <div className="min-w-0">
-          <h2 className="text-2xl font-bold">{proposal.weekStart ? weekLabel(proposal.weekStart) : 'Scan review'}</h2>
-          <p className="text-muted-foreground text-sm">
+      <PageHeader
+        title={proposal.weekStart ? weekLabel(proposal.weekStart) : 'Scan review'}
+        onBack={() => navigate({to: '/schedules/music'})}
+        subtitle={
+          <>
             {proposal.summary.resolved} of {proposal.summary.songs} songs found
             {proposal.summary.toCheck ? ` · ${proposal.summary.toCheck} to check` : ' · nothing to check'}
             {proposal.existingWeekId ? ' · this week already exists — applying updates it' : ''}
-          </p>
-        </div>
-        <div className="ml-auto flex gap-2">
-          <Button variant="outline" className="lg:hidden" onClick={() => setPhotosOpen(true)}>
-            <Images className="mr-2 h-4 w-4" />
-            Preview
-          </Button>
-          {!applied ? (
-            <>
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  confirm({
-                    title: 'Discard this scan?',
-                    description: 'Its photos are deleted and no week is created.',
-                    confirmLabel: 'Discard',
-                    onConfirm: () => discard.mutate(),
-                  })
-                }}
-              >
-                Discard
-              </Button>
-              <Button disabled={apply.isPending || patch.isPending} onClick={() => apply.mutate()}>
-                <Check className="mr-2 h-4 w-4" />
-                {proposal.existingWeekId ? 'Apply to week' : 'Create week'}
-              </Button>
-            </>
-          ) : scan.musicScheduleId ? (
-            <Button onClick={() => navigate({to: '/schedules/music/$id', params: {id: String(scan.musicScheduleId)}})}>
-              Open week
+          </>
+        }
+        actions={
+          <>
+            <Button variant="outline" className="lg:hidden" onClick={() => setPhotosOpen(true)}>
+              <Images className="mr-2 h-4 w-4" />
+              Preview
             </Button>
-          ) : null}
-        </div>
-      </div>
+            {!applied ? (
+              <>
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    confirm({
+                      title: 'Discard this scan?',
+                      description: 'Its photos are deleted and no week is created.',
+                      confirmLabel: 'Discard',
+                      onConfirm: () => discard.mutate(),
+                    })
+                  }}
+                >
+                  Discard
+                </Button>
+                <Button disabled={apply.isPending || patch.isPending} onClick={() => apply.mutate()}>
+                  <Check className="mr-2 h-4 w-4" />
+                  {proposal.existingWeekId ? 'Apply to week' : 'Create week'}
+                </Button>
+              </>
+            ) : scan.musicScheduleId ? (
+              <Button
+                onClick={() => navigate({to: '/schedules/music/$id', params: {id: String(scan.musicScheduleId)}})}
+              >
+                Open week
+              </Button>
+            ) : null}
+          </>
+        }
+      />
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Tabs value={String(active?.serviceTimeId)} onValueChange={setTab} className="min-w-0 gap-3">

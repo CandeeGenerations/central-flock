@@ -57,7 +57,7 @@ function ChainRepairDialog({onClose}: {onClose: () => void}) {
 
   const apply = useMutation({
     mutationFn: () => applyChainRepairs(chosen.map(({id, oldChain, newChain}) => ({id, oldChain, newChain}))),
-    onSuccess: ({applied, stale}) => {
+    onSuccess: ({applied, stale, blocked}) => {
       qc.invalidateQueries({queryKey: queryKeys.devotionAudit})
       qc.invalidateQueries({queryKey: queryKeys.devotions})
       for (const id of applied) {
@@ -66,7 +66,8 @@ function ChainRepairDialog({onClose}: {onClose: () => void}) {
       }
       toast.success(
         `Fixed ${applied.length} chain${applied.length === 1 ? '' : 's'}` +
-          (stale.length > 0 ? `; ${stale.length} changed since the preview and were left alone` : ''),
+          (stale.length > 0 ? `; ${stale.length} changed since the preview and were left alone` : '') +
+          (blocked.length > 0 ? `; ${blocked.length} depend on a fix you unchecked and were left alone` : ''),
       )
       onClose()
     },
@@ -197,8 +198,10 @@ function SkippedList({skipped}: {skipped: ChainRepairPlan['skipped']}) {
   })
 
   const picks = skipped.filter((s) => s.choices && s.choices.length > 0)
-  const waiting = skipped.filter((s) => s.waitingOn != null)
-  const others = skipped.filter((s) => !s.choices?.length && s.waitingOn == null)
+  const pickNumbers = new Set(picks.map((s) => s.number))
+  // Waiting on a pick: counted under the picks, since it clears once that's made. Otherwise listed.
+  const waiting = skipped.filter((s) => s.waitingOn != null && pickNumbers.has(s.waitingOn))
+  const others = skipped.filter((s) => !s.choices?.length && !waiting.includes(s))
   if (skipped.length === 0) return null
 
   return (

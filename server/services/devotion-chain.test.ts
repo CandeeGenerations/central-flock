@@ -4,6 +4,7 @@ import {
   type ChainRow,
   buildDevotionAudit,
   chainAuditStatuses,
+  chainHoldsTogether,
   chainInsertTargets,
   extendChainToRoot,
   planChainInsert,
@@ -234,10 +235,43 @@ describe('planChainRepairs', () => {
     expect(plan.skipped[0].reason).toMatch(/#999/)
   })
 
+  it('skip-lists an empty-chain revisit others wait on, even with nothing to pick', () => {
+    const original = row(10, '2024-01-01', 'original', {bibleReference: 'Romans 8:28'})
+    const unknown = row(20, '2024-06-01', 'revisit', {referencedDevotions: null, bibleReference: 'John 3:16'})
+    const later = row(30, '2025-01-01', 'revisit', {
+      referencedDevotions: '[10]',
+      bibleReference: 'Romans 8:28; John 3:16',
+    })
+    const plan = planChainRepairs([original, unknown, later], today)
+    expect(plan.skipped.map((s) => s.number).toSorted()).toEqual([20, 30])
+    expect(plan.skipped.find((s) => s.number === 20)?.choices).toBeUndefined()
+  })
+
   it('does not rewrite a chain just to reorder it', () => {
     const original = row(10, '2024-01-01', 'original')
     const a = row(20, '2024-03-01', 'revisit', {referencedDevotions: '[10]'})
     const b = row(30, '2025-01-01', 'revisit', {referencedDevotions: '[10,20]'})
     expect(planChainRepairs([original, a, b], today).repairs).toEqual([])
+  })
+})
+
+describe('chainHoldsTogether', () => {
+  const byNum = (rows: ChainRow[]) => new Map(rows.map((d) => [d.number, d]))
+  const o = row(10, '2024-01-01', 'original')
+  const r = row(20, '2024-03-01', 'revisit', {referencedDevotions: '[10]'})
+  const sUnfixed = row(25, '2024-06-01', 'revisit', {referencedDevotions: '[20]'})
+  const sFixed = {...sUnfixed, referencedDevotions: '[20,10]'}
+
+  it('accepts a chain whose revisits all end at its original', () => {
+    expect(chainHoldsTogether([25, 20, 10], byNum([o, r, sFixed]))).toBe(true)
+  })
+
+  it('refuses one that leans on a revisit whose own fix was not written', () => {
+    expect(chainHoldsTogether([25, 20, 10], byNum([o, r, sUnfixed]))).toBe(false)
+  })
+
+  it('refuses one that ends at a revisit or a missing number', () => {
+    expect(chainHoldsTogether([20], byNum([o, r]))).toBe(false)
+    expect(chainHoldsTogether([99], byNum([o]))).toBe(false)
   })
 })

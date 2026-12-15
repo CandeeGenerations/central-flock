@@ -1007,6 +1007,16 @@ export function planChainRepairs(all: ChainRow[], today: string): {repairs: Chai
 
   for (const [number, blocker] of waitingOn) {
     if (skipped.has(number) || rootOf(blocker) != null) continue
+    // A blocker that isn't already a pick (nothing earlier matches it) still needs a person.
+    const b = work.get(blocker)!
+    if (!skipped.has(blocker)) {
+      skipped.set(blocker, {
+        id: b.id,
+        number: blocker,
+        date: b.date,
+        reason: 'Empty chain, and nothing earlier matches its verses; set the revisit it repeats by hand',
+      })
+    }
     const d = work.get(number)!
     skipped.set(number, {
       id: d.id,
@@ -1047,18 +1057,50 @@ export function getChainRepairPlan() {
 }
 
 /**
- * Write the chosen repairs (POST /api/devotions/chain-repairs). A revisit whose chain changed since
- * the plan was made is skipped, so a stale page can't undo someone's edit.
+ * Whether `chain` ends at an original and every revisit in it already ends at that same original, in
+ * `byNum`. A chosen fix can lean on another fix (a revisit it adds only reaches the root once its own
+ * chain is fixed); if that other fix wasn't written, this one would mix lineages, so it isn't either.
+ */
+export function chainHoldsTogether(
+  chain: number[],
+  byNum: Map<number, Pick<ChainRow, 'devotionType' | 'referencedDevotions'>>,
+) {
+  const rootNumber = chain[chain.length - 1]
+  const root = byNum.get(rootNumber)
+  if (!root || root.devotionType === 'revisit') return false
+  return chain.every((n) => {
+    const d = byNum.get(n)
+    if (!d) return false
+    if (d.devotionType !== 'revisit') return true
+    const own = parseChain(d.referencedDevotions)
+    return own[own.length - 1] === rootNumber
+  })
+}
+
+/**
+ * Write the chosen repairs (POST /api/devotions/chain-repairs), oldest revisit first. A revisit whose
+ * chain changed since the plan was made is `stale`, so a stale page can't undo someone's edit; one that
+ * leans on a fix that wasn't written is `blocked` (see chainHoldsTogether).
  */
 export function applyChainRepairs(repairs: {id: number; oldChain: number[]; newChain: number[]}[]): {
   applied: number[]
   stale: number[]
+  blocked: number[]
 } {
   const applied: number[] = []
   const stale: number[] = []
+  const blocked: number[] = []
   db.transaction((tx) => {
-    for (const r of repairs) {
-      const current = tx.select().from(schema.devotions).where(eq(schema.devotions.id, r.id)).get()
+    const rows = tx.select(CHAIN_COLUMNS).from(schema.devotions).all()
+    const byId = new Map(rows.map((d) => [d.id, d]))
+    const byNum = new Map(rows.map((d) => [d.number, d]))
+    const ordered = repairs.toSorted((a, b) => {
+      const da = byId.get(a.id)?.date ?? ''
+      const dbDate = byId.get(b.id)?.date ?? ''
+      return da.localeCompare(dbDate) || (byId.get(a.id)?.number ?? 0) - (byId.get(b.id)?.number ?? 0)
+    })
+    for (const r of ordered) {
+      const current = byId.get(r.id)
       if (!current || current.devotionType !== 'revisit') {
         stale.push(r.id)
         continue
@@ -1067,12 +1109,17 @@ export function applyChainRepairs(repairs: {id: number; oldChain: number[]; newC
         stale.push(r.id)
         continue
       }
+      if (!chainHoldsTogether(r.newChain, byNum)) {
+        blocked.push(r.id)
+        continue
+      }
       tx.update(schema.devotions)
         .set({referencedDevotions: JSON.stringify(r.newChain), updatedAt: sql`datetime('now')`})
         .where(eq(schema.devotions.id, r.id))
         .run()
+      current.referencedDevotions = JSON.stringify(r.newChain)
       applied.push(r.id)
     }
   })
-  return {applied, stale}
+  return {applied, stale, blocked}
 }

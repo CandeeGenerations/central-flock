@@ -254,7 +254,7 @@ export function fetchChainRepairPlan(): Promise<ChainRepairPlan> {
   return getChainRepairPlanFn()
 }
 
-/** Write the chosen chain fixes; `stale` lists ids whose chain changed since the plan was made. */
+/** Write the chosen chain fixes; `stale`: changed since the plan was made; `blocked`: leaned on a fix that wasn't written. */
 export function applyChainRepairs(repairs: Pick<ChainRepair, 'id' | 'oldChain' | 'newChain'>[]) {
   return applyChainRepairsFn({data: {repairs}})
 }

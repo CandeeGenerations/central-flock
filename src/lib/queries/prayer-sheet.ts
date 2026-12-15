@@ -14,16 +14,18 @@ import {queryOptions} from '@tanstack/react-query'
 
 export interface PrayerSheetEditionsParams {
   page?: number
+  /** Rows per page (default 25, at most 100). */
+  pageSize?: number
   year?: number
   search?: string
 }
 
 export const prayerSheetQueries = {
   /** One page of edition summaries, optionally for one year or a search. */
-  editions: ({page, year, search}: PrayerSheetEditionsParams = {}) =>
+  editions: ({page, pageSize, year, search}: PrayerSheetEditionsParams = {}) =>
     queryOptions({
-      queryKey: queryKeys.prayerSheetEditions(page, year, search),
-      queryFn: () => fetchPrayerSheetEditions({page, year, search}),
+      queryKey: queryKeys.prayerSheetEditions(page, year, search, pageSize),
+      queryFn: () => fetchPrayerSheetEditions({page, pageSize, year, search}),
     }),
 
   editionYears: () =>

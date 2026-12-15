@@ -10,6 +10,7 @@ import {PageSpinner} from '@/components/ui/spinner'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {PRAYER_REQUEST_GROUP_WARNING, usePrayerRequest} from '@/hooks/use-prayer-request'
+import {useTablePaging} from '@/hooks/use-table-paging'
 import {type Group, duplicateGroup} from '@/lib/api'
 import {useCollections} from '@/lib/collections'
 import {formatDate} from '@/lib/date'
@@ -122,8 +123,7 @@ export function GroupsPage() {
   }
   const [search, setSearch] = useState('')
   const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
-  const [page, setPage] = usePersistedState('groups.page', 1)
-  const pageSize = 25
+  const {setPage, paging} = useTablePaging('groups', 25)
   const [sort, setSort] = usePersistedState<TableSort>('groups.sort', {id: 'name', desc: false})
   const [deleteTarget, setDeleteTarget] = useState<{
     id: number
@@ -211,7 +211,7 @@ export function GroupsPage() {
             getRowId={(g) => String(g.id)}
             sort={sort}
             onSortChange={setSort}
-            paging={{page, onPageChange: setPage, pageSize, noun: 'groups'}}
+            paging={{...paging, noun: 'groups'}}
             onRowClick={(group) => navigate({to: '/groups/$id', params: {id: String(group.id)}})}
             emptyMessage={
               allGroups.length === 0 ? 'No groups yet. Create one or import from CSV.' : 'No groups match your search.'

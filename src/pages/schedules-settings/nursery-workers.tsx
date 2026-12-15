@@ -6,6 +6,7 @@ import {Card, CardContent} from '@/components/ui/card'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {SearchInput} from '@/components/ui/search-input'
 import {PageSpinner} from '@/components/ui/spinner'
+import {useTablePaging} from '@/hooks/use-table-paging'
 import type {NurseryWorker} from '@/lib/nursery-api'
 import {createNurseryWorker, deleteNurseryWorker, updateNurseryWorker, updateWorkerServices} from '@/lib/nursery-api'
 import {nurseryKeys} from '@/lib/nursery-query-keys'
@@ -31,8 +32,6 @@ function shortServiceLabel(label: string): string {
     .join('')
 }
 
-const PAGE_SIZE = 25
-
 export function NurseryWorkersPane() {
   const queryClient = useQueryClient()
   const [formOpen, setFormOpen] = useState(false)
@@ -40,7 +39,7 @@ export function NurseryWorkersPane() {
   const [deleteTarget, setDeleteTarget] = useState<NurseryWorker | null>(null)
   const [search, setSearch] = useState('')
   const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
-  const [page, setPage] = useState(1)
+  const {setPage, paging} = useTablePaging('nursery-workers', 25)
 
   const {data: workers, isLoading} = useQuery(nurseryQueries.workers())
   const {data: serviceConfig} = useQuery(nurseryQueries.serviceConfig())
@@ -240,7 +239,7 @@ export function NurseryWorkersPane() {
         </CardContent>
         <DataTable
           containerClassName="overflow-x-auto border-t"
-          paging={{page: page, onPageChange: setPage, pageSize: PAGE_SIZE, noun: 'workers'}}
+          paging={{...paging, noun: 'workers'}}
           data={filtered}
           columns={columns}
           getRowId={(worker) => String(worker.id)}

@@ -16,6 +16,7 @@ import {SearchInput} from '@/components/ui/search-input'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
 import {usePersistedState} from '@/hooks/use-persisted-state'
+import {SERVER_PAGE_SIZE_OPTIONS, useTablePaging} from '@/hooks/use-table-paging'
 import {formatDate} from '@/lib/date'
 import {
   type Devotion,
@@ -194,7 +195,7 @@ export function DevotionListPage() {
   const [pipelineFilters, setPipelineFilters] = usePersistedState<string[]>('devotions.pipelineFilters', [])
   const [flaggedFilter, setFlaggedFilter] = usePersistedState('devotions.flaggedFilter', 'all')
   const [monthFilters, setMonthFilters] = usePersistedState<string[]>('devotions.monthFilters', [])
-  const [page, setPage] = usePersistedState('devotions.page', 1)
+  const {page, setPage, pageSize, paging} = useTablePaging('devotions', 50, SERVER_PAGE_SIZE_OPTIONS)
   const [hiddenColumns, setHiddenColumns] = usePersistedState<ColumnKey[]>('devotions.hiddenColumns', DEFAULT_HIDDEN)
   const isVisible = (key: ColumnKey) => ALWAYS_VISIBLE.includes(key) || !hiddenColumns.includes(key)
   const columnVisibility = Object.fromEntries(COLUMNS.map((c) => [c.key, isVisible(c.key)]))
@@ -215,6 +216,7 @@ export function DevotionListPage() {
       flagged: flaggedFilter,
       months: monthFilters,
       page,
+      pageSize,
       sort,
       sortDir,
     }),
@@ -445,7 +447,7 @@ export function DevotionListPage() {
               sort={tableSort}
               onSortChange={onSortChange}
               manualSorting
-              paging={{page, onPageChange: setPage, pageSize: 50, total: data?.total ?? 0, noun: 'devotions'}}
+              paging={{...paging, total: data?.total ?? 0, noun: 'devotions'}}
               onRowClick={(d) => navigate({to: '/devotions/$id', params: {id: String(d.id)}})}
               emptyMessage="No devotions found."
               containerClassName="overflow-x-auto border-t"

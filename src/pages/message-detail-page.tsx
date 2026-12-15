@@ -8,7 +8,7 @@ import {Input} from '@/components/ui/input'
 import {Progress} from '@/components/ui/progress'
 import {SearchInput} from '@/components/ui/search-input'
 import {InlineSpinner} from '@/components/ui/spinner'
-import {usePersistedState} from '@/hooks/use-persisted-state'
+import {type TablePaging, useTablePaging} from '@/hooks/use-table-paging'
 import {cancelMessage, createTemplate, resendFailedMessage, resumeMessage, sendNowMessage} from '@/lib/api'
 import type {TemplateVariable} from '@/lib/api'
 import {formatDateTime} from '@/lib/date'
@@ -96,8 +96,7 @@ function RecipientsCard({
   search,
   debouncedSearch,
   onSearchChange,
-  page,
-  pageSize,
+  paging,
   onPageChange,
   onErrorClick,
 }: {
@@ -105,8 +104,7 @@ function RecipientsCard({
   search: string
   debouncedSearch: string
   onSearchChange: (v: string) => void
-  page: number
-  pageSize: number
+  paging: TablePaging
   onPageChange: (fn: (p: number) => number) => void
   onErrorClick: (info: ErrorInfo) => void
 }) {
@@ -159,7 +157,7 @@ function RecipientsCard({
         data={filtered}
         columns={columns}
         getRowId={(r) => String(r.id)}
-        paging={{page, onPageChange: (p) => onPageChange(() => p), pageSize, noun: 'recipients'}}
+        paging={{...paging, noun: 'recipients'}}
         onRowClick={setSelectedRecipient}
         emptyMessage={recipients.length === 0 ? 'No recipients' : 'No recipients match your filters.'}
         containerClassName="overflow-x-auto border-t"
@@ -228,8 +226,7 @@ export function MessageDetailPage() {
   const [errorInfo, setErrorInfo] = useState<ErrorInfo | null>(null)
   const [recipientSearch, setRecipientSearch] = useState('')
   const [debouncedRecipientSearch] = useDebouncedValue(recipientSearch, {wait: 250})
-  const [page, setPage] = usePersistedState(`messageDetail.${id}.page`, 1)
-  const pageSize = 25
+  const {setPage, paging} = useTablePaging(`messageDetail.${id}`, 25)
 
   const {data: message, isLoading} = useQuery({
     ...messagesQueries.detail(id),
@@ -494,8 +491,7 @@ export function MessageDetailPage() {
             setRecipientSearch(v)
             setPage(1)
           }}
-          page={page}
-          pageSize={pageSize}
+          paging={paging}
           onPageChange={setPage}
           onErrorClick={setErrorInfo}
         />

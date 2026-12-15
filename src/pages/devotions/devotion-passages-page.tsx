@@ -12,6 +12,7 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/c
 import {PageSpinner, Spinner} from '@/components/ui/spinner'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {useProgressOperation} from '@/hooks/use-sse'
+import {useTablePaging} from '@/hooks/use-table-paging'
 import {formatDate} from '@/lib/date'
 import {
   type PoolPassage,
@@ -31,8 +32,6 @@ import {z} from 'zod'
 type FilterMode = 'all' | 'available' | 'used'
 type RecordedFilter = 'all' | 'not-recorded' | 'recorded'
 
-const PAGE_SIZE = 25
-
 const generateSchema = z.object({
   count: z
     .string()
@@ -51,7 +50,7 @@ export function DevotionPassagesPage() {
   )
   // Optional sort by planned date or assigned devotion number (sortUndefined keeps blanks at the bottom).
   const [tableSort, setTableSort] = usePersistedState<TableSort>('passages.sort', null)
-  const [page, setPage] = useState(1)
+  const {setPage, paging} = useTablePaging('devotion-passages', 25)
   const [generateOpen, setGenerateOpen] = useState(false)
   const [clearOpen, setClearOpen] = useState(false)
 
@@ -242,7 +241,7 @@ export function DevotionPassagesPage() {
               sort={tableSort}
               onSortChange={onSortChange}
               allowUnsorted
-              paging={{page, onPageChange: setPage, pageSize: PAGE_SIZE, noun: 'passages'}}
+              paging={{...paging, noun: 'passages'}}
               onRowClick={(p) => navigate({to: '/devotions/passages/$id', params: {id: String(p.id)}})}
             />
           )}

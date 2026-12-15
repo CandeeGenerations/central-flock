@@ -13,6 +13,7 @@ import {Tabs, TabsList, TabsTrigger} from '@/components/ui/tabs'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {PRAYER_REQUEST_TEMPLATE_WARNING, usePrayerRequest} from '@/hooks/use-prayer-request'
 import {useSetToggle} from '@/hooks/use-set-toggle'
+import {useTablePaging} from '@/hooks/use-table-paging'
 import {
   createGlobalVariable,
   deleteGlobalVariables,
@@ -55,8 +56,7 @@ export function TemplatesPage() {
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [sort, setSort] = useState<TableSort>({id: 'name', desc: false})
-  const [page, setPage] = useState(1)
-  const pageSize = 25
+  const {setPage, paging} = useTablePaging('templates', 25)
 
   const {data: templates, isLoading} = useQuery(templatesQueries.list(debouncedSearch))
 
@@ -245,7 +245,7 @@ export function TemplatesPage() {
                   getRowId={(t) => String(t.id)}
                   sort={sort}
                   onSortChange={setSort}
-                  paging={{page, onPageChange: setPage, pageSize, noun: 'templates'}}
+                  paging={{...paging, noun: 'templates'}}
                   onRowClick={(template, e) => {
                     if ((e.target as HTMLElement).closest('button')) return
                     navigate({to: '/templates/$id/edit', params: {id: String(template.id)}})
@@ -295,8 +295,7 @@ function VariablesTab() {
   const [editingId, setEditingId] = useState<number | null>(null)
   const [editName, setEditName] = useState('')
   const [editValue, setEditValue] = useState('')
-  const [page, setPage] = useState(1)
-  const pageSize = 25
+  const {setPage, paging} = useTablePaging('globalVariables', 25)
 
   const {data: variables, isLoading} = useQuery(globalVariablesQueries.list(debouncedSearch))
 
@@ -469,7 +468,7 @@ function VariablesTab() {
             data={sortedVariables}
             columns={variableColumns}
             getRowId={(v) => String(v.id)}
-            paging={{page, onPageChange: setPage, pageSize, noun: 'variables'}}
+            paging={{...paging, noun: 'variables'}}
             emptyMessage="No global variables yet. Add one above."
             containerClassName="overflow-x-auto border-t"
           />

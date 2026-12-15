@@ -419,7 +419,7 @@ export function DevotionBackfillPage() {
         </CardContent>
       </Card>
 
-      <Card className="py-0">
+      <Card size="sm" className="pt-0">
         <DataTable
           data={rows}
           columns={columns}

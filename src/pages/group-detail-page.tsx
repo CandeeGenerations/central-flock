@@ -11,6 +11,7 @@ import {SearchInput} from '@/components/ui/search-input'
 import {InlineSpinner} from '@/components/ui/spinner'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {PRAYER_REQUEST_GROUP_WARNING, usePrayerRequest} from '@/hooks/use-prayer-request'
+import {useTablePaging} from '@/hooks/use-table-paging'
 import {type Person, addGroupMembers, deleteGroup, exportGroupCSV, removeGroupMembers} from '@/lib/api'
 import {formatFullName} from '@/lib/format'
 import {groupsQueries} from '@/lib/queries/groups'
@@ -95,10 +96,9 @@ export function GroupDetailPage() {
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
   const [removeInactiveOpen, setRemoveInactiveOpen] = useState(false)
   const [rsvpCreateOpen, setRsvpCreateOpen] = useState(false)
-  const [membersPage, setMembersPage] = useState(1)
+  const {setPage: setMembersPage, paging: membersPaging} = useTablePaging(`groupDetail.${id}.members`, 25)
   const [membersSearch, setMembersSearch] = useState('')
   const [debouncedMembersSearch] = useDebouncedValue(membersSearch, {wait: 250})
-  const membersPageSize = 25
 
   const {data: group, isLoading} = useQuery({
     ...groupsQueries.detail(groupId),
@@ -325,7 +325,7 @@ export function GroupDetailPage() {
                 data={filteredMembers}
                 columns={columns}
                 getRowId={(m) => String(m.id)}
-                paging={{page: membersPage, onPageChange: setMembersPage, pageSize: membersPageSize, noun: 'members'}}
+                paging={{...membersPaging, noun: 'members'}}
                 onRowClick={(m) => navigate({to: '/people/$id', params: {id: String(m.id)}})}
                 emptyMessage={group.members.length === 0 ? 'No members' : 'No members match your search.'}
                 containerClassName="overflow-x-auto border-t"

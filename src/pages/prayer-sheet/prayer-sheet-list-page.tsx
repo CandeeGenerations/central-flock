@@ -10,6 +10,7 @@ import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/
 import {Label} from '@/components/ui/label'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
+import {SERVER_PAGE_SIZE_OPTIONS, useTablePaging} from '@/hooks/use-table-paging'
 import {type PrayerSheetEditionSummary, createPrayerSheetEdition, deletePrayerSheetEdition} from '@/lib/api'
 import {prayerSheetQueries} from '@/lib/queries/prayer-sheet'
 import {queryKeys} from '@/lib/query-keys'
@@ -45,7 +46,7 @@ export function PrayerSheetListPage() {
   const navigate = useNavigate({from: '/prayer-sheet/'})
   const queryClient = useQueryClient()
   const [year, setYear] = useState('all')
-  const [page, setPage] = useState(1)
+  const {page, setPage, pageSize, paging} = useTablePaging('prayerSheet.editions', 25, SERVER_PAGE_SIZE_OPTIONS)
   const [createOpenManual, setCreateOpenManual] = useState(false)
   const search = routeApi.useSearch()
   // The command palette lands here with ?new=1; derived so the dialog opens on the first render.
@@ -70,7 +71,7 @@ export function PrayerSheetListPage() {
   const {data: years} = useQuery(prayerSheetQueries.editionYears())
 
   const {data, isLoading} = useQuery(
-    prayerSheetQueries.editions({page, year: year === 'all' ? undefined : Number(year)}),
+    prayerSheetQueries.editions({page, pageSize, year: year === 'all' ? undefined : Number(year)}),
   )
 
   const create = useMutation({
@@ -203,13 +204,7 @@ export function PrayerSheetListPage() {
         </CardContent>
         <DataTable
           containerClassName="overflow-x-auto border-t"
-          paging={{
-            page,
-            onPageChange: setPage,
-            pageSize: data?.limit ?? 25,
-            total: data?.total ?? 0,
-            noun: 'editions',
-          }}
+          paging={{...paging, total: data?.total ?? 0, noun: 'editions'}}
           data={data?.items ?? []}
           columns={columns}
           getRowId={(edition) => String(edition.id)}

@@ -13,7 +13,7 @@ export const Route = createFileRoute('/_app/sermons/searches/')({
       quotesQueries.searches({
         q: readPersistedState('qsearches.q', '') || undefined,
         page: readPersistedState('qsearches.page', 1),
-        pageSize: 20,
+        pageSize: readPersistedState<number>('qsearches.size', 20),
       }),
     ),
   component: QuoteSearchesPage,

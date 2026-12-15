@@ -305,7 +305,8 @@ export function seedDatabase(db: Db, today = new Date()): void {
           number: i < 5 ? 1000 + i : 1001 + i,
           devotionType,
           guestSpeaker: devotionType === 'guest' ? (i % 8 === 3 ? 'Tyler' : 'Gabe') : null,
-          bibleReference: i === 13 || i === 17 ? refs[2] : refs[i % refs.length],
+          // #1010 is an empty-chain revisit matching two originals, so Fix chains asks which one it revisits.
+          bibleReference: i === 13 || i === 17 ? refs[2] : i === 9 ? `${refs[0]}; ${refs[4]}` : refs[i % refs.length],
           // #1005 is skipped on purpose and this revisit points back at it, so the audit and the
           // Backfill page have a missing number with a known reference to show. #1018's chain stops
           // at revisit #1014, so the audit's Fix chains has a root and an earlier revisit to add.

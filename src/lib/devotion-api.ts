@@ -247,7 +247,7 @@ export interface ChainRepair {
 
 export interface ChainRepairPlan {
   repairs: ChainRepair[]
-  skipped: {id: number; number: number; date: string; reason: string}[]
+  skipped: {id: number; number: number; date: string; reason: string; choices?: number[]; waitingOn?: number}[]
 }
 
 export function fetchChainRepairPlan(): Promise<ChainRepairPlan> {

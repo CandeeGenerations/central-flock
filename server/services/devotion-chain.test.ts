@@ -205,7 +205,18 @@ describe('planChainRepairs', () => {
     const otherOriginal = row(5, '2023-01-01', 'original')
     const ambiguous = planChainRepairs([otherOriginal, original, empty], today)
     expect(chainOf(ambiguous, 30)).toBeUndefined()
-    expect(ambiguous.skipped.map((s) => s.number)).toEqual([30])
+    expect(ambiguous.skipped.map((s) => [s.number, s.choices])).toEqual([[30, [5, 10]]])
+  })
+
+  it('never adds an empty-chain revisit to another chain, and says what it waits on', () => {
+    const a = row(5, '2023-01-01', 'original')
+    const b = row(10, '2024-01-01', 'original')
+    const unknown = row(20, '2024-06-01', 'revisit', {referencedDevotions: null})
+    const later = row(30, '2025-01-01', 'revisit', {referencedDevotions: '[10]'})
+    const plan = planChainRepairs([a, b, unknown, later], today)
+    expect(chainOf(plan, 30)).toBeUndefined()
+    expect(plan.skipped.find((s) => s.number === 30)?.waitingOn).toBe(20)
+    expect(plan.skipped.find((s) => s.number === 20)?.choices).toEqual([5, 10])
   })
 
   it('leaves a chain whose root does not exist', () => {

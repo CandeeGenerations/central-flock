@@ -3,7 +3,13 @@ import {Button} from '@/components/ui/button'
 import {Checkbox} from '@/components/ui/checkbox'
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Spinner} from '@/components/ui/spinner'
-import {type ChainRepair, type ChainRepairReason, applyChainRepairs} from '@/lib/devotion-api'
+import {
+  type ChainRepair,
+  type ChainRepairPlan,
+  type ChainRepairReason,
+  applyChainRepairs,
+  insertIntoChain,
+} from '@/lib/devotion-api'
 import {devotionsQueries} from '@/lib/queries/devotions'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
@@ -102,21 +108,7 @@ function ChainRepairDialog({onClose}: {onClose: () => void}) {
                 ))}
               </ul>
             )}
-            {plan.skipped.length > 0 && (
-              <div className="space-y-1.5">
-                <p className="text-sm font-medium">Left for you ({plan.skipped.length})</p>
-                <ul className="space-y-1 text-sm text-muted-foreground">
-                  {plan.skipped.map((s) => (
-                    <li key={s.id}>
-                      <Link to="/devotions/$id" params={{id: String(s.id)}} className="text-primary hover:underline">
-                        #{pad3(s.number)}
-                      </Link>{' '}
-                      {s.reason}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+            <SkippedList skipped={plan.skipped} />
           </div>
         )}
 
@@ -183,5 +175,84 @@ function RepairRow({
         </div>
       </div>
     </li>
+  )
+}
+
+/**
+ * What the repair leaves for a person. Revisits whose empty chain matches several originals get a button per
+ * original; picking one sets the chain and the plan is made again. Revisits waiting on those are counted, not
+ * listed, since they clear on their own once the pick is made.
+ */
+function SkippedList({skipped}: {skipped: ChainRepairPlan['skipped']}) {
+  const qc = useQueryClient()
+  const pick = useMutation({
+    mutationFn: ({id, original}: {id: number; original: number}) => insertIntoChain(id, [original]),
+    onSuccess: (_data, {id, original}) => {
+      qc.invalidateQueries({queryKey: queryKeys.devotionAudit})
+      qc.invalidateQueries({queryKey: queryKeys.devotion(id)})
+      qc.invalidateQueries({queryKey: queryKeys.devotionChainAudit(id)})
+      toast.success(`Chain set to #${pad3(original)}`)
+    },
+    onError: (err) => toast.error(err instanceof Error ? err.message : 'Failed to set the chain'),
+  })
+
+  const picks = skipped.filter((s) => s.choices && s.choices.length > 0)
+  const waiting = skipped.filter((s) => s.waitingOn != null)
+  const others = skipped.filter((s) => !s.choices?.length && s.waitingOn == null)
+  if (skipped.length === 0) return null
+
+  return (
+    <div className="space-y-3">
+      {picks.length > 0 && (
+        <div className="space-y-1.5">
+          <p className="text-sm font-medium">Pick the original ({picks.length})</p>
+          <p className="text-xs text-muted-foreground">
+            These revisits have an empty chain and their verses match more than one original.
+            {waiting.length > 0 &&
+              ` ${waiting.length} later revisit${waiting.length === 1 ? '' : 's'} match${waiting.length === 1 ? 'es' : ''} them too and will be fixed once these are set.`}
+          </p>
+          <ul className="divide-y rounded-md border">
+            {picks.map((s) => (
+              <li key={s.id} className="flex flex-wrap items-center gap-2 p-3 text-sm">
+                <Link
+                  to="/devotions/$id"
+                  params={{id: String(s.id)}}
+                  className="font-medium text-primary hover:underline"
+                >
+                  #{pad3(s.number)}
+                </Link>
+                <span className="text-muted-foreground">revisits</span>
+                {s.choices!.map((n) => (
+                  <Button
+                    key={n}
+                    size="sm"
+                    variant="outline"
+                    disabled={pick.isPending}
+                    onClick={() => pick.mutate({id: s.id, original: n})}
+                  >
+                    #{pad3(n)}
+                  </Button>
+                ))}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {others.length > 0 && (
+        <div className="space-y-1.5">
+          <p className="text-sm font-medium">Left for you ({others.length})</p>
+          <ul className="space-y-1 text-sm text-muted-foreground">
+            {others.map((s) => (
+              <li key={s.id}>
+                <Link to="/devotions/$id" params={{id: String(s.id)}} className="text-primary hover:underline">
+                  #{pad3(s.number)}
+                </Link>{' '}
+                {s.reason}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
   )
 }

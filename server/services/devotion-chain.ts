@@ -866,7 +866,16 @@ export type ChainRepair = {
 }
 
 /** A revisit the repair leaves for a person, and why. */
-export type ChainRepairSkip = {id: number; number: number; date: string; reason: string}
+export type ChainRepairSkip = {
+  id: number
+  number: number
+  date: string
+  reason: string
+  /** For an empty chain with several possible originals: the originals to pick from. */
+  choices?: number[]
+  /** The empty-chain revisit this one waits on: it clears once that one's chain is set. */
+  waitingOn?: number
+}
 
 const MAX_REPAIR_PASSES = 10
 
@@ -886,6 +895,7 @@ export function planChainRepairs(all: ChainRow[], today: string): {repairs: Chai
   const original = new Map(all.map((d) => [d.number, parseChain(d.referencedDevotions)]))
   const reasons = new Map<number, Map<number, ChainRepairReason>>()
   const skipped = new Map<number, ChainRepairSkip>()
+  const waitingOn = new Map<number, number>()
 
   const revisits = all
     .filter((d) => d.devotionType === 'revisit')
@@ -917,19 +927,24 @@ export function planChainRepairs(all: ChainRow[], today: string): {repairs: Chai
         if (!reasons.get(d.number)!.has(n)) reasons.get(d.number)!.set(n, reason)
       }
       skipped.delete(d.number)
+      waitingOn.delete(d.number)
 
       if (chain.length === 0) {
         // Seed an empty chain only when its verse matches agree on one original.
         if (!d.bibleReference) continue
-        const priors = missingPriors(d, verseIndex, work, false).filter((e) => usable(d, e.number, ignores))
+        // A revisit with an empty chain of its own has no lineage yet, so it can't vouch for one.
+        const priors = missingPriors(d, verseIndex, work, false).filter(
+          (e) => usable(d, e.number, ignores) && rootOf(e.number) != null,
+        )
         if (priors.length === 0) continue
-        const roots = new Set(priors.map((e) => rootOf(e.number)))
-        if (roots.size !== 1 || roots.has(null)) {
+        const roots = [...new Set(priors.map((e) => rootOf(e.number)!))].sort((a, b) => a - b)
+        if (roots.length !== 1) {
           skipped.set(d.number, {
             id: d.id,
             number: d.number,
             date: d.date,
-            reason: 'Empty chain; its verses match more than one original',
+            reason: `Empty chain; its verses match ${roots.length} originals. Pick the one it revisits`,
+            choices: roots,
           })
           continue
         }
@@ -970,7 +985,10 @@ export function planChainRepairs(all: ChainRow[], today: string): {repairs: Chai
         if (d.bibleReference && verseKeysOf(d.bibleReference).size > 0) {
           const withChain = {...d, referencedDevotions: JSON.stringify(chain)}
           for (const e of missingPriors(withChain, verseIndex, work, false)) {
-            if (usable(d, e.number, ignores)) add(e.number, 'verse')
+            if (!usable(d, e.number, ignores)) continue
+            // An empty-chain revisit would become this chain's root; it waits until its own chain is set.
+            if (rootOf(e.number) == null) waitingOn.set(d.number, e.number)
+            else add(e.number, 'verse')
           }
         }
       }
@@ -982,6 +1000,18 @@ export function planChainRepairs(all: ChainRow[], today: string): {repairs: Chai
       }
     }
     if (!changed) break
+  }
+
+  for (const [number, blocker] of waitingOn) {
+    if (skipped.has(number) || rootOf(blocker) != null) continue
+    const d = work.get(number)!
+    skipped.set(number, {
+      id: d.id,
+      number,
+      date: d.date,
+      reason: `Also matches revisit #${blocker}, whose chain is empty; set #${blocker}'s chain first`,
+      waitingOn: blocker,
+    })
   }
 
   const repairs: ChainRepair[] = []

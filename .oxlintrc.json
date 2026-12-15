@@ -84,7 +84,16 @@
               },
               {
                 "name": "lucide-react",
-                "importNames": ["Loader2", "LoaderCircle"],
+                "importNames": [
+                  "Loader",
+                  "Loader2",
+                  "Loader2Icon",
+                  "LoaderCircle",
+                  "LoaderCircleIcon",
+                  "LoaderIcon",
+                  "LoaderPinwheel",
+                  "LoaderPinwheelIcon"
+                ],
                 "message": "Loading indicators are Spinner, PageSpinner or InlineSpinner from @/components/ui/spinner."
               },
               {

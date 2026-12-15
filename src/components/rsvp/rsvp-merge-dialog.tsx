@@ -141,7 +141,7 @@ function MergeFlow({
             Cancel
           </Button>
           <Button onClick={handleNextFromTarget} disabled={previewing || !targetId}>
-            {previewing ? <Spinner className="h-4 w-4 mr-1" /> : null}
+            {previewing ? <Spinner size="sm" className="mr-1" /> : null}
             Next →
           </Button>
         </DialogFooter>
@@ -367,7 +367,7 @@ function ConfirmStep({
           ← Back
         </Button>
         <Button variant="destructive" onClick={onCommit} disabled={committing}>
-          {committing ? <Spinner className="h-4 w-4 mr-1" /> : null}
+          {committing ? <Spinner size="sm" className="mr-1" /> : null}
           Merge
         </Button>
       </DialogFooter>

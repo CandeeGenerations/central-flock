@@ -1,5 +1,6 @@
 import {Input} from '@/components/ui/input'
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover'
+import {InlineSpinner} from '@/components/ui/spinner'
 import {specialsQueries} from '@/lib/queries/specials'
 import type {HymnRow} from '@/lib/specials-api'
 import {cn} from '@/lib/utils'
@@ -179,7 +180,11 @@ export function SongPicker({songTitle, hymnId, onChange, className}: SongPickerP
           </div>
           <div className="max-h-72 overflow-y-auto overscroll-contain p-1.5">
             {options.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-3">{allHymns ? 'No matches' : 'Loading...'}</p>
+              allHymns ? (
+                <p className="text-sm text-muted-foreground text-center py-3">No matches</p>
+              ) : (
+                <InlineSpinner className="justify-center p-0 py-3 text-sm" />
+              )
             ) : (
               options.map((opt, i) => {
                 const selected =

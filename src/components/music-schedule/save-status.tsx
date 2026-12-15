@@ -21,7 +21,7 @@ export function SaveStatus({status, onRetry}: {status: AutosaveStatus; onRetry: 
   if (status === 'saving')
     return (
       <span className="text-muted-foreground flex items-center gap-1 text-xs">
-        <Spinner className="h-3.5 w-3.5 text-current" />
+        <Spinner size="sm" tone="current" className="h-3.5 w-3.5" />
         Saving…
       </span>
     )

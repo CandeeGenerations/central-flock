@@ -338,8 +338,8 @@ export function ContactsImportPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <Spinner size="lg" />
-        <span className="ml-3 text-muted-foreground">Loading contacts from macOS...</span>
+        <Spinner size="lg" className="h-12 w-12" />
+        <span className="ml-3 text-muted-foreground">Loading contacts from macOS…</span>
       </div>
     )
   }

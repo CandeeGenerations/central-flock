@@ -905,7 +905,7 @@ export function DevotionDetailPage() {
                       <Button variant="outline" size="sm" onClick={handleGenerate} disabled={genState.isRunning}>
                         {genState.isRunning ? (
                           <>
-                            <Spinner size="sm" className="text-current mr-1.5" />
+                            <Spinner size="sm" tone="current" className="mr-1.5" />
                             Generating...
                           </>
                         ) : (
@@ -1072,7 +1072,7 @@ export function DevotionDetailPage() {
                           }
                         >
                           {insertChainMutation.isPending ? (
-                            <Spinner size="sm" className="text-current mr-1.5" />
+                            <Spinner size="sm" tone="current" className="mr-1.5" />
                           ) : (
                             <Sparkles className="h-4 w-4 mr-1.5" />
                           )}
@@ -1174,7 +1174,7 @@ export function DevotionDetailPage() {
                                 onClick={() => insertChainMutation.mutate([d.number])}
                               >
                                 {insertChainMutation.isPending && insertChainMutation.variables?.includes(d.number) ? (
-                                  <Spinner className="h-3 w-3 text-current mr-1" />
+                                  <Spinner size="sm" tone="current" className="h-3 w-3 mr-1" />
                                 ) : null}
                                 Add to chain
                               </Button>

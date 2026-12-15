@@ -318,6 +318,30 @@ export function seedDatabase(db: Db, today = new Date()): void {
         })
         .run()
     }
+    // Ed's guest devotionals: #991 is marked as a re-air of #990, #992 airs the same verse a year
+    // after #991 and #993's subcode names #991, so the audit suggests both as Possible Guest Re-airs.
+    for (const [number, daysAgo, guestNumber, bibleReference, subcode, referencedDevotions] of [
+      [990, 760, 1, 'Psalm 46:1', null, null],
+      [991, 395, 2, 'Psalm 46:1', null, '[990]'],
+      [992, 30, 3, 'Psalm 46:1', null, null],
+      [993, 25, 4, 'Psalm 46:1-3', '#991', null],
+    ] as const) {
+      tx.insert(schema.devotions)
+        .values({
+          date: isoDate(new Date(today.getTime() - daysAgo * 86400_000)),
+          number,
+          devotionType: 'guest',
+          guestSpeaker: 'Ed',
+          guestNumber,
+          bibleReference,
+          subcode,
+          referencedDevotions,
+          title: `Example devotion ${number}`,
+          produced: true,
+          youtube: true,
+        })
+        .run()
+    }
     tx.insert(schema.generatedPassages)
       .values(
         [

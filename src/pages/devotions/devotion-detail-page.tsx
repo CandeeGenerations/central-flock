@@ -170,14 +170,16 @@ function formToPayload(form: DevotionForm): Partial<Devotion> {
     subcode: form.subcode || null,
     guestSpeaker: form.devotionType === 'guest' ? form.guestSpeaker || null : null,
     guestNumber: form.devotionType === 'guest' && form.guestNumber ? Number(form.guestNumber) : null,
-    referencedDevotions: form.referencedDevotions
-      ? JSON.stringify(
-          form.referencedDevotions
-            .split(',')
-            .map((s) => Number(s.trim()))
-            .filter(Boolean),
-        )
-      : null,
+    // Revisits, and guests aired again, name the earlier airings; other types have none.
+    referencedDevotions:
+      form.referencedDevotions && (form.devotionType === 'revisit' || form.devotionType === 'guest')
+        ? JSON.stringify(
+            form.referencedDevotions
+              .split(',')
+              .map((s) => Number(s.trim()))
+              .filter(Boolean),
+          )
+        : null,
     bibleReference: form.bibleReference || null,
     title: form.title || null,
     talkingPoints: form.talkingPoints || null,
@@ -500,9 +502,10 @@ export function DevotionDetailPage() {
     }
   })()
 
+  const isGuestReair = form.devotionType === 'guest' && chainNumbers.length > 0
   const {data: chainDevotions} = useQuery({
     ...devotionsQueries.chain(chainNumbers),
-    enabled: isRevisit && chainNumbers.length > 0,
+    enabled: (isRevisit || isGuestReair) && chainNumbers.length > 0,
   })
 
   const {data: chainAudit} = useQuery({...devotionsQueries.chainAudit(id ?? 0), enabled: isRevisit && !!id})
@@ -614,7 +617,7 @@ export function DevotionDetailPage() {
   }
 
   const showChainAudit = isRevisit && !!chainAudit && (chainAudit.missing.length > 0 || chainAudit.ignored.length > 0)
-  const showRevisitChain = isRevisit && chainNumbers.length > 0
+  const showRevisitChain = (isRevisit || isGuestReair) && chainNumbers.length > 0
   const showScriptureUsage = scriptureDevotions.length > 0
   const hasSideColumn = showChainAudit || showRevisitChain || showScriptureUsage
 
@@ -863,6 +866,18 @@ export function DevotionDetailPage() {
                     </devForm.AppField>
                   </div>
                 )}
+                {form.devotionType === 'guest' && (
+                  <div className="md:col-span-3">
+                    <devForm.AppField name="referencedDevotions">
+                      {(field) => (
+                        <field.TextField
+                          label="Re-air of (optional)"
+                          placeholder="Earlier airings by this speaker, nearest first, e.g. 1981, 1616"
+                        />
+                      )}
+                    </devForm.AppField>
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1089,7 +1104,7 @@ export function DevotionDetailPage() {
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                      Revisit Chain
+                      {isGuestReair ? 'Earlier Airings' : 'Revisit Chain'}
                       <Badge variant="secondary">{chainNumbers.length}</Badge>
                     </CardTitle>
                   </CardHeader>

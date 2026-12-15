@@ -2,6 +2,7 @@ import {describe, expect, it} from 'vitest'
 
 import {
   type ChainRow,
+  auditGuestReairs,
   buildDevotionAudit,
   chainAuditStatuses,
   chainHoldsTogether,
@@ -282,5 +283,105 @@ describe('chainHoldsTogether', () => {
   it('refuses one that ends at a revisit or a missing number', () => {
     expect(chainHoldsTogether([20], byNum([o, r]))).toBe(false)
     expect(chainHoldsTogether([99], byNum([o]))).toBe(false)
+  })
+})
+
+describe('auditGuestReairs', () => {
+  function guest(number: number, date: string, guestSpeaker: string, extra: Partial<Record<string, unknown>> = {}) {
+    return {
+      ...row(number, date, 'guest'),
+      guestSpeaker,
+      guestNumber: number,
+      subcode: null as string | null,
+      bibleReference: 'Psalm 46:1' as string | null,
+      ...extra,
+    }
+  }
+
+  it('suggests the nearest earlier airing of the same verse by the same speaker, with its chain', () => {
+    const first = guest(1, '2023-01-10', 'Ed')
+    const second = guest(2, '2024-01-08', 'Ed', {referencedDevotions: '[1]'})
+    const third = guest(3, '2025-01-12', 'Ed')
+    const {possibleGuestReairs, guestReairIssues} = auditGuestReairs([first, second, third])
+    expect(guestReairIssues).toEqual([])
+    expect(possibleGuestReairs.map((p) => [p.number, p.candidate.number, p.reason, p.proposedChain])).toEqual([
+      [3, 2, 'same-verse', [2, 1]],
+    ])
+  })
+
+  it('needs the same speaker and the same verses, at any gap', () => {
+    const rows = [
+      guest(1, '2023-01-10', 'Ed'),
+      guest(2, '2024-01-10', 'Gabe'), // another speaker
+      guest(3, '2024-01-11', 'Ed', {bibleReference: 'Psalm 46:1-2'}), // more verses
+      {...row(5, '2022-01-10', 'original'), guestSpeaker: null, guestNumber: null, subcode: null},
+    ]
+    expect(auditGuestReairs(rows).possibleGuestReairs).toEqual([])
+    const soon = guest(4, '2023-01-12', 'Ed')
+    const found = auditGuestReairs([...rows, soon]).possibleGuestReairs
+    expect(found.map((p) => [p.number, p.candidate.number, p.daysLater])).toEqual([[4, 1, 2]])
+  })
+
+  it('follows a subcode naming the earlier airing, and leaves out dismissed ones', () => {
+    const first = guest(1, '2022-03-01', 'Tyler', {bibleReference: 'John 1:1'})
+    const named = guest(2, '2024-07-01', 'Tyler', {subcode: '#1', bibleReference: 'John 1:1-2'})
+    const dismissed = guest(3, '2023-03-02', 'Tyler', {bibleReference: 'John 1:1', chainIgnores: '[1]'})
+    const {possibleGuestReairs} = auditGuestReairs([first, named, dismissed])
+    expect(possibleGuestReairs.map((p) => [p.number, p.candidate.number, p.reason])).toEqual([[2, 1, 'subcode']])
+  })
+
+  it('reports re-air chains that point at the wrong devotionals', () => {
+    const o = {...row(1, '2022-01-01', 'original'), guestSpeaker: null, guestNumber: null, subcode: null}
+    const a = guest(2, '2022-02-01', 'Ed')
+    const b = guest(3, '2023-02-01', 'Ed', {referencedDevotions: '[2]'})
+    const rows = [
+      o,
+      a,
+      b,
+      guest(10, '2024-01-01', 'Ed', {referencedDevotions: '[99]'}),
+      guest(11, '2024-01-02', 'Ed', {referencedDevotions: '[1]'}),
+      guest(12, '2024-01-03', 'Ed', {referencedDevotions: '[2,3]'}),
+      guest(13, '2024-01-04', 'Ed', {referencedDevotions: '[3]'}),
+      guest(14, '2024-01-05', 'Ed', {referencedDevotions: '[2]', bibleReference: 'John 3:16'}),
+      guest(15, '2024-01-06', 'Ed', {referencedDevotions: '[3,2]'}),
+    ]
+    const issues = auditGuestReairs(rows).guestReairIssues.map((i) => [i.number, i.issueType])
+    expect(issues).toEqual([
+      [14, 'verse-mismatch'],
+      [13, 'root-is-reair'],
+      [12, 'out-of-order'],
+      [11, 'not-same-speaker'],
+      [10, 'not-found'],
+    ])
+  })
+
+  it('counts both lists as audit issues', () => {
+    const base = {
+      subcode: null,
+      guestSpeaker: 'Ed',
+      guestNumber: 1,
+      songName: null,
+      title: null,
+      talkingPoints: null,
+      youtubeDescription: null,
+      facebookDescription: null,
+      podcastDescription: null,
+      produced: false,
+      rendered: false,
+      youtube: false,
+      facebookInstagram: false,
+      podcast: false,
+      notes: null,
+      flagged: false,
+      createdAt: '',
+      updatedAt: '',
+    }
+    const all = [
+      {...base, ...row(1, '2024-01-01', 'guest')},
+      {...base, ...row(2, '2024-01-02', 'guest', {referencedDevotions: '[99]'}), guestNumber: 2},
+    ]
+    const audit = buildDevotionAudit(all, '2025-01-01')
+    expect(audit.guestReairIssues.map((i) => i.number)).toEqual([2])
+    expect(audit.issueCount).toBe(1)
   })
 })

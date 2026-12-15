@@ -7,9 +7,11 @@ import {Checkbox} from '@/components/ui/checkbox'
 import {DataTable, type TableSort, dataTableColumns} from '@/components/ui/data-table'
 import {DatePicker} from '@/components/ui/date-time-picker'
 import {Input} from '@/components/ui/input'
+import {type PageSize} from '@/components/ui/pagination'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner, Spinner} from '@/components/ui/spinner'
 import {Tooltip, TooltipContent, TooltipTrigger} from '@/components/ui/tooltip'
+import {usePersistedState} from '@/hooks/use-persisted-state'
 import {
   type BackfillCandidate,
   type BackfillRowInput,
@@ -59,6 +61,7 @@ interface Row {
 }
 
 const EMPTY: RowState = {lookup: 'idle', suggest: 'idle'}
+const PAGE_SIZES: PageSize[] = [25, 50, 100, 'all']
 
 function toRow(candidate: BackfillCandidate, state: RowState = EMPTY): Row {
   const date = state.date ?? state.video?.date ?? ''
@@ -95,7 +98,8 @@ export function DevotionBackfillPage() {
   const {data: candidates, isLoading} = useQuery({...devotionsQueries.backfill(), refetchOnMount: 'always'})
   const [states, setStates] = useState<Record<number, RowState>>({})
   const [running, setRunning] = useState<'find' | 'suggest' | null>(null)
-  const [page, setPage] = useState(1)
+  const [page, setPage] = usePersistedState('devotion-backfill-page', 1)
+  const [size, setSize] = usePersistedState<PageSize>('devotion-backfill-size', 50)
   // Newest gaps first: the ones most likely to still have their notes around.
   const [sort, setSort] = useState<TableSort>({id: 'number', desc: true})
 
@@ -401,7 +405,17 @@ export function DevotionBackfillPage() {
           onSortChange={setSort}
           containerClassName="overflow-x-auto"
           emptyMessage="No missing devotion numbers."
-          paging={{page, onPageChange: setPage, pageSize: 50, noun: 'missing numbers'}}
+          paging={{
+            page,
+            onPageChange: setPage,
+            pageSize: size,
+            noun: 'missing numbers',
+            sizeOptions: PAGE_SIZES,
+            onPageSizeChange: (s) => {
+              setSize(s)
+              setPage(1)
+            },
+          }}
         />
       </Card>
       {confirmDialog}

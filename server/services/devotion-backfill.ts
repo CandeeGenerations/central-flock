@@ -175,7 +175,8 @@ export function parseWatchPage(html: string): {
     html.match(/"publishDate":"(\d{4}-\d{2}-\d{2})/)?.[1] ??
     html.match(/itemprop="(?:datePublished|uploadDate)" content="(\d{4}-\d{2}-\d{2})/)?.[1] ??
     null
-  const hasPlayer = html.includes('"playabilityStatus"')
+  // A bot check ("Sign in to confirm you're not a bot") still has player data, but no captions in it.
+  const hasPlayer = /"playabilityStatus":\{"status":"OK"/.test(html)
   return {description, publishDate, hasCaptions: hasPlayer ? html.includes('"captionTracks"') : null}
 }
 

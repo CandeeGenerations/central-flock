@@ -134,9 +134,7 @@ export function DevotionBackfillPage() {
 
   async function suggestAll() {
     setRunning('suggest')
-    const todo = rows.filter(
-      (r) => r.state.video && !r.bibleReference && r.state.suggest !== 'done' && r.state.video.hasCaptions !== false,
-    )
+    const todo = rows.filter((r) => r.state.video && !r.bibleReference && r.state.suggest !== 'done')
     await inBatches(todo, 3, (r) => suggest(r.candidate.number, r.state.video!.videoId))
     setRunning(null)
   }

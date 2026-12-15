@@ -93,7 +93,7 @@ describe('YouTube page parsing', () => {
   it('reads the description, publish date and captions from a watch page', () => {
     const html =
       '"shortDescription":"From the Shepherd to the Sheep #revisited\\n\\n#250 - December 3, 2020",' +
-      '"publishDate":"2020-12-03T03:00:02-08:00","playabilityStatus":{},"captionTracks":[]'
+      '"publishDate":"2020-12-03T03:00:02-08:00","playabilityStatus":{"status":"OK"},"captionTracks":[]'
     expect(parseWatchPage(html)).toEqual({
       description: 'From the Shepherd to the Sheep #revisited\n\n#250 - December 3, 2020',
       publishDate: '2020-12-03',

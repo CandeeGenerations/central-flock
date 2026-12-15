@@ -817,7 +817,8 @@ export function MessageHistoryPage() {
             value={activeTab}
             onValueChange={(v) => setActiveTab(v as 'sent' | 'scheduled' | 'drafts' | 'upcoming')}
           >
-            <TabsList className="w-full">
+            {/* Four tabs with counts don't fit one row on a phone, so they wrap into a 2x2 grid below `sm` */}
+            <TabsList className="grid w-full grid-cols-2 gap-1 rounded-2xl group-data-horizontal/tabs:h-auto sm:flex sm:gap-0 sm:rounded-full sm:group-data-horizontal/tabs:h-9">
               <TabsTrigger value="sent">
                 Sent
                 {sentMessages && sentMessages.length > 0 && (

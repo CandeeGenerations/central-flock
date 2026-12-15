@@ -111,7 +111,7 @@ export function DatePicker({value, onChange, placeholder = 'Pick a date...'}: Da
             }
           }}
           placeholder={placeholder}
-          className="h-9 w-full min-w-0 rounded-3xl border border-transparent bg-input/50 pl-3 pr-16 py-1 text-sm transition-[color,box-shadow,background-color] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
+          className="h-9 w-full min-w-0 rounded-3xl border border-transparent bg-field pl-3 pr-16 py-1 text-sm transition-[color,box-shadow,background-color] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
         />
         <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
           {value && (
@@ -211,7 +211,7 @@ export function DateTimePicker({value, onChange, placeholder = 'Pick a date & ti
           <button
             type="button"
             className={cn(
-              'flex w-full items-center gap-1.5 rounded-3xl border border-transparent bg-input/50 px-3 py-2 text-sm whitespace-nowrap transition-[color,box-shadow,background-color] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 h-9 cursor-pointer',
+              'flex w-full items-center gap-1.5 rounded-3xl border border-transparent bg-field px-3 py-2 text-sm whitespace-nowrap transition-[color,box-shadow,background-color] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 h-9 cursor-pointer',
               !value && 'text-muted-foreground',
               value && 'pr-8',
             )}

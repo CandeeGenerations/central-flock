@@ -1,7 +1,7 @@
 import {DeferredChart} from '@/components/deferred-chart'
 import {HotkeyLabel} from '@/components/hotkey-label'
 import {Button} from '@/components/ui/button'
-import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
+import {Card, CardAction, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {DATE_RANGE_PRESETS, DateRangePicker, type DateRange as PickedRange} from '@/components/ui/date-range-picker'
 import {PageSpinner} from '@/components/ui/spinner'
 import {usePersistedState} from '@/hooks/use-persisted-state'
@@ -306,12 +306,14 @@ export function DashboardPage() {
 
       {/* Row 3 — Messages Over Time (area chart with date picker) */}
       <Card>
-        <CardHeader className="flex-col sm:flex-row items-start sm:items-center justify-between gap-2 space-y-0">
+        <CardHeader className="items-center">
           <CardTitle className="flex items-center gap-2">
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
             Messages Over Time
           </CardTitle>
-          <DateRangePicker value={range} onChange={setRange} />
+          <CardAction className="self-center">
+            <DateRangePicker value={range} onChange={setRange} />
+          </CardAction>
         </CardHeader>
         <CardContent>
           {overTimeData.length === 0 ? (

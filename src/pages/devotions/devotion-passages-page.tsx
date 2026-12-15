@@ -293,7 +293,7 @@ const passageColumns = column.columns([
   column.display({
     id: 'title',
     header: 'Title',
-    meta: {cellClassName: 'font-medium max-w-48'},
+    meta: {cellClassName: 'font-medium whitespace-normal min-w-64 max-w-md'},
     cell: ({row}) => (
       <>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -301,7 +301,11 @@ const passageColumns = column.columns([
           <PassageSourceBadge source={row.original.source} />
           <PassageWarningBadge warnings={row.original.warnings} />
         </div>
-        {row.original.notes && <div className="text-xs text-muted-foreground font-normal">{row.original.notes}</div>}
+        {row.original.notes && (
+          <div className="mt-0.5 line-clamp-2 text-xs text-muted-foreground font-normal" title={row.original.notes}>
+            {row.original.notes}
+          </div>
+        )}
       </>
     ),
   }),

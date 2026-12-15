@@ -4,6 +4,16 @@ Each release lists the `feat`, `fix`, `perf` and `revert` commits that reached `
 before. The Release workflow (`.github/workflows/release.yaml`) writes these entries; see
 RUNBOOK.md → Releasing.
 
+## [1.7.0](https://github.com/CandeeGenerations/central-flock/compare/v1.6.1...v1.7.0) (2026-12-15)
+
+### Features
+
+* backfill missing devotions from their YouTube uploads ([#171](https://github.com/CandeeGenerations/central-flock/issues/171)) ([d393bf9](https://github.com/CandeeGenerations/central-flock/commit/d393bf93a2326fd86b69e7257907ef047498f1bf))
+
+### Bug Fixes
+
+* **staging:** keep staging's own passkeys and sessions across the nightly refresh ([#170](https://github.com/CandeeGenerations/central-flock/issues/170)) ([0cb79c6](https://github.com/CandeeGenerations/central-flock/commit/0cb79c6eb643a81e3ce0772926e39be6632262b4))
+
 ## [1.6.1](https://github.com/CandeeGenerations/central-flock/compare/v1.6.0...v1.6.1) (2026-12-14)
 
 ### Bug Fixes

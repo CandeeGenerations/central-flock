@@ -1375,7 +1375,7 @@ function MessageComposePage() {
                                       <button
                                         type="button"
                                         className={cn(
-                                          'flex w-full items-center gap-1.5 rounded-3xl border border-transparent bg-input/50 px-3 py-2 text-sm whitespace-nowrap transition-[color,box-shadow,background-color] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 h-9 cursor-pointer',
+                                          'flex w-full items-center gap-1.5 rounded-3xl border border-transparent bg-field px-3 py-2 text-sm whitespace-nowrap transition-[color,box-shadow,background-color] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 h-9 cursor-pointer',
                                           !dateValues[v.name] && 'text-muted-foreground',
                                         )}
                                       >
@@ -1756,7 +1756,7 @@ function VariableDropdown({
   const [open, setOpen] = useState(defaultOpen)
 
   return (
-    <div className="rounded-3xl bg-input/50 ring-1 ring-foreground/5 dark:ring-foreground/10 overflow-hidden">
+    <div className="rounded-3xl bg-field ring-1 ring-foreground/5 dark:ring-foreground/10 overflow-hidden">
       <button
         type="button"
         className="flex items-center gap-2 w-full px-4 py-2.5 text-sm font-medium hover:bg-foreground/5 transition-colors cursor-pointer"

@@ -219,13 +219,16 @@ export async function lookupBackfillVideo(number: unknown): Promise<BackfillVide
 export async function suggestBackfillReference(videoId: unknown) {
   if (typeof videoId !== 'string' || !/^[A-Za-z0-9_-]{11}$/.test(videoId))
     throw new HttpError(400, 'videoId is required')
+  // YouTube hides captions from data-centre servers (Railway included) behind a bot check, and the
+  // library reports that as "Transcript is disabled". Say what happened instead.
   let transcript
   try {
     transcript = await YoutubeTranscript.fetchTranscript(videoId)
-  } catch (err) {
-    throw new HttpError(422, `No transcript for this video. ${err instanceof Error ? err.message : ''}`.trim())
+  } catch {
+    transcript = null
   }
-  if (!transcript || transcript.length === 0) throw new HttpError(422, 'No transcript for this video')
+  if (!transcript || transcript.length === 0)
+    throw new HttpError(422, "YouTube didn't share this video's captions with the server")
   const text = transcript
     .map((entry) => {
       const seconds = Math.floor(entry.offset / 1000)

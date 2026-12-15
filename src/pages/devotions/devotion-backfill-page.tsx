@@ -288,15 +288,30 @@ export function DevotionBackfillPage() {
               </Badge>
             ) : state.suggest === 'loading' ? (
               <Spinner size="sm" />
+            ) : state.suggest === 'error' && !bibleReference ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    className="text-destructive"
+                    onClick={() => suggest(candidate.number, state.video!.videoId)}
+                  >
+                    <AlertTriangle className="h-3 w-3" />
+                    No transcript
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{state.suggestError} Click to try again, or type the reference.</TooltipContent>
+              </Tooltip>
             ) : state.video && !bibleReference ? (
               <Button
                 variant="ghost"
                 size="icon-xs"
                 aria-label="Suggest from transcript"
-                title={state.suggestError ?? 'Suggest from transcript'}
+                title="Suggest from transcript"
                 onClick={() => suggest(candidate.number, state.video!.videoId)}
               >
-                <Sparkles className={state.suggest === 'error' ? 'h-3 w-3 text-destructive' : 'h-3 w-3'} />
+                <Sparkles className="h-3 w-3" />
               </Button>
             ) : null}
           </div>

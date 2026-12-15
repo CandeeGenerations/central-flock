@@ -1,4 +1,4 @@
-import {ConfirmDialog} from '@/components/confirm-dialog'
+import {ConfirmDialog, useConfirm} from '@/components/confirm-dialog'
 import {ScanCaptureDialog} from '@/components/music-schedule/scan-capture-dialog'
 import {PageHeader} from '@/components/page-header'
 import {Badge} from '@/components/ui/badge'
@@ -42,6 +42,7 @@ function nextFreeSunday(taken: Set<string>): string {
 }
 
 export function MusicSchedulesListPage() {
+  const {confirm, dialog: confirmDialog} = useConfirm()
   const navigate = useNavigate({from: '/schedules/music/'})
   const queryClient = useQueryClient()
   const [openManual, setOpenManual] = useState(false)
@@ -219,6 +220,7 @@ export function MusicSchedulesListPage() {
 
   return (
     <div className="space-y-4 p-4 md:p-6">
+      {confirmDialog}
       <PageHeader
         title="Music Schedule"
         primary={{label: 'New Week', icon: Plus, onClick: openDialog}}
@@ -257,7 +259,12 @@ export function MusicSchedulesListPage() {
                   variant="ghost"
                   aria-label="Discard review"
                   onClick={() => {
-                    if (confirm('Discard this scan? Its photos are deleted.')) discard.mutate(sc.id)
+                    confirm({
+                      title: 'Discard this scan?',
+                      description: 'Its photos are deleted.',
+                      confirmLabel: 'Discard',
+                      onConfirm: () => discard.mutate(sc.id),
+                    })
                   }}
                 >
                   <Trash2 className="h-4 w-4" />

@@ -1,3 +1,4 @@
+import {useConfirm} from '@/components/confirm-dialog'
 import {useAppForm} from '@/components/form/app-form'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
@@ -26,6 +27,7 @@ const EMPTY: ThemeFields = {
 // chorus is typed once and an old edition re-exports with the theme it was
 // printed with rather than the current one.
 export function SundaySchoolThemesPane() {
+  const {confirm, dialog: confirmDialog} = useConfirm()
   const queryClient = useQueryClient()
   const {data: themes, isLoading} = useQuery(workersNotesQueries.themes())
   // Selection is derived rather than stored, so it can't go stale when the
@@ -78,6 +80,7 @@ export function SundaySchoolThemesPane() {
   if (selected) {
     return (
       <div className="space-y-4">
+        {confirmDialog}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="icon" onClick={() => setPickedYear(-1)}>
@@ -90,12 +93,12 @@ export function SundaySchoolThemesPane() {
             size="sm"
             disabled={remove.isPending}
             onClick={() => {
-              if (
-                confirm(
-                  `Delete the ${selected.year} theme? Any ${selected.year} edition will print without a theme until you add one back.`,
-                )
-              )
-                remove.mutate(selected.year)
+              confirm({
+                title: `Delete the ${selected.year} theme?`,
+                description: `Any ${selected.year} edition will print without a theme until you add one back.`,
+                confirmLabel: 'Delete',
+                onConfirm: () => remove.mutate(selected.year),
+              })
             }}
           >
             <Trash2 className="mr-1 h-4 w-4" />

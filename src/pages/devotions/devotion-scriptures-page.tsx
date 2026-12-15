@@ -1,3 +1,4 @@
+import {PageHeader} from '@/components/page-header'
 import {Badge} from '@/components/ui/badge'
 import {Card, CardContent} from '@/components/ui/card'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
@@ -64,9 +65,7 @@ export function DevotionScripturesPage() {
 
   return (
     <div className="p-4 md:p-6 space-y-4 md:space-y-5">
-      <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold">Scriptures</h2>
-      </div>
+      <PageHeader title="Scriptures" />
 
       <Card size="sm">
         <CardContent>

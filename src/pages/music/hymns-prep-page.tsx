@@ -1,5 +1,6 @@
 import {useAppForm} from '@/components/form/app-form'
 import {HymnResultView} from '@/components/hymn-result-view'
+import {PageHeader} from '@/components/page-header'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Label} from '@/components/ui/label'
 import {usePersistedState} from '@/hooks/use-persisted-state'
@@ -69,7 +70,7 @@ export function HymnsPrepPage() {
 
   return (
     <div className="p-4 md:p-6 space-y-4 max-w-3xl">
-      <h2 className="text-2xl font-bold">Suggest a new song service</h2>
+      <PageHeader title="Suggest a new song service" />
 
       <Card>
         <CardHeader className="pb-3">

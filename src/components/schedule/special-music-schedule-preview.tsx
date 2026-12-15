@@ -1,3 +1,4 @@
+/* oxlint-disable central-flock-tables/no-raw-table -- a printed sheet laid out to the page, not a list */
 import {
   SCHEDULE_CELL_PAD,
   SCHEDULE_CONTENT_WIDTH_PX,

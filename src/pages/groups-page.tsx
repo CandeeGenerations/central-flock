@@ -1,9 +1,10 @@
 import {ConfirmDialog} from '@/components/confirm-dialog'
 import {CreateGroupForm} from '@/components/groups/group-forms'
+import {PageHeader} from '@/components/page-header'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
 import {DataTable, type TableSort, dataTableColumns} from '@/components/ui/data-table'
-import {Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger} from '@/components/ui/dialog'
+import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {SearchInput} from '@/components/ui/search-input'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
@@ -173,29 +174,21 @@ export function GroupsPage() {
 
   return (
     <div className="p-4 md:p-6 space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-2xl font-bold">Groups</h2>
-        <Dialog open={addOpen} onOpenChange={setAddOpen}>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="h-4 w-4 mr-2" />
-              Create Group
-            </Button>
-          </DialogTrigger>
-          <DialogContent
-            onOpenAutoFocus={(e) => {
-              e.preventDefault()
-              const input = (e.target as HTMLElement).querySelector<HTMLInputElement>('input')
-              input?.focus()
-            }}
-          >
-            <DialogHeader>
-              <DialogTitle>Create Group</DialogTitle>
-            </DialogHeader>
-            <CreateGroupForm onDone={() => setAddOpen(false)} />
-          </DialogContent>
-        </Dialog>
-      </div>
+      <PageHeader title="Groups" primary={{label: 'Create Group', icon: Plus, onClick: () => setAddOpen(true)}} />
+      <Dialog open={addOpen} onOpenChange={setAddOpen}>
+        <DialogContent
+          onOpenAutoFocus={(e) => {
+            e.preventDefault()
+            const input = (e.target as HTMLElement).querySelector<HTMLInputElement>('input')
+            input?.focus()
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>Create Group</DialogTitle>
+          </DialogHeader>
+          <CreateGroupForm onDone={() => setAddOpen(false)} />
+        </DialogContent>
+      </Dialog>
 
       {isLoading ? (
         <PageSpinner />

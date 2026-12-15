@@ -1,4 +1,5 @@
 import {ConfirmDialog} from '@/components/confirm-dialog'
+import {PageHeader} from '@/components/page-header'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
@@ -99,15 +100,15 @@ export function HymnSearchesPage() {
 
   return (
     <div className="p-4 md:p-6 space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-2xl font-bold">
-          Song Services
-          {data ? <span className="ml-2 text-base font-normal text-muted-foreground">({data.total})</span> : null}
-        </h2>
-        <Button onClick={() => navigate({to: '/music/hymns'})}>
-          <Plus className="h-4 w-4 mr-1" /> New Song Service
-        </Button>
-      </div>
+      <PageHeader
+        title={
+          <>
+            Song Services
+            {data ? <span className="ml-2 text-base font-normal text-muted-foreground">({data.total})</span> : null}
+          </>
+        }
+        primary={{label: 'New Song Service', icon: Plus, to: '/music/hymns'}}
+      />
       <Card size="sm">
         <CardContent>
           <SearchInput

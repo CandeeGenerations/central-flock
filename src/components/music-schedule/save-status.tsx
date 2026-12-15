@@ -1,6 +1,7 @@
 import {Button} from '@/components/ui/button'
+import {Spinner} from '@/components/ui/spinner'
 import type {AutosaveStatus} from '@/hooks/use-autosave'
-import {AlertTriangle, Check, Loader2} from 'lucide-react'
+import {AlertTriangle, Check} from 'lucide-react'
 
 /**
  * The page's one save indicator. "Saved" means the server answered; a failure
@@ -20,7 +21,7 @@ export function SaveStatus({status, onRetry}: {status: AutosaveStatus; onRetry: 
   if (status === 'saving')
     return (
       <span className="text-muted-foreground flex items-center gap-1 text-xs">
-        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+        <Spinner className="h-3.5 w-3.5 text-current" />
         Saving…
       </span>
     )

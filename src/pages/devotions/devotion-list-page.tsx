@@ -116,9 +116,9 @@ function CopyMenu({devotion}: {devotion: Devotion}) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className="p-1 rounded hover:bg-muted cursor-pointer" onClick={(e) => e.stopPropagation()}>
+          <Button variant="ghost" size="icon-xs" aria-label="More actions" onClick={(e) => e.stopPropagation()}>
             <EllipsisVertical className="h-4 w-4 text-muted-foreground" />
-          </button>
+          </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
           <DropdownMenuItem asChild>

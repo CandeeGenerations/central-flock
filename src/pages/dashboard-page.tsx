@@ -1,19 +1,17 @@
 import {DeferredChart} from '@/components/deferred-chart'
 import {HotkeyLabel} from '@/components/hotkey-label'
 import {Button} from '@/components/ui/button'
-import {Calendar} from '@/components/ui/calendar'
-import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
-import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover'
+import {Card, CardAction, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
+import {DATE_RANGE_PRESETS, DateRangePicker, type DateRange as PickedRange} from '@/components/ui/date-range-picker'
 import {PageSpinner} from '@/components/ui/spinner'
+import {usePersistedState} from '@/hooks/use-persisted-state'
 import {homeQueries} from '@/lib/queries/home'
 import {rsvpQueries} from '@/lib/queries/rsvp'
-import {cn} from '@/lib/utils'
 import {useQuery} from '@tanstack/react-query'
 import {Link} from '@tanstack/react-router'
 import {
   BarChart2,
   CalendarClock,
-  CalendarIcon,
   CheckSquare,
   FileText,
   FolderOpen,
@@ -24,8 +22,7 @@ import {
   Users,
 } from 'lucide-react'
 import type {LucideIcon} from 'lucide-react'
-import {useEffect, useMemo, useState} from 'react'
-import type {DateRange} from 'react-day-picker'
+import {useMemo} from 'react'
 import {Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis} from 'recharts'
 
 const DONUT_COLORS = {
@@ -40,100 +37,34 @@ const PEOPLE_COLORS = {
   doNotContact: '#ef4444',
 }
 
-type RangePreset = 'last7' | 'last30' | 'last90' | 'last12m' | 'all' | 'custom'
+const DEFAULT_RANGE_PRESET = 'Last 12 months'
 
-const PRESETS: {key: RangePreset; label: string}[] = [
-  {key: 'last7', label: 'Last 7 days'},
-  {key: 'last30', label: 'Last 30 days'},
-  {key: 'last90', label: 'Last 90 days'},
-  {key: 'last12m', label: 'Last 12 months'},
-  {key: 'all', label: 'All time'},
-  {key: 'custom', label: 'Custom range'},
-]
-
-function getPresetRange(preset: RangePreset): {from?: string; to?: string} {
-  if (preset === 'all') return {}
-  const now = new Date()
-  const y = now.getUTCFullYear()
-  const m = now.getUTCMonth()
-  const d = now.getUTCDate()
-  const to = new Date(Date.UTC(y, m, d + 1))
-  const toStr = to.toISOString().slice(0, 10)
-  let from: Date
-  switch (preset) {
-    case 'last7':
-      from = new Date(Date.UTC(y, m, d - 7))
-      break
-    case 'last30':
-      from = new Date(Date.UTC(y, m, d - 30))
-      break
-    case 'last90':
-      from = new Date(Date.UTC(y, m, d - 90))
-      break
-    case 'last12m':
-      from = new Date(Date.UTC(y - 1, m, d))
-      break
-    default:
-      return {}
-  }
-  return {from: from.toISOString().slice(0, 10), to: toStr}
-}
-
-function formatRangeLabel(preset: RangePreset, customRange?: DateRange): string {
-  if (preset !== 'custom') return PRESETS.find((p) => p.key === preset)!.label
-  if (!customRange?.from) return 'Select dates...'
-  const fmt = (d: Date) => d.toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'})
-  if (!customRange.to) return fmt(customRange.from)
-  return `${fmt(customRange.from)} – ${fmt(customRange.to)}`
+/** The picker's range is inclusive; the stats query wants the day after `to`. */
+function dayAfter(iso: string): string {
+  const d = new Date(iso + 'T12:00:00')
+  d.setDate(d.getDate() + 1)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
 export function DashboardPage() {
-  const [preset, setPreset] = useState<RangePreset>(() => {
-    const saved = localStorage.getItem('dashboard-range-preset')
-    return saved && PRESETS.some((p) => p.key === saved) ? (saved as RangePreset) : 'last12m'
+  // A preset is saved by name so "Last 12 months" rolls forward; a picked range is saved as dates.
+  const [savedRange, setSavedRange] = usePersistedState<{preset?: string} & Partial<PickedRange>>('dashboard.range', {
+    preset: DEFAULT_RANGE_PRESET,
   })
-  const [customRange, setCustomRange] = useState<DateRange | undefined>(() => {
-    try {
-      const saved = localStorage.getItem('dashboard-range-custom')
-      if (!saved) return undefined
-      const parsed = JSON.parse(saved)
-      return {
-        from: parsed.from ? new Date(parsed.from) : undefined,
-        to: parsed.to ? new Date(parsed.to) : undefined,
-      }
-    } catch {
-      return undefined
-    }
-  })
-  const [pickerOpen, setPickerOpen] = useState(false)
-
-  useEffect(() => {
-    localStorage.setItem('dashboard-range-preset', preset)
-  }, [preset])
-
-  useEffect(() => {
-    if (customRange?.from) {
-      localStorage.setItem(
-        'dashboard-range-custom',
-        JSON.stringify({from: customRange.from.toISOString(), to: customRange.to?.toISOString()}),
-      )
-    }
-  }, [customRange])
-
-  const chartParams = useMemo(() => {
-    if (preset === 'custom' && customRange?.from) {
-      const from = customRange.from.toISOString().slice(0, 10)
-      const to = customRange.to
-        ? new Date(
-            Date.UTC(customRange.to.getUTCFullYear(), customRange.to.getUTCMonth(), customRange.to.getUTCDate() + 1),
-          )
-            .toISOString()
-            .slice(0, 10)
-        : undefined
-      return {from, to}
-    }
-    return getPresetRange(preset)
-  }, [preset, customRange])
+  const range = useMemo<PickedRange>(() => {
+    const preset = DATE_RANGE_PRESETS.find((p) => p.label === savedRange.preset)
+    if (preset) return preset.range()
+    if (savedRange.from && savedRange.to) return {from: savedRange.from, to: savedRange.to}
+    return DATE_RANGE_PRESETS.find((p) => p.label === DEFAULT_RANGE_PRESET)!.range()
+  }, [savedRange])
+  const setRange = (next: PickedRange) => {
+    const preset = DATE_RANGE_PRESETS.find((p) => {
+      const r = p.range()
+      return r.from === next.from && r.to === next.to
+    })
+    setSavedRange(preset ? {preset: preset.label} : next)
+  }
+  const chartParams = {from: range.from, to: dayAfter(range.to)}
 
   const {data: stats, isLoading} = useQuery(homeQueries.stats())
 
@@ -375,61 +306,14 @@ export function DashboardPage() {
 
       {/* Row 3 — Messages Over Time (area chart with date picker) */}
       <Card>
-        <CardHeader className="flex-col sm:flex-row items-start sm:items-center justify-between gap-2 space-y-0">
+        <CardHeader className="items-center">
           <CardTitle className="flex items-center gap-2">
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
             Messages Over Time
           </CardTitle>
-          <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
-            <PopoverTrigger asChild>
-              <button className="flex items-center gap-1.5 rounded-3xl border border-transparent bg-input/50 px-3 py-2 text-sm whitespace-nowrap transition-[color,box-shadow,background-color] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 h-9 cursor-pointer">
-                <CalendarIcon className="h-4 w-4 text-muted-foreground" />
-                {formatRangeLabel(preset, customRange)}
-              </button>
-            </PopoverTrigger>
-            <PopoverContent
-              className="w-auto gap-0 p-0 bg-popover/70 backdrop-blur-2xl backdrop-saturate-150"
-              align="end"
-            >
-              <div className="flex">
-                <div className={cn('p-1.5 space-y-0.5', preset === 'custom' && 'border-r')}>
-                  {PRESETS.map((p) => (
-                    <button
-                      key={p.key}
-                      className={cn(
-                        'block w-full text-left text-sm px-3 py-2 rounded-2xl font-medium transition-colors cursor-pointer',
-                        preset === p.key ? 'bg-foreground/10' : 'hover:bg-foreground/10',
-                      )}
-                      onClick={() => {
-                        setPreset(p.key)
-                        if (p.key !== 'custom') {
-                          setPickerOpen(false)
-                        }
-                      }}
-                    >
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
-                {preset === 'custom' && (
-                  <div className="p-2">
-                    <Calendar
-                      mode="range"
-                      selected={customRange}
-                      onSelect={(range) => {
-                        setCustomRange(range)
-                        if (range?.from && range?.to) {
-                          setPickerOpen(false)
-                        }
-                      }}
-                      numberOfMonths={window.innerWidth < 640 ? 1 : 2}
-                      disabled={{after: new Date()}}
-                    />
-                  </div>
-                )}
-              </div>
-            </PopoverContent>
-          </Popover>
+          <CardAction className="self-center">
+            <DateRangePicker value={range} onChange={setRange} />
+          </CardAction>
         </CardHeader>
         <CardContent>
           {overTimeData.length === 0 ? (

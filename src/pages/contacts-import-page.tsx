@@ -1,9 +1,11 @@
+import {PageHeader} from '@/components/page-header'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Input} from '@/components/ui/input'
+import {Spinner} from '@/components/ui/spinner'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {
   type DismissedContact,
@@ -23,7 +25,6 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
-  Loader2,
   Phone,
   RefreshCw,
   RotateCcw,
@@ -347,7 +348,7 @@ export function ContactsImportPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        <Spinner size="lg" />
         <span className="ml-3 text-muted-foreground">Loading contacts from macOS...</span>
       </div>
     )
@@ -356,7 +357,7 @@ export function ContactsImportPage() {
   if (error) {
     return (
       <div className="p-4 md:p-6 space-y-4">
-        <h2 className="text-2xl font-bold">Import from Contacts</h2>
+        <PageHeader title="Import from Contacts" />
         <Card className="border-destructive">
           <CardContent className="pt-6">
             <p className="text-destructive">

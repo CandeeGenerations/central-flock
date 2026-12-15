@@ -1,4 +1,5 @@
 import {ConfirmDialog} from '@/components/confirm-dialog'
+import {PageHeader} from '@/components/page-header'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
@@ -254,13 +255,10 @@ export function SpecialMusicSchedulesPage() {
 
   return (
     <div className="space-y-4 p-4 md:p-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold">Special Music</h2>
-        <Button onClick={() => setCreateOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
-          New Schedule
-        </Button>
-      </div>
+      <PageHeader
+        title="Special Music"
+        primary={{label: 'New Schedule', icon: Plus, onClick: () => setCreateOpen(true)}}
+      />
 
       <Card size="sm">
         <CardContent>

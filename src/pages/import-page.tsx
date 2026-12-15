@@ -1,3 +1,4 @@
+import {PageHeader} from '@/components/page-header'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
@@ -99,7 +100,7 @@ export function ImportPage() {
 
   return (
     <div className="p-4 md:p-6 space-y-6">
-      <h2 className="text-2xl font-bold">Import CSV</h2>
+      <PageHeader title="Import CSV" />
 
       {/* Upload area */}
       <Card>

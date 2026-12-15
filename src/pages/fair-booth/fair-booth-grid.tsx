@@ -1,3 +1,4 @@
+/* oxlint-disable central-flock-tables/no-raw-table -- a shift grid (people × time slots), not a list */
 import {
   type FairDay,
   type FairPerson,

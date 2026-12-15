@@ -1,6 +1,7 @@
 import {AIProgress} from '@/components/ai-progress'
 import {ConfirmDialog} from '@/components/confirm-dialog'
 import {useAppForm} from '@/components/form/app-form'
+import {PageHeader} from '@/components/page-header'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
@@ -176,15 +177,15 @@ export function SermonsPage() {
 
   return (
     <div className="p-4 md:p-6 space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-2xl font-bold">
-          Social Content
-          {data ? <span className="ml-2 text-base font-normal text-muted-foreground">({data.total})</span> : null}
-        </h2>
-        <Button onClick={() => setDialogOpen(true)}>
-          <Plus className="h-4 w-4 mr-1" /> New Sermon
-        </Button>
-      </div>
+      <PageHeader
+        title={
+          <>
+            Social Content
+            {data ? <span className="ml-2 text-base font-normal text-muted-foreground">({data.total})</span> : null}
+          </>
+        }
+        primary={{label: 'New Sermon', icon: Plus, onClick: () => setDialogOpen(true)}}
+      />
 
       <Card size="sm">
         <CardContent>

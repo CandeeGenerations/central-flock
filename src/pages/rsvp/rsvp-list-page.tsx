@@ -1,3 +1,4 @@
+import {PageHeader} from '@/components/page-header'
 import {RsvpListCreateDialog} from '@/components/rsvp/rsvp-list-create-dialog'
 import {RsvpMergeDialog} from '@/components/rsvp/rsvp-merge-dialog'
 import {Button} from '@/components/ui/button'
@@ -173,13 +174,7 @@ export function RsvpListPage() {
 
   return (
     <div className="p-4 md:p-6 space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-2xl font-bold">RSVPs</h2>
-        <Button onClick={() => setCreateOpen(true)}>
-          <Plus className="h-4 w-4 mr-2" />
-          New RSVP List
-        </Button>
-      </div>
+      <PageHeader title="RSVPs" primary={{label: 'New RSVP List', icon: Plus, onClick: () => setCreateOpen(true)}} />
 
       <Card size="sm">
         <CardContent>

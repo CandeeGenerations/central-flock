@@ -1,3 +1,4 @@
+import {useConfirm} from '@/components/confirm-dialog'
 import {ColorSwatches} from '@/components/prayer-sheet/color-swatches'
 import {
   HALF_SHEET_HEIGHT,
@@ -165,12 +166,9 @@ function EntryList({sunday, onAdd, onUpdate, onDelete, repeats}: EntryListProps)
         </div>
       ))}
       <div className="flex gap-2 pt-1">
-        <button
-          className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"
-          onClick={() => void addAndFocus()}
-        >
+        <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={() => void addAndFocus()}>
           <Plus className="w-3 h-3" /> Add entry
-        </button>
+        </Button>
       </div>
     </div>
   )
@@ -213,6 +211,7 @@ function FitSheet({children}: {children: React.ReactNode}) {
 const BAR = 'flex h-14 shrink-0 items-center gap-2 border-b bg-background px-4'
 
 export function PrayerSheetEditorPage() {
+  const {confirm, dialog: confirmDialog} = useConfirm()
   const {id} = routeApi.useParams()
   const editionId = Number(id)
   const queryClient = useQueryClient()
@@ -373,6 +372,7 @@ export function PrayerSheetEditorPage() {
     // padding and cancel it with a matching negative margin so this full-height editor leaves no
     // empty band. On a phone the editor pads its own scroll instead so the last entry clears the tab bar.
     <div className="-mb-48 flex h-[calc(100%+12rem)] overflow-hidden md:-mb-8 md:h-[calc(100%+2rem)]">
+      {confirmDialog}
       {/* ── Left: editor ── */}
       <div
         className={cn(
@@ -414,30 +414,36 @@ export function PrayerSheetEditorPage() {
         {edition.sundays.length > 2 && (
           <div className="px-4 py-2 border-b flex items-center gap-2 text-sm">
             <span className="text-muted-foreground text-xs">Column split:</span>
-            <button
-              className="p-0.5 hover:bg-muted rounded"
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label="Move the split left"
               disabled={splitAt <= 1}
               onClick={() => updateEdition.mutate({columnSplit: splitAt - 1})}
             >
               <ChevronLeft className="w-4 h-4" />
-            </button>
+            </Button>
             <span className="text-xs font-mono w-12 text-center">
               {splitAt} / {edition.sundays.length - splitAt}
             </span>
-            <button
-              className="p-0.5 hover:bg-muted rounded"
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label="Move the split right"
               disabled={splitAt >= edition.sundays.length - 1}
               onClick={() => updateEdition.mutate({columnSplit: splitAt + 1})}
             >
               <ChevronRight className="w-4 h-4" />
-            </button>
+            </Button>
             {edition.columnSplit !== null && (
-              <button
-                className="text-xs text-muted-foreground hover:text-foreground ml-1"
+              <Button
+                variant="ghost"
+                size="xs"
+                className="text-muted-foreground"
                 onClick={() => updateEdition.mutate({columnSplit: null})}
               >
                 Reset
-              </button>
+              </Button>
             )}
           </div>
         )}
@@ -454,24 +460,30 @@ export function PrayerSheetEditorPage() {
               <div className="flex items-center justify-between">
                 <span className="text-sm font-semibold underline">{formatSundayHeading(sunday.sundayDate)}</span>
                 <div className="flex items-center gap-3">
-                  <button
-                    className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50"
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    className="text-muted-foreground"
                     disabled={sunday.entries.length < 2 || sortEntries.isPending}
                     onClick={() => sortEntries.mutate(sunday)}
                     title="Sort this Sunday's entries alphabetically"
                   >
                     <ArrowDownAZ className="h-3.5 w-3.5" /> A–Z
-                  </button>
-                  <button
-                    className="text-xs text-muted-foreground hover:text-destructive"
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    className="text-muted-foreground hover:text-destructive"
                     onClick={() => {
-                      if (confirm(`Remove ${formatSundayHeading(sunday.sundayDate)}?`)) {
-                        removeSunday.mutate(sunday.id)
-                      }
+                      confirm({
+                        title: `Remove ${formatSundayHeading(sunday.sundayDate)}?`,
+                        confirmLabel: 'Remove',
+                        onConfirm: () => removeSunday.mutate(sunday.id),
+                      })
                     }}
                   >
                     Remove
-                  </button>
+                  </Button>
                 </div>
               </div>
               <EntryList

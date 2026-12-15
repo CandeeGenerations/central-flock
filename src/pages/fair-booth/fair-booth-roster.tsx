@@ -1,3 +1,4 @@
+/* oxlint-disable central-flock-tables/no-raw-table -- a roster grid sized to print on its own sheet, not a list */
 import {Badge} from '@/components/ui/badge'
 import {computeInitialsForRoster, fairRoleStars, orderRoster, splitRosterColumns} from '@/lib/fair-booth-render'
 import type {FairBoothFairRole, FairBoothRosterAttr, FairBoothSignup} from '@/lib/schedules-api'

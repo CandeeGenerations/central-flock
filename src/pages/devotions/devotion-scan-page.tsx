@@ -9,6 +9,7 @@ import {DatePicker} from '@/components/ui/date-time-picker'
 import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
+import {PageSpinner, Spinner} from '@/components/ui/spinner'
 import {Textarea} from '@/components/ui/textarea'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {ZoomableImage} from '@/components/zoomable-image'
@@ -42,7 +43,7 @@ import {
   CircleX,
   Flag,
   History,
-  Loader2,
+  Pencil,
   Save,
   Sparkles,
   StickyNote,
@@ -181,9 +182,7 @@ function PassagePickerModal({
         />
         <div className="overflow-y-auto flex-1 -mx-6 px-6">
           {isLoading ? (
-            <div className="flex justify-center py-8">
-              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-            </div>
+            <PageSpinner />
           ) : sorted.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-8">No available passages found.</p>
           ) : (
@@ -292,9 +291,7 @@ function PreviousTylerPickerModal({
         )}
         <div className="overflow-y-auto flex-1 -mx-6 px-6">
           {isLoading ? (
-            <div className="flex justify-center py-8">
-              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-            </div>
+            <PageSpinner />
           ) : filtered.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-8">No previous Tyler devotions found.</p>
           ) : (
@@ -1240,28 +1237,18 @@ export function DevotionScanPage() {
                 <TooltipProvider>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <button
-                        className="p-0.5 rounded hover:bg-muted cursor-pointer shrink-0"
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label="Edit reference number"
+                        className="shrink-0"
                         onClick={() => {
                           setEditChainRow(i)
                           setEditChainValue(String(row.devotion.referencedDevotions[0] || ''))
                         }}
                       >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="12"
-                          height="12"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          className="text-muted-foreground"
-                        >
-                          <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
-                        </svg>
-                      </button>
+                        <Pencil className="text-muted-foreground" />
+                      </Button>
                     </TooltipTrigger>
                     <TooltipContent>Edit reference number</TooltipContent>
                   </Tooltip>
@@ -1287,11 +1274,11 @@ export function DevotionScanPage() {
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <button className="p-1 rounded hover:bg-muted cursor-pointer" onClick={() => toggleFlag(i)}>
+                    <Button variant="ghost" size="icon-xs" onClick={() => toggleFlag(i)}>
                       <Flag
                         className={`h-3.5 w-3.5 ${row.devotion.flagged ? 'text-red-500 fill-red-500' : 'text-muted-foreground'}`}
                       />
-                    </button>
+                    </Button>
                   </TooltipTrigger>
                   <TooltipContent>{row.devotion.flagged ? 'Unflag' : 'Flag'}</TooltipContent>
                 </Tooltip>
@@ -1299,18 +1286,24 @@ export function DevotionScanPage() {
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <button className="p-1 rounded hover:bg-muted cursor-pointer" onClick={() => openNotes(i)}>
+                    <Button variant="ghost" size="icon-xs" onClick={() => openNotes(i)}>
                       <StickyNote
                         className={`h-3.5 w-3.5 ${row.devotion.notes ? 'text-amber-500 fill-amber-100' : 'text-muted-foreground'}`}
                       />
-                    </button>
+                    </Button>
                   </TooltipTrigger>
                   <TooltipContent>{row.devotion.notes ? 'Edit notes' : 'Add notes'}</TooltipContent>
                 </Tooltip>
               </TooltipProvider>
-              <button className="p-1 rounded hover:bg-destructive/10 cursor-pointer" onClick={() => removeRow(i)}>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                aria-label="Remove row"
+                className="hover:bg-destructive/10"
+                onClick={() => removeRow(i)}
+              >
                 <Trash2 className="h-3.5 w-3.5 text-muted-foreground hover:text-destructive" />
-              </button>
+              </Button>
             </div>
           </>
         )
@@ -1425,7 +1418,7 @@ export function DevotionScanPage() {
                     <Button size="sm" onClick={handleParse} disabled={parseState.isRunning}>
                       {parseState.isRunning ? (
                         <>
-                          <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+                          <Spinner size="sm" className="text-current mr-1.5" />
                           Parsing with AI...
                         </>
                       ) : (
@@ -1486,7 +1479,7 @@ export function DevotionScanPage() {
                   {warningCount} warning{warningCount > 1 ? 's' : ''}
                 </Badge>
               )}
-              {validating && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+              {validating && <Spinner size="sm" />}
               {hasNumberingIssue && (
                 <Button variant="outline" size="sm" className="ml-auto" onClick={renumberFromFirst}>
                   Renumber by date
@@ -1565,7 +1558,7 @@ export function DevotionScanPage() {
                   {duplicatePassageCount} duplicate passage{duplicatePassageCount > 1 ? 's' : ''}
                 </Badge>
               )}
-              {enriching && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+              {enriching && <Spinner size="sm" />}
             </CardTitle>
           </CardHeader>
           <DataTable
@@ -1651,7 +1644,7 @@ export function DevotionScanPage() {
                 Discard
               </Button>
               <Button variant="outline" size="sm" onClick={handleSaveDraft} disabled={saving}>
-                {saving ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <Save className="h-4 w-4 mr-1.5" />}
+                {saving ? <Spinner size="sm" className="text-current mr-1.5" /> : <Save className="h-4 w-4 mr-1.5" />}
                 Save Draft
               </Button>
               <Button
@@ -1663,7 +1656,7 @@ export function DevotionScanPage() {
               >
                 {importing ? (
                   <>
-                    <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+                    <Spinner size="sm" className="text-current mr-1.5" />
                     Importing...
                   </>
                 ) : (
@@ -1703,7 +1696,7 @@ export function DevotionScanPage() {
                 Cancel
               </Button>
               <Button size="sm" onClick={handleEditChainSave} disabled={editChainLoading}>
-                {editChainLoading ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : null}
+                {editChainLoading ? <Spinner size="sm" className="text-current mr-1.5" /> : null}
                 Save
               </Button>
             </div>

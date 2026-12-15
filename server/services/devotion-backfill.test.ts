@@ -69,8 +69,19 @@ describe('YouTube page parsing', () => {
     expect(findVideoInSearch(html, 108)).toEqual({
       videoId: 'BCVR28Gsy-A',
       title: 'From the Shepherd to the Sheep - #108 - CBC',
+      snippet: null,
     })
     expect(findVideoInSearch(html, 109)).toBeNull()
+  })
+
+  it('reads the description snippet of the matching result', () => {
+    const html =
+      '{"videoRenderer":{"videoId":"BCVR28Gsy-A","title":{"runs":[{"text":"From the Shepherd to the Sheep - #250 - CBC"}]},' +
+      '"descriptionSnippet":{"runs":[{"text":"From the Shepherd to the Sheep #revisited\\n\\n#250 - December 3, 2020"}]}}}' +
+      '{"videoRenderer":{"videoId":"AAAAAAAAAAA","descriptionSnippet":{"runs":[{"text":"other"}]}}}'
+    const found = findVideoInSearch(html, 250)
+    expect(found?.snippet).toBe('From the Shepherd to the Sheep #revisited\n\n#250 - December 3, 2020')
+    expect(descriptionDate(found!.snippet!)).toBe('2020-12-03')
   })
 
   it('reads the air date from the description', () => {

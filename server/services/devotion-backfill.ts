@@ -86,8 +86,14 @@ export function titleNumber(title: string): number | null {
   return m ? Number(m[1]) : null
 }
 
-/** The search result whose title carries exactly this number. */
-export function findVideoInSearch(html: string, number: number): {videoId: string; title: string} | null {
+/**
+ * The search result whose title carries exactly this number, with the start of its description
+ * (the result's snippet carries the "#108 - July 14, 2020" line and the "#revisited" mark).
+ */
+export function findVideoInSearch(
+  html: string,
+  number: number,
+): {videoId: string; title: string; snippet: string | null} | null {
   const titles = /"text":"(From the Shepherd[^"]*)"/g
   let match: RegExpExecArray | null
   while ((match = titles.exec(html))) {
@@ -96,7 +102,13 @@ export function findVideoInSearch(html: string, number: number): {videoId: strin
     const at = html.lastIndexOf('"videoId":"', match.index)
     if (at === -1) continue
     const videoId = html.slice(at + 11, at + 22)
-    if (/^[A-Za-z0-9_-]{11}$/.test(videoId)) return {videoId, title: match[1]}
+    if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) continue
+    // The snippet sits later in the same renderer, before the next video starts.
+    const next = html.indexOf('"videoRenderer"', match.index)
+    const renderer = html.slice(match.index, next === -1 ? match.index + 20000 : next)
+    const runs = renderer.match(/"descriptionSnippet":\{"runs":\[(.*?)\]\}/)?.[1] ?? ''
+    const parts = [...runs.matchAll(/"text":"((?:[^"\\]|\\.)*)"/g)].map((m) => jsonString(m[1]) ?? '')
+    return {videoId, title: match[1], snippet: parts.length > 0 ? parts.join('') : null}
   }
   return null
 }
@@ -176,8 +188,18 @@ export async function lookupBackfillVideo(number: unknown): Promise<BackfillVide
   const found = findVideoInSearch(search, n)
   if (!found) throw new HttpError(404, `No upload titled #${n} on the channel`)
 
-  const watch = parseWatchPage(await fetchWatchPage(found.videoId))
-  const fromDescription = watch.description ? descriptionDate(watch.description) : null
+  // The watch page adds the full description, the publish date and the captions, but YouTube
+  // sometimes serves servers a page without them; the search snippet is enough on its own.
+  let watch: ReturnType<typeof parseWatchPage> = {description: null, publishDate: null, hasCaptions: null}
+  try {
+    watch = parseWatchPage(await fetchWatchPage(found.videoId))
+  } catch {
+    // Keep what the search gave.
+  }
+  const description = watch.description ?? found.snippet
+  const fromDescription =
+    (watch.description ? descriptionDate(watch.description) : null) ??
+    (found.snippet ? descriptionDate(found.snippet) : null)
   return {
     number: n,
     videoId: found.videoId,
@@ -185,8 +207,9 @@ export async function lookupBackfillVideo(number: unknown): Promise<BackfillVide
     date: fromDescription ?? watch.publishDate,
     publishDate: watch.publishDate,
     dateMismatch: !!fromDescription && !!watch.publishDate && fromDescription !== watch.publishDate,
-    isRevisit: /#revisit/i.test(watch.description ?? ''),
+    isRevisit: /#revisit/i.test(description ?? ''),
     hasCaptions: watch.hasCaptions,
+    // Only the full description is worth saving; the snippet is cut short.
     description: watch.description,
   }
 }

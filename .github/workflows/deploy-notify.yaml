@@ -1,0 +1,97 @@
+name: Deploy Notify
+
+# Posts to the Mattermost release channel when Railway finishes a successful deploy of staging or
+# production (RUNBOOK.md → Releasing → Deploy notices). Railway reports each deploy as a GitHub
+# deployment ("central-flock / staging", "central-flock / production"); PR environments are ignored.
+# - staging: the deployed commit's title, with links to it and its PR;
+# - production: "vX.Y.Z is live" with the GitHub Release's notes. A release deploys production twice
+#   (the release PR's merge commit, then the version commit 30 s later). Railway supersedes the first,
+#   so only the version commit normally succeeds; a success on a commit whose version is tagged on
+#   another commit (a rollback, or a merge deploy that finished first) posts a plain notice instead.
+# The webhook URL is the repository secret MATTERMOST_RELEASE_WEBHOOK_URL (a Mattermost incoming
+# webhook on the release channel). Without it the job logs a notice and posts nothing.
+# `deployment_status` workflows run from the deployed commit, so this takes effect per environment
+# from the first deploy of a commit that contains it.
+
+on:
+  deployment_status: {}
+
+permissions:
+  contents: read
+  deployments: read
+
+concurrency:
+  group: deploy-notify-${{ github.event.deployment.id }}
+
+jobs:
+  notify:
+    if: >-
+      github.event.deployment_status.state == 'success' &&
+      contains(fromJSON('["central-flock / staging", "central-flock / production"]'), github.event.deployment.environment)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Post to Mattermost
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WEBHOOK_URL: ${{ secrets.MATTERMOST_RELEASE_WEBHOOK_URL }}
+          REPO: ${{ github.repository }}
+          SERVER: ${{ github.server_url }}
+          ENVIRONMENT: ${{ github.event.deployment.environment }}
+          DEPLOYMENT_ID: ${{ github.event.deployment.id }}
+          SHA: ${{ github.event.deployment.sha }}
+          LOG_URL: ${{ github.event.deployment_status.log_url || github.event.deployment_status.environment_url }}
+          STAGING_URL: https://flock-staging.cgen.cc
+          PRODUCTION_URL: https://flock.cgen.cc
+        run: |
+          set -euo pipefail
+          if [ -z "$WEBHOOK_URL" ]; then
+            echo "::notice::MATTERMOST_RELEASE_WEBHOOK_URL isn't set, so nothing was posted."
+            exit 0
+          fi
+
+          # Only the first deployment of a commit to an environment posts, so a redeploy of the same
+          # commit stays quiet.
+          first=$(gh api "repos/$REPO/deployments?sha=$SHA&environment=$(jq -rn --arg e "$ENVIRONMENT" '$e|@uri')&per_page=100" \
+            --jq 'map(.id) | min')
+          if [ "$first" != "$DEPLOYMENT_ID" ]; then
+            echo "Deployment $first already shipped ${SHA:0:7} to $ENVIRONMENT: not posting again."
+            exit 0
+          fi
+
+          short=${SHA:0:7}
+          commit_url="$SERVER/$REPO/commit/$SHA"
+          subject=$(gh api "repos/$REPO/commits/$SHA" --jq '.commit.message | split("\n")[0]')
+          # Link "(#123)" in a squash-merge title to its PR.
+          subject=$(printf '%s' "$subject" | sed -E "s|\(#([0-9]+)\)|([#\1]($SERVER/$REPO/pull/\1))|g")
+
+          if [ "$ENVIRONMENT" = 'central-flock / staging' ]; then
+            text=$(printf ':rocket: **Staging deployed** [`%s`](%s): %s\n[Open staging](%s) · [Railway](%s)' \
+              "$short" "$commit_url" "$subject" "$STAGING_URL" "$LOG_URL")
+          else
+            version=$(gh api "repos/$REPO/contents/package.json?ref=$SHA" --jq .content | base64 -d | jq -r .version)
+            # Release tags the version commit a few seconds after pushing it; give it a few minutes.
+            tagged=''
+            for _ in $(seq 1 18); do
+              tagged=$(gh api "repos/$REPO/commits/v$version" --jq .sha 2>/dev/null || true)
+              [ -n "$tagged" ] && break
+              sleep 10
+            done
+
+            if [ "$tagged" = "$SHA" ]; then
+              release=$(gh api "repos/$REPO/releases/tags/v$version" 2>/dev/null || echo '{}')
+              release_url=$(printf '%s' "$release" | jq -r ".html_url // \"$SERVER/$REPO/releases/tag/v$version\"")
+              notes=$(printf '%s' "$release" | jq -r '.body // "" | gsub("^\\s+|\\s+$"; "")')
+              text=$(printf ':tada: **Central Flock v%s is live** in production\n\n%s\n\n[Open Central Flock](%s) · [Release notes](%s) · [Railway](%s)' \
+                "$version" "$notes" "$PRODUCTION_URL" "$release_url" "$LOG_URL")
+            else
+              text=$(printf ':white_check_mark: **Production deployed** [`%s`](%s) (v%s): %s\n[Open Central Flock](%s) · [Railway](%s)' \
+                "$short" "$commit_url" "$version" "$subject" "$PRODUCTION_URL" "$LOG_URL")
+            fi
+          fi
+
+          jq -n --arg text "$text" '{text: $text, username: "Central Flock"}' > "$RUNNER_TEMP/payload.json"
+          curl --fail-with-body -sS -X POST -H 'Content-Type: application/json' \
+            --data @"$RUNNER_TEMP/payload.json" "$WEBHOOK_URL"
+          echo
+          echo "Posted the $ENVIRONMENT deploy of $short to Mattermost."

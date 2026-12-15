@@ -197,6 +197,14 @@ describe('planChainRepairs', () => {
     expect(chainOf(plan, 40)).toBeUndefined()
   })
 
+  it('keeps ignored numbers out of a root walk, but still reaches the original', () => {
+    const original = row(10, '2024-01-01', 'original')
+    const a = row(20, '2024-03-01', 'revisit', {referencedDevotions: '[10]'})
+    const b = row(30, '2024-06-01', 'revisit', {referencedDevotions: '[20,10]', bibleReference: 'Romans 8:28'})
+    const c = row(40, '2025-01-01', 'revisit', {referencedDevotions: '[30]', chainIgnores: '[20]'})
+    expect(chainOf(planChainRepairs([original, a, b, c], today), 40)).toEqual([30, 10])
+  })
+
   it('seeds an empty chain only when its verse matches share one original', () => {
     const original = row(10, '2024-01-01', 'original')
     const empty = row(30, '2025-01-01', 'revisit', {referencedDevotions: null})

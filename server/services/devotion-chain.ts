@@ -956,7 +956,10 @@ export function planChainRepairs(all: ChainRow[], today: string): {repairs: Chai
         const tail = work.get(chain[chain.length - 1])
         if (!tail || tail.devotionType !== 'revisit') break
         const before = chain.length
-        for (const n of parseChain(tail.referencedDevotions)) if (usable(d, n, new Set())) add(n, 'root')
+        // Ignored numbers stay out, except the tail's own root: the chain has to end at an original.
+        const tailChain = parseChain(tail.referencedDevotions)
+        const tailRoot = tailChain[tailChain.length - 1]
+        for (const n of tailChain) if (usable(d, n, n === tailRoot ? new Set() : ignores)) add(n, 'root')
         if (chain.length === before) break
         chain = sortChain(chain)
       }

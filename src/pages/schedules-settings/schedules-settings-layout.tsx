@@ -1,7 +1,8 @@
+import {SectionNav} from '@/components/section-nav'
 import {PageSpinner} from '@/components/ui/spinner'
 import {schedulesQueries} from '@/lib/queries/schedules'
 import {useQuery} from '@tanstack/react-query'
-import {Link, Outlet} from '@tanstack/react-router'
+import {Outlet} from '@tanstack/react-router'
 import {Baby, ClipboardList, GraduationCap, HandHeart, ListMusic, Music, Settings, Tent} from 'lucide-react'
 import {Suspense} from 'react'
 
@@ -32,20 +33,7 @@ export function SchedulesSettingsLayout() {
       </div>
 
       <div className="flex flex-col gap-6 lg:flex-row">
-        <nav className="flex shrink-0 gap-1 overflow-x-auto lg:w-52 lg:flex-col lg:overflow-visible">
-          {SECTIONS.map(({to, label, icon: Icon}) => (
-            <Link
-              key={to}
-              to={to}
-              className="flex items-center gap-2 rounded-md px-3 py-2 text-sm whitespace-nowrap transition-colors"
-              activeProps={{className: 'bg-muted font-medium'}}
-              inactiveProps={{className: 'text-muted-foreground hover:bg-muted/50'}}
-            >
-              <Icon className="h-4 w-4 shrink-0" />
-              {label}
-            </Link>
-          ))}
-        </nav>
+        <SectionNav sections={SECTIONS} />
 
         <div className="min-w-0 flex-1">
           {/* Sections are lazy chunks; a local boundary keeps the rail mounted while one loads. */}

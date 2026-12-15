@@ -293,6 +293,7 @@ describe('auditGuestReairs', () => {
       guestSpeaker,
       guestNumber: number,
       subcode: null as string | null,
+      talkingPoints: null as string | null,
       bibleReference: 'Psalm 46:1' as string | null,
       ...extra,
     }
@@ -314,7 +315,7 @@ describe('auditGuestReairs', () => {
       guest(1, '2023-01-10', 'Ed'),
       guest(2, '2024-01-10', 'Gabe'), // another speaker
       guest(3, '2024-01-11', 'Ed', {bibleReference: 'Psalm 46:1-2'}), // more verses
-      {...row(5, '2022-01-10', 'original'), guestSpeaker: null, guestNumber: null, subcode: null},
+      {...row(5, '2022-01-10', 'original'), guestSpeaker: null, guestNumber: null, subcode: null, talkingPoints: null},
     ]
     expect(auditGuestReairs(rows).possibleGuestReairs).toEqual([])
     const soon = guest(4, '2023-01-12', 'Ed')
@@ -330,8 +331,33 @@ describe('auditGuestReairs', () => {
     expect(possibleGuestReairs.map((p) => [p.number, p.candidate.number, p.reason])).toEqual([[2, 1, 'subcode']])
   })
 
+  it('never suggests a devotional with AI talking points', () => {
+    const first = guest(1, '2025-01-01', 'Tyler')
+    const fresh = guest(2, '2026-01-01', 'Tyler', {talkingPoints: '- A point'})
+    expect(auditGuestReairs([first, fresh]).possibleGuestReairs).toEqual([])
+  })
+
+  it('prefers an earlier airing with the same subcode over a nearer one', () => {
+    const series = guest(1, '2025-10-23', 'Tyler', {bibleReference: 'Psalm 27:14', subcode: '24'})
+    const other = guest(2, '2026-06-23', 'Tyler', {bibleReference: 'Psalm 27:14', subcode: '008 - BR'})
+    const reair = guest(3, '2026-10-15', 'Tyler', {bibleReference: 'Psalm 27:14', subcode: '24'})
+    const plain = guest(4, '2026-11-01', 'Tyler', {bibleReference: 'Psalm 27:14'})
+    const found = auditGuestReairs([series, other, reair, plain]).possibleGuestReairs
+    expect(found.map((p) => [p.number, p.candidate.number, p.reason])).toEqual([
+      [4, 3, 'same-verse'],
+      [3, 1, 'same-subcode'],
+      [2, 1, 'same-verse'],
+    ])
+  })
+
   it('reports re-air chains that point at the wrong devotionals', () => {
-    const o = {...row(1, '2022-01-01', 'original'), guestSpeaker: null, guestNumber: null, subcode: null}
+    const o = {
+      ...row(1, '2022-01-01', 'original'),
+      guestSpeaker: null,
+      guestNumber: null,
+      subcode: null,
+      talkingPoints: null,
+    }
     const a = guest(2, '2022-02-01', 'Ed')
     const b = guest(3, '2023-02-01', 'Ed', {referencedDevotions: '[2]'})
     const rows = [

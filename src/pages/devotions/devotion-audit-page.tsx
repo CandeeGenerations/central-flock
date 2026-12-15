@@ -320,10 +320,12 @@ const possibleReairColumns = reairColumn.columns([
     id: 'reason',
     header: 'Why',
     meta: {cellClassName: 'text-muted-foreground'},
-    cell: ({row}) =>
-      row.original.reason === 'subcode'
-        ? `Subcode names #${row.original.candidate.number}`
-        : `Same verse, ${row.original.daysLater} day${row.original.daysLater === 1 ? '' : 's'} later`,
+    cell: ({row}) => {
+      const {reason, candidate, daysLater} = row.original
+      if (reason === 'subcode') return `Subcode names #${candidate.number}`
+      const gap = `${daysLater} day${daysLater === 1 ? '' : 's'} later`
+      return reason === 'same-subcode' ? `Same verse and subcode, ${gap}` : `Same verse, ${gap}`
+    },
   }),
   reairColumn.display({
     id: 'actions',

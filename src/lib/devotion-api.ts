@@ -195,7 +195,8 @@ export interface BackfillVideo {
   publishDate: string | null
   dateMismatch: boolean
   isRevisit: boolean
-  hasCaptions: boolean
+  /** Null when YouTube's page didn't say. */
+  hasCaptions: boolean | null
   description: string | null
 }
 

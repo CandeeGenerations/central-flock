@@ -36,7 +36,8 @@ export type BackfillVideo = {
   dateMismatch: boolean
   /** The description marks it "#revisited". */
   isRevisit: boolean
-  hasCaptions: boolean
+  /** Null when the page didn't say. */
+  hasCaptions: boolean | null
   description: string | null
 }
 
@@ -124,23 +125,46 @@ export function descriptionDate(description: string): string | null {
   return `${m[3]}-${String(month + 1).padStart(2, '0')}-${m[2].padStart(2, '0')}`
 }
 
-/** The bits of a watch page the backfill needs. */
+/** Decodes a JSON string body (without its quotes), or null. */
+function jsonString(raw: string | undefined): string | null {
+  if (raw === undefined) return null
+  try {
+    return JSON.parse(`"${raw}"`) as string
+  } catch {
+    return null
+  }
+}
+
+/** Decodes the few HTML entities a meta tag's content uses. */
+function htmlText(raw: string | undefined): string | null {
+  if (raw === undefined) return null
+  return raw
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+}
+
+/**
+ * The bits of a watch page the backfill needs. The player data has the full description, the
+ * publish date and the caption tracks; when YouTube leaves it out, the meta tags still carry the
+ * start of the description and the date, and captions are unknown (null).
+ */
 export function parseWatchPage(html: string): {
   description: string | null
   publishDate: string | null
-  hasCaptions: boolean
+  hasCaptions: boolean | null
 } {
-  const raw = html.match(/"shortDescription":"((?:[^"\\]|\\.)*)"/)?.[1]
-  let description: string | null = null
-  if (raw !== undefined) {
-    try {
-      description = JSON.parse(`"${raw}"`) as string
-    } catch {
-      description = null
-    }
-  }
-  const publishDate = html.match(/"publishDate":"(\d{4}-\d{2}-\d{2})/)?.[1] ?? null
-  return {description, publishDate, hasCaptions: html.includes('"captionTracks"')}
+  const description =
+    jsonString(html.match(/"shortDescription":"((?:[^"\\]|\\.)*)"/)?.[1]) ??
+    htmlText(html.match(/<meta (?:name|property)="(?:og:)?description" content="([^"]*)"/)?.[1])
+  const publishDate =
+    html.match(/"publishDate":"(\d{4}-\d{2}-\d{2})/)?.[1] ??
+    html.match(/itemprop="(?:datePublished|uploadDate)" content="(\d{4}-\d{2}-\d{2})/)?.[1] ??
+    null
+  const hasPlayer = html.includes('"playabilityStatus"')
+  return {description, publishDate, hasCaptions: hasPlayer ? html.includes('"captionTracks"') : null}
 }
 
 /** Finds devotion `number`'s upload and reads its date. 404 when the channel has none. */

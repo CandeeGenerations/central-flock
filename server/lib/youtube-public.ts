@@ -13,6 +13,9 @@ const HEADERS = {
   'User-Agent':
     'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
   'Accept-Language': 'en-US,en;q=0.9',
+  // Servers outside the US (Railway's included) get the cookie-consent wall instead of the page;
+  // these cookies answer it the way "Reject all" does.
+  Cookie: 'SOCS=CAI; CONSENT=PENDING+987',
 }
 
 async function getText(url: string): Promise<string> {

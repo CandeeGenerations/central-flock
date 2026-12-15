@@ -82,11 +82,24 @@ describe('YouTube page parsing', () => {
   it('reads the description, publish date and captions from a watch page', () => {
     const html =
       '"shortDescription":"From the Shepherd to the Sheep #revisited\\n\\n#250 - December 3, 2020",' +
-      '"publishDate":"2020-12-03T03:00:02-08:00","captionTracks":[]'
+      '"publishDate":"2020-12-03T03:00:02-08:00","playabilityStatus":{},"captionTracks":[]'
     expect(parseWatchPage(html)).toEqual({
       description: 'From the Shepherd to the Sheep #revisited\n\n#250 - December 3, 2020',
       publishDate: '2020-12-03',
       hasCaptions: true,
     })
+  })
+
+  it('falls back to the meta tags when the player data is missing', () => {
+    const html =
+      '<meta name="description" content="From the Shepherd to the Sheep #108  - July 14, 2020 Join Pastor Weniger&#39;s">' +
+      '<meta itemprop="datePublished" content="2020-07-14T03:00:05-07:00">'
+    const page = parseWatchPage(html)
+    expect(page).toEqual({
+      description: "From the Shepherd to the Sheep #108  - July 14, 2020 Join Pastor Weniger's",
+      publishDate: '2020-07-14',
+      hasCaptions: null,
+    })
+    expect(descriptionDate(page.description!)).toBe('2020-07-14')
   })
 })

@@ -540,6 +540,7 @@ type GuestAuditRow = Pick<
   | 'bibleReference'
   | 'referencedDevotions'
   | 'chainIgnores'
+  | 'talkingPoints'
 >
 
 const sameVerses = (a: Set<string>, b: Set<string>) => a.size > 0 && a.size === b.size && [...a].every((k) => b.has(k))
@@ -547,7 +548,7 @@ const sameVerses = (a: Set<string>, b: Set<string>) => a.size > 0 && a.size === 
 /**
  * Guest re-airs whose chain is wrong (`guestReairIssues`), and unlinked guest devotionals that look
  * like a re-air of an earlier one by the same speaker (`possibleGuestReairs`): a subcode naming it
- * ("#981"), or the same verses aired earlier. Numbers in `chainIgnores` are never suggested.
+ * ("#981"), or the same verses aired earlier. One with AI talking points is a new recording, never suggested. Numbers in `chainIgnores` are never suggested.
  */
 export function auditGuestReairs(all: GuestAuditRow[]) {
   const byNum = new Map(all.map((d) => [d.number, d]))
@@ -622,6 +623,8 @@ export function auditGuestReairs(all: GuestAuditRow[]) {
   }[] = []
   for (const d of guests) {
     if (parseChain(d.referencedDevotions).length > 0) continue
+    // AI talking points mean a fresh recording, never a re-air.
+    if (d.talkingPoints?.trim()) continue
     const ignored = new Set(parseChain(d.chainIgnores))
     const usable = (c: GuestAuditRow | undefined): c is GuestAuditRow =>
       !!c &&

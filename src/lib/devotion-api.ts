@@ -470,6 +470,7 @@ export interface PoolPassageUpdate {
   bibleReference?: string
   talkingPoints?: string
   subcode?: string
+  notes?: string
   recorded?: boolean
 }
 

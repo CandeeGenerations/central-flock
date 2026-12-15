@@ -3,11 +3,12 @@ name: Deploy Notify
 # Posts to the Mattermost release channel when Railway finishes a successful deploy of staging or
 # production (RUNBOOK.md → Releasing → Deploy notices). Railway reports each deploy as a GitHub
 # deployment ("central-flock / staging", "central-flock / production"); PR environments are ignored.
-# - staging: the deployed commit's title, with links to it and its PR;
-# - production: "vX.Y.Z is live" with the GitHub Release's notes. A release deploys production twice
+# Each post is a card (a Slack-style attachment) with the version, commit, repository and links:
+# - staging: plus the deployed commit's title, linked to its PR;
+# - production: plus the GitHub Release's notes. A release deploys production twice
 #   (the release PR's merge commit, then the version commit 30 s later). Railway supersedes the first,
 #   so only the version commit normally succeeds; a success on a commit whose version is tagged on
-#   another commit (a rollback, or a merge deploy that finished first) posts a plain notice instead.
+#   another commit (a rollback, or a merge deploy that finished first) posts the commit title instead.
 # The webhook URL is the repository secret MATTERMOST_RELEASE_WEBHOOK_URL (a Mattermost incoming
 # webhook on the release channel). Without it the job logs a notice and posts nothing.
 # `deployment_status` workflows run from the deployed commit, so this takes effect per environment
@@ -43,6 +44,7 @@ jobs:
           LOG_URL: ${{ github.event.deployment_status.log_url || github.event.deployment_status.environment_url }}
           STAGING_URL: https://flock-staging.cgen.cc
           PRODUCTION_URL: https://flock.cgen.cc
+          ICON_URL: https://flock.cgen.cc/logos/central-flock-logo.png
         run: |
           set -euo pipefail
           if [ -z "$WEBHOOK_URL" ]; then
@@ -64,12 +66,16 @@ jobs:
           subject=$(gh api "repos/$REPO/commits/$SHA" --jq '.commit.message | split("\n")[0]')
           # Link "(#123)" in a squash-merge title to its PR.
           subject=$(printf '%s' "$subject" | sed -E "s|\(#([0-9]+)\)|([#\1]($SERVER/$REPO/pull/\1))|g")
+          version=$(gh api "repos/$REPO/contents/package.json?ref=$SHA" --jq .content | base64 -d | jq -r .version)
+          notes=''
+          release_url=''
 
           if [ "$ENVIRONMENT" = 'central-flock / staging' ]; then
-            text=$(printf ':rocket: **Staging deployed** [`%s`](%s): %s\n[Open staging](%s) · [Railway](%s)' \
-              "$short" "$commit_url" "$subject" "$STAGING_URL" "$LOG_URL")
+            target=STAGING
+            app_url=$STAGING_URL
           else
-            version=$(gh api "repos/$REPO/contents/package.json?ref=$SHA" --jq .content | base64 -d | jq -r .version)
+            target=PROD
+            app_url=$PRODUCTION_URL
             # Release tags the version commit a few seconds after pushing it; give it a few minutes.
             tagged=''
             for _ in $(seq 1 18); do
@@ -77,20 +83,41 @@ jobs:
               [ -n "$tagged" ] && break
               sleep 10
             done
-
             if [ "$tagged" = "$SHA" ]; then
               release=$(gh api "repos/$REPO/releases/tags/v$version" 2>/dev/null || echo '{}')
               release_url=$(printf '%s' "$release" | jq -r ".html_url // \"$SERVER/$REPO/releases/tag/v$version\"")
-              notes=$(printf '%s' "$release" | jq -r '.body // "" | gsub("^\\s+|\\s+$"; "")')
-              text=$(printf ':tada: **Central Flock v%s is live** in production\n\n%s\n\n[Open Central Flock](%s) · [Release notes](%s) · [Railway](%s)' \
-                "$version" "$notes" "$PRODUCTION_URL" "$release_url" "$LOG_URL")
-            else
-              text=$(printf ':white_check_mark: **Production deployed** [`%s`](%s) (v%s): %s\n[Open Central Flock](%s) · [Railway](%s)' \
-                "$short" "$commit_url" "$version" "$subject" "$PRODUCTION_URL" "$LOG_URL")
+              notes=$(printf '%s' "$release" | jq -r '.body // "" | gsub("^\\s+|\\s+$"; "") | gsub("(?m)^#+ (?<h>[^\\n]+)"; "**\(.h)**")')
             fi
           fi
 
-          jq -n --arg text "$text" '{text: $text, username: "Central Flock"}' > "$RUNNER_TEMP/payload.json"
+          # A Slack-style attachment: Mattermost shows it as a card with a green bar and two-column fields.
+          jq -n \
+            --arg target "$target" --arg version "$version" --arg short "$short" --arg commit_url "$commit_url" \
+            --arg subject "$subject" --arg notes "$notes" --arg release_url "$release_url" \
+            --arg app_url "$app_url" --arg log_url "$LOG_URL" --arg icon "$ICON_URL" \
+            --arg repo "$REPO" --arg repo_url "$SERVER/$REPO" '
+            ([
+              # Staging runs unreleased commits, so its package.json version would mislead.
+              (if $target == "PROD" then
+                {short: true, title: "version", value: (if $release_url != "" then "[v\($version)](\($release_url))" else "v\($version)" end)}
+              else empty end),
+              {short: true, title: "commit", value: "[\($short)](\($commit_url))"},
+              {short: true, title: "repository", value: "[\($repo)](\($repo_url))"},
+              {short: true, title: "links", value: "[Open app](\($app_url)) · [Railway](\($log_url))"},
+              {short: false, title: (if $notes != "" then "release notes" else "change" end),
+               value: (if $notes != "" then $notes else $subject end)}
+            ]) as $fields
+            | {
+                username: "Central Flock",
+                icon_url: $icon,
+                attachments: [{
+                  fallback: "Central Flock deployed to \($target)",
+                  color: "#2EB886",
+                  pretext: ":white_check_mark: Railway Deploy Success",
+                  text: "_[Central Flock]_ Successfully deployed \(if $target == "PROD" then "**v\($version)** " else "" end)to _\($target)_",
+                  fields: $fields
+                }]
+              }' > "$RUNNER_TEMP/payload.json"
           curl --fail-with-body -sS -X POST -H 'Content-Type: application/json' \
             --data @"$RUNNER_TEMP/payload.json" "$WEBHOOK_URL"
           echo

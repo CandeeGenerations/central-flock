@@ -670,7 +670,7 @@ function CalendarPrintEditor({year, month, page, events, scheduleItems, dayOverr
                     id="theme-color"
                     value={themeColor || '#1e293b'}
                     onChange={(e) => setThemeColor(e.target.value)}
-                    className="h-9 w-12 rounded border border-input bg-transparent cursor-pointer"
+                    className="h-9 w-12 cursor-pointer rounded-3xl border border-transparent bg-field px-1.5"
                     aria-label="Pick custom color"
                   />
                   <Input

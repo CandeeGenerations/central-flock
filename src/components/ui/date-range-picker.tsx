@@ -155,7 +155,7 @@ export function DateRangePicker({value, onChange, presets = DATE_RANGE_PRESETS, 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" className={cn('w-fit justify-start bg-field font-normal', className)}>
+        <Button variant="ghost" className={cn('w-fit justify-start bg-field px-3 font-normal', className)}>
           <CalendarIcon data-icon="inline-start" className="h-4 w-4 shrink-0" />
           {activePreset ? activePreset.label : formatRange(value)}
         </Button>

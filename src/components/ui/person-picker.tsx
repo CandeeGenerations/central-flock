@@ -111,7 +111,7 @@ export function PersonPicker({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search name or phone..."
-            className="flex h-8 w-full rounded-2xl border border-input bg-transparent px-3 py-1 text-sm outline-none placeholder:text-muted-foreground"
+            className="flex h-8 w-full rounded-3xl border border-transparent bg-field px-3 py-1 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
           />
         </div>
         <div className="max-h-60 overflow-y-auto overscroll-contain p-1.5">

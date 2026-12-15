@@ -13,6 +13,7 @@ import {PageSpinner, Spinner} from '@/components/ui/spinner'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {useProgressOperation} from '@/hooks/use-sse'
 import {useTablePaging} from '@/hooks/use-table-paging'
+import {formatDate} from '@/lib/date'
 import {
   type PoolPassage,
   clearUnusedPoolPassages,
@@ -47,7 +48,8 @@ export function DevotionPassagesPage() {
     'passages.filter.recorded',
     'not-recorded',
   )
-  const [devoSort, setDevoSort] = usePersistedState<'none' | 'asc' | 'desc'>('passages.sort.devo', 'none')
+  // Optional sort by planned date or assigned devotion number (sortUndefined keeps blanks at the bottom).
+  const [tableSort, setTableSort] = usePersistedState<TableSort>('passages.sort', null)
   const {setPage, paging} = useTablePaging('devotion-passages', 25)
   const [generateOpen, setGenerateOpen] = useState(false)
   const [clearOpen, setClearOpen] = useState(false)
@@ -94,10 +96,8 @@ export function DevotionPassagesPage() {
     onSubmit: ({value}) => handleGenerate(Number(value.count), value.topic),
   })
 
-  // Optional sort by assigned devotion number (the column's sortUndefined keeps unassigned at the bottom).
-  const tableSort: TableSort = devoSort === 'none' ? null : {id: 'assignedDevotion', desc: devoSort === 'desc'}
   const onSortChange = (next: TableSort) => {
-    setDevoSort(next ? (next.desc ? 'desc' : 'asc') : 'none')
+    setTableSort(next)
     setPage(1)
   }
 
@@ -292,7 +292,7 @@ const passageColumns = column.columns([
   column.display({
     id: 'title',
     header: 'Title',
-    meta: {cellClassName: 'font-medium max-w-48'},
+    meta: {cellClassName: 'font-medium whitespace-normal min-w-64 max-w-md'},
     cell: ({row}) => (
       <>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -300,11 +300,28 @@ const passageColumns = column.columns([
           <PassageSourceBadge source={row.original.source} />
           <PassageWarningBadge warnings={row.original.warnings} />
         </div>
-        {row.original.notes && <div className="text-xs text-muted-foreground font-normal">{row.original.notes}</div>}
+        {row.original.notes && (
+          <div className="mt-0.5 line-clamp-2 text-xs text-muted-foreground font-normal" title={row.original.notes}>
+            {row.original.notes}
+          </div>
+        )}
       </>
     ),
   }),
   column.display({id: 'reference', header: 'Reference', cell: ({row}) => row.original.bibleReference}),
+  column.accessor((p) => p.plannedDate ?? undefined, {
+    id: 'plannedDate',
+    header: 'Planned For',
+    sortFn: 'basic',
+    sortUndefined: 'last',
+    meta: {cellClassName: 'whitespace-nowrap'},
+    cell: ({row}) =>
+      row.original.plannedDate ? (
+        formatDate(row.original.plannedDate)
+      ) : (
+        <span className="text-muted-foreground">—</span>
+      ),
+  }),
   column.display({
     id: 'subcode',
     header: 'Subcode',

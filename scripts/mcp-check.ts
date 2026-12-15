@@ -217,13 +217,22 @@ async function main() {
           reference: 'Jn 10:11',
           title: 'mcp-check',
           talkingPoints: ['mcp-check one', 'mcp-check two', 'mcp-check three'],
+          plannedDate: '2099-01-01',
         },
         {reference: 'Hezekiah 1:1', title: 'mcp-check broken', talkingPoints: ['a', 'b', 'c']},
       ],
     })
-    const results = added.results as {ok: boolean; reference: string}[]
+    const results = added.results as {ok: boolean; id: number; reference: string; plannedDate: string | null}[]
     if (!results[0].ok || results[0].reference !== 'John 10:11') throw new Error('add_passages did not add it')
+    if (results[0].plannedDate !== '2099-01-01') throw new Error('add_passages lost the planned date')
     if (results[1].ok) throw new Error('add_passages took a reference that is not in the Bible')
+    if (has('set_passage_planned_dates')) {
+      const set = await call('set_passage_planned_dates', {
+        passages: [{passageId: results[0].id, plannedDate: '2099-01-02'}],
+      })
+      const [r] = set.results as {ok: boolean; plannedDate: string | null}[]
+      if (!r.ok || r.plannedDate !== '2099-01-02') throw new Error('set_passage_planned_dates did not set it')
+    }
   }
   await client.close()
 

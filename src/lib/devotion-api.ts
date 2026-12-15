@@ -429,6 +429,8 @@ export interface PoolPassage extends GeneratedPassage {
   source: 'grok' | 'claude' | 'manual'
   warnings: PassageWarning[]
   subcode: string | null
+  /** The day it was written for (YYYY-MM-DD): the scan puts it on that day's devotion first. */
+  plannedDate: string | null
   recorded: boolean
   used: boolean
   devotionId: number | null
@@ -470,6 +472,9 @@ export interface PoolPassageUpdate {
   bibleReference?: string
   talkingPoints?: string
   subcode?: string
+  notes?: string
+  /** YYYY-MM-DD, or '' to clear it. */
+  plannedDate?: string
   recorded?: boolean
 }
 
@@ -481,8 +486,9 @@ export function setPoolPassageRecorded(id: number, recorded: boolean) {
   return updatePoolPassage(id, {recorded})
 }
 
-export function pullPassagesForScan(count: number) {
-  return pullPassagesForScanFn({data: {count}})
+/** One Passage per slot, by its devotion date: a Passage planned for that day goes there first. */
+export function pullPassagesForScan(dates: string[]) {
+  return pullPassagesForScanFn({data: {dates}})
 }
 
 export function assignPoolPassage(passageId: number, devotionId: number) {

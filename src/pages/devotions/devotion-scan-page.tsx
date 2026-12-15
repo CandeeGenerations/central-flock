@@ -603,17 +603,21 @@ export function DevotionScanPage() {
         talkingPoints: string
         subcode: string | null
         recorded: boolean
+        plannedDate: string | null
       }
     >()
     if (tylerIndicesNeedingPassage.length > 0) {
       try {
-        const pullResult = await pullPassagesForScan(tylerIndicesNeedingPassage.length)
+        const pullResult = await pullPassagesForScan(tylerIndicesNeedingPassage.map((idx) => devotions[idx].date))
         tylerIndicesNeedingPassage.forEach((idx, j) => {
-          if (j < pullResult.passages.length) {
-            passageMap.set(idx, pullResult.passages[j])
-          }
+          const passage = pullResult.bySlot[j]
+          if (passage) passageMap.set(idx, passage)
         })
-        const fromPoolMsg = pullResult.fromPool > 0 ? `${pullResult.fromPool} from pool` : ''
+        const fromPoolMsg =
+          pullResult.fromPool > 0
+            ? `${pullResult.fromPool} from pool` +
+              (pullResult.onPlannedDate > 0 ? ` (${pullResult.onPlannedDate} on their planned day)` : '')
+            : ''
         const generatedMsg = pullResult.generated > 0 ? `${pullResult.generated} freshly generated` : ''
         const similarMsg =
           pullResult.similar > 0 ? `${pullResult.similar} left in the pool for repeating earlier points` : ''

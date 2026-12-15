@@ -38,12 +38,22 @@ const passageSchema = z.object({
   bibleReference: z.string().trim().min(1, 'Enter a Bible reference'),
   talkingPoints: z.string(),
   subcode: z.string(),
+  notes: z.string(),
+  plannedDate: z.string(),
   recorded: z.boolean(),
 })
 
 type PassageForm = z.infer<typeof passageSchema>
 
-const blankPassage: PassageForm = {title: '', bibleReference: '', talkingPoints: '', subcode: '', recorded: false}
+const blankPassage: PassageForm = {
+  title: '',
+  bibleReference: '',
+  talkingPoints: '',
+  subcode: '',
+  notes: '',
+  plannedDate: '',
+  recorded: false,
+}
 
 const routeApi = getRouteApi('/_app/devotions/passages/$id')
 
@@ -76,6 +86,8 @@ export function DevotionPassageDetailPage() {
         bibleReference: passage.bibleReference,
         talkingPoints: passage.talkingPoints,
         subcode: passage.subcode ?? '',
+        notes: passage.notes ?? '',
+        plannedDate: passage.plannedDate ?? '',
         recorded: passage.recorded,
       },
       {keepDefaultValues: true},
@@ -201,6 +213,25 @@ export function DevotionPassageDetailPage() {
               )}
             </passageForm.AppField>
           </div>
+          <passageForm.AppField name="plannedDate">
+            {(field) => (
+              <field.DateField
+                label="Planned For"
+                placeholder="No planned day"
+                description="Scanning a devotion schedule puts this passage on this day's devotion first."
+              />
+            )}
+          </passageForm.AppField>
+          <passageForm.AppField name="notes">
+            {(field) => (
+              <field.TextareaField
+                label="Notes"
+                rows={4}
+                placeholder="Planning notes, context, tie-ins"
+                description="Added to the devotion's notes when this passage is assigned."
+              />
+            )}
+          </passageForm.AppField>
           <passageForm.AppField name="subcode">
             {(field) => (
               <field.TextField

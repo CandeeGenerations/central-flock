@@ -71,6 +71,8 @@ export function TimePicker({
 }: TimePickerProps) {
   const [open, setOpen] = React.useState(false)
   const [text, setText] = React.useState(() => formatTime(value))
+  // Escape resets the text and blurs; blur runs commit before the reset lands, so commit skips once.
+  const cancelled = React.useRef(false)
 
   // Follow the value when it changes from outside (same "state from props" pattern as DatePicker).
   const [lastValue, setLastValue] = React.useState(value)
@@ -86,6 +88,11 @@ export function TimePicker({
   }, [step])
 
   const commit = () => {
+    if (cancelled.current) {
+      cancelled.current = false
+      onBlur?.()
+      return
+    }
     const trimmed = text.trim()
     if (trimmed === '') {
       if (value) onChange('')
@@ -127,6 +134,7 @@ export function TimePicker({
               e.preventDefault()
               ;(e.target as HTMLInputElement).blur()
             } else if (e.key === 'Escape') {
+              cancelled.current = true
               setText(formatTime(value))
               ;(e.target as HTMLInputElement).blur()
             }

@@ -1,8 +1,9 @@
+import {useConfirm} from '@/components/confirm-dialog'
 import {PagedSheet, formatWhen} from '@/components/history/paged-sheet'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
-import {type BotActivityEntry, type BotSummary, type Paged, switchOffBot} from '@/lib/api'
+import {type BotActivityEntry, type BotSummary, type Paged, removeBot, switchOffBot} from '@/lib/api'
 import {settingsQueries} from '@/lib/queries/settings'
 import {queryKeys} from '@/lib/query-keys'
 import {useInfiniteQuery, useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
@@ -12,7 +13,8 @@ import {toast} from 'sonner'
 
 // Settings → the Shepherd's Assistant: the Bots signed in to Central Flock through MCP
 // (plans/central-flock-mcp.md). Each shows the Areas it was approved for and when it was last used,
-// and can be switched off; its tokens stop working at once. A Bot adds itself by signing in from its
+// and can be switched off; its tokens stop working at once. A switched-off one can then be removed, with
+// its activity list. A Bot adds itself by signing in from its
 // own app, which brings you to the consent page. Activity lists every change a Bot made (decision 29).
 export function ShepherdsAssistantCard() {
   const queryClient = useQueryClient()
@@ -26,6 +28,24 @@ export function ShepherdsAssistantCard() {
     },
     onError: (error) => toast.error(error.message),
   })
+
+  const remove = useMutation({
+    mutationFn: removeBot,
+    onSuccess: () => {
+      toast.success('Removed')
+      queryClient.invalidateQueries({queryKey: queryKeys.bots})
+    },
+    onError: (error) => toast.error(error.message),
+  })
+  const {confirm, dialog: confirmDialog} = useConfirm()
+  const confirmRemove = (bot: BotSummary) =>
+    confirm({
+      title: `Remove ${bot.name}?`,
+      description:
+        'It disappears from this list along with its activity. Changes it made stay in each History. To use it again, connect it from its app and approve it as new.',
+      confirmLabel: 'Remove',
+      onConfirm: () => remove.mutate(bot.id),
+    })
 
   return (
     <Card>
@@ -47,10 +67,15 @@ export function ShepherdsAssistantCard() {
           <BotRow
             key={bot.id}
             bot={bot}
-            busy={switchOff.isPending && switchOff.variables === bot.id}
+            busy={
+              (switchOff.isPending && switchOff.variables === bot.id) ||
+              (remove.isPending && remove.variables === bot.id)
+            }
             onSwitchOff={() => switchOff.mutate(bot.id)}
+            onRemove={() => confirmRemove(bot)}
           />
         ))}
+        {confirmDialog}
       </CardContent>
     </Card>
   )
@@ -60,7 +85,17 @@ function when(iso: string | null): string {
   return iso ? new Date(iso).toLocaleString() : 'never'
 }
 
-function BotRow({bot, busy, onSwitchOff}: {bot: BotSummary; busy: boolean; onSwitchOff: () => void}) {
+function BotRow({
+  bot,
+  busy,
+  onSwitchOff,
+  onRemove,
+}: {
+  bot: BotSummary
+  busy: boolean
+  onSwitchOff: () => void
+  onRemove: () => void
+}) {
   const on = !bot.switchedOffAt
   const [activityOpen, setActivityOpen] = useState(false)
   return (
@@ -74,9 +109,13 @@ function BotRow({bot, busy, onSwitchOff}: {bot: BotSummary; busy: boolean; onSwi
           <Button variant="outline" size="sm" onClick={() => setActivityOpen(true)}>
             Activity
           </Button>
-          {on && (
+          {on ? (
             <Button variant="outline" size="sm" onClick={onSwitchOff} disabled={busy}>
               Switch off
+            </Button>
+          ) : (
+            <Button variant="outline" size="sm" onClick={onRemove} disabled={busy}>
+              Remove
             </Button>
           )}
         </div>

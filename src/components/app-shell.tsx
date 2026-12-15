@@ -357,7 +357,7 @@ function TopBar() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="flex h-8 w-56 shrink-0 items-center gap-2 rounded-md border bg-field px-2.5 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors lg:w-80"
+          className="flex h-9 w-56 shrink-0 items-center gap-2 rounded-3xl border border-transparent bg-field px-3 text-sm text-muted-foreground transition-colors hover:text-foreground lg:w-80"
         >
           <Search className="h-4 w-4" />
           <span className="flex-1 text-left">Search</span>

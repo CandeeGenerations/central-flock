@@ -35,6 +35,13 @@ const {confirm, dialog: confirmDialog} = useConfirm()
 confirm({title: 'Discard this scan?', confirmLabel: 'Discard', onConfirm: () => discard.mutate()})
 ```
 
+## One look for controls
+
+- Inputs, select triggers, pickers and default buttons are all `h-9` pills (`sm` controls are `h-8` or `h-9`).
+- A field's fill is `bg-field` (`src/index.css`): white on the grey page, soft grey inside a card, dialog,
+  popover, sheet or menu, translucent in dark mode. A hand-built field-like trigger uses
+  `rounded-3xl border border-transparent bg-field`, never its own border or background.
+
 ## Fine as raw elements
 
 - A hidden `<input type="file">` behind a `Button`, and the overlay inputs drawn over a scanned page.

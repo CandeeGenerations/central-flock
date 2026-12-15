@@ -949,6 +949,7 @@ export function planChainRepairs(all: ChainRow[], today: string): {repairs: Chai
           continue
         }
         for (const e of priors) add(e.number, 'verse')
+        chain = sortChain(chain)
       }
 
       // Root: walk down through a chain that ends at a revisit.
@@ -996,8 +997,9 @@ export function planChainRepairs(all: ChainRow[], today: string): {repairs: Chai
         }
       }
 
-      // Only a chain that gained numbers is rewritten (and re-sorted): order alone isn't a fix.
-      if (chain.length > parseChain(d.referencedDevotions).length) {
+      // Only a chain that gained numbers is rewritten (and re-sorted): order alone isn't a fix. A chain
+      // left for a person keeps what it has, even if the root walk got partway.
+      if (!skipped.has(d.number) && chain.length > parseChain(d.referencedDevotions).length) {
         d.referencedDevotions = JSON.stringify(sortChain(chain))
         changed = true
       }

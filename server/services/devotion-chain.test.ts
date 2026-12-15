@@ -247,6 +247,15 @@ describe('planChainRepairs', () => {
     expect(plan.skipped.find((s) => s.number === 20)?.choices).toBeUndefined()
   })
 
+  it('does not offer a partial root walk for a chain it leaves for a person', () => {
+    const unknown = row(15, '2024-01-01', 'revisit', {referencedDevotions: null, bibleReference: 'Romans 8:28'})
+    const mid = row(20, '2024-06-01', 'revisit', {referencedDevotions: '[15,999]', bibleReference: 'Romans 8:28'})
+    const later = row(30, '2025-01-01', 'revisit', {referencedDevotions: '[20]', bibleReference: 'Romans 8:28'})
+    const plan = planChainRepairs([unknown, mid, later], today)
+    expect(chainOf(plan, 30)).toBeUndefined()
+    expect(plan.skipped.map((s) => s.number)).toContain(30)
+  })
+
   it('does not rewrite a chain just to reorder it', () => {
     const original = row(10, '2024-01-01', 'original')
     const a = row(20, '2024-03-01', 'revisit', {referencedDevotions: '[10]'})

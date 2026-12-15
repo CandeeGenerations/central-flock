@@ -130,7 +130,7 @@ export function DevotionMissingPage() {
                 onClick={() => analyzeMutation.mutate(url.trim())}
                 disabled={!url.trim() || analyzeMutation.isPending}
               >
-                {analyzeMutation.isPending ? <Spinner className="h-4 w-4" /> : 'Analyze'}
+                {analyzeMutation.isPending ? <Spinner size="sm" /> : 'Analyze'}
               </Button>
             </div>
           </div>
@@ -190,7 +190,7 @@ export function DevotionMissingPage() {
                 <form.SubmitButton
                   pendingLabel={
                     <>
-                      <Spinner className="h-4 w-4" />
+                      <Spinner size="sm" />
                       Add Devotion
                     </>
                   }

@@ -38,7 +38,7 @@ export function YoutubeExtractCard({initialUrl, onExtracted}: YoutubeExtractCard
             placeholder="https://www.youtube.com/watch?v=..."
           />
           <Button type="button" onClick={() => url.trim() && mutation.mutate(url.trim())} disabled={mutation.isPending}>
-            {mutation.isPending ? <Spinner size="sm" className="text-current" /> : <Sparkles className="h-4 w-4" />}
+            {mutation.isPending ? <Spinner size="sm" tone="current" /> : <Sparkles className="h-4 w-4" />}
             <span className="ml-2">Auto-fill</span>
           </Button>
         </div>

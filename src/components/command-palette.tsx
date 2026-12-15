@@ -223,7 +223,7 @@ export function CommandPalette({open, onOpenChange}: {open: boolean; onOpenChang
               placeholder="Search people, devotions, schedules, or type a command…"
               className="flex-1 bg-transparent outline-none placeholder:text-muted-foreground text-sm"
             />
-            {isLoading && <Spinner className="h-3.5 w-3.5 shrink-0" />}
+            {isLoading && <Spinner size="sm" className="h-3.5 w-3.5" />}
           </div>
 
           <Command.List className="flex-1 min-w-0 overflow-y-auto px-4 py-2">

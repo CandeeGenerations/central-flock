@@ -106,6 +106,7 @@
         ],
         "central-flock-tables/use-data-table": "error",
         "central-flock-tables/no-raw-table": "error",
+        "central-flock-ui/use-date-picker": "error",
         "central-flock-forms/no-legacy-form-hooks": "error",
         "central-flock-forms/no-field-state-in-form": "error"
       }
@@ -141,7 +142,8 @@
       "files": ["src/components/ui/**"],
       "rules": {
         "central-flock-tables/use-data-table": "off",
-        "central-flock-tables/no-raw-table": "off"
+        "central-flock-tables/no-raw-table": "off",
+        "central-flock-ui/use-date-picker": "off"
       }
     },
     {
@@ -156,6 +158,7 @@
     "./lint/server-fn-rules.js",
     "./lint/hotkey-rules.js",
     "./lint/table-rules.js",
-    "./lint/form-rules.js"
+    "./lint/form-rules.js",
+    "./lint/ui-rules.js"
   ]
 }

@@ -5,6 +5,7 @@ import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
 import {DataTable, type TableSort, dataTableColumns} from '@/components/ui/data-table'
+import {DatePicker} from '@/components/ui/date-time-picker'
 import {Input} from '@/components/ui/input'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner, Spinner} from '@/components/ui/spinner'
@@ -233,12 +234,9 @@ export function DevotionBackfillPage() {
         const {state, candidate, date} = row.original
         return (
           <div className="flex items-center gap-1">
-            <Input
-              type="date"
-              className="w-40"
-              value={date}
-              onChange={(e) => patch(candidate.number, {date: e.target.value})}
-            />
+            <div className="w-44">
+              <DatePicker value={date} onChange={(v) => patch(candidate.number, {date: v})} placeholder="Pick a date" />
+            </div>
             {state.video?.dateMismatch && (
               <Tooltip>
                 <TooltipTrigger asChild>

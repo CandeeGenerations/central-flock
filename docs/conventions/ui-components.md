@@ -55,4 +55,6 @@ confirm({title: 'Discard this scan?', confirmLabel: 'Discard', onConfirm: () => 
 - Call the browser's `confirm`, `alert` or `prompt`. Lint fails it (`no-restricted-globals`).
 - Import `Loader2` / `LoaderCircle` from `lucide-react` for a spinner. Lint fails it (`no-restricted-imports`).
 - Write a raw `<table>` in a page. Lint fails it (`central-flock-tables/no-raw-table`, `lint/table-rules.js`).
+- Use a native date box (`type="date"`, `datetime-local`, `month`, `week` on an `input`, `Input` or field). Lint
+  fails it (`central-flock-ui/use-date-picker`, `lint/ui-rules.js`); use `DatePicker` / `DateTimePicker`.
 - Hand-style a `<button>` as a tab strip, a menu item or an icon button.

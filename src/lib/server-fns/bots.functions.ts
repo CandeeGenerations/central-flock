@@ -64,6 +64,15 @@ export const switchOffBotFn = createServerFn({method: 'POST'})
     return {ok: true}
   })
 
+/** Removes a switched-off Bot and its activity list. */
+export const removeBotFn = createServerFn({method: 'POST'})
+  .validator((data: {id: string}) => stringField(data, 'id'))
+  .handler(async ({data}) => {
+    const {removeBot} = await import('../../../server/services/bots')
+    removeBot(data.id)
+    return {ok: true}
+  })
+
 /** One page of a Bot's activity list, newest first (plans/central-flock-mcp.md decision 29). */
 export const getBotActivityFn = createServerFn({method: 'GET'})
   .validator((data: {botId: string; cursor?: number}) => ({...stringField(data, 'botId'), ...pageInput(data)}))

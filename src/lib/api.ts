@@ -6,6 +6,7 @@ import {
   getBotActivityFn,
   getBotsFn,
   getConsentRequestFn,
+  removeBotFn,
   switchOffBotFn,
 } from '@/lib/server-fns/bots.functions'
 import {
@@ -839,6 +840,10 @@ export function fetchBots(): Promise<BotSummary[]> {
 
 export function switchOffBot(id: string): Promise<{ok: boolean}> {
   return switchOffBotFn({data: {id}})
+}
+
+export function removeBot(id: string): Promise<{ok: boolean}> {
+  return removeBotFn({data: {id}})
 }
 
 /** One change a Bot made through MCP (plans/central-flock-mcp.md decision 29). */

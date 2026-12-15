@@ -1,6 +1,7 @@
 import crypto from 'node:crypto'
 import {beforeAll, beforeEach, describe, expect, it, vi} from 'vitest'
 
+import * as schema from '../db/schema.js'
 import {type MemoryDb, openMemoryDb, schemaDdl} from '../test/memory-db.js'
 import type {AuthorizeParams} from './bots.js'
 
@@ -241,5 +242,21 @@ describe('switching off', () => {
 
     expect(allow(id).code).toBeTruthy()
     expect(bots.listBots()[0].switchedOffAt).toBeNull()
+  })
+})
+
+describe('removing', () => {
+  it('only removes a switched-off Bot, taking its tokens and activity with it', () => {
+    const {client} = signIn()
+    const id = client.client_id
+    expect(() => bots.removeBot(id)).toThrow('Switch this assistant off')
+    db.insert(schema.botActivity).values({botId: id, tool: 'add_passages', description: 'Added 2 passages'}).run()
+
+    bots.switchOffBot(id, NOW)
+    bots.removeBot(id)
+    expect(bots.listBots()).toEqual([])
+    expect(db.select().from(schema.botTokens).all()).toEqual([])
+    expect(db.select().from(schema.botActivity).all()).toEqual([])
+    expect(() => bots.removeBot(id)).toThrow('Bot not found')
   })
 })

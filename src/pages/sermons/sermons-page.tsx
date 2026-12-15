@@ -7,6 +7,7 @@ import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
+import {useFilePicker} from '@/components/ui/file-picker'
 import {Label} from '@/components/ui/label'
 import {SearchInput} from '@/components/ui/search-input'
 import {PageSpinner} from '@/components/ui/spinner'
@@ -326,6 +327,7 @@ function NewSermonForm({
   })
   const transcript = useSelector(form.store, (st) => st.values.transcript)
   const fileName = useSelector(form.store, (st) => st.values.fileName)
+  const transcriptPicker = useFilePicker({accept: '.txt,text/plain', onFiles: ([file]) => handleFile(file)})
 
   // The transcript is read here and sent to the server on save — it is never rendered into the
   // dialog. 40 KB of unbroken ASR in a textarea is unreadable and invites accidental edits.
@@ -467,12 +469,7 @@ function NewSermonForm({
                 <span className="text-xs text-muted-foreground">
                   or drop it here — the file's text is saved with the sermon
                 </span>
-                <input
-                  type="file"
-                  accept=".txt,text/plain"
-                  className="hidden"
-                  onChange={(e) => handleFile(e.target.files?.[0])}
-                />
+                {transcriptPicker.input}
               </label>
             )}
             {f.form.state.submissionAttempts > 0 && !transcript.trim() ? (

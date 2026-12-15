@@ -244,9 +244,15 @@ export function MusicWeekViewPage() {
               <li key={w.key}>
                 •{' '}
                 {w.serviceId ? (
-                  <button className="underline underline-offset-2" onClick={() => go(w.serviceId!)}>
+                  <Button
+                    variant="link"
+                    size="inline"
+                    type="button"
+                    className="underline underline-offset-2 text-inherit"
+                    onClick={() => go(w.serviceId!)}
+                  >
                     {w.message}
-                  </button>
+                  </Button>
                 ) : (
                   w.message
                 )}
@@ -265,9 +271,15 @@ export function MusicWeekViewPage() {
             {cutList.map((s) => (
               <li key={`occasion-${s.id}`}>
                 •{' '}
-                <button className="underline underline-offset-2" onClick={() => go(s.id)}>
+                <Button
+                  variant="link"
+                  size="inline"
+                  type="button"
+                  className="underline underline-offset-2 text-inherit"
+                  onClick={() => go(s.id)}
+                >
                   {labels[s.id]}: Occasion “{s.occasion}” is too long for its heading row and is cut short
-                </button>
+                </Button>
               </li>
             ))}
           </ul>

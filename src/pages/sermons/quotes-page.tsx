@@ -199,16 +199,28 @@ export function QuotesPage() {
               hasFilters ? (
                 <>
                   No quotes match.{' '}
-                  <button onClick={clearFilters} className="underline">
+                  <Button
+                    variant="link"
+                    size="inline"
+                    type="button"
+                    onClick={clearFilters}
+                    className="underline text-inherit"
+                  >
                     Clear filters
-                  </button>
+                  </Button>
                 </>
               ) : (
                 <>
                   No quotes yet.{' '}
-                  <button onClick={() => setAddOpen(true)} className="underline">
+                  <Button
+                    variant="link"
+                    size="inline"
+                    type="button"
+                    onClick={() => setAddOpen(true)}
+                    className="underline text-inherit"
+                  >
                     Add one
-                  </button>
+                  </Button>
                 </>
               )
             }

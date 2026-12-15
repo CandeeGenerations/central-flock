@@ -204,13 +204,15 @@ function LessonsForm({
                   #{r.storyNumber} — {story}
                 </span>
                 {!row.text && storyPoints.get(r.storyNumber!) ? (
-                  <button
+                  <Button
+                    variant="link"
+                    size="inline"
                     type="button"
-                    className="underline"
+                    className="underline text-inherit"
                     onClick={() => update(i, {text: storyPoints.get(r.storyNumber!) ?? ''})}
                   >
                     use last points
-                  </button>
+                  </Button>
                 ) : null}
               </div>
             ) : null}

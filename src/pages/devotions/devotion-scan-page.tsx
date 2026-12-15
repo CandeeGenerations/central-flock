@@ -7,6 +7,7 @@ import {Checkbox} from '@/components/ui/checkbox'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {DatePicker} from '@/components/ui/date-time-picker'
 import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog'
+import {useFilePicker} from '@/components/ui/file-picker'
 import {Input} from '@/components/ui/input'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner, Spinner} from '@/components/ui/spinner'
@@ -338,13 +339,16 @@ function IssueNote({issue, onFix}: {issue: ScanIssue; onFix: (fix: ScanIssueFix)
     >
       {text.charAt(0).toUpperCase() + text.slice(1)}
       {issue.fixes?.map((fix) => (
-        <button
+        <Button
+          variant="link"
+          size="inline"
+          type="button"
           key={`${fix.field}-${fix.value}`}
-          className="ml-1 underline hover:opacity-70 cursor-pointer"
+          className="ml-1 underline hover:opacity-70 text-inherit"
           onClick={() => onFix(fix)}
         >
           {fix.label}
-        </button>
+        </Button>
       ))}
     </p>
   )
@@ -419,7 +423,11 @@ export function DevotionScanPage() {
   const navigate = useNavigate()
   const draftParam = routeApi.useSearch().draft
   const draftId = draftParam !== undefined ? String(draftParam) : null
-  const fileInputRef = useRef<HTMLInputElement>(null)
+  const scanPicker = useFilePicker({
+    accept: 'image/jpeg',
+    capture: 'environment',
+    onFiles: ([file]) => handleFileSelect(file),
+  })
   const [imagePreview, setImagePreview] = useState<string | null>(null)
   const [imageData, setImageData] = useState<{base64: string; mediaType: string} | null>(null)
   const {state: parseState, start: startParse} = useProgressOperation([
@@ -1180,12 +1188,15 @@ export function DevotionScanPage() {
               {isVerseMatch(row) === false && row.enrichment?.originalReference && (
                 <p className="text-[10px] text-red-600">
                   Original #{row.enrichment.originalNumber}: {row.enrichment.originalReference}{' '}
-                  <button
-                    className="underline hover:text-red-800 cursor-pointer"
+                  <Button
+                    variant="link"
+                    size="inline"
+                    type="button"
+                    className="underline hover:text-red-800 text-inherit"
                     onClick={() => updateRow(i, {bibleReference: row.enrichment!.originalReference})}
                   >
                     Use this
-                  </button>
+                  </Button>
                 </p>
               )}
             </div>
@@ -1227,9 +1238,15 @@ export function DevotionScanPage() {
                   {row.devotion.referencedDevotions.map((n, j) => (
                     <span key={n}>
                       {j > 0 && <span className="text-muted-foreground"> → </span>}
-                      <button className="text-primary hover:underline cursor-pointer" onClick={() => showDevoDetail(n)}>
+                      <Button
+                        variant="link"
+                        size="inline"
+                        type="button"
+                        className="text-primary"
+                        onClick={() => showDevoDetail(n)}
+                      >
                         #{n}
-                      </button>
+                      </Button>
                     </span>
                   ))}
                   {row.devotion.referencedDevotions.length === 0 && <span className="text-muted-foreground">none</span>}
@@ -1370,17 +1387,7 @@ export function DevotionScanPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/jpeg"
-            capture="environment"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0]
-              if (file) handleFileSelect(file)
-            }}
-          />
+          {scanPicker.input}
 
           <div
             className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
@@ -1410,7 +1417,7 @@ export function DevotionScanPage() {
                   </div>
                 </div>
                 <div className="flex gap-2 justify-center">
-                  <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
+                  <Button variant="outline" size="sm" onClick={scanPicker.open}>
                     <Upload className="h-4 w-4 mr-1.5" />
                     Replace
                   </Button>
@@ -1452,7 +1459,7 @@ export function DevotionScanPage() {
                 )}
               </div>
             ) : (
-              <div className="space-y-2 cursor-pointer" onClick={() => fileInputRef.current?.click()}>
+              <div className="space-y-2 cursor-pointer" onClick={scanPicker.open}>
                 <Upload className="h-8 w-8 mx-auto text-muted-foreground" />
                 <p className="text-sm font-medium">Drop a JPG here or click to browse</p>
                 <p className="text-xs text-muted-foreground">JPEG images only</p>
@@ -1500,23 +1507,29 @@ export function DevotionScanPage() {
                     {issue.message}
                   </span>
                   {issue.shiftAll != null && (
-                    <button
-                      className="ml-2 underline hover:text-foreground cursor-pointer"
+                    <Button
+                      variant="link"
+                      size="inline"
+                      type="button"
+                      className="ml-2 underline hover:text-foreground text-inherit"
                       onClick={() => shiftAllNumbers(issue.shiftAll!)}
                     >
                       Shift all numbers by {issue.shiftAll > 0 ? '+' : ''}
                       {issue.shiftAll}
-                    </button>
+                    </Button>
                   )}
                   {issue.rowIndex !== null &&
                     issue.fixes?.map((fix) => (
-                      <button
+                      <Button
+                        variant="link"
+                        size="inline"
+                        type="button"
                         key={`${fix.field}-${fix.value}`}
-                        className="ml-2 underline hover:text-foreground cursor-pointer"
+                        className="ml-2 underline hover:text-foreground text-inherit"
                         onClick={() => applyFix(issue.rowIndex!, fix)}
                       >
                         {fix.label}
-                      </button>
+                      </Button>
                     ))}
                 </span>
               </div>
@@ -1793,12 +1806,15 @@ export function DevotionScanPage() {
                     {(JSON.parse(devoDetail.referencedDevotions) as number[]).map((n, j) => (
                       <span key={n}>
                         {j > 0 && ', '}
-                        <button
-                          className="text-primary hover:underline cursor-pointer"
+                        <Button
+                          variant="link"
+                          size="inline"
+                          type="button"
+                          className="text-primary"
                           onClick={() => showDevoDetail(n)}
                         >
                           #{n}
-                        </button>
+                        </Button>
                       </span>
                     ))}
                   </p>

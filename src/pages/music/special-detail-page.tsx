@@ -12,6 +12,7 @@ import {YoutubeExtractCard} from '@/components/specials/youtube-extract-card'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
+import {FilePickerButton} from '@/components/ui/file-picker'
 import {PageSpinner} from '@/components/ui/spinner'
 import {useServiceTimes} from '@/hooks/use-service-times'
 import {formatDate} from '@/lib/date'
@@ -32,7 +33,7 @@ import {useSelector} from '@tanstack/react-form'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
 import {AlertTriangle, Check, FileText, Trash2, Upload} from 'lucide-react'
-import {useRef, useState} from 'react'
+import {useState} from 'react'
 import {toast} from 'sonner'
 
 const routeApi = getRouteApi('/_app/music/specials/$id')
@@ -77,7 +78,6 @@ function SpecialEditor({data}: SpecialEditorProps) {
   const navigate = useNavigate()
   const serviceTimes = useServiceTimes()
   const qc = useQueryClient()
-  const fileRef = useRef<HTMLInputElement>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
 
   const updateMutation = useMutation({
@@ -145,9 +145,7 @@ function SpecialEditor({data}: SpecialEditorProps) {
     for (const key of Object.keys(next) as (keyof SpecialFormState)[]) form.setFieldValue(key, next[key] as never)
   }
 
-  const onPickSheetFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0]
-    if (!f) return
+  const onPickSheetFile = ([f]: File[]) => {
     const reader = new FileReader()
     reader.onload = () => {
       const result = reader.result
@@ -267,16 +265,9 @@ function SpecialEditor({data}: SpecialEditorProps) {
               </div>
             ) : (
               <div className="flex items-center gap-2">
-                <Button type="button" variant="outline" onClick={() => fileRef.current?.click()}>
+                <FilePickerButton variant="outline" accept="application/pdf,image/*" onFiles={onPickSheetFile}>
                   <Upload className="h-4 w-4 mr-1" /> Upload sheet music
-                </Button>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="application/pdf,image/*"
-                  className="hidden"
-                  onChange={onPickSheetFile}
-                />
+                </FilePickerButton>
                 <span className="text-xs text-muted-foreground">PDF or image</span>
               </div>
             )}

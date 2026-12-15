@@ -28,6 +28,8 @@ const buttonVariants = cva(
         'icon-xs': "size-7 [&_svg:not([class*='size-'])]:size-3",
         'icon-sm': 'size-9',
         'icon-lg': 'size-11',
+        // A link inside a sentence: no box, the text's own size, wraps with it. Pair with variant="link".
+        inline: 'h-auto gap-1 rounded-sm p-0 align-baseline text-[length:inherit] font-normal whitespace-normal',
       },
     },
     defaultVariants: {

@@ -7,6 +7,7 @@ import {MultiSelect} from '@/components/ui/multi-select'
 import {PersonPicker} from '@/components/ui/person-picker'
 import {SearchableSelect} from '@/components/ui/searchable-select'
 import {Textarea} from '@/components/ui/textarea'
+import {TimePicker} from '@/components/ui/time-picker'
 import {useSelector} from '@tanstack/react-form'
 import type * as React from 'react'
 
@@ -243,6 +244,42 @@ export function DateTimeField({
           field.handleBlur()
         }}
         placeholder={placeholder}
+      />
+    </FieldShell>
+  )
+}
+
+/** A `TimePicker` bound to an `HH:mm` string field ('' for none). */
+export function TimeField({
+  label,
+  description,
+  id,
+  placeholder,
+  step,
+  className,
+}: {
+  label?: React.ReactNode
+  description?: React.ReactNode
+  id?: string
+  placeholder?: string
+  step?: number
+  className?: string
+}) {
+  const {field, error, errorId} = useVisibleError()
+  const inputId = id ?? field.name
+  return (
+    <FieldShell id={inputId} label={label} description={description} error={error} errorId={errorId}>
+      <TimePicker
+        id={inputId}
+        name={field.name}
+        value={(field.state.value as string | null | undefined) ?? ''}
+        onChange={(v) => field.handleChange(v)}
+        onBlur={field.handleBlur}
+        placeholder={placeholder}
+        step={step}
+        className={className}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
       />
     </FieldShell>
   )

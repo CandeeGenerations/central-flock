@@ -42,13 +42,15 @@ function PageErrorFallback({error, onRetry}: {error: unknown; onRetry: () => voi
         </Button>
         <Button onClick={isChunkLoadError ? () => window.location.reload() : onRetry}>Try again</Button>
       </div>
-      <button
+      <Button
+        variant="link"
+        size="inline"
         type="button"
         onClick={() => setShowDetails((v) => !v)}
-        className="mt-6 text-xs text-muted-foreground underline-offset-2 hover:underline"
+        className="mt-6 text-xs text-muted-foreground underline-offset-2"
       >
         {showDetails ? 'Hide details' : 'Show details'}
-      </button>
+      </Button>
       {showDetails && (
         <pre className="mt-2 w-full overflow-auto rounded-md bg-muted p-3 text-left text-xs text-muted-foreground">
           {message}

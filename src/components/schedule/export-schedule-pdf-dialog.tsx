@@ -93,13 +93,15 @@ export function ExportSchedulePdfDialog({
             <div className="flex items-center justify-between">
               <Label>Highlighted pages (one per person/group)</Label>
               {recipients.length > 0 && (
-                <button
+                <Button
+                  variant="link"
+                  size="inline"
                   type="button"
-                  className="text-muted-foreground hover:text-foreground text-xs underline-offset-2 hover:underline"
+                  className="text-muted-foreground hover:text-foreground text-xs underline-offset-2"
                   onClick={() => setSelected(allSelected ? new Set() : new Set(recipients.map((r) => r.key)))}
                 >
                   {allSelected ? 'Clear all' : 'Select all'}
-                </button>
+                </Button>
               )}
             </div>
             {recipients.length === 0 ? (

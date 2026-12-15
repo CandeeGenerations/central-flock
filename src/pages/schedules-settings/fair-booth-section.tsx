@@ -116,11 +116,10 @@ function FairBoothSettings({settings, groups}: {settings: SchedulesSettings; gro
           </form.AppField>
           <form.AppField name="reminderSendTime">
             {(f) => (
-              <f.TextField
+              <f.TimeField
                 label="Reminder send time"
                 description="What time the nightly “you're up next” texts go out, the evening before each fair day. Changing this re-times every reminder still waiting to send."
-                type="time"
-                className="w-32"
+                className="w-40"
               />
             )}
           </form.AppField>

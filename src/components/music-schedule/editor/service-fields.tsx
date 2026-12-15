@@ -4,6 +4,7 @@ import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle} from '@/components/ui/sheet'
+import {TimePicker} from '@/components/ui/time-picker'
 import type {MusicService} from '@/lib/music-schedule-api'
 import {formatServiceTime} from '@/lib/music-schedule-core'
 import {cn} from '@/lib/utils'
@@ -306,11 +307,7 @@ export function ServiceSettings({
                   />
                 </Field>
                 <Field label="Time">
-                  <Input
-                    type="time"
-                    value={fields.time ?? ''}
-                    onChange={(e) => onChange({time: e.target.value || null})}
-                  />
+                  <TimePicker value={fields.time ?? ''} onChange={(v) => onChange({time: v || null})} />
                 </Field>
               </div>
               <Field label="Music Sheet heading">

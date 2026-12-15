@@ -1,13 +1,14 @@
 import {AIProgress} from '@/components/ai-progress'
 import {Button} from '@/components/ui/button'
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
+import {useFilePicker} from '@/components/ui/file-picker'
 import {useProgressOperation} from '@/hooks/use-sse'
 import {importPrayerSheetPhoto} from '@/lib/api'
 import {queryKeys} from '@/lib/query-keys'
 import {useQueryClient} from '@tanstack/react-query'
 import {useNavigate} from '@tanstack/react-router'
 import {Camera} from 'lucide-react'
-import {useRef, useState} from 'react'
+import {useState} from 'react'
 import {toast} from 'sonner'
 
 const STAGES = [
@@ -46,9 +47,9 @@ function toJpegBase64(file: File): Promise<string> {
 export function PhotoImportDialog({open, onOpenChange}: {open: boolean; onOpenChange: (open: boolean) => void}) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const fileRef = useRef<HTMLInputElement>(null)
   const [preview, setPreview] = useState<string | null>(null)
   const {state, start, reset} = useProgressOperation(STAGES, 3000)
+  const photoPicker = useFilePicker({accept: 'image/*', onFiles: (files) => void handleFile(files)})
 
   function close(next: boolean) {
     if (state.isRunning) return
@@ -59,10 +60,7 @@ export function PhotoImportDialog({open, onOpenChange}: {open: boolean; onOpenCh
     }
   }
 
-  async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    e.target.value = ''
-    if (!file) return
+  async function handleFile([file]: File[]) {
     try {
       setPreview(await toJpegBase64(file))
       reset()
@@ -97,20 +95,20 @@ export function PhotoImportDialog({open, onOpenChange}: {open: boolean; onOpenCh
           </DialogDescription>
         </DialogHeader>
 
-        <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleFile} />
+        {photoPicker.input}
 
         {preview ? (
           <button
             type="button"
             className="bg-muted/30 flex justify-center rounded-lg border p-2 disabled:cursor-default"
-            onClick={() => fileRef.current?.click()}
+            onClick={photoPicker.open}
             disabled={state.isRunning}
             title="Choose a different photo"
           >
             <img src={preview} alt="Prayer sheet" className="max-h-72 rounded object-contain" />
           </button>
         ) : (
-          <Button variant="outline" className="h-32 flex-col gap-2" onClick={() => fileRef.current?.click()}>
+          <Button variant="outline" className="h-32 flex-col gap-2" onClick={photoPicker.open}>
             <Camera className="h-6 w-6" />
             Take or choose a photo
           </Button>

@@ -361,13 +361,15 @@ function LineDetails({line, onChange}: {line: Draft; onChange: LineChange}) {
           ) : null}
         </>
       ) : (
-        <button
+        <Button
+          variant="link"
+          size="inline"
           type="button"
           className="text-muted-foreground pl-24 text-xs underline underline-offset-2"
           onClick={() => setMore(true)}
         >
           More
-        </button>
+        </Button>
       )}
     </div>
   )

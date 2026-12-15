@@ -167,6 +167,13 @@ a squash.
 A hotfix PR never gets the `Staging deploy` check (only `staging` deploys set it), so merge it
 with the ruleset bypass.
 
+**Deploy notices:** **Deploy Notify** (`.github/workflows/deploy-notify.yaml`) posts to the
+Mattermost release channel after each successful Railway deploy of `staging` (the commit's title and
+PR) and production ("vX.Y.Z is live" with the release notes). PR environments and redeploys of the
+same commit stay quiet. It posts through a Mattermost incoming webhook on that channel, stored as the
+repository secret `MATTERMOST_RELEASE_WEBHOOK_URL`; without the secret it posts nothing. To move it to
+another channel, make a new incoming webhook there and replace the secret.
+
 ## Rolling back a bad deploy
 
 1. **Code only (no schema change):** revert the commit on `main` and merge the revert (for a

@@ -1,8 +1,8 @@
 import {asc} from 'drizzle-orm'
-import {YoutubeTranscript} from 'youtube-transcript'
 
 import {db, schema} from '../db/index.js'
 import {HttpError} from '../lib/http-error.js'
+import {fetchYoutubeTranscript} from '../lib/mac-bridge.js'
 import {fetchChannelSearchPage, fetchWatchPage} from '../lib/youtube-public.js'
 import {suggestDevotionReference} from './bible-verses.js'
 import {buildDevotionAudit} from './devotion-chain.js'
@@ -219,16 +219,14 @@ export async function lookupBackfillVideo(number: unknown): Promise<BackfillVide
 export async function suggestBackfillReference(videoId: unknown) {
   if (typeof videoId !== 'string' || !/^[A-Za-z0-9_-]{11}$/.test(videoId))
     throw new HttpError(400, 'videoId is required')
-  // YouTube hides captions from data-centre servers (Railway included) behind a bot check, and the
-  // library reports that as "Transcript is disabled". Say what happened instead.
+  // Read through the Mac: YouTube hides captions from Railway behind a bot check.
   let transcript
   try {
-    transcript = await YoutubeTranscript.fetchTranscript(videoId)
-  } catch {
-    transcript = null
+    transcript = await fetchYoutubeTranscript(videoId)
+  } catch (err) {
+    throw new HttpError(422, `No transcript: ${err instanceof Error ? err.message : 'YouTube gave none'}`)
   }
-  if (!transcript || transcript.length === 0)
-    throw new HttpError(422, "YouTube didn't share this video's captions with the server")
+  if (transcript.length === 0) throw new HttpError(422, 'No transcript: YouTube gave none')
   const text = transcript
     .map((entry) => {
       const seconds = Math.floor(entry.offset / 1000)

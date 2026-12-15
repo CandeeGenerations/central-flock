@@ -1,8 +1,7 @@
-import {YoutubeTranscript} from 'youtube-transcript'
-
 import {db, schema} from '../db/index.js'
 import {AI_MODELS, effortConfig} from '../lib/ai-models.js'
 import {createMessage} from '../lib/anthropic-client.js'
+import {fetchYoutubeTranscript} from '../lib/mac-bridge.js'
 
 export type YoutubeExtraction = {
   videoId: string
@@ -56,7 +55,7 @@ async function fetchOembed(videoId: string): Promise<OembedResponse | null> {
 
 async function fetchTranscriptText(videoId: string): Promise<string | null> {
   try {
-    const segments = await YoutubeTranscript.fetchTranscript(videoId)
+    const segments = await fetchYoutubeTranscript(videoId)
     if (!segments || segments.length === 0) return null
     return segments.map((s) => s.text).join(' ')
   } catch {

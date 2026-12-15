@@ -13,7 +13,7 @@ export const Route = createFileRoute('/_app/music/hymns/searches/')({
       hymnsQueries.searches({
         q: readPersistedState('hymns.searches.q', '') || undefined,
         page: readPersistedState('hymns.searches.page', 1),
-        pageSize: 20,
+        pageSize: readPersistedState<number>('hymns.searches.size', 20),
       }),
     ),
   component: HymnSearchesPage,

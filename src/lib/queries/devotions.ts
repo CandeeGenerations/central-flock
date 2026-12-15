@@ -38,6 +38,8 @@ export interface DevotionListFilters {
   flagged: string
   months: string[]
   page: number
+  /** Rows per page (default 50; the server caps it). */
+  pageSize?: number
   sort: 'date' | 'number'
   sortDir: 'asc' | 'desc'
 }
@@ -57,6 +59,7 @@ export const devotionsQueries = {
         f.flagged,
         f.months.join(','),
         f.page,
+        f.pageSize ?? LIST_PAGE_SIZE,
         f.sort,
         f.sortDir,
       ] as const,
@@ -70,7 +73,7 @@ export const devotionsQueries = {
           chainIssues: f.flagged === 'audit' ? 'true' : undefined,
           months: f.months.length > 0 ? f.months.join(',') : undefined,
           page: f.page,
-          limit: LIST_PAGE_SIZE,
+          limit: f.pageSize ?? LIST_PAGE_SIZE,
           sort: f.sort,
           sortDir: f.sortDir,
         }),

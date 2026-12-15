@@ -6,9 +6,9 @@ import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {DateRangePicker} from '@/components/ui/date-range-picker'
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Label} from '@/components/ui/label'
-import type {PageSize} from '@/components/ui/pagination'
 import {SearchInput} from '@/components/ui/search-input'
 import {PageSpinner} from '@/components/ui/spinner'
+import {useTablePaging} from '@/hooks/use-table-paging'
 import {type CampaignSummary, createCampaign} from '@/lib/fill-america-api'
 import {
   SEASONS,
@@ -32,7 +32,6 @@ import {FillAmericaDashboard} from './campaign-dashboard'
 
 // Four campaigns a year, so the default page holds roughly two and a half
 // years. "All" is there because eighteen campaigns is still a scannable list.
-const CAMPAIGNS_PAGE_SIZES: PageSize[] = [10, 25, 50, 'all']
 
 const pad2 = (n: number) => String(n).padStart(2, '0')
 
@@ -98,8 +97,7 @@ export function FillAmericaCampaignListPage() {
   const navigate = useNavigate({from: '/fill-america/'})
   const [manualOpen, setManualOpen] = useState(false)
   const [search, setSearch] = useState('')
-  const [page, setPage] = useState(1)
-  const [size, setSize] = useState<PageSize>(10)
+  const {setPage, paging} = useTablePaging('fillAmerica.campaigns', 10)
 
   // Narrowing the search can leave the table on a page that no longer exists.
   const [lastSearch, setLastSearch] = useState(search)
@@ -246,17 +244,7 @@ export function FillAmericaCampaignListPage() {
           <DataTable
             containerClassName="overflow-x-auto"
             data={filtered}
-            paging={{
-              page,
-              onPageChange: setPage,
-              pageSize: size,
-              noun: 'campaigns',
-              sizeOptions: CAMPAIGNS_PAGE_SIZES,
-              onPageSizeChange: (next) => {
-                setSize(next)
-                setPage(1)
-              },
-            }}
+            paging={{...paging, noun: 'campaigns'}}
             getCellProps={(cell) => {
               const c = cell.row.original
               if (cell.column.id === 'participants') return {style: heatParticipants(c.uniqueParticipants)}

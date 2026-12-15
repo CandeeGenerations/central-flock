@@ -11,6 +11,7 @@ import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {SearchInput} from '@/components/ui/search-input'
 import {PageSpinner} from '@/components/ui/spinner'
+import {useTablePaging} from '@/hooks/use-table-paging'
 import {formatDate} from '@/lib/date'
 import {schedulesQueries} from '@/lib/queries/schedules'
 import {
@@ -27,8 +28,6 @@ import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {Copy, Plus, Trash2} from 'lucide-react'
 import {useMemo, useState} from 'react'
 import {toast} from 'sonner'
-
-const PAGE_SIZE = 25
 
 function isoToday(): string {
   return new Date().toISOString().slice(0, 10)
@@ -80,7 +79,7 @@ export function SpecialMusicSchedulesPage() {
   const [dupLabel, setDupLabel] = useState('')
   const [search, setSearch] = useState('')
   const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
-  const [page, setPage] = useState(1)
+  const {setPage, paging} = useTablePaging('special-music-schedules', 25)
   const [createOpenManual, setCreateOpenManual] = useState(false)
   // The command palette lands here with ?new=1; derived so the dialog opens on the first render.
   const wantsNew = routeApi.useSearch().new === 1
@@ -275,7 +274,7 @@ export function SpecialMusicSchedulesPage() {
         </CardContent>
         <DataTable
           containerClassName="overflow-x-auto border-t"
-          paging={{page: page, onPageChange: setPage, pageSize: PAGE_SIZE, noun: 'schedules'}}
+          paging={{...paging, noun: 'schedules'}}
           data={filtered}
           columns={columns}
           getRowId={(s) => String(s.id)}

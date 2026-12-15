@@ -4,6 +4,13 @@ Each release lists the `feat`, `fix`, `perf` and `revert` commits that reached `
 before. The Release workflow (`.github/workflows/release.yaml`) writes these entries; see
 RUNBOOK.md → Releasing.
 
+## [1.7.1](https://github.com/CandeeGenerations/central-flock/compare/v1.7.0...v1.7.1) (2026-12-15)
+
+### Bug Fixes
+
+* **devotions:** add the page-size picker and remember the page on the Backfill table ([5ae9565](https://github.com/CandeeGenerations/central-flock/commit/5ae9565c36f355eb54830277af307191a3a68a18))
+* **devotions:** keep the Backfill page's work in the browser across a refresh ([f6d0c40](https://github.com/CandeeGenerations/central-flock/commit/f6d0c4067d6ae43526c1368e93307a3751761b90))
+
 ## [1.7.0](https://github.com/CandeeGenerations/central-flock/compare/v1.6.1...v1.7.0) (2026-12-15)
 
 ### Features

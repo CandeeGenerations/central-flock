@@ -3,6 +3,7 @@ import {and, asc, desc, eq, inArray, sql} from 'drizzle-orm'
 import {db, schema} from '../db/index.js'
 import {parseReference, referenceKeys} from '../lib/bible-reference.js'
 import {HttpError} from '../lib/http-error.js'
+import {isPlannedDate, plannedDateOf} from '../lib/planned-date.js'
 import {type GeneratedPassage, generateDevotionPassage} from './devotion-generation.js'
 import {type PassageWarning, checkPassageRepeats, parseWarnings} from './passage-bots.js'
 
@@ -116,6 +117,7 @@ export function listPoolPassages(query: {used?: unknown; limit?: unknown}) {
 
   return rows.map((r) => ({
     ...r,
+    plannedDate: plannedDateOf(r),
     warnings: parseWarnings(r.warnings),
     scriptureUsageCount: usageCounts.get(r.bibleReference) ?? 0,
     assignedDevotion: r.devotionId != null ? (devotionById.get(r.devotionId) ?? null) : null,
@@ -189,18 +191,27 @@ export function assignPoolPassage(passageId: number, devotionId: number) {
  * POST /api/devotions/pool/pull-for-scan: 1–30 available passages for a scan's Tyler devotions,
  * recorded ones first; any shortfall is generated (a Claude call) and saved to the pool.
  */
-export async function pullPassagesForScan(body: {count?: unknown}) {
-  const count = Math.min(Math.max(Number(body.count) || 1, 1), 30)
+/**
+ * Passages for the scan's Tyler devotions, one per slot. `dates` gives each slot's devotion date
+ * (`count` alone means that many undated slots). A Passage planned for a slot's date goes there
+ * first; the rest fill from the pool, recorded first then oldest, never taking a Passage planned for
+ * a later day (it waits for its own). A Passage with a warning (talking points like an earlier use's)
+ * is skipped: it is only ever used by choosing it. Any slot still empty gets a generated one.
+ */
+export async function pullPassagesForScan(body: {count?: unknown; dates?: unknown}) {
+  const requested = Array.isArray(body.dates)
+    ? body.dates.map((d) => (typeof d === 'string' && isPlannedDate(d) ? d : null))
+    : Array.from({length: Number(body.count) || 1}, () => null)
+  const dates = requested.slice(0, 30)
+  if (dates.length === 0) dates.push(null)
 
-  // Pull available passages from pool, preferring recorded ones first. A Passage with a warning
-  // (talking points like an earlier use's) is skipped: it is only ever used by choosing it.
   const available = db
     .select()
     .from(schema.generatedPassages)
     .where(and(eq(schema.generatedPassages.used, false), eq(schema.generatedPassages.warnings, '[]')))
     .orderBy(desc(schema.generatedPassages.recorded), asc(schema.generatedPassages.createdAt))
-    .limit(count)
     .all()
+    .map((row) => ({row, plannedDate: plannedDateOf(row)}))
 
   const summary = (p: PassageRow) => ({
     id: p.id,
@@ -209,24 +220,46 @@ export async function pullPassagesForScan(body: {count?: unknown}) {
     talkingPoints: p.talkingPoints,
     subcode: p.subcode,
     recorded: p.recorded,
+    plannedDate: plannedDateOf(p),
   })
-  const fromPool = available.map(summary)
+  type Summary = ReturnType<typeof summary>
+  const bySlot: (Summary | null)[] = dates.map(() => null)
+  const take = (i: number, pick: (p: (typeof available)[number]) => boolean) => {
+    const at = available.findIndex(pick)
+    if (at < 0) return false
+    bySlot[i] = summary(available.splice(at, 1)[0].row)
+    return true
+  }
+
+  // Planned for this very day first, then anything not saved for a later day.
+  let onPlannedDate = 0
+  dates.forEach((date, i) => {
+    if (date && take(i, (p) => p.plannedDate === date)) onPlannedDate++
+  })
+  dates.forEach((date, i) => {
+    if (bySlot[i]) return
+    take(i, (p) => !p.plannedDate || (date !== null && p.plannedDate < date))
+  })
+  const fromPool = bySlot.filter(Boolean).length
 
   // If not enough in pool, generate the remainder. A generated Passage with a warning stays in the
   // pool for choosing by hand, like any other, and one more round tries to fill its place.
-  const generated: typeof fromPool = []
+  let generated = 0
   let similar = 0
-  for (let round = 0; round < 2 && fromPool.length + generated.length < count; round++) {
-    const newPassages = await generateDevotionPassage(count - fromPool.length - generated.length)
+  for (let round = 0; round < 2 && bySlot.some((p) => !p); round++) {
+    const newPassages = await generateDevotionPassage(bySlot.filter((p) => !p).length)
     for (const p of newPassages) {
       const inserted = await saveGenerated(p)
-      if (inserted.warnings === '[]') generated.push(summary(inserted))
-      else similar++
+      const empty = bySlot.indexOf(null)
+      if (inserted.warnings === '[]' && empty >= 0) {
+        bySlot[empty] = summary(inserted)
+        generated++
+      } else similar++
     }
   }
 
-  const passages = [...fromPool, ...generated]
-  return {passages, fromPool: fromPool.length, generated: generated.length, similar}
+  const passages = bySlot.filter((p): p is Summary => p !== null)
+  return {passages, bySlot, fromPool, generated, similar, onPlannedDate}
 }
 
 /** PUT /api/devotions/pool/:id: only the fields present change; an empty subcode clears it. */
@@ -238,6 +271,7 @@ export function updatePoolPassage(
     talkingPoints?: unknown
     subcode?: unknown
     notes?: unknown
+    plannedDate?: unknown
     recorded?: unknown
   },
 ): PassageRow {
@@ -245,10 +279,11 @@ export function updatePoolPassage(
   if (!passage) throw new HttpError(404, 'Passage not found')
 
   const b = body as Partial<
-    Record<'title' | 'bibleReference' | 'talkingPoints' | 'subcode' | 'notes', string | null>
+    Record<'title' | 'bibleReference' | 'talkingPoints' | 'subcode' | 'notes' | 'plannedDate', string | null>
   > & {
     recorded?: boolean | null
   }
+  if (b.plannedDate && !isPlannedDate(b.plannedDate)) throw new HttpError(400, 'Planned date must be YYYY-MM-DD')
   const bibleReference = b.bibleReference ?? passage.bibleReference
   const talkingPoints = b.talkingPoints ?? passage.talkingPoints
   // A warning is about the points as a Bot added them: once you rewrite the points or change the
@@ -263,6 +298,8 @@ export function updatePoolPassage(
       ...(rewritten ? {warnings: '[]'} : {}),
       subcode: b.subcode !== undefined ? b.subcode || null : passage.subcode,
       notes: b.notes !== undefined ? b.notes?.trim() || null : passage.notes,
+      // '' marks a date cleared by hand, so the notes' "Planned for …" no longer counts.
+      plannedDate: b.plannedDate !== undefined ? b.plannedDate || '' : passage.plannedDate,
       recorded: b.recorded ?? passage.recorded,
     })
     .where(eq(schema.generatedPassages.id, passage.id))

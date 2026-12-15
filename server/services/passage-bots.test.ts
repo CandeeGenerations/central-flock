@@ -194,6 +194,67 @@ describe('the in-app generator follows the same repeat rules', () => {
   })
 })
 
+describe('planned dates', () => {
+  // Distinct verses and points, so no repeat warnings get in the way.
+  const fresh = (reference: string, over: Partial<ReturnType<typeof passage>> = {}) =>
+    passage({
+      reference,
+      title: reference,
+      talkingPoints: [`${reference} one`, `${reference} two`, `${reference} three`],
+      ...over,
+    })
+
+  it('takes a plannedDate, or reads "Planned for …" from the notes', async () => {
+    const {results} = await bots.addPassagesForBot(ORIGIN, [
+      fresh('Psalm 1:1', {plannedDate: '2027-01-19'}),
+      fresh('Psalm 2:1', {notes: 'Planned for Thu Jan 21, 2027 (Jan theme: Old Paths). Big idea: …'}),
+      fresh('Psalm 3:1'),
+      fresh('Psalm 4:1', {plannedDate: '2027-02-30'}),
+    ])
+    expect(results.map((r) => (r.ok ? r.plannedDate : r.problem))).toEqual([
+      '2027-01-19',
+      '2027-01-21',
+      null,
+      'Its planned date is not a YYYY-MM-DD day.',
+    ])
+  })
+
+  it('puts a Passage on its planned day first and saves it from earlier days', async () => {
+    const {results} = await bots.addPassagesForBot(ORIGIN, [
+      fresh('Psalm 5:1', {plannedDate: '2027-01-21'}),
+      fresh('Psalm 6:1', {plannedDate: '2027-01-19'}),
+      fresh('Psalm 7:1'),
+      fresh('Psalm 8:1', {plannedDate: '2027-03-01'}),
+    ])
+    const ids = results.map((r) => (r.ok ? r.id : 0))
+    const pulled = await pool.pullPassagesForScan({dates: ['2027-01-12', '2027-01-19', '2027-01-21']})
+    expect(pulled.bySlot.map((p) => p?.id)).toEqual([ids[2], ids[1], ids[0]])
+    expect(pulled).toMatchObject({fromPool: 3, onPlannedDate: 2, generated: 0})
+  })
+
+  it('lets a Passage whose day has passed fill a later slot', async () => {
+    const {results} = await bots.addPassagesForBot(ORIGIN, [fresh('Psalm 9:1', {plannedDate: '2027-01-05'})])
+    const pulled = await pool.pullPassagesForScan({dates: ['2027-01-12']})
+    expect(pulled.bySlot[0]?.id).toBe(results[0].ok && results[0].id)
+  })
+
+  it('sets and clears planned dates for Passages still in the pool', async () => {
+    const {results} = await bots.addPassagesForBot(ORIGIN, [
+      fresh('Psalm 10:1', {notes: 'Planned for Tue Jan 26, 2027'}),
+    ])
+    const id = results[0].ok ? results[0].id : 0
+    expect(bots.setPlannedDatesForBot([{passageId: id, plannedDate: '2027-02-02'}]).results[0]).toMatchObject({
+      ok: true,
+      plannedDate: '2027-02-02',
+    })
+    expect(pool.listPoolPassages({}).find((p) => p.id === id)!.plannedDate).toBe('2027-02-02')
+    // Cleared stays cleared, even with "Planned for …" still in the notes.
+    bots.setPlannedDatesForBot([{passageId: id, plannedDate: null}])
+    expect(pool.listPoolPassages({}).find((p) => p.id === id)!.plannedDate).toBeNull()
+    expect(bots.setPlannedDatesForBot([{passageId: 999, plannedDate: null}]).results[0].ok).toBe(false)
+  })
+})
+
 describe('wordOverlapVerdict', () => {
   it('calls different points different', () => {
     expect(

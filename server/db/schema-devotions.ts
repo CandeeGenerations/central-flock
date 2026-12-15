@@ -70,6 +70,10 @@ export const generatedPassages = sqliteTable('generated_passages', {
   bibleReference: text('bible_reference').notNull(),
   talkingPoints: text('talking_points').notNull(),
   notes: text('notes'),
+  // The day it was written for (YYYY-MM-DD): scan auto-fill puts it on that day's devotion first.
+  // Null reads the date from a "Planned for …" line in the notes; '' is a date cleared by hand
+  // (server/lib/planned-date.ts).
+  plannedDate: text('planned_date'),
   subcode: text('subcode'),
   recorded: integer('recorded', {mode: 'boolean'}).default(false).notNull(),
   used: integer('used', {mode: 'boolean'}).default(false).notNull(),

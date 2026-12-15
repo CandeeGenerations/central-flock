@@ -12,6 +12,7 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/c
 import {PageSpinner, Spinner} from '@/components/ui/spinner'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {useProgressOperation} from '@/hooks/use-sse'
+import {formatDate} from '@/lib/date'
 import {
   type PoolPassage,
   clearUnusedPoolPassages,
@@ -48,7 +49,8 @@ export function DevotionPassagesPage() {
     'passages.filter.recorded',
     'not-recorded',
   )
-  const [devoSort, setDevoSort] = usePersistedState<'none' | 'asc' | 'desc'>('passages.sort.devo', 'none')
+  // Optional sort by planned date or assigned devotion number (sortUndefined keeps blanks at the bottom).
+  const [tableSort, setTableSort] = usePersistedState<TableSort>('passages.sort', null)
   const [page, setPage] = useState(1)
   const [generateOpen, setGenerateOpen] = useState(false)
   const [clearOpen, setClearOpen] = useState(false)
@@ -95,10 +97,8 @@ export function DevotionPassagesPage() {
     onSubmit: ({value}) => handleGenerate(Number(value.count), value.topic),
   })
 
-  // Optional sort by assigned devotion number (the column's sortUndefined keeps unassigned at the bottom).
-  const tableSort: TableSort = devoSort === 'none' ? null : {id: 'assignedDevotion', desc: devoSort === 'desc'}
   const onSortChange = (next: TableSort) => {
-    setDevoSort(next ? (next.desc ? 'desc' : 'asc') : 'none')
+    setTableSort(next)
     setPage(1)
   }
 
@@ -310,6 +310,19 @@ const passageColumns = column.columns([
     ),
   }),
   column.display({id: 'reference', header: 'Reference', cell: ({row}) => row.original.bibleReference}),
+  column.accessor((p) => p.plannedDate ?? undefined, {
+    id: 'plannedDate',
+    header: 'Planned For',
+    sortFn: 'basic',
+    sortUndefined: 'last',
+    meta: {cellClassName: 'whitespace-nowrap'},
+    cell: ({row}) =>
+      row.original.plannedDate ? (
+        formatDate(row.original.plannedDate)
+      ) : (
+        <span className="text-muted-foreground">—</span>
+      ),
+  }),
   column.display({
     id: 'subcode',
     header: 'Subcode',

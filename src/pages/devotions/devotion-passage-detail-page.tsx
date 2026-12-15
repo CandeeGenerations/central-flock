@@ -39,6 +39,7 @@ const passageSchema = z.object({
   talkingPoints: z.string(),
   subcode: z.string(),
   notes: z.string(),
+  plannedDate: z.string(),
   recorded: z.boolean(),
 })
 
@@ -50,6 +51,7 @@ const blankPassage: PassageForm = {
   talkingPoints: '',
   subcode: '',
   notes: '',
+  plannedDate: '',
   recorded: false,
 }
 
@@ -85,6 +87,7 @@ export function DevotionPassageDetailPage() {
         talkingPoints: passage.talkingPoints,
         subcode: passage.subcode ?? '',
         notes: passage.notes ?? '',
+        plannedDate: passage.plannedDate ?? '',
         recorded: passage.recorded,
       },
       {keepDefaultValues: true},
@@ -210,6 +213,15 @@ export function DevotionPassageDetailPage() {
               )}
             </passageForm.AppField>
           </div>
+          <passageForm.AppField name="plannedDate">
+            {(field) => (
+              <field.DateField
+                label="Planned For"
+                placeholder="No planned day"
+                description="Scanning a devotion schedule puts this passage on this day's devotion first."
+              />
+            )}
+          </passageForm.AppField>
           <passageForm.AppField name="notes">
             {(field) => (
               <field.TextareaField

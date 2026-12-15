@@ -347,6 +347,8 @@ export function seedDatabase(db: Db, today = new Date()): void {
             'Planned for a Tuesday in the seed month. Big idea: the Good Shepherd does not leave when the wolf comes, ' +
             'because the sheep are his own. Context: John 10, after the man born blind is cast out. Tie-in: a ' +
             'midweek service on caring for one another. Doctrine check: confirm the wording before quoting.',
+          // A planned day shows in the pool's Planned For column and steers scan auto-fill.
+          plannedDate: isoDate(new Date(today.getTime() + 7 * 86400_000)),
         },
         {
           title: 'A Strength Renewed',

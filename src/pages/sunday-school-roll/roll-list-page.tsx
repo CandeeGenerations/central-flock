@@ -9,6 +9,7 @@ import {Label} from '@/components/ui/label'
 import {SearchInput} from '@/components/ui/search-input'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
+import {useTablePaging} from '@/hooks/use-table-paging'
 import {sundaySchoolRollQueries} from '@/lib/queries/sunday-school'
 import {
   type SundaySchoolRollSummary,
@@ -30,8 +31,6 @@ import {Plus, Trash2} from 'lucide-react'
 import {useState} from 'react'
 import {toast} from 'sonner'
 
-const PAGE_SIZE = 25
-
 const routeApi = getRouteApi('/_app/schedules/sunday-school-rolls/')
 
 export function RollListPage() {
@@ -43,7 +42,7 @@ export function RollListPage() {
   const [quarter, setQuarter] = useState('1')
   const [search, setSearch] = useState('')
   const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
-  const [page, setPage] = useState(1)
+  const {setPage, paging} = useTablePaging('roll-list', 25)
   const [deleteTarget, setDeleteTarget] = useState<SundaySchoolRollSummary | null>(null)
 
   // The command palette's "New Sunday School Roll" lands here with ?new=1.
@@ -191,7 +190,7 @@ export function RollListPage() {
         </CardContent>
         <DataTable
           containerClassName="overflow-x-auto border-t"
-          paging={{page: page, onPageChange: setPage, pageSize: PAGE_SIZE, noun: 'rolls'}}
+          paging={{...paging, noun: 'rolls'}}
           data={filtered}
           columns={columns}
           getRowId={(r) => String(r.id)}

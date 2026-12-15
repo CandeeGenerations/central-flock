@@ -1,6 +1,7 @@
 import {and, asc, gte, isNotNull, lte, ne, sql} from 'drizzle-orm'
 
 import {db, schema} from '../db/index.js'
+import {plannedDateOf} from '../lib/planned-date.js'
 import {type ResolvedReference, findOverlaps, resolveForOverlap} from '../lib/scripture-overlap.js'
 
 // The Scripture history the Grok devotion bot reads before proposing new Passages
@@ -43,6 +44,8 @@ export interface PoolUse {
   /** available: still in the pool; used: given to a Devotion. */
   state: 'available' | 'used'
   recorded: boolean
+  /** The day it was written for (YYYY-MM-DD), if any. */
+  plannedDate: string | null
 }
 
 export type ScriptureUse = DevotionUse | PoolUse
@@ -95,6 +98,7 @@ function loadUses(filters: HistoryFilters = {}): StoredUse[] {
               reference: row.bibleReference.trim(),
               state: row.used || row.devotionId ? 'used' : 'available',
               recorded: row.recorded,
+              plannedDate: plannedDateOf(row),
             },
             talkingPoints: row.talkingPoints,
           }))

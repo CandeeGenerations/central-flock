@@ -14,6 +14,7 @@ import {PageSpinner} from '@/components/ui/spinner'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {useServiceTimes} from '@/hooks/use-service-times'
 import {useProgressOperation} from '@/hooks/use-sse'
+import {SERVER_PAGE_SIZE_OPTIONS, useTablePaging} from '@/hooks/use-table-paging'
 import {sermonsQueries} from '@/lib/queries/sermons'
 import {queryKeys} from '@/lib/query-keys'
 import {type SermonListItem, createSermon, deleteSermon} from '@/lib/sermons-api'
@@ -26,8 +27,6 @@ import {FileText, Plus, Trash2, Upload, X} from 'lucide-react'
 import {useRef, useState} from 'react'
 import {toast} from 'sonner'
 import {z} from 'zod'
-
-const PAGE_SIZE = 25
 
 function fmtDate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number)
@@ -126,7 +125,7 @@ export function SermonsPage() {
   const queryClient = useQueryClient()
   const [search, setSearch] = usePersistedState('sermons.q', '')
   const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
-  const [page, setPage] = usePersistedState('sermons.page', 1)
+  const {page, pageSize, paging} = useTablePaging('sermons', 25, SERVER_PAGE_SIZE_OPTIONS)
   const [pendingDelete, setPendingDelete] = useState<SermonListItem | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
 
@@ -145,7 +144,7 @@ export function SermonsPage() {
     5000,
   )
 
-  const {data, isLoading} = useQuery(sermonsQueries.list({q: debouncedSearch || undefined, page, pageSize: PAGE_SIZE}))
+  const {data, isLoading} = useQuery(sermonsQueries.list({q: debouncedSearch || undefined, page, pageSize}))
 
   const createMutation = useMutation({
     mutationFn: (input: Parameters<typeof createSermon>[0]) => startGenerate(() => createSermon(input)),
@@ -202,7 +201,7 @@ export function SermonsPage() {
           data={data?.data ?? []}
           columns={columns}
           getRowId={(s) => String(s.id)}
-          paging={{page, onPageChange: setPage, pageSize: PAGE_SIZE, total: data?.total ?? 0, noun: 'sermons'}}
+          paging={{...paging, total: data?.total ?? 0, noun: 'sermons'}}
           onRowClick={(s) => navigate({to: '/sermons/social/$id', params: {id: String(s.id)}})}
           emptyMessage="No sermons yet. Upload a transcript to get started."
           containerClassName="overflow-x-auto border-t"

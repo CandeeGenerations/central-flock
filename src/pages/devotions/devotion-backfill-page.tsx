@@ -141,9 +141,16 @@ export function DevotionBackfillPage() {
   }
 
   async function suggest(number: number, videoId: string) {
-    patch(number, {suggest: 'loading', suggestError: undefined})
+    patch(number, {suggest: 'loading', suggestError: undefined, suggestion: undefined})
     try {
-      patch(number, {suggest: 'done', suggestion: await suggestBackfillReference(videoId)})
+      const suggestion = await suggestBackfillReference(videoId)
+      if (suggestion.reference) patch(number, {suggest: 'done', suggestion})
+      else
+        patch(number, {
+          suggest: 'error',
+          suggestion,
+          suggestError: 'Read the transcript but found no Bible reference in it.',
+        })
     } catch (err) {
       patch(number, {suggest: 'error', suggestError: err instanceof Error ? err.message : 'Failed'})
     }
@@ -325,7 +332,7 @@ export function DevotionBackfillPage() {
                     onClick={() => suggest(candidate.number, state.video!.videoId)}
                   >
                     <AlertTriangle className="h-3 w-3" />
-                    No transcript
+                    {state.suggestion ? 'No verse found' : 'No transcript'}
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>{state.suggestError} Click to try again, or type the reference.</TooltipContent>
@@ -419,7 +426,7 @@ export function DevotionBackfillPage() {
         </CardContent>
       </Card>
 
-      <Card className="py-0">
+      <Card size="sm" className="pt-0">
         <DataTable
           data={rows}
           columns={columns}

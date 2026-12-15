@@ -10,7 +10,8 @@ export const BOT_AREAS = {
   },
   'devotions:write': {
     label: 'Devotions — add Passages',
-    description: 'Add Passages to the Passage Pool, each checked against every earlier use of its verses',
+    description:
+      'Add Passages to the Passage Pool, each checked against every earlier use of its verses, and set the day each is planned for',
   },
   'nursery:read': {label: 'Nursery', description: 'Read the nursery schedule'},
   'calendar:read': {

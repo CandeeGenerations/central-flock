@@ -5,6 +5,7 @@ import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
 import {PageSpinner} from '@/components/ui/spinner'
+import {useTablePaging} from '@/hooks/use-table-paging'
 import {type ScriptureMatch, youtubeSearchUrl} from '@/lib/devotion-api'
 import {devotionsQueries} from '@/lib/queries/devotions'
 import {useDebouncedValue} from '@tanstack/react-pacer'
@@ -56,8 +57,7 @@ export function DevotionScripturesPage() {
     enabled: debouncedSearch.length >= 2,
   })
 
-  const [page, setPage] = useState(1)
-  const perPage = 50
+  const {setPage, paging} = useTablePaging('devotion-scriptures', 50)
 
   const isSearching = debouncedSearch.length >= 2
   const allData = isSearching ? searchResults : duplicates
@@ -101,7 +101,7 @@ export function DevotionScripturesPage() {
             data={allData}
             columns={scriptureColumns}
             getRowId={(group) => group.reference}
-            paging={{page, onPageChange: setPage, pageSize: perPage, noun: 'scriptures'}}
+            paging={{...paging, noun: 'scriptures'}}
             onRowClick={setSelected}
             containerClassName="overflow-x-auto border-t"
           />

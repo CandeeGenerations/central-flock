@@ -248,8 +248,8 @@ export const queryKeys = {
   // Prayer sheet (src/lib/queries/prayer-sheet.ts). prayerSheetEditionsAll is the prefix of every
   // editions page and the palette's index; invalidate it after an edition is added, changed or removed.
   prayerSheetEditionsAll: ['prayerSheetEditions'] as const,
-  prayerSheetEditions: (page?: number, year?: number, search?: string) =>
-    ['prayerSheetEditions', page ?? 1, year ?? 0, search ?? ''] as const,
+  prayerSheetEditions: (page?: number, year?: number, search?: string, pageSize?: number) =>
+    ['prayerSheetEditions', page ?? 1, year ?? 0, search ?? '', pageSize ?? 25] as const,
   prayerSheetEditionsSearchIndex: ['prayerSheetEditions', 'search-index'] as const,
   prayerSheetEditionYears: ['prayerSheetEditionYears'] as const,
   prayerSheetEdition: (id: number | string) => ['prayerSheetEdition', Number(id)] as const,

@@ -1,6 +1,9 @@
+import {eq} from 'drizzle-orm'
+
 import {db, schema} from '../db/index.js'
 import {AI_MODELS, effortConfig} from '../lib/ai-models.js'
 import {createMessage, hasAnthropicKey} from '../lib/anthropic-client.js'
+import {isPlannedDate, plannedDateFromNotes} from '../lib/planned-date.js'
 import {type ReferenceCheck, checkScriptureReferences} from './scripture-history.js'
 
 // A Bot adds Passages to the Passage Pool (plans/central-flock-mcp.md decisions 7–11). The add call
@@ -18,6 +21,8 @@ export interface PassageInput {
   title: string
   talkingPoints: string[]
   notes?: string | null
+  /** YYYY-MM-DD: the day it was written for. Without one, a "Planned for …" line in the notes counts. */
+  plannedDate?: string | null
 }
 
 /** An earlier use whose talking points the new ones repeat. */
@@ -35,7 +40,15 @@ export interface PassageWarning {
 }
 
 export type PassageResult =
-  | {ok: true; id: number; reference: string; title: string; warnings: PassageWarning[]; link: string}
+  | {
+      ok: true
+      id: number
+      reference: string
+      title: string
+      plannedDate: string | null
+      warnings: PassageWarning[]
+      link: string
+    }
   | {ok: false; reference: string; title: string; problem: string}
 
 export const passagePath = (id: number) => `/devotions/passages/${id}`
@@ -45,6 +58,7 @@ function brokenBecause(input: PassageInput): string | null {
   if (!input.title?.trim()) return 'It has no title.'
   const points = input.talkingPoints.map((p) => p.trim()).filter(Boolean)
   if (points.length < 3 || points.length > 4) return `It needs 3 or 4 talking points, not ${points.length}.`
+  if (input.plannedDate && !isPlannedDate(input.plannedDate)) return 'Its planned date is not a YYYY-MM-DD day.'
   return null
 }
 
@@ -203,6 +217,7 @@ export async function addPassagesForBot(origin: string, inputs: PassageInput[]):
       .map((p) => `- ${p}`)
       .join('\n')
     const warnings = await warningsFor(check, talkingPoints)
+    const plannedDate = input.plannedDate || plannedDateFromNotes(input.notes)
     const row = db
       .insert(schema.generatedPassages)
       .values({
@@ -210,6 +225,7 @@ export async function addPassagesForBot(origin: string, inputs: PassageInput[]):
         bibleReference: check.canonical,
         talkingPoints,
         notes: input.notes?.trim() || null,
+        plannedDate,
         source: 'grok',
         warnings: JSON.stringify(warnings),
       })
@@ -220,9 +236,44 @@ export async function addPassagesForBot(origin: string, inputs: PassageInput[]):
       id: row.id,
       reference: check.canonical,
       title,
+      plannedDate,
       warnings,
       link: `${origin}${passagePath(row.id)}`,
     })
+  }
+  return {results}
+}
+
+// ── Planning ─────────────────────────────────────────────────────────────────
+
+export type PlannedDateResult =
+  {ok: true; id: number; title: string; plannedDate: string | null} | {ok: false; id: number; problem: string}
+
+/** Sets or clears the planned date of Passages still in the pool, in order. */
+export function setPlannedDatesForBot(inputs: {passageId: number; plannedDate: string | null}[]): {
+  results: PlannedDateResult[]
+} {
+  const results: PlannedDateResult[] = []
+  for (const {passageId, plannedDate} of inputs.slice(0, MAX_PASSAGES_PER_CALL)) {
+    const row = db.select().from(schema.generatedPassages).where(eq(schema.generatedPassages.id, passageId)).get()
+    if (!row) {
+      results.push({ok: false, id: passageId, problem: 'There is no Passage with this id.'})
+      continue
+    }
+    if (row.used || row.devotionId) {
+      results.push({ok: false, id: passageId, problem: 'It has already been given to a devotion.'})
+      continue
+    }
+    if (plannedDate && !isPlannedDate(plannedDate)) {
+      results.push({ok: false, id: passageId, problem: 'The planned date is not a YYYY-MM-DD day.'})
+      continue
+    }
+    // '' clears it for good, so a "Planned for …" line in the notes no longer counts either.
+    db.update(schema.generatedPassages)
+      .set({plannedDate: plannedDate || ''})
+      .where(eq(schema.generatedPassages.id, passageId))
+      .run()
+    results.push({ok: true, id: passageId, title: row.title, plannedDate: plannedDate || null})
   }
   return {results}
 }

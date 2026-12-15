@@ -404,3 +404,18 @@ export function switchOffBot(id: string, now = Date.now()): void {
     tx.delete(schema.botTokens).where(eq(schema.botTokens.botId, id)).run()
   })
 }
+
+/**
+ * Removes a switched-off Bot for good: its row, any tokens left and its activity list. Changes it made
+ * stay in each section's History under its name. Signing in from its app again starts over as a new Bot.
+ */
+export function removeBot(id: string): void {
+  const bot = db.select().from(schema.bots).where(eq(schema.bots.id, id)).get()
+  if (!bot) throw new HttpError(404, 'Bot not found')
+  if (!bot.switchedOffAt) throw new HttpError(400, 'Switch this assistant off before removing it')
+  db.transaction((tx) => {
+    tx.delete(schema.botTokens).where(eq(schema.botTokens.botId, id)).run()
+    tx.delete(schema.botActivity).where(eq(schema.botActivity.botId, id)).run()
+    tx.delete(schema.bots).where(eq(schema.bots.id, id)).run()
+  })
+}

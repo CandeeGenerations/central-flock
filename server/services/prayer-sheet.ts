@@ -5,6 +5,7 @@ import path from 'node:path'
 import {db, schema} from '../db/index.js'
 import {requireAnthropicKey} from '../lib/anthropic-client.js'
 import {HttpError, badRequest, notFound} from '../lib/http-error.js'
+import {pageParam} from '../lib/paging.js'
 import {uploadPath, uploadUrl, urlToDiskPath} from '../lib/uploads.js'
 import {parsePrayerSheetPhoto} from './prayer-sheet-ocr.js'
 
@@ -69,7 +70,7 @@ function editionEndingOn(date: string) {
 
 export function listPrayerSheetEditions(query: Query) {
   const page = Math.max(1, Number(query.page) || 1)
-  const limit = 25
+  const limit = pageParam(query.pageSize, 25, 100)
   const offset = (page - 1) * limit
   const year = query.year ? Number(query.year) : null
   const search = typeof query.search === 'string' ? query.search.trim() : ''

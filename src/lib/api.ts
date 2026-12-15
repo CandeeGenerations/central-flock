@@ -6,6 +6,7 @@ import {
   getBotActivityFn,
   getBotsFn,
   getConsentRequestFn,
+  removeBotFn,
   switchOffBotFn,
 } from '@/lib/server-fns/bots.functions'
 import {
@@ -841,6 +842,10 @@ export function switchOffBot(id: string): Promise<{ok: boolean}> {
   return switchOffBotFn({data: {id}})
 }
 
+export function removeBot(id: string): Promise<{ok: boolean}> {
+  return removeBotFn({data: {id}})
+}
+
 /** One change a Bot made through MCP (plans/central-flock-mcp.md decision 29). */
 export interface BotActivityEntry {
   id: number
@@ -1424,9 +1429,10 @@ export interface PrayerSheetMinistryItem {
   sortOrder: number
 }
 
-export function fetchPrayerSheetEditions(params?: {page?: number; year?: number; search?: string}) {
+export function fetchPrayerSheetEditions(params?: {page?: number; pageSize?: number; year?: number; search?: string}) {
   const q = new URLSearchParams()
   if (params?.page) q.set('page', String(params.page))
+  if (params?.pageSize) q.set('pageSize', String(params.pageSize))
   if (params?.year) q.set('year', String(params.year))
   if (params?.search) q.set('search', params.search)
   return getPrayerSheetEditionsFn({data: Object.fromEntries(q)})

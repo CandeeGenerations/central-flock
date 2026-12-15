@@ -13,6 +13,7 @@ import {PageSpinner} from '@/components/ui/spinner'
 import {Tabs, TabsList, TabsTrigger} from '@/components/ui/tabs'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {useSetToggle} from '@/hooks/use-set-toggle'
+import {useTablePaging} from '@/hooks/use-table-paging'
 import {
   createTemplate,
   deleteDrafts,
@@ -160,11 +161,10 @@ export function MessageHistoryPage() {
     navigate({search: tab === 'sent' ? {} : {tab}, replace: true})
   const [search, setSearch] = useState('')
   const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
-  const pageSize = 25
-  const [sentPage, setSentPage] = useState(1)
-  const [scheduledPage, setScheduledPage] = useState(1)
-  const [draftsPage, setDraftsPage] = useState(1)
-  const [upcomingPage, setUpcomingPage] = useState(1)
+  const {setPage: setSentPage, paging: sentPaging} = useTablePaging('messages.sent', 25)
+  const {setPage: setScheduledPage, paging: scheduledPaging} = useTablePaging('messages.scheduled', 25)
+  const {setPage: setDraftsPage, paging: draftsPaging} = useTablePaging('messages.drafts', 25)
+  const {setPage: setUpcomingPage, paging: upcomingPaging} = useTablePaging('messages.upcoming', 25)
 
   // Sent messages state
   const {
@@ -866,7 +866,7 @@ export function MessageHistoryPage() {
                   data={visibleSentMessages ?? []}
                   columns={sentColumns}
                   getRowId={(m) => String(m.id)}
-                  paging={{page: sentPage, onPageChange: setSentPage, pageSize, noun: 'messages'}}
+                  paging={{...sentPaging, noun: 'messages'}}
                   onRowClick={(msg) => navigate({to: '/messages/$id', params: {id: String(msg.id)}})}
                   emptyMessage={
                     failedOnly ? (
@@ -900,7 +900,7 @@ export function MessageHistoryPage() {
                   data={scheduledMessages ?? []}
                   columns={scheduledColumns}
                   getRowId={(m) => String(m.id)}
-                  paging={{page: scheduledPage, onPageChange: setScheduledPage, pageSize, noun: 'messages'}}
+                  paging={{...scheduledPaging, noun: 'messages'}}
                   onRowClick={(msg) => navigate({to: '/messages/$id', params: {id: String(msg.id)}})}
                   emptyMessage="No scheduled messages."
                   containerClassName="overflow-x-auto border-t"
@@ -923,7 +923,7 @@ export function MessageHistoryPage() {
                   data={drafts ?? []}
                   columns={draftColumns}
                   getRowId={(d) => String(d.id)}
-                  paging={{page: draftsPage, onPageChange: setDraftsPage, pageSize, noun: 'drafts'}}
+                  paging={{...draftsPaging, noun: 'drafts'}}
                   onRowClick={(draft) => navigate({to: '/messages/compose', search: {draftId: draft.id}})}
                   emptyMessage="No drafts saved yet."
                   containerClassName="overflow-x-auto border-t"
@@ -940,7 +940,7 @@ export function MessageHistoryPage() {
               data={sortedUpcomingEvents}
               columns={upcomingColumns}
               getRowId={(e) => `${e.person.id}-${e.type}`}
-              paging={{page: upcomingPage, onPageChange: setUpcomingPage, pageSize, noun: 'events'}}
+              paging={{...upcomingPaging, noun: 'events'}}
               onRowClick={(event) => navigate({to: '/people/$id', params: {id: String(event.person.id)}})}
               emptyMessage="No birthdays or anniversaries recorded. Add them on individual people pages."
               containerClassName="overflow-x-auto border-t"

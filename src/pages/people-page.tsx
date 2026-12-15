@@ -12,6 +12,7 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/c
 import {PageSpinner} from '@/components/ui/spinner'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {usePersistedState} from '@/hooks/use-persisted-state'
+import {useTablePaging} from '@/hooks/use-table-paging'
 import {type Person, exportPeopleCSV} from '@/lib/api'
 import {useCollections} from '@/lib/collections'
 import {formatDate} from '@/lib/date'
@@ -37,7 +38,6 @@ import {useCallback, useMemo, useState} from 'react'
 import {toast} from 'sonner'
 
 const routeApi = getRouteApi('/_app/people/')
-const PAGE_SIZE = 50
 
 type PeopleSort = 'createdAt' | 'firstName' | 'lastName'
 type SortDir = 'asc' | 'desc'
@@ -248,7 +248,7 @@ export function PeoplePage() {
   const [search, setSearch] = usePersistedState('people.search', '')
   const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const [statusFilter, setStatusFilter] = usePersistedState('people.statusFilter', 'all')
-  const [page, setPage] = usePersistedState('people.page', 1)
+  const {setPage, paging} = useTablePaging('people', 50)
   const addFromParam = routeApi.useSearch().add === 1
   const [addOpenLocal, setAddOpenLocal] = useState(false)
   const addOpen = addFromParam || addOpenLocal
@@ -496,7 +496,7 @@ export function PeoplePage() {
                 setSortDir(next.desc ? 'desc' : 'asc')
               }}
               manualSorting
-              paging={{page, onPageChange: setPage, pageSize: PAGE_SIZE, noun: 'people'}}
+              paging={{...paging, noun: 'people'}}
               onRowClick={(person) => navigate({to: '/people/$id', params: {id: String(person.id)}})}
               emptyMessage="No people found. Try importing from CSV or adding one manually."
               containerClassName="overflow-x-auto border-t"

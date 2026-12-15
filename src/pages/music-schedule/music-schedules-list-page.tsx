@@ -12,6 +12,7 @@ import {SearchInput} from '@/components/ui/search-input'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Tooltip, TooltipContent, TooltipTrigger} from '@/components/ui/tooltip'
+import {useTablePaging} from '@/hooks/use-table-paging'
 import {discardMusicScan, musicScanKeys} from '@/lib/music-scan-api'
 import {type MusicWeekSummary, createMusicWeek, deleteMusicWeek, musicScheduleKeys} from '@/lib/music-schedule-api'
 import {addDays, toIso, weekLabel, weekStartFor} from '@/lib/music-schedule-core'
@@ -23,8 +24,6 @@ import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {AlertTriangle, Camera, Plus, ScanLine, Trash2} from 'lucide-react'
 import {useState} from 'react'
 import {toast} from 'sonner'
-
-const PAGE_SIZE = 25
 
 const routeApi = getRouteApi('/_app/schedules/music/')
 
@@ -50,7 +49,7 @@ export function MusicSchedulesListPage() {
   const [newWeek, setNewWeek] = useState('')
   const [search, setSearch] = useState('')
   const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
-  const [page, setPage] = useState(1)
+  const {setPage, paging} = useTablePaging('music-schedules-list', 25)
   const [deleteTarget, setDeleteTarget] = useState<MusicWeekSummary | null>(null)
   const urlSearch = routeApi.useSearch()
   // ?scan=1 (the command palette's "from photos" action) opens the capture dialog.
@@ -314,7 +313,7 @@ export function MusicSchedulesListPage() {
         </CardContent>
         <DataTable
           containerClassName="overflow-x-auto border-t"
-          paging={{page: page, onPageChange: setPage, pageSize: PAGE_SIZE, noun: 'weeks'}}
+          paging={{...paging, noun: 'weeks'}}
           data={filtered}
           columns={columns}
           getRowId={(w) => String(w.id)}

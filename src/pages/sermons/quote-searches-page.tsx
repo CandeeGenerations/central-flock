@@ -7,6 +7,7 @@ import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {SearchInput} from '@/components/ui/search-input'
 import {PageSpinner} from '@/components/ui/spinner'
 import {usePersistedState} from '@/hooks/use-persisted-state'
+import {SERVER_PAGE_SIZE_OPTIONS, useTablePaging} from '@/hooks/use-table-paging'
 import {quotesQueries} from '@/lib/queries/quotes'
 import {queryKeys} from '@/lib/query-keys'
 import {type QuoteSearch, deleteSearch} from '@/lib/quotes-api'
@@ -29,10 +30,10 @@ export function QuoteSearchesPage() {
   const queryClient = useQueryClient()
   const [search, setSearch] = usePersistedState('qsearches.q', '')
   const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
-  const [page, setPage] = usePersistedState('qsearches.page', 1)
+  const {page, pageSize, paging} = useTablePaging('qsearches', 20, SERVER_PAGE_SIZE_OPTIONS)
   const [pendingDelete, setPendingDelete] = useState<QuoteSearch | null>(null)
 
-  const {data, isLoading} = useQuery(quotesQueries.searches({q: debouncedSearch || undefined, page, pageSize: 20}))
+  const {data, isLoading} = useQuery(quotesQueries.searches({q: debouncedSearch || undefined, page, pageSize}))
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => deleteSearch(id),
@@ -126,7 +127,7 @@ export function QuoteSearchesPage() {
           data={data?.searches ?? []}
           columns={columns}
           getRowId={(s) => String(s.id)}
-          paging={{page, onPageChange: setPage, pageSize: 20, total: data?.total ?? 0, noun: 'searches'}}
+          paging={{...paging, total: data?.total ?? 0, noun: 'searches'}}
           onRowClick={(s) => navigate({to: '/sermons/searches/$id', params: {id: String(s.id)}})}
           emptyMessage="No searches yet."
           containerClassName="overflow-x-auto border-t"

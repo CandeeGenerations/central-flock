@@ -4,6 +4,18 @@ Each release lists the `feat`, `fix`, `perf` and `revert` commits that reached `
 before. The Release workflow (`.github/workflows/release.yaml`) writes these entries; see
 RUNBOOK.md → Releasing.
 
+## [1.8.0](https://github.com/CandeeGenerations/central-flock/compare/v1.7.1...v1.8.0) (2026-12-15)
+
+### Features
+
+* **devotions:** plan Passages for a day, show their notes, and fix the pool's row layout ([#177](https://github.com/CandeeGenerations/central-flock/issues/177)) ([e560396](https://github.com/CandeeGenerations/central-flock/commit/e560396095b95a2eed7a42506bf60f1473455204))
+* remove switched-off assistants from the Shepherd's Assistant ([#174](https://github.com/CandeeGenerations/central-flock/issues/174)) ([22659f8](https://github.com/CandeeGenerations/central-flock/commit/22659f8e8acd41c611e533385d8cc016ccd70db1))
+* **tables:** every paged list gets the size picker and remembers its page, with a lint rule ([#176](https://github.com/CandeeGenerations/central-flock/issues/176)) ([c59e0b9](https://github.com/CandeeGenerations/central-flock/commit/c59e0b944534d45b7e3ac2872dcca23a84acc69e))
+
+### Bug Fixes
+
+* **devotions:** backfill Suggest says when it finds no verse, and reads unnamed quotes ([#178](https://github.com/CandeeGenerations/central-flock/issues/178)) ([20110ff](https://github.com/CandeeGenerations/central-flock/commit/20110ffa7afbbfc6b80e9c94bd77013ec4f5644c))
+
 ## [1.7.1](https://github.com/CandeeGenerations/central-flock/compare/v1.7.0...v1.7.1) (2026-12-15)
 
 ### Bug Fixes

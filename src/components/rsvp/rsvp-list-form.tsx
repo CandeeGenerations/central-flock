@@ -129,10 +129,10 @@ export const RsvpListFields = withForm({
           <form.AppField name="date">{(f) => <f.DateField label={`Date${override}`} />}</form.AppField>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
             <form.AppField name="time">
-              {(f) => <f.TextField label={`Start${override || ' (optional)'}`} type="time" className="max-w-[10rem]" />}
+              {(f) => <f.TimeField label={`Start${override || ' (optional)'}`} className="max-w-[10rem]" />}
             </form.AppField>
             <form.AppField name="endTime">
-              {(f) => <f.TextField label={`End${override || ' (optional)'}`} type="time" className="max-w-[10rem]" />}
+              {(f) => <f.TimeField label={`End${override || ' (optional)'}`} className="max-w-[10rem]" />}
             </form.AppField>
           </div>
         </div>

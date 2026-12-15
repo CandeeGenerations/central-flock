@@ -82,7 +82,7 @@ export function MultiSelect({
           ref={triggerRef}
           type="button"
           className={cn(
-            'flex w-fit items-center justify-between gap-1.5 rounded-3xl border border-transparent bg-input/50 px-3 py-2 text-sm whitespace-nowrap transition-[color,box-shadow,background-color] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50 h-9 cursor-pointer [&_svg]:pointer-events-none [&_svg]:shrink-0',
+            'flex w-fit items-center justify-between gap-1.5 rounded-3xl border border-transparent bg-field px-3 py-2 text-sm whitespace-nowrap transition-[color,box-shadow,background-color] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50 h-9 cursor-pointer [&_svg]:pointer-events-none [&_svg]:shrink-0',
             className,
           )}
         >
@@ -108,7 +108,7 @@ export function MultiSelect({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search..."
-              className="flex h-8 w-full rounded-2xl border border-input bg-transparent px-3 py-1 text-sm outline-none placeholder:text-muted-foreground"
+              className="flex h-8 w-full rounded-3xl border border-transparent bg-field px-3 py-1 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
             />
           </div>
         )}

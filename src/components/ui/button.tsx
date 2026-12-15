@@ -20,14 +20,16 @@ const buttonVariants = cva(
         link: 'text-primary underline-offset-4 hover:underline',
       },
       size: {
-        default: 'h-10 gap-1.5 px-4 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3',
+        default: 'h-9 gap-1.5 px-4 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3',
         xs: "h-7 gap-1 px-2.5 text-xs has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 [&_svg:not([class*='size-'])]:size-3",
         sm: 'h-9 gap-1 px-3.5 has-data-[icon=inline-end]:pr-2.5 has-data-[icon=inline-start]:pl-2.5',
         lg: 'h-11 gap-1.5 px-5 has-data-[icon=inline-end]:pr-3.5 has-data-[icon=inline-start]:pl-3.5',
-        icon: 'size-10',
+        icon: 'size-9',
         'icon-xs': "size-7 [&_svg:not([class*='size-'])]:size-3",
         'icon-sm': 'size-9',
         'icon-lg': 'size-11',
+        // A link inside a sentence: no box, the text's own size, wraps with it. Pair with variant="link".
+        inline: 'h-auto gap-1 rounded-sm p-0 align-baseline text-[length:inherit] font-normal whitespace-normal',
       },
     },
     defaultVariants: {

@@ -1,5 +1,6 @@
 import {Badge} from '@/components/ui/badge'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {PageSpinner} from '@/components/ui/spinner'
 import {type DevotionStats} from '@/lib/devotion-api'
 import {devotionsQueries} from '@/lib/queries/devotions'
@@ -35,6 +36,57 @@ const PIPELINE_STEPS = [
   {key: 'facebookInstagram', label: 'Facebook/Instagram'},
   {key: 'podcast', label: 'Podcast'},
 ] as const
+
+const incompleteColumn = dataTableColumns<DevotionStats['recentIncomplete'][number]>()
+const incompleteColumns = incompleteColumn.columns([
+  incompleteColumn.display({
+    id: 'number',
+    header: '#',
+    cell: ({row}) => (
+      <Link
+        to="/devotions/$id"
+        params={{id: String(row.original.id)}}
+        className="text-primary hover:underline font-medium"
+      >
+        #{String(row.original.number).padStart(3, '0')}
+      </Link>
+    ),
+  }),
+  incompleteColumn.display({
+    id: 'date',
+    header: 'Date',
+    meta: {cellClassName: 'text-muted-foreground'},
+    cell: ({row}) => row.original.date,
+  }),
+  incompleteColumn.display({
+    id: 'type',
+    header: 'Type',
+    cell: ({row}) => (
+      <Badge
+        variant="secondary"
+        style={{
+          backgroundColor: `${TYPE_COLORS[row.original.devotionType] || '#6b7280'}20`,
+          color: TYPE_COLORS[row.original.devotionType] || '#6b7280',
+        }}
+      >
+        {TYPE_LABELS[row.original.devotionType] || row.original.devotionType}
+      </Badge>
+    ),
+  }),
+  incompleteColumn.display({
+    id: 'missing',
+    header: 'Missing Steps',
+    cell: ({row}) => (
+      <div className="flex flex-wrap gap-1">
+        {PIPELINE_STEPS.filter((step) => !row.original[step.key]).map((step) => (
+          <Badge key={step.label} variant="outline" className="text-xs text-muted-foreground">
+            {step.label}
+          </Badge>
+        ))}
+      </div>
+    ),
+  }),
+])
 
 export function DevotionStatsPage() {
   const {data: stats, isLoading: statsLoading} = useQuery(devotionsQueries.stats())
@@ -243,61 +295,12 @@ export function DevotionStatsPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {stats.recentIncomplete.length === 0 ? (
-            <p className="text-center text-muted-foreground py-8">All devotions are complete!</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b">
-                    <th className="text-left py-2 px-3 font-medium text-muted-foreground">#</th>
-                    <th className="text-left py-2 px-3 font-medium text-muted-foreground">Date</th>
-                    <th className="text-left py-2 px-3 font-medium text-muted-foreground">Type</th>
-                    <th className="text-left py-2 px-3 font-medium text-muted-foreground">Missing Steps</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {stats.recentIncomplete.slice(0, 10).map((d) => {
-                    const missing = PIPELINE_STEPS.filter((step) => !d[step.key]).map((step) => step.label)
-                    return (
-                      <tr key={d.id} className="border-b last:border-0">
-                        <td className="py-2 px-3">
-                          <Link
-                            to="/devotions/$id"
-                            params={{id: String(d.id)}}
-                            className="text-primary hover:underline font-medium"
-                          >
-                            #{String(d.number).padStart(3, '0')}
-                          </Link>
-                        </td>
-                        <td className="py-2 px-3 text-muted-foreground">{d.date}</td>
-                        <td className="py-2 px-3">
-                          <Badge
-                            variant="secondary"
-                            style={{
-                              backgroundColor: `${TYPE_COLORS[d.devotionType] || '#6b7280'}20`,
-                              color: TYPE_COLORS[d.devotionType] || '#6b7280',
-                            }}
-                          >
-                            {TYPE_LABELS[d.devotionType] || d.devotionType}
-                          </Badge>
-                        </td>
-                        <td className="py-2 px-3">
-                          <div className="flex flex-wrap gap-1">
-                            {missing.map((m) => (
-                              <Badge key={m} variant="outline" className="text-xs text-muted-foreground">
-                                {m}
-                              </Badge>
-                            ))}
-                          </div>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <DataTable
+            data={stats.recentIncomplete.slice(0, 10)}
+            columns={incompleteColumns}
+            getRowId={(d) => String(d.id)}
+            emptyMessage="All devotions are complete!"
+          />
         </CardContent>
       </Card>
     </div>

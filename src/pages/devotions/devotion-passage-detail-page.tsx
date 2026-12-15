@@ -1,6 +1,7 @@
 import {ConfirmDialog} from '@/components/confirm-dialog'
 import {PassageSourceBadge} from '@/components/devotions/passage-badges'
 import {useAppForm} from '@/components/form/app-form'
+import {PageHeader} from '@/components/page-header'
 import {TalkingPointsPresenter} from '@/components/talking-points-presenter'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
@@ -115,19 +116,21 @@ export function DevotionPassageDetailPage() {
 
   return (
     <div className="p-4 md:p-6 space-y-6 max-w-2xl">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate({to: '/devotions/passages'})}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <h2 className="text-2xl font-bold">Passage</h2>
-        {passage.used ? <Badge variant="secondary">Used</Badge> : <Badge variant="default">Available</Badge>}
-        {matchingDevotions.length > 0 && (
-          <Badge variant={matchingDevotions.length > 2 ? 'destructive' : 'secondary'}>
-            {matchingDevotions.length}x in devotions
-          </Badge>
-        )}
-        <PassageSourceBadge source={passage.source} />
-      </div>
+      <PageHeader
+        title="Passage"
+        onBack={() => navigate({to: '/devotions/passages'})}
+        badges={
+          <>
+            {passage.used ? <Badge variant="secondary">Used</Badge> : <Badge variant="default">Available</Badge>}
+            {matchingDevotions.length > 0 && (
+              <Badge variant={matchingDevotions.length > 2 ? 'destructive' : 'secondary'}>
+                {matchingDevotions.length}x in devotions
+              </Badge>
+            )}
+            <PassageSourceBadge source={passage.source} />
+          </>
+        }
+      />
 
       {passage.warnings.length > 0 && (
         <Card className="border-amber-300 dark:border-amber-700">

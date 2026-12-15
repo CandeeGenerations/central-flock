@@ -42,7 +42,8 @@ never sends anything. At boot, a sandbox imports `<volume>/preview/incoming/cent
 `incoming`. **This happens every night:** the Mac's backup job (`scripts/backup-dbs-pull.sh`,
 `cc.cgen.central-flock-backup`, 03:00) pulls production's snapshot into iCloud, then uploads it to
 staging and redeploys it. Staging therefore starts each day on last night's data, anything entered
-on staging is replaced, and Bots signed in to staging are signed out. Staging also re-runs any
+on staging is replaced, and Bots signed in to staging are signed out (staging's own passkeys and
+sessions are kept). Staging also re-runs any
 migration it has that production hasn't yet, on fresh data, so a migration that breaks on real data
 fails that morning's staging deploy and the release PR's `Staging deploy` check. A failed upload or
 redeploy alerts `staging_refresh_failed`; `STAGING_REFRESH=0` skips the step. The job runs the
@@ -218,7 +219,9 @@ staging need, in Railway → Variables:
 - **Sending domain.** In Resend → Domains, add `candeegenerations.com` (or the `RESEND_FROM`
   domain) and the SPF/DKIM records it lists, before the first code is sent.
 - **Staging** emails only `OWNER_EMAIL` (sandbox rule). Production's passkeys are dropped when
-  real data is loaded into staging; sign in there with a code and add a staging passkey.
+  real data is loaded into staging, and staging's own passkeys and sessions are carried over from
+  the database the copy replaces, so a staging passkey survives the nightly refresh. Sign in there
+  with a code once and add a staging passkey.
 - **Lost every device:** "Email me a code" on the login page, then add a passkey again.
 - **Lost one device:** Settings → Sign-in → Remove its passkey. That signs out every other device.
 - **Suspect a session was stolen:** Settings → Sign-in → Sign out everywhere (or change

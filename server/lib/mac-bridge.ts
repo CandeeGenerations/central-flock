@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto'
 import {readFile} from 'node:fs/promises'
+import {YoutubeTranscript} from 'youtube-transcript'
 
 import * as applescript from '../services/applescript.js'
 import type {MacContact} from '../services/applescript.js'
@@ -9,7 +10,8 @@ import {processState} from './process-state.js'
 import {isSandbox} from './sandbox.js'
 
 // Everything Central Flock does that only a Mac can do: send texts and images through Messages,
-// read and create Contacts, read calendars. See ADR 0043.
+// read and create Contacts, read calendars, and read YouTube captions (YouTube hides them from
+// data-centre servers like Railway behind a bot check). See ADR 0043.
 //
 // MAC_BRIDGE picks how:
 //   local    (default) — run AppleScript / Swift on this machine, as the Mac mini always has.
@@ -195,4 +197,24 @@ export async function fetchUpcomingEvents(
   })
   result.events.sort((a, b) => a.startDate.localeCompare(b.startDate))
   return result
+}
+
+/** One caption line: milliseconds from the start, and its text. */
+export type TranscriptEntry = {offset: number; text: string}
+
+/**
+ * A YouTube video's captions. Read through the Mac in cgen-api mode, since YouTube won't serve them
+ * to Railway. A public read, so a sandbox reads them directly instead of reaching the Mac. Throws
+ * when the video has none.
+ */
+export async function fetchYoutubeTranscript(videoId: string): Promise<TranscriptEntry[]> {
+  if (isSandbox() || mode() === 'local') {
+    const segments = await YoutubeTranscript.fetchTranscript(videoId)
+    return segments.map((s) => ({offset: s.offset, text: s.text}))
+  }
+  const {segments} = await callCgenApi<{segments: TranscriptEntry[]}>(
+    'GET',
+    `/youtube-transcript?videoId=${encodeURIComponent(videoId)}`,
+  )
+  return segments
 }

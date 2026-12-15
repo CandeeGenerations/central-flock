@@ -1,11 +1,12 @@
 import {Dialog, DialogContent, DialogDescription, DialogTitle} from '@/components/ui/dialog'
+import {Spinner} from '@/components/ui/spinner'
 import {type NavigateHref, useNavigateHref} from '@/lib/navigate-href'
 import {buildSearchIndex} from '@/lib/search/fuzzy'
 import type {SearchItem} from '@/lib/search/registry'
 import {useSearchIndex} from '@/lib/search/use-search-index'
 import {cn} from '@/lib/utils'
 import {Command} from 'cmdk'
-import {CornerDownLeft, Loader2, Search} from 'lucide-react'
+import {CornerDownLeft, Search} from 'lucide-react'
 import {memo, useCallback, useEffect, useMemo, useRef, useState, useTransition} from 'react'
 
 const MAX_EMPTY_RESULTS_PER_GROUP = 6
@@ -222,7 +223,7 @@ export function CommandPalette({open, onOpenChange}: {open: boolean; onOpenChang
               placeholder="Search people, devotions, schedules, or type a command…"
               className="flex-1 bg-transparent outline-none placeholder:text-muted-foreground text-sm"
             />
-            {isLoading && <Loader2 className="h-3.5 w-3.5 text-muted-foreground animate-spin shrink-0" />}
+            {isLoading && <Spinner className="h-3.5 w-3.5 shrink-0" />}
           </div>
 
           <Command.List className="flex-1 min-w-0 overflow-y-auto px-4 py-2">

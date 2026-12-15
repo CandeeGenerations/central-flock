@@ -302,11 +302,14 @@ export function seedDatabase(db: Db, today = new Date()): void {
       tx.insert(schema.devotions)
         .values({
           date: isoDate(date),
-          number: 1000 + i,
+          number: i < 5 ? 1000 + i : 1001 + i,
           devotionType,
           guestSpeaker: devotionType === 'guest' ? (i % 8 === 3 ? 'Tyler' : 'Gabe') : null,
           bibleReference: refs[i % refs.length],
-          title: `Example devotion ${1000 + i}`,
+          // #1005 is skipped on purpose and this revisit points back at it, so the audit and the
+          // Backfill page have a missing number with a known reference to show.
+          referencedDevotions: i === 21 ? '[1005]' : null,
+          title: `Example devotion ${i < 5 ? 1000 + i : 1001 + i}`,
           talkingPoints: '- First point\n- Second point\n- Third point',
           produced: i < 18,
           youtube: i < 15,

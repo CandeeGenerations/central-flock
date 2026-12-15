@@ -9,6 +9,7 @@ import {Card, CardContent} from '@/components/ui/card'
 import {DataTable, type TableSort, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
+import {PageSpinner, Spinner} from '@/components/ui/spinner'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {useProgressOperation} from '@/hooks/use-sse'
 import {
@@ -21,7 +22,7 @@ import {devotionsQueries} from '@/lib/queries/devotions'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {useNavigate} from '@tanstack/react-router'
-import {Check, Loader2, Sparkles, Trash2, X} from 'lucide-react'
+import {Check, Sparkles, Trash2, X} from 'lucide-react'
 import {useState} from 'react'
 import {toast} from 'sonner'
 import {z} from 'zod'
@@ -188,7 +189,7 @@ export function DevotionPassagesPage() {
             <Button type="submit" form="generate-passages-form" disabled={genState.isRunning}>
               {genState.isRunning ? (
                 <>
-                  <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+                  <Spinner size="sm" className="text-current mr-1.5" />
                   Generating...
                 </>
               ) : (
@@ -230,9 +231,7 @@ export function DevotionPassagesPage() {
 
         <div className="border-t">
           {isLoading ? (
-            <div className="flex justify-center py-8">
-              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-            </div>
+            <PageSpinner />
           ) : passages.length === 0 ? (
             <p className="text-muted-foreground text-center py-8">No passages in pool. Generate some above.</p>
           ) : (
@@ -273,13 +272,18 @@ function RecordedToggle({passage}: {passage: PoolPassage}) {
 function AssignedDevotion({devotion}: {devotion: NonNullable<PoolPassage['assignedDevotion']>}) {
   const navigate = useNavigate()
   return (
-    <button
-      className="text-left text-primary hover:underline cursor-pointer truncate max-w-full"
+    <Button
+      variant="link"
+      size="inline"
+      type="button"
+      className="max-w-full justify-start text-left"
       onClick={() => navigate({to: '/devotions/$id', params: {id: String(devotion.id)}})}
     >
-      #{devotion.number}
-      {devotion.title ? ` · ${devotion.title}` : ''}
-    </button>
+      <span className="truncate">
+        #{devotion.number}
+        {devotion.title ? ` · ${devotion.title}` : ''}
+      </span>
+    </Button>
   )
 }
 

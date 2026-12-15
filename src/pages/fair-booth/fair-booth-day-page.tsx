@@ -1,3 +1,4 @@
+import {PageHeader} from '@/components/page-header'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Label} from '@/components/ui/label'
@@ -20,7 +21,7 @@ import {
 } from '@/lib/schedules-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {getRouteApi, useNavigate} from '@tanstack/react-router'
-import {ArrowDown, ArrowLeft, ArrowUp, ChevronLeft, ChevronRight, Plus, Trash2} from 'lucide-react'
+import {ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Plus, Trash2} from 'lucide-react'
 import {toast} from 'sonner'
 
 import {FairBoothGrid} from './fair-booth-grid'
@@ -121,46 +122,44 @@ export function FairBoothDayPage() {
 
   return (
     <div className="p-4 md:p-6 space-y-4">
-      <div className="flex items-center gap-2">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => navigate({to: '/schedules/fair-booth/$id', params: {id: String(scheduleId)}})}
-        >
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <h2 className="text-2xl font-bold">
-          {dayName}, {dayDate.toLocaleDateString(undefined, {month: 'short', day: 'numeric', year: 'numeric'})}
-        </h2>
-        <div className="ml-auto flex items-center gap-1">
-          <Button
-            variant="outline"
-            size="icon"
-            disabled={dayIdx === 0}
-            onClick={() =>
-              navigate({
-                to: '/schedules/fair-booth/$id/day/$date',
-                params: {id: String(scheduleId), date: days[dayIdx - 1].date},
-              })
-            }
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            disabled={dayIdx === days.length - 1}
-            onClick={() =>
-              navigate({
-                to: '/schedules/fair-booth/$id/day/$date',
-                params: {id: String(scheduleId), date: days[dayIdx + 1].date},
-              })
-            }
-          >
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title={
+          <>
+            {dayName}, {dayDate.toLocaleDateString(undefined, {month: 'short', day: 'numeric', year: 'numeric'})}
+          </>
+        }
+        onBack={() => navigate({to: '/schedules/fair-booth/$id', params: {id: String(scheduleId)}})}
+        actions={
+          <div className="flex items-center gap-1">
+            <Button
+              variant="outline"
+              size="icon"
+              disabled={dayIdx === 0}
+              onClick={() =>
+                navigate({
+                  to: '/schedules/fair-booth/$id/day/$date',
+                  params: {id: String(scheduleId), date: days[dayIdx - 1].date},
+                })
+              }
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              disabled={dayIdx === days.length - 1}
+              onClick={() =>
+                navigate({
+                  to: '/schedules/fair-booth/$id/day/$date',
+                  params: {id: String(scheduleId), date: days[dayIdx + 1].date},
+                })
+              }
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+        }
+      />
 
       <div className="grid items-start gap-4 md:grid-cols-2">
         <div className="md:sticky md:top-4 md:self-start space-y-3">

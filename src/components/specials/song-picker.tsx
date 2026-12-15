@@ -1,3 +1,4 @@
+import {Input} from '@/components/ui/input'
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover'
 import {specialsQueries} from '@/lib/queries/specials'
 import type {HymnRow} from '@/lib/specials-api'
@@ -148,7 +149,7 @@ export function SongPicker({songTitle, hymnId, onChange, className}: SongPickerP
           <button
             type="button"
             className={cn(
-              'flex w-full items-center justify-between gap-1.5 rounded-3xl border border-transparent bg-input/50 px-3 py-2 text-sm transition-[color,box-shadow,background-color] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 h-9 cursor-pointer',
+              'flex w-full items-center justify-between gap-1.5 rounded-3xl border border-transparent bg-field px-3 py-2 text-sm transition-[color,box-shadow,background-color] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 h-9 cursor-pointer',
               !songTitle && !resolvedHymn && 'text-muted-foreground',
               (songTitle || resolvedHymn) && 'pr-16',
             )}
@@ -164,7 +165,7 @@ export function SongPicker({songTitle, hymnId, onChange, className}: SongPickerP
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
           <div className="px-2 pt-2 pb-1">
-            <input
+            <Input
               ref={inputRef}
               value={search}
               onChange={(e) => {
@@ -173,7 +174,7 @@ export function SongPicker({songTitle, hymnId, onChange, className}: SongPickerP
               }}
               onKeyDown={handleKeyDown}
               placeholder="Search hymnal or past specials..."
-              className="flex h-8 w-full rounded-2xl border border-input bg-transparent px-3 py-1 text-sm outline-none placeholder:text-muted-foreground"
+              className="h-8"
             />
           </div>
           <div className="max-h-72 overflow-y-auto overscroll-contain p-1.5">

@@ -1,18 +1,15 @@
-import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
+import {FilePickerButton} from '@/components/ui/file-picker'
 import {PageSpinner} from '@/components/ui/spinner'
 import {schedulesQueries} from '@/lib/queries/schedules'
 import {schedulesKeys, uploadSchedulesLogo} from '@/lib/schedules-api'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {ImagePlus} from 'lucide-react'
-import {useRef} from 'react'
 import {toast} from 'sonner'
 
 export function GeneralSettingsSection() {
   const queryClient = useQueryClient()
   const {data: settings} = useQuery(schedulesQueries.settings())
-  const fileInputRef = useRef<HTMLInputElement>(null)
-  const compactLogoInputRef = useRef<HTMLInputElement>(null)
   const uploadLogoMutation = useMutation({
     mutationFn: ({imageData, slot}: {imageData: string; slot: 'print' | 'compact'}) =>
       uploadSchedulesLogo(imageData, slot),
@@ -23,13 +20,10 @@ export function GeneralSettingsSection() {
     onError: (e) => toast.error(e instanceof Error ? e.message : 'Failed to upload logo'),
   })
 
-  function handleLogoUpload(e: React.ChangeEvent<HTMLInputElement>, slot: 'print' | 'compact') {
-    const file = e.target.files?.[0]
-    if (!file) return
+  function handleLogoUpload([file]: File[], slot: 'print' | 'compact') {
     const reader = new FileReader()
     reader.onload = () => uploadLogoMutation.mutate({imageData: reader.result as string, slot})
     reader.readAsDataURL(file)
-    e.target.value = ''
   }
 
   if (!settings) return <PageSpinner />
@@ -51,21 +45,15 @@ export function GeneralSettingsSection() {
               <img src={settings.logoPath} alt="Schedule logo" className="max-h-24 object-contain" />
             </div>
           )}
-          <input
-            ref={fileInputRef}
-            type="file"
+          <FilePickerButton
             accept="image/*"
-            className="hidden"
-            onChange={(e) => handleLogoUpload(e, 'print')}
-          />
-          <Button
+            onFiles={(files) => handleLogoUpload(files, 'print')}
             variant="outline"
-            onClick={() => fileInputRef.current?.click()}
             disabled={uploadLogoMutation.isPending}
           >
             <ImagePlus className="mr-2 h-4 w-4" />
             {settings.logoPath ? 'Replace Logo' : 'Upload Logo'}
-          </Button>
+          </FilePickerButton>
         </CardContent>
       </Card>
 
@@ -85,21 +73,15 @@ export function GeneralSettingsSection() {
               <img src={settings.compactLogoPath} alt="Compact logo" className="max-h-24 object-contain" />
             </div>
           )}
-          <input
-            ref={compactLogoInputRef}
-            type="file"
+          <FilePickerButton
             accept="image/*"
-            className="hidden"
-            onChange={(e) => handleLogoUpload(e, 'compact')}
-          />
-          <Button
+            onFiles={(files) => handleLogoUpload(files, 'compact')}
             variant="outline"
-            onClick={() => compactLogoInputRef.current?.click()}
             disabled={uploadLogoMutation.isPending}
           >
             <ImagePlus className="mr-2 h-4 w-4" />
             {settings.compactLogoPath ? 'Replace Compact Logo' : 'Upload Compact Logo'}
-          </Button>
+          </FilePickerButton>
         </CardContent>
       </Card>
     </div>

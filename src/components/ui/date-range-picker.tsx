@@ -109,6 +109,11 @@ export const DATE_RANGE_PRESETS: RangePreset[] = [
   },
 ]
 
+function endMonthMinusOne(iso: string): Date | undefined {
+  const d = fromIso(iso)
+  return d ? new Date(d.getFullYear(), d.getMonth() - 1, 1) : undefined
+}
+
 function formatRange({from, to}: DateRange): string {
   const f = fromIso(from)
   const t = fromIso(to)
@@ -150,8 +155,8 @@ export function DateRangePicker({value, onChange, presets = DATE_RANGE_PRESETS, 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" className={cn('justify-start font-normal', className)}>
-          <CalendarIcon className="mr-2 h-4 w-4 shrink-0" />
+        <Button variant="ghost" className={cn('w-fit justify-start bg-field px-3 font-normal', className)}>
+          <CalendarIcon data-icon="inline-start" className="h-4 w-4 shrink-0" />
           {activePreset ? activePreset.label : formatRange(value)}
         </Button>
       </PopoverTrigger>
@@ -175,11 +180,12 @@ export function DateRangePicker({value, onChange, presets = DATE_RANGE_PRESETS, 
           </div>
           <Calendar
             mode="range"
-            defaultMonth={fromIso(value.to)}
+            // The range's end sits in the right-hand month, so a range ending today doesn't
+            // open on next month. No autoFocus: it parked a focus ring on the 1st.
+            defaultMonth={endMonthMinusOne(value.to)}
             selected={selected}
             onSelect={handleSelect}
             numberOfMonths={2}
-            autoFocus
           />
         </div>
       </PopoverContent>

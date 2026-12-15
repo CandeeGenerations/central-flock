@@ -1,4 +1,5 @@
 import {ConfirmDialog} from '@/components/confirm-dialog'
+import {PageHeader} from '@/components/page-header'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
@@ -155,13 +156,7 @@ export function WorkersNotesListPage() {
 
   return (
     <div className="space-y-4 p-4 md:p-6">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-2xl font-bold">Sunday School</h2>
-        <Button onClick={() => setOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
-          New Edition
-        </Button>
-      </div>
+      <PageHeader title="Sunday School" primary={{label: 'New Edition', icon: Plus, onClick: () => setOpen(true)}} />
 
       <p className="text-muted-foreground max-w-2xl text-sm">
         Four-Month Workers&rsquo; Notes — two printed pages per term covering the year&rsquo;s theme, the monthly songs

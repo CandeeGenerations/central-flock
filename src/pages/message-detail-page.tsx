@@ -1,3 +1,4 @@
+import {PageHeader} from '@/components/page-header'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
@@ -17,7 +18,7 @@ import {queryKeys} from '@/lib/query-keys'
 import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
-import {AlertCircle, ArrowLeft, Copy, ExternalLink, FileText, Pencil, Play, RotateCcw, XCircle} from 'lucide-react'
+import {AlertCircle, Copy, ExternalLink, FileText, Pencil, Play, RotateCcw, XCircle} from 'lucide-react'
 import {useMemo, useState} from 'react'
 import {toast} from 'sonner'
 
@@ -334,12 +335,10 @@ export function MessageDetailPage() {
 
   return (
     <div className="p-4 md:p-6 space-y-6 max-w-4xl">
-      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate({to: '/messages'})}>
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <h2 className="text-2xl font-bold">Message Detail</h2>
+      <PageHeader
+        title="Message Detail"
+        onBack={() => navigate({to: '/messages'})}
+        badges={
           <Badge
             variant={
               message.status === 'completed' ? 'default' : message.status === 'cancelled' ? 'destructive' : 'secondary'
@@ -347,41 +346,43 @@ export function MessageDetailPage() {
           >
             {message.status}
           </Badge>
-        </div>
-        <div className="flex items-center gap-2 sm:ml-auto pl-12 sm:pl-0">
-          {(message.status === 'scheduled' || message.status === 'past_due') && (
+        }
+        actions={
+          <>
+            {(message.status === 'scheduled' || message.status === 'past_due') && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => navigate({to: '/messages/compose', search: {editMessageId: message.id}})}
+              >
+                <Pencil className="h-4 w-4 mr-1" />
+                Edit
+              </Button>
+            )}
             <Button
               variant="outline"
               size="sm"
-              onClick={() => navigate({to: '/messages/compose', search: {editMessageId: message.id}})}
+              onClick={() =>
+                navigate({
+                  to: '/messages/compose',
+                  state: {
+                    content: message.content,
+                    groupIds: message.groupIds,
+                    excludeIds: message.recipients.filter((r) => r.status === 'skipped').map((r) => r.personId),
+                  },
+                })
+              }
             >
-              <Pencil className="h-4 w-4 mr-1" />
-              Edit
+              <Copy className="h-4 w-4 mr-1" />
+              Duplicate
             </Button>
-          )}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              navigate({
-                to: '/messages/compose',
-                state: {
-                  content: message.content,
-                  groupIds: message.groupIds,
-                  excludeIds: message.recipients.filter((r) => r.status === 'skipped').map((r) => r.personId),
-                },
-              })
-            }
-          >
-            <Copy className="h-4 w-4 mr-1" />
-            Duplicate
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => setSaveTemplateOpen(true)}>
-            <FileText className="h-4 w-4 mr-1" />
-            Save as Template
-          </Button>
-        </div>
-      </div>
+            <Button variant="outline" size="sm" onClick={() => setSaveTemplateOpen(true)}>
+              <FileText className="h-4 w-4 mr-1" />
+              Save as Template
+            </Button>
+          </>
+        }
+      />
 
       <Card>
         <CardHeader>

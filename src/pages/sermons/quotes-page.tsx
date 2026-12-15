@@ -1,3 +1,4 @@
+import {PageHeader} from '@/components/page-header'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
@@ -149,15 +150,15 @@ export function QuotesPage() {
   return (
     <TooltipProvider>
       <div className="p-4 md:p-6 space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-2xl font-bold">
-            Quotes
-            {data ? <span className="ml-2 text-base font-normal text-muted-foreground">({data.total})</span> : null}
-          </h2>
-          <Button onClick={() => setAddOpen(true)} size="sm">
-            <Plus className="h-4 w-4 mr-1" /> Add Quote
-          </Button>
-        </div>
+        <PageHeader
+          title={
+            <>
+              Quotes
+              {data ? <span className="ml-2 text-base font-normal text-muted-foreground">({data.total})</span> : null}
+            </>
+          }
+          primary={{label: 'Add Quote', icon: Plus, onClick: () => setAddOpen(true)}}
+        />
         <Card size="sm">
           <CardContent>
             <div className="flex flex-wrap gap-2 items-center">
@@ -198,16 +199,28 @@ export function QuotesPage() {
               hasFilters ? (
                 <>
                   No quotes match.{' '}
-                  <button onClick={clearFilters} className="underline">
+                  <Button
+                    variant="link"
+                    size="inline"
+                    type="button"
+                    onClick={clearFilters}
+                    className="underline text-inherit"
+                  >
                     Clear filters
-                  </button>
+                  </Button>
                 </>
               ) : (
                 <>
                   No quotes yet.{' '}
-                  <button onClick={() => setAddOpen(true)} className="underline">
+                  <Button
+                    variant="link"
+                    size="inline"
+                    type="button"
+                    onClick={() => setAddOpen(true)}
+                    className="underline text-inherit"
+                  >
                     Add one
-                  </button>
+                  </Button>
                 </>
               )
             }

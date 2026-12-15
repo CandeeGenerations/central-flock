@@ -80,13 +80,15 @@ export function ScriptureFindings({check, isDismissed, onFix, onDismiss, onUndis
           <CheckCircle2 className="h-3.5 w-3.5" />
           {check.findings.length === 0 ? 'Matches the AKJV' : 'All findings dismissed'}
           {check.passage && (
-            <button
+            <Button
+              variant="link"
+              size="inline"
               type="button"
-              className="ml-1 cursor-pointer text-muted-foreground underline-offset-2 hover:underline"
+              className="ml-1 text-muted-foreground underline-offset-2"
               onClick={() => setShowPassage((v) => !v)}
             >
               {showPassage ? 'hide text' : 'show text'}
-            </button>
+            </Button>
           )}
         </p>
       )}

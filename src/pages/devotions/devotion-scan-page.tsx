@@ -7,8 +7,10 @@ import {Checkbox} from '@/components/ui/checkbox'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {DatePicker} from '@/components/ui/date-time-picker'
 import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog'
+import {useFilePicker} from '@/components/ui/file-picker'
 import {Input} from '@/components/ui/input'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
+import {PageSpinner, Spinner} from '@/components/ui/spinner'
 import {Textarea} from '@/components/ui/textarea'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {ZoomableImage} from '@/components/zoomable-image'
@@ -42,7 +44,7 @@ import {
   CircleX,
   Flag,
   History,
-  Loader2,
+  Pencil,
   Save,
   Sparkles,
   StickyNote,
@@ -181,9 +183,7 @@ function PassagePickerModal({
         />
         <div className="overflow-y-auto flex-1 -mx-6 px-6">
           {isLoading ? (
-            <div className="flex justify-center py-8">
-              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-            </div>
+            <PageSpinner />
           ) : sorted.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-8">No available passages found.</p>
           ) : (
@@ -292,9 +292,7 @@ function PreviousTylerPickerModal({
         )}
         <div className="overflow-y-auto flex-1 -mx-6 px-6">
           {isLoading ? (
-            <div className="flex justify-center py-8">
-              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-            </div>
+            <PageSpinner />
           ) : filtered.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-8">No previous Tyler devotions found.</p>
           ) : (
@@ -341,13 +339,16 @@ function IssueNote({issue, onFix}: {issue: ScanIssue; onFix: (fix: ScanIssueFix)
     >
       {text.charAt(0).toUpperCase() + text.slice(1)}
       {issue.fixes?.map((fix) => (
-        <button
+        <Button
+          variant="link"
+          size="inline"
+          type="button"
           key={`${fix.field}-${fix.value}`}
-          className="ml-1 underline hover:opacity-70 cursor-pointer"
+          className="ml-1 underline hover:opacity-70 text-inherit"
           onClick={() => onFix(fix)}
         >
           {fix.label}
-        </button>
+        </Button>
       ))}
     </p>
   )
@@ -422,7 +423,11 @@ export function DevotionScanPage() {
   const navigate = useNavigate()
   const draftParam = routeApi.useSearch().draft
   const draftId = draftParam !== undefined ? String(draftParam) : null
-  const fileInputRef = useRef<HTMLInputElement>(null)
+  const scanPicker = useFilePicker({
+    accept: 'image/jpeg',
+    capture: 'environment',
+    onFiles: ([file]) => handleFileSelect(file),
+  })
   const [imagePreview, setImagePreview] = useState<string | null>(null)
   const [imageData, setImageData] = useState<{base64: string; mediaType: string} | null>(null)
   const {state: parseState, start: startParse} = useProgressOperation([
@@ -1183,12 +1188,15 @@ export function DevotionScanPage() {
               {isVerseMatch(row) === false && row.enrichment?.originalReference && (
                 <p className="text-[10px] text-red-600">
                   Original #{row.enrichment.originalNumber}: {row.enrichment.originalReference}{' '}
-                  <button
-                    className="underline hover:text-red-800 cursor-pointer"
+                  <Button
+                    variant="link"
+                    size="inline"
+                    type="button"
+                    className="underline hover:text-red-800 text-inherit"
                     onClick={() => updateRow(i, {bibleReference: row.enrichment!.originalReference})}
                   >
                     Use this
-                  </button>
+                  </Button>
                 </p>
               )}
             </div>
@@ -1230,9 +1238,15 @@ export function DevotionScanPage() {
                   {row.devotion.referencedDevotions.map((n, j) => (
                     <span key={n}>
                       {j > 0 && <span className="text-muted-foreground"> → </span>}
-                      <button className="text-primary hover:underline cursor-pointer" onClick={() => showDevoDetail(n)}>
+                      <Button
+                        variant="link"
+                        size="inline"
+                        type="button"
+                        className="text-primary"
+                        onClick={() => showDevoDetail(n)}
+                      >
                         #{n}
-                      </button>
+                      </Button>
                     </span>
                   ))}
                   {row.devotion.referencedDevotions.length === 0 && <span className="text-muted-foreground">none</span>}
@@ -1240,28 +1254,18 @@ export function DevotionScanPage() {
                 <TooltipProvider>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <button
-                        className="p-0.5 rounded hover:bg-muted cursor-pointer shrink-0"
+                      <Button
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label="Edit reference number"
+                        className="shrink-0"
                         onClick={() => {
                           setEditChainRow(i)
                           setEditChainValue(String(row.devotion.referencedDevotions[0] || ''))
                         }}
                       >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="12"
-                          height="12"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          className="text-muted-foreground"
-                        >
-                          <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
-                        </svg>
-                      </button>
+                        <Pencil className="text-muted-foreground" />
+                      </Button>
                     </TooltipTrigger>
                     <TooltipContent>Edit reference number</TooltipContent>
                   </Tooltip>
@@ -1287,11 +1291,11 @@ export function DevotionScanPage() {
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <button className="p-1 rounded hover:bg-muted cursor-pointer" onClick={() => toggleFlag(i)}>
+                    <Button variant="ghost" size="icon-xs" onClick={() => toggleFlag(i)}>
                       <Flag
                         className={`h-3.5 w-3.5 ${row.devotion.flagged ? 'text-red-500 fill-red-500' : 'text-muted-foreground'}`}
                       />
-                    </button>
+                    </Button>
                   </TooltipTrigger>
                   <TooltipContent>{row.devotion.flagged ? 'Unflag' : 'Flag'}</TooltipContent>
                 </Tooltip>
@@ -1299,18 +1303,24 @@ export function DevotionScanPage() {
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <button className="p-1 rounded hover:bg-muted cursor-pointer" onClick={() => openNotes(i)}>
+                    <Button variant="ghost" size="icon-xs" onClick={() => openNotes(i)}>
                       <StickyNote
                         className={`h-3.5 w-3.5 ${row.devotion.notes ? 'text-amber-500 fill-amber-100' : 'text-muted-foreground'}`}
                       />
-                    </button>
+                    </Button>
                   </TooltipTrigger>
                   <TooltipContent>{row.devotion.notes ? 'Edit notes' : 'Add notes'}</TooltipContent>
                 </Tooltip>
               </TooltipProvider>
-              <button className="p-1 rounded hover:bg-destructive/10 cursor-pointer" onClick={() => removeRow(i)}>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                aria-label="Remove row"
+                className="hover:bg-destructive/10"
+                onClick={() => removeRow(i)}
+              >
                 <Trash2 className="h-3.5 w-3.5 text-muted-foreground hover:text-destructive" />
-              </button>
+              </Button>
             </div>
           </>
         )
@@ -1377,17 +1387,7 @@ export function DevotionScanPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/jpeg"
-            capture="environment"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0]
-              if (file) handleFileSelect(file)
-            }}
-          />
+          {scanPicker.input}
 
           <div
             className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
@@ -1417,7 +1417,7 @@ export function DevotionScanPage() {
                   </div>
                 </div>
                 <div className="flex gap-2 justify-center">
-                  <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
+                  <Button variant="outline" size="sm" onClick={scanPicker.open}>
                     <Upload className="h-4 w-4 mr-1.5" />
                     Replace
                   </Button>
@@ -1425,7 +1425,7 @@ export function DevotionScanPage() {
                     <Button size="sm" onClick={handleParse} disabled={parseState.isRunning}>
                       {parseState.isRunning ? (
                         <>
-                          <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+                          <Spinner size="sm" className="text-current mr-1.5" />
                           Parsing with AI...
                         </>
                       ) : (
@@ -1459,7 +1459,7 @@ export function DevotionScanPage() {
                 )}
               </div>
             ) : (
-              <div className="space-y-2 cursor-pointer" onClick={() => fileInputRef.current?.click()}>
+              <div className="space-y-2 cursor-pointer" onClick={scanPicker.open}>
                 <Upload className="h-8 w-8 mx-auto text-muted-foreground" />
                 <p className="text-sm font-medium">Drop a JPG here or click to browse</p>
                 <p className="text-xs text-muted-foreground">JPEG images only</p>
@@ -1486,7 +1486,7 @@ export function DevotionScanPage() {
                   {warningCount} warning{warningCount > 1 ? 's' : ''}
                 </Badge>
               )}
-              {validating && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+              {validating && <Spinner size="sm" />}
               {hasNumberingIssue && (
                 <Button variant="outline" size="sm" className="ml-auto" onClick={renumberFromFirst}>
                   Renumber by date
@@ -1507,23 +1507,29 @@ export function DevotionScanPage() {
                     {issue.message}
                   </span>
                   {issue.shiftAll != null && (
-                    <button
-                      className="ml-2 underline hover:text-foreground cursor-pointer"
+                    <Button
+                      variant="link"
+                      size="inline"
+                      type="button"
+                      className="ml-2 underline hover:text-foreground text-inherit"
                       onClick={() => shiftAllNumbers(issue.shiftAll!)}
                     >
                       Shift all numbers by {issue.shiftAll > 0 ? '+' : ''}
                       {issue.shiftAll}
-                    </button>
+                    </Button>
                   )}
                   {issue.rowIndex !== null &&
                     issue.fixes?.map((fix) => (
-                      <button
+                      <Button
+                        variant="link"
+                        size="inline"
+                        type="button"
                         key={`${fix.field}-${fix.value}`}
-                        className="ml-2 underline hover:text-foreground cursor-pointer"
+                        className="ml-2 underline hover:text-foreground text-inherit"
                         onClick={() => applyFix(issue.rowIndex!, fix)}
                       >
                         {fix.label}
-                      </button>
+                      </Button>
                     ))}
                 </span>
               </div>
@@ -1565,7 +1571,7 @@ export function DevotionScanPage() {
                   {duplicatePassageCount} duplicate passage{duplicatePassageCount > 1 ? 's' : ''}
                 </Badge>
               )}
-              {enriching && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+              {enriching && <Spinner size="sm" />}
             </CardTitle>
           </CardHeader>
           <DataTable
@@ -1651,7 +1657,7 @@ export function DevotionScanPage() {
                 Discard
               </Button>
               <Button variant="outline" size="sm" onClick={handleSaveDraft} disabled={saving}>
-                {saving ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : <Save className="h-4 w-4 mr-1.5" />}
+                {saving ? <Spinner size="sm" className="text-current mr-1.5" /> : <Save className="h-4 w-4 mr-1.5" />}
                 Save Draft
               </Button>
               <Button
@@ -1663,7 +1669,7 @@ export function DevotionScanPage() {
               >
                 {importing ? (
                   <>
-                    <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+                    <Spinner size="sm" className="text-current mr-1.5" />
                     Importing...
                   </>
                 ) : (
@@ -1703,7 +1709,7 @@ export function DevotionScanPage() {
                 Cancel
               </Button>
               <Button size="sm" onClick={handleEditChainSave} disabled={editChainLoading}>
-                {editChainLoading ? <Loader2 className="h-4 w-4 mr-1.5 animate-spin" /> : null}
+                {editChainLoading ? <Spinner size="sm" className="text-current mr-1.5" /> : null}
                 Save
               </Button>
             </div>
@@ -1800,12 +1806,15 @@ export function DevotionScanPage() {
                     {(JSON.parse(devoDetail.referencedDevotions) as number[]).map((n, j) => (
                       <span key={n}>
                         {j > 0 && ', '}
-                        <button
-                          className="text-primary hover:underline cursor-pointer"
+                        <Button
+                          variant="link"
+                          size="inline"
+                          type="button"
+                          className="text-primary"
                           onClick={() => showDevoDetail(n)}
                         >
                           #{n}
-                        </button>
+                        </Button>
                       </span>
                     ))}
                   </p>

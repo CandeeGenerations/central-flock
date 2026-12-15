@@ -1,3 +1,4 @@
+/* oxlint-disable central-flock-tables/no-raw-table -- a printed roll sheet laid out to the page, not a list */
 import {PrintPage, contentWidthPx} from '@/components/print/page-frame'
 import {type Quarter, ROLL_ROW_COUNT, rollDateHeader, rollSheetTitle, rowsForPage} from '@/lib/sunday-school-roll-core'
 import {forwardRef} from 'react'

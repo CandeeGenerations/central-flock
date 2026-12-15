@@ -1,9 +1,9 @@
 import {and, asc, desc, eq, inArray, like, or, sql} from 'drizzle-orm'
-import {YoutubeTranscript} from 'youtube-transcript'
 
 import {db, schema} from '../db/index.js'
 import {retargetDescriptionHeader} from '../lib/devotion-description-header.js'
 import {HttpError} from '../lib/http-error.js'
+import {fetchYoutubeTranscript} from '../lib/mac-bridge.js'
 import {isUniqueConstraintError} from '../lib/route-helpers.js'
 import {readWorkbookFromBuffer, sheetNames, sheetRows} from '../lib/xlsx-rows.js'
 import {findBibleVerses} from './bible-verses.js'
@@ -564,7 +564,7 @@ export async function analyzeBibleVerses(
 
   let transcript
   try {
-    transcript = await YoutubeTranscript.fetchTranscript(videoId)
+    transcript = await fetchYoutubeTranscript(videoId)
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Unknown error'
     throw new HttpError(422, `Failed to fetch transcript. Make sure the video has captions. ${msg}`)

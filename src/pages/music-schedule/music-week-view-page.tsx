@@ -1,3 +1,4 @@
+import {useConfirm} from '@/components/confirm-dialog'
 import {ScanPhotoViewer} from '@/components/music-schedule/scan-photo-viewer'
 import {
   BoothServiceBlock,
@@ -38,6 +39,7 @@ import {ServiceOverlay} from './service-overlay'
 const routeApi = getRouteApi('/_app/schedules/music/$id/')
 
 export function MusicWeekViewPage() {
+  const {confirm, dialog: confirmDialog} = useConfirm()
   const weekId = Number(routeApi.useParams().id)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -159,6 +161,7 @@ export function MusicWeekViewPage() {
 
   return (
     <div className="space-y-4 p-4 md:p-6">
+      {confirmDialog}
       <DocumentHeader
         onBack={() => navigate({to: '/schedules/music'})}
         title={week.label}
@@ -207,7 +210,13 @@ export function MusicWeekViewPage() {
                 icon={<Trash2 />}
                 destructive
                 onClick={() => {
-                  if (confirm(`Delete the ${week.label} schedule? This cannot be undone.`)) remove.mutate()
+                  close()
+                  confirm({
+                    title: `Delete the ${week.label} schedule?`,
+                    description: 'This cannot be undone.',
+                    confirmLabel: 'Delete',
+                    onConfirm: () => remove.mutate(),
+                  })
                 }}
               >
                 Delete this week
@@ -235,9 +244,15 @@ export function MusicWeekViewPage() {
               <li key={w.key}>
                 •{' '}
                 {w.serviceId ? (
-                  <button className="underline underline-offset-2" onClick={() => go(w.serviceId!)}>
+                  <Button
+                    variant="link"
+                    size="inline"
+                    type="button"
+                    className="underline underline-offset-2 text-inherit"
+                    onClick={() => go(w.serviceId!)}
+                  >
                     {w.message}
-                  </button>
+                  </Button>
                 ) : (
                   w.message
                 )}
@@ -256,9 +271,15 @@ export function MusicWeekViewPage() {
             {cutList.map((s) => (
               <li key={`occasion-${s.id}`}>
                 •{' '}
-                <button className="underline underline-offset-2" onClick={() => go(s.id)}>
+                <Button
+                  variant="link"
+                  size="inline"
+                  type="button"
+                  className="underline underline-offset-2 text-inherit"
+                  onClick={() => go(s.id)}
+                >
                   {labels[s.id]}: Occasion “{s.occasion}” is too long for its heading row and is cut short
-                </button>
+                </Button>
               </li>
             ))}
           </ul>

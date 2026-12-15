@@ -400,13 +400,17 @@ function HouseholdRow({
           autoFocus
         />
       ) : (
-        <button
+        <Button
           type="button"
-          className="flex-1 truncate text-left text-sm hover:underline"
+          variant="link"
+          size="inline"
+          className="min-w-0 flex-1 justify-start text-left text-sm text-foreground"
           onClick={() => setEditing(true)}
         >
-          {household.name || household.members.map((m) => m.firstName || 'Unknown').join(' & ')}
-        </button>
+          <span className="truncate">
+            {household.name || household.members.map((m) => m.firstName || 'Unknown').join(' & ')}
+          </span>
+        </Button>
       )}
       <Button
         variant="ghost"

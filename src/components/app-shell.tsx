@@ -1,6 +1,7 @@
 import {CollapsibleNavGroup, NavPopoverProvider} from '@/components/collapsible-nav-group'
 import {CommandPaletteProvider} from '@/components/command-palette-provider'
 import {HotkeyLabel} from '@/components/hotkey-label'
+import {Button} from '@/components/ui/button'
 import {Sheet, SheetContent, SheetTitle, SheetTrigger} from '@/components/ui/sheet'
 import {Toaster} from '@/components/ui/sonner'
 import {Spinner} from '@/components/ui/spinner'
@@ -324,7 +325,7 @@ function TopBar() {
         </div>
         <p className="truncate text-center text-base font-semibold">{name}</p>
         <div className="flex items-center justify-end gap-1">
-          <PinButton className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground" />
+          <PinButton />
           <MobileSearchButton />
         </div>
       </header>
@@ -350,14 +351,11 @@ function TopBar() {
             </Fragment>
           ))}
         </nav>
-        <PinButton
-          withTooltip
-          className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
-        />
+        <PinButton withTooltip />
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="flex h-8 w-56 shrink-0 items-center gap-2 rounded-md border px-2.5 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors lg:w-80"
+          className="flex h-9 w-56 shrink-0 items-center gap-2 rounded-3xl border border-transparent bg-field px-3 text-sm text-muted-foreground transition-colors hover:text-foreground lg:w-80"
         >
           <Search className="h-4 w-4" />
           <span className="flex-1 text-left">Search</span>
@@ -371,15 +369,23 @@ function TopBar() {
 }
 
 // Pins or unpins the page you're on (CONTEXT.md → Pin). Hidden on Home and the not-found page.
-function PinButton({className, withTooltip}: {className: string; withTooltip?: boolean}) {
+function PinButton({withTooltip}: {withTooltip?: boolean}) {
   const {canPin, pinned, toggle} = usePagePin()
   if (!canPin) return null
   const label = pinned ? 'Unpin from Home' : 'Pin to Home'
   const button = (
-    <button type="button" onClick={toggle} aria-label={label} aria-pressed={pinned} className={className}>
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      onClick={toggle}
+      aria-label={label}
+      aria-pressed={pinned}
+      className="size-8 rounded-md text-muted-foreground"
+    >
       {/* Filled when pinned, the way a toggle shows it is on. */}
       <Pin className={cn('h-[18px] w-[18px]', pinned && 'fill-current text-primary')} />
-    </button>
+    </Button>
   )
   if (!withTooltip) return button
   return (

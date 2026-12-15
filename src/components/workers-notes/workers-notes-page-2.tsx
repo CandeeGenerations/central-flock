@@ -1,3 +1,4 @@
+/* oxlint-disable central-flock-tables/no-raw-table -- a printed page laid out to the paper, not a list */
 import {PrintPage, TitleBox} from '@/components/print/page-frame'
 import type {WorkersNotesMonth} from '@/lib/workers-notes-api'
 import {

@@ -16,12 +16,14 @@ import {YearCopyDialog} from '@/components/calendar-print/year-copy-dialog'
 import {ConfirmDialog} from '@/components/confirm-dialog'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
+import {Checkbox} from '@/components/ui/checkbox'
 import {DatePicker} from '@/components/ui/date-time-picker'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from '@/components/ui/dropdown-menu'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover'
+import {RadioGroup, RadioGroupItem} from '@/components/ui/radio-group'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Textarea} from '@/components/ui/textarea'
@@ -668,7 +670,7 @@ function CalendarPrintEditor({year, month, page, events, scheduleItems, dayOverr
                     id="theme-color"
                     value={themeColor || '#1e293b'}
                     onChange={(e) => setThemeColor(e.target.value)}
-                    className="h-9 w-12 rounded border border-input bg-transparent cursor-pointer"
+                    className="h-9 w-12 cursor-pointer rounded-3xl border border-transparent bg-field px-1.5"
                     aria-label="Pick custom color"
                   />
                   <Input
@@ -678,13 +680,15 @@ function CalendarPrintEditor({year, month, page, events, scheduleItems, dayOverr
                     className="flex-1 font-mono text-xs"
                   />
                   {themeColor && (
-                    <button
+                    <Button
+                      variant="link"
+                      size="inline"
                       type="button"
                       onClick={() => setThemeColor('')}
                       className="text-xs text-muted-foreground underline hover:text-foreground"
                     >
                       Reset
-                    </button>
+                    </Button>
                   )}
                 </div>
                 <div className="flex flex-wrap gap-1.5 pt-1">
@@ -775,22 +779,29 @@ function CalendarPrintEditor({year, month, page, events, scheduleItems, dayOverr
                     {isOverriding ? 'Custom (this month)' : 'Using default'}
                   </span>
                 </span>
-                <button type="button" className="underline hover:text-foreground" onClick={() => setOverrideOpen(true)}>
-                  {isOverriding ? 'Edit override' : 'Override for this month'}
-                </button>
-                <button
+                <Button
+                  variant="link"
+                  size="inline"
                   type="button"
-                  className="underline hover:text-foreground"
+                  className="underline hover:text-foreground text-inherit"
+                  onClick={() => setOverrideOpen(true)}
+                >
+                  {isOverriding ? 'Edit override' : 'Override for this month'}
+                </Button>
+                <Button
+                  variant="link"
+                  size="inline"
+                  type="button"
+                  className="underline hover:text-foreground text-inherit"
                   onClick={() => setDefaultScheduleOpen(true)}
                 >
                   Edit default
-                </button>
+                </Button>
               </div>
               <label className="flex items-center gap-2 text-sm cursor-pointer">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={hideNormalScheduleFooter}
-                  onChange={(e) => setHideNormalScheduleFooter(e.target.checked)}
+                  onCheckedChange={(v) => setHideNormalScheduleFooter(v === true)}
                 />
                 <span>Hide Normal Schedule block (this month)</span>
               </label>
@@ -1002,24 +1013,23 @@ function CalendarPrintEditor({year, month, page, events, scheduleItems, dayOverr
               )}
               <div className="space-y-1.5">
                 <Label>Style</Label>
-                <div className="space-y-1.5">
+                <RadioGroup
+                  className="gap-1.5"
+                  value={eventForm.style}
+                  onValueChange={(v) =>
+                    setEventForm({...eventForm, style: styleOptions.find((o) => o.value === v)!.value})
+                  }
+                >
                   {styleOptions.map((opt) => (
                     <label key={opt.value} className="flex items-start gap-2 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="event-style"
-                        value={opt.value}
-                        checked={eventForm.style === opt.value}
-                        onChange={() => setEventForm({...eventForm, style: opt.value})}
-                        className="mt-1"
-                      />
+                      <RadioGroupItem value={opt.value} className="mt-1" />
                       <div>
                         <div className="text-sm font-medium">{opt.label}</div>
                         <div className="text-xs text-muted-foreground">{opt.description}</div>
                       </div>
                     </label>
                   ))}
-                </div>
+                </RadioGroup>
               </div>
             </div>
           )}

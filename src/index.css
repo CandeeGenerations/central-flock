@@ -14,6 +14,24 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Form field fill: white on the grey page, the soft grey on anything already
+   white (cards, dialogs, popovers, sheets, menus). Dark mode keeps the translucent fill. */
+@utility bg-field {
+  background-color: var(--card);
+  &:where(
+    [data-slot='card'] *,
+    [data-slot='dialog-content'] *,
+    [data-slot='popover-content'] *,
+    [data-slot='sheet-content'] *,
+    [data-slot='dropdown-menu-content'] *
+  ) {
+    background-color: color-mix(in oklab, var(--input) 50%, transparent);
+  }
+  &:where(.dark *) {
+    background-color: color-mix(in oklab, var(--input) 50%, transparent);
+  }
+}
+
 :root {
   --background: oklch(0.97 0 0);
   --foreground: oklch(0.145 0 0);

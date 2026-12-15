@@ -1,9 +1,11 @@
+import {PageHeader} from '@/components/page-header'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Input} from '@/components/ui/input'
+import {Spinner} from '@/components/ui/spinner'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {
   type DismissedContact,
@@ -16,20 +18,8 @@ import {
 import {contactsQueries} from '@/lib/queries/contacts'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
-import {Link} from '@tanstack/react-router'
-import {
-  ArrowLeft,
-  CheckCircle,
-  ExternalLink,
-  Eye,
-  EyeOff,
-  Loader2,
-  Phone,
-  RefreshCw,
-  RotateCcw,
-  Trash2,
-  UserPlus,
-} from 'lucide-react'
+import {Link, useNavigate} from '@tanstack/react-router'
+import {CheckCircle, ExternalLink, Eye, EyeOff, Phone, RefreshCw, RotateCcw, Trash2, UserPlus} from 'lucide-react'
 import {useMemo, useState} from 'react'
 import {toast} from 'sonner'
 
@@ -37,6 +27,7 @@ const contactColumn = dataTableColumns<MacContactMatch>()
 const dismissedColumn = dataTableColumns<DismissedContact>()
 
 export function ContactsImportPage() {
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState<Set<string>>(new Set())
@@ -347,7 +338,7 @@ export function ContactsImportPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        <Spinner size="lg" />
         <span className="ml-3 text-muted-foreground">Loading contacts from macOS...</span>
       </div>
     )
@@ -356,7 +347,7 @@ export function ContactsImportPage() {
   if (error) {
     return (
       <div className="p-4 md:p-6 space-y-4">
-        <h2 className="text-2xl font-bold">Import from Contacts</h2>
+        <PageHeader title="Import from Contacts" />
         <Card className="border-destructive">
           <CardContent className="pt-6">
             <p className="text-destructive">
@@ -371,12 +362,7 @@ export function ContactsImportPage() {
 
   return (
     <div className="p-4 md:p-6 space-y-6">
-      <div className="flex items-center gap-3">
-        <Link to="/people" className="text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="h-5 w-5" />
-        </Link>
-        <h2 className="text-2xl font-bold">Import from Contacts</h2>
-      </div>
+      <PageHeader title="Import from Contacts" onBack={() => navigate({to: '/people'})} backLabel="Back to Contacts" />
 
       {/* Import result */}
       {importResult && (

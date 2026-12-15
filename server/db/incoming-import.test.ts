@@ -131,6 +131,45 @@ describe('importIncomingCopy', () => {
     }
   })
 
+  it("keeps the sandbox's own Passkeys and session generation across a refresh", () => {
+    const signInTables = `
+      CREATE TABLE passkeys (id TEXT PRIMARY KEY, public_key TEXT NOT NULL, name TEXT NOT NULL);
+      CREATE TABLE sign_in_codes (id INTEGER PRIMARY KEY, code_hash TEXT);
+      CREATE TABLE sign_in_state (id INTEGER PRIMARY KEY, session_generation INTEGER NOT NULL DEFAULT 0);
+    `
+    const current = new Database(dbPath)
+    current.exec(signInTables)
+    current.exec(`
+      INSERT INTO passkeys VALUES ('staging-cred', 'pk', 'Bitwarden');
+      INSERT INTO sign_in_codes VALUES (1, 'staging-code');
+      INSERT INTO sign_in_state VALUES (1, 4);
+    `)
+    current.close()
+    const copy = path.join(incomingDir, 'central-flock.db')
+    makeDb(copy, 'copy')
+    const conn = new Database(copy)
+    conn.exec(signInTables)
+    conn.exec(`
+      INSERT INTO passkeys VALUES ('prod-cred', 'pk', 'iCloud Keychain');
+      INSERT INTO sign_in_codes VALUES (1, 'prod-code');
+      INSERT INTO sign_in_state VALUES (1, 9);
+    `)
+    conn.close()
+
+    expect(importIncomingCopy({dbPath, incomingDir, uploadsDir, sandbox: true, runMigrations: vi.fn()})).toBe(
+      'imported',
+    )
+    expect(readLabel(dbPath)).toBe('copy')
+    const result = new Database(dbPath, {readonly: true})
+    try {
+      expect(result.prepare('SELECT id, name FROM passkeys').all()).toEqual([{id: 'staging-cred', name: 'Bitwarden'}])
+      expect(result.prepare('SELECT COUNT(*) AS n FROM sign_in_codes').get()).toEqual({n: 0})
+      expect(result.prepare('SELECT session_generation AS g FROM sign_in_state').get()).toEqual({g: 4})
+    } finally {
+      result.close()
+    }
+  })
+
   it('leaves no -wal/-shm behind in incoming for a WAL-mode copy, even with stale ones there', () => {
     const copy = path.join(incomingDir, 'central-flock.db')
     const conn = new Database(copy)

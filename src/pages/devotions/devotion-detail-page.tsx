@@ -1,17 +1,20 @@
 import {AIProgress} from '@/components/ai-progress'
 import {ConfirmDialog} from '@/components/confirm-dialog'
 import {useAppForm} from '@/components/form/app-form'
+import {PageHeader} from '@/components/page-header'
 import {TalkingPointsPresenter} from '@/components/talking-points-presenter'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardFooter, CardHeader, CardTitle} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
+import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
-import {PageSpinner} from '@/components/ui/spinner'
+import {PageSpinner, Spinner} from '@/components/ui/spinner'
 import {useProgressOperation} from '@/hooks/use-sse'
 import {
+  type ChainAudit,
   type Devotion,
   type PoolPassage,
   assignPoolPassage,
@@ -43,7 +46,6 @@ import {
   ExternalLink,
   Flag,
   Library,
-  Loader2,
   Maximize2,
   Save,
   Sparkles,
@@ -234,9 +236,7 @@ function PassagePickerModal({
         />
         <div className="overflow-y-auto flex-1 -mx-6 px-6">
           {isLoading ? (
-            <div className="flex justify-center py-8">
-              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-            </div>
+            <PageSpinner />
           ) : sorted.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-8">No available passages found.</p>
           ) : (
@@ -274,6 +274,138 @@ function PassagePickerModal({
     </Dialog>
   )
 }
+
+const fmtLongDate = (iso: string) =>
+  new Date(iso + 'T00:00:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'})
+
+function TypeBadge({type}: {type: string}) {
+  return (
+    <Badge variant="outline" className="text-xs" style={{borderColor: TYPE_COLORS[type], color: TYPE_COLORS[type]}}>
+      {TYPE_LABELS[type] || type}
+    </Badge>
+  )
+}
+
+const chainMissingColumn = dataTableColumns<ChainAudit['missing'][number]>()
+function chainMissingColumns({
+  excluded,
+  onToggle,
+  onIgnore,
+  ignoring,
+}: {
+  excluded: Set<number>
+  onToggle: (number: number, include: boolean) => void
+  onIgnore: (number: number) => void
+  ignoring: boolean
+}) {
+  return chainMissingColumn.columns([
+    chainMissingColumn.display({
+      id: 'add',
+      header: 'Add',
+      meta: {headerClassName: 'w-8'},
+      cell: ({row}) => (
+        <Checkbox
+          checked={!excluded.has(row.original.number)}
+          onCheckedChange={(c) => onToggle(row.original.number, c === true)}
+        />
+      ),
+    }),
+    chainMissingColumn.display({
+      id: 'number',
+      header: '#',
+      cell: ({row}) => (
+        <Link
+          to="/devotions/$id"
+          params={{id: String(row.original.id)}}
+          className="text-primary hover:underline font-medium"
+        >
+          #{String(row.original.number).padStart(3, '0')}
+        </Link>
+      ),
+    }),
+    chainMissingColumn.display({
+      id: 'date',
+      header: 'Date',
+      meta: {cellClassName: 'text-muted-foreground whitespace-nowrap'},
+      cell: ({row}) => fmtLongDate(row.original.date),
+    }),
+    chainMissingColumn.display({id: 'type', header: 'Type', cell: ({row}) => <TypeBadge type={row.original.type} />}),
+    chainMissingColumn.display({
+      id: 'scripture',
+      header: 'Scripture',
+      meta: {cellClassName: 'text-muted-foreground whitespace-nowrap'},
+      cell: ({row}) => row.original.bibleReference || '—',
+    }),
+    chainMissingColumn.display({
+      id: 'song',
+      header: 'Song',
+      meta: {cellClassName: 'text-muted-foreground whitespace-nowrap'},
+      cell: ({row}) => row.original.songName || '—',
+    }),
+    chainMissingColumn.display({
+      id: 'actions',
+      header: '',
+      meta: {headerClassName: 'w-20', cellClassName: 'text-right'},
+      cell: ({row}) => (
+        <Button
+          size="sm"
+          variant="ghost"
+          className="h-7 text-xs"
+          disabled={ignoring}
+          onClick={() => onIgnore(row.original.number)}
+        >
+          Ignore
+        </Button>
+      ),
+    }),
+  ])
+}
+
+const chainColumn = dataTableColumns<{num: number; d: Devotion | undefined}>()
+const chainColumns = chainColumn.columns([
+  chainColumn.display({
+    id: 'number',
+    header: '#',
+    cell: ({row}) => {
+      const {num, d} = row.original
+      return d ? (
+        <Link to="/devotions/$id" params={{id: String(d.id)}} className="text-primary hover:underline font-medium">
+          #{String(num).padStart(3, '0')}
+        </Link>
+      ) : (
+        <span className="text-muted-foreground">#{String(num).padStart(3, '0')}</span>
+      )
+    },
+  }),
+  chainColumn.display({
+    id: 'type',
+    header: 'Type',
+    cell: ({row}) =>
+      row.original.d ? (
+        <TypeBadge type={row.original.d.devotionType} />
+      ) : (
+        <span className="text-xs text-muted-foreground">not found</span>
+      ),
+  }),
+  chainColumn.display({
+    id: 'date',
+    header: 'Date',
+    meta: {cellClassName: 'text-muted-foreground whitespace-nowrap'},
+    cell: ({row}) => (row.original.d?.date ? fmtLongDate(row.original.d.date) : '—'),
+  }),
+  chainColumn.display({
+    id: 'scripture',
+    header: 'Scripture',
+    meta: {cellClassName: 'text-muted-foreground whitespace-nowrap'},
+    cell: ({row}) => row.original.d?.bibleReference || '—',
+  }),
+  chainColumn.display({
+    id: 'song',
+    header: 'Song',
+    meta: {cellClassName: 'text-muted-foreground whitespace-nowrap'},
+    cell: ({row}) => row.original.d?.songName || '—',
+  }),
+])
 
 export function DevotionDetailPage() {
   // Rendered by both /devotions/new (no id) and /devotions/$id.
@@ -643,24 +775,23 @@ export function DevotionDetailPage() {
 
   return (
     <div className="p-4 md:p-6 space-y-6 w-full">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate({to: '/devotions'})}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <h2 className="text-2xl font-bold">
-          {isNew ? 'New Devotion' : `Devotion #${String(devotion?.number ?? id).padStart(3, '0')}`}
-        </h2>
-        {!isNew && devotion && (
-          <a
-            href={youtubeSearchUrl(devotion.number)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-muted-foreground hover:text-foreground"
-          >
-            <ExternalLink className="h-4 w-4" />
-          </a>
-        )}
-      </div>
+      <PageHeader
+        title={isNew ? 'New Devotion' : `Devotion #${String(devotion?.number ?? id).padStart(3, '0')}`}
+        onBack={() => navigate({to: '/devotions'})}
+        badges={
+          !isNew && devotion ? (
+            <a
+              href={youtubeSearchUrl(devotion.number)}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Find on YouTube"
+              className="text-muted-foreground hover:text-foreground"
+            >
+              <ExternalLink className="h-4 w-4" />
+            </a>
+          ) : null
+        }
+      />
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 xl:gap-6">
         {/* Col 1: Details */}
@@ -774,7 +905,7 @@ export function DevotionDetailPage() {
                       <Button variant="outline" size="sm" onClick={handleGenerate} disabled={genState.isRunning}>
                         {genState.isRunning ? (
                           <>
-                            <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+                            <Spinner size="sm" className="text-current mr-1.5" />
                             Generating...
                           </>
                         ) : (
@@ -896,85 +1027,22 @@ export function DevotionDetailPage() {
                       </p>
                     )}
                     {chainAudit.missing.length > 0 && (
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-sm">
-                          <thead>
-                            <tr className="border-b">
-                              <th className="text-left py-2 px-2 font-medium text-muted-foreground w-8">Add</th>
-                              <th className="text-left py-2 px-3 font-medium text-muted-foreground">#</th>
-                              <th className="text-left py-2 px-3 font-medium text-muted-foreground">Date</th>
-                              <th className="text-left py-2 px-3 font-medium text-muted-foreground">Type</th>
-                              <th className="text-left py-2 px-3 font-medium text-muted-foreground">Scripture</th>
-                              <th className="text-left py-2 px-3 font-medium text-muted-foreground">Song</th>
-                              <th className="text-right py-2 px-3 font-medium text-muted-foreground w-20" />
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {chainAudit.missing.map((m) => {
-                              const checked = !excludedFromFix.has(m.number)
-                              return (
-                                <tr key={m.number} className="border-b last:border-0">
-                                  <td className="py-2 px-2">
-                                    <Checkbox
-                                      checked={checked}
-                                      onCheckedChange={(c) => {
-                                        setExcludedFromFix((prev) => {
-                                          const next = new Set(prev)
-                                          if (c) next.delete(m.number)
-                                          else next.add(m.number)
-                                          return next
-                                        })
-                                      }}
-                                    />
-                                  </td>
-                                  <td className="py-2 px-3">
-                                    <Link
-                                      to="/devotions/$id"
-                                      params={{id: String(m.id)}}
-                                      className="text-primary hover:underline font-medium"
-                                    >
-                                      #{String(m.number).padStart(3, '0')}
-                                    </Link>
-                                  </td>
-                                  <td className="py-2 px-3 text-muted-foreground whitespace-nowrap">
-                                    {new Date(m.date + 'T00:00:00').toLocaleDateString('en-US', {
-                                      month: 'short',
-                                      day: 'numeric',
-                                      year: 'numeric',
-                                    })}
-                                  </td>
-                                  <td className="py-2 px-3">
-                                    <Badge
-                                      variant="outline"
-                                      className="text-xs"
-                                      style={{borderColor: TYPE_COLORS[m.type], color: TYPE_COLORS[m.type]}}
-                                    >
-                                      {TYPE_LABELS[m.type] || m.type}
-                                    </Badge>
-                                  </td>
-                                  <td className="py-2 px-3 text-muted-foreground whitespace-nowrap">
-                                    {m.bibleReference || '—'}
-                                  </td>
-                                  <td className="py-2 px-3 text-muted-foreground whitespace-nowrap">
-                                    {m.songName || '—'}
-                                  </td>
-                                  <td className="py-2 px-3 text-right">
-                                    <Button
-                                      size="sm"
-                                      variant="ghost"
-                                      className="h-7 text-xs"
-                                      disabled={ignoreMutation.isPending}
-                                      onClick={() => ignoreMutation.mutate({add: [m.number]})}
-                                    >
-                                      Ignore
-                                    </Button>
-                                  </td>
-                                </tr>
-                              )
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
+                      <DataTable
+                        data={chainAudit.missing}
+                        columns={chainMissingColumns({
+                          excluded: excludedFromFix,
+                          onToggle: (number, include) =>
+                            setExcludedFromFix((prev) => {
+                              const next = new Set(prev)
+                              if (include) next.delete(number)
+                              else next.add(number)
+                              return next
+                            }),
+                          onIgnore: (number) => ignoreMutation.mutate({add: [number]}),
+                          ignoring: ignoreMutation.isPending,
+                        })}
+                        getRowId={(m) => String(m.number)}
+                      />
                     )}
                     {chainAudit.ignored.length > 0 && (
                       <div className="flex items-center gap-2 flex-wrap pt-2 border-t">
@@ -1004,7 +1072,7 @@ export function DevotionDetailPage() {
                           }
                         >
                           {insertChainMutation.isPending ? (
-                            <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+                            <Spinner size="sm" className="text-current mr-1.5" />
                           ) : (
                             <Sparkles className="h-4 w-4 mr-1.5" />
                           )}
@@ -1026,72 +1094,11 @@ export function DevotionDetailPage() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-sm">
-                        <thead>
-                          <tr className="border-b">
-                            <th className="text-left py-2 px-3 font-medium text-muted-foreground">#</th>
-                            <th className="text-left py-2 px-3 font-medium text-muted-foreground">Type</th>
-                            <th className="text-left py-2 px-3 font-medium text-muted-foreground">Date</th>
-                            <th className="text-left py-2 px-3 font-medium text-muted-foreground">Scripture</th>
-                            <th className="text-left py-2 px-3 font-medium text-muted-foreground">Song</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {chainNumbers.map((num) => {
-                            const d = chainDevotions?.find((x) => x.number === num)
-                            return (
-                              <tr key={num} className="border-b last:border-0">
-                                <td className="py-2 px-3">
-                                  {d ? (
-                                    <Link
-                                      to="/devotions/$id"
-                                      params={{id: String(d.id)}}
-                                      className="text-primary hover:underline font-medium"
-                                    >
-                                      #{String(num).padStart(3, '0')}
-                                    </Link>
-                                  ) : (
-                                    <span className="text-muted-foreground">#{String(num).padStart(3, '0')}</span>
-                                  )}
-                                </td>
-                                <td className="py-2 px-3">
-                                  {d ? (
-                                    <Badge
-                                      variant="outline"
-                                      className="text-xs"
-                                      style={{
-                                        borderColor: TYPE_COLORS[d.devotionType],
-                                        color: TYPE_COLORS[d.devotionType],
-                                      }}
-                                    >
-                                      {TYPE_LABELS[d.devotionType] || d.devotionType}
-                                    </Badge>
-                                  ) : (
-                                    <span className="text-xs text-muted-foreground">not found</span>
-                                  )}
-                                </td>
-                                <td className="py-2 px-3 text-muted-foreground whitespace-nowrap">
-                                  {d?.date
-                                    ? new Date(d.date + 'T00:00:00').toLocaleDateString('en-US', {
-                                        month: 'short',
-                                        day: 'numeric',
-                                        year: 'numeric',
-                                      })
-                                    : '—'}
-                                </td>
-                                <td className="py-2 px-3 text-muted-foreground whitespace-nowrap">
-                                  {d?.bibleReference || '—'}
-                                </td>
-                                <td className="py-2 px-3 text-muted-foreground whitespace-nowrap">
-                                  {d?.songName || '—'}
-                                </td>
-                              </tr>
-                            )
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
+                    <DataTable
+                      data={chainNumbers.map((num) => ({num, d: chainDevotions?.find((x) => x.number === num)}))}
+                      columns={chainColumns}
+                      getRowId={(r) => String(r.num)}
+                    />
                   </CardContent>
                 </Card>
               )}
@@ -1167,7 +1174,7 @@ export function DevotionDetailPage() {
                                 onClick={() => insertChainMutation.mutate([d.number])}
                               >
                                 {insertChainMutation.isPending && insertChainMutation.variables?.includes(d.number) ? (
-                                  <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                                  <Spinner className="h-3 w-3 text-current mr-1" />
                                 ) : null}
                                 Add to chain
                               </Button>

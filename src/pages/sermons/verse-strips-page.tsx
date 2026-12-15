@@ -1,3 +1,4 @@
+import {PageHeader} from '@/components/page-header'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Input} from '@/components/ui/input'
@@ -77,7 +78,7 @@ export function VerseStripsPage() {
 
   return (
     <div className="p-4 md:p-6 space-y-4 max-w-3xl">
-      <h2 className="text-2xl font-bold">Verse Strips</h2>
+      <PageHeader title="Verse Strips" />
 
       <Card>
         <CardHeader className="pb-3">

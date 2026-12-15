@@ -1,5 +1,6 @@
 import {ConfirmDialog} from '@/components/confirm-dialog'
 import {GroupEditForm} from '@/components/groups/group-forms'
+import {PageHeader} from '@/components/page-header'
 import {RsvpListCreateDialog} from '@/components/rsvp/rsvp-list-create-dialog'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
@@ -18,7 +19,7 @@ import {cn} from '@/lib/utils'
 import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useInfiniteQuery, useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
-import {ArrowLeft, CheckSquare, Download, MessageSquare, Trash2, UserMinus, UserPlus, UserX, X} from 'lucide-react'
+import {CheckSquare, Download, MessageSquare, Trash2, UserMinus, UserPlus, UserX, X} from 'lucide-react'
 import {useCallback, useMemo, useRef, useState} from 'react'
 import {toast} from 'sonner'
 
@@ -221,13 +222,11 @@ export function GroupDetailPage() {
 
   return (
     <div className="p-4 md:p-6 space-y-6">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate({to: '/groups'})}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <h2 className="text-2xl font-bold">{group.name}</h2>
-        <Badge variant="outline">{group.members.length} members</Badge>
-      </div>
+      <PageHeader
+        title={group.name}
+        onBack={() => navigate({to: '/groups'})}
+        badges={<Badge variant="outline">{group.members.length} members</Badge>}
+      />
 
       {/* Group info */}
       <Card>

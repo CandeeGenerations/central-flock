@@ -24,5 +24,20 @@ export default {
         }
       },
     },
+    // A hand-built <table> skips DataTable the same way the raw primitives would. Print layouts and grids that
+    // are not lists (fair booth grids, printed sheets) disable it at the top of the file with a reason.
+    'no-raw-table': {
+      create(context) {
+        return {
+          JSXOpeningElement(node) {
+            if (node.name.type === 'JSXIdentifier' && node.name.name === 'table')
+              context.report({
+                node,
+                message: `Build tables with DataTable from @/components/ui/data-table, not a raw <table>. ${SEE}`,
+              })
+          },
+        }
+      },
+    },
   },
 }

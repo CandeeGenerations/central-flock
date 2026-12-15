@@ -2,9 +2,10 @@ import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
+import {Spinner} from '@/components/ui/spinner'
 import {type YoutubeExtraction, specialsApi} from '@/lib/specials-api'
 import {useMutation} from '@tanstack/react-query'
-import {Loader2, Sparkles} from 'lucide-react'
+import {Sparkles} from 'lucide-react'
 import {useState} from 'react'
 import {toast} from 'sonner'
 
@@ -37,7 +38,7 @@ export function YoutubeExtractCard({initialUrl, onExtracted}: YoutubeExtractCard
             placeholder="https://www.youtube.com/watch?v=..."
           />
           <Button type="button" onClick={() => url.trim() && mutation.mutate(url.trim())} disabled={mutation.isPending}>
-            {mutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+            {mutation.isPending ? <Spinner size="sm" className="text-current" /> : <Sparkles className="h-4 w-4" />}
             <span className="ml-2">Auto-fill</span>
           </Button>
         </div>

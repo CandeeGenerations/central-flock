@@ -1,5 +1,6 @@
 import {Button} from '@/components/ui/button'
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
+import {RadioGroup, RadioGroupItem} from '@/components/ui/radio-group'
 import {Spinner} from '@/components/ui/spinner'
 import {formatDate, formatDateTime} from '@/lib/date'
 import {queryKeys} from '@/lib/query-keys'
@@ -118,16 +119,14 @@ function MergeFlow({
           <DialogTitle>Merge {lists.length} lists</DialogTitle>
           <DialogDescription>Pick which list survives. The others are folded in and deleted.</DialogDescription>
         </DialogHeader>
-        <div className="space-y-2 overflow-y-auto">
+        <RadioGroup
+          className="gap-2 overflow-y-auto"
+          value={String(targetId)}
+          onValueChange={(v) => setTargetId(Number(v))}
+        >
           {lists.map((l) => (
             <label key={l.id} className="flex items-start gap-3 rounded border p-3 hover:bg-muted cursor-pointer">
-              <input
-                type="radio"
-                name="merge-target"
-                checked={targetId === l.id}
-                onChange={() => setTargetId(l.id)}
-                className="mt-1"
-              />
+              <RadioGroupItem value={String(l.id)} className="mt-1" />
               <div className="flex-1">
                 <div className="font-medium">{l.name}</div>
                 <div className="text-xs text-muted-foreground">
@@ -136,7 +135,7 @@ function MergeFlow({
               </div>
             </label>
           ))}
-        </div>
+        </RadioGroup>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
             Cancel
@@ -236,50 +235,40 @@ function ConflictRow({
   targetName: string
 }) {
   const fullName = `${conflict.firstName ?? ''} ${conflict.lastName ?? ''}`.trim() || `Person #${conflict.personId}`
-  const isTargetSelected = keep.kind === 'target'
   return (
     <div className="rounded border p-3 space-y-2">
       <div className="font-medium">{fullName}</div>
-      <div className="space-y-1">
+      <RadioGroup
+        className="gap-1"
+        value={keep.kind === 'target' ? 'target' : `source-${keep.sourceListId}`}
+        onValueChange={(v) =>
+          onChange(
+            v === 'target' ? {kind: 'target'} : {kind: 'source', sourceListId: Number(v.slice('source-'.length))},
+          )
+        }
+      >
         {conflict.target && (
-          <OptionRow
-            checked={isTargetSelected}
-            onChange={() => onChange({kind: 'target'})}
-            label={`Keep target — ${targetName}`}
-            summary={summarize(conflict.target)}
-          />
+          <OptionRow value="target" label={`Keep target — ${targetName}`} summary={summarize(conflict.target)} />
         )}
         {conflict.sources.map((s) => {
-          const checked = keep.kind === 'source' && keep.sourceListId === s.sourceListId
           return (
             <OptionRow
               key={s.sourceListId}
-              checked={checked}
-              onChange={() => onChange({kind: 'source', sourceListId: s.sourceListId})}
+              value={`source-${s.sourceListId}`}
               label={`Keep source — ${s.sourceListName}`}
               summary={summarize(s)}
             />
           )
         })}
-      </div>
+      </RadioGroup>
     </div>
   )
 }
 
-function OptionRow({
-  checked,
-  onChange,
-  label,
-  summary,
-}: {
-  checked: boolean
-  onChange: () => void
-  label: string
-  summary: string
-}) {
+function OptionRow({value, label, summary}: {value: string; label: string; summary: string}) {
   return (
     <label className="flex items-start gap-2 text-sm cursor-pointer rounded px-2 py-1 hover:bg-muted">
-      <input type="radio" checked={checked} onChange={onChange} className="mt-1" />
+      <RadioGroupItem value={value} className="mt-1" />
       <div className="flex-1">
         <div className="font-medium">{label}</div>
         <div className="text-xs text-muted-foreground">{summary}</div>

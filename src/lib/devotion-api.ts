@@ -3,6 +3,7 @@ import {
   assignPoolPassageFn,
   checkExistingNumbersFn,
   clearUnusedPoolPassagesFn,
+  createBackfillDevotionsFn,
   createDevotionFn,
   createScanDraftFn,
   deleteDevotionFn,
@@ -12,6 +13,7 @@ import {
   fixChainRootFn,
   generatePassageFn,
   generatePoolPassagesFn,
+  getBackfillCandidatesFn,
   getChainAuditFn,
   getDevotionAuditFn,
   getDevotionById,
@@ -33,8 +35,10 @@ import {
   importParsedDevotionsFn,
   importPublishingGuideFn,
   insertIntoChainFn,
+  lookupBackfillVideoFn,
   parseScanImageFn,
   pullPassagesForScanFn,
+  suggestBackfillReferenceFn,
   swapDevotionsFn,
   toggleDevotionFieldFn,
   updateChainIgnoresFn,
@@ -171,6 +175,59 @@ export interface BibleVerseAnalysis {
 
 export function analyzeBibleVerses(url: string) {
   return analyzeBibleVersesFn({data: {url}})
+}
+
+// Backfilling missing devotions from YouTube (server/services/devotion-backfill.ts)
+
+export interface BackfillCandidate {
+  number: number
+  /** The Bible reference a later revisit of this number carries, when one does. */
+  chainReference: string | null
+  /** Later revisits that point back at this number, newest first. */
+  revisitedBy: number[]
+}
+
+export interface BackfillVideo {
+  number: number
+  videoId: string
+  title: string
+  date: string | null
+  publishDate: string | null
+  dateMismatch: boolean
+  isRevisit: boolean
+  /** Null when YouTube's page didn't say. */
+  hasCaptions: boolean | null
+  description: string | null
+}
+
+export interface BackfillRowInput {
+  number: number
+  date: string
+  devotionType: 'original' | 'favorite' | 'revisit'
+  bibleReference: string
+  songName?: string | null
+  revisitOf?: number | null
+  youtubeDescription?: string | null
+}
+
+export function fetchBackfillCandidates(): Promise<BackfillCandidate[]> {
+  return getBackfillCandidatesFn()
+}
+
+export function lookupBackfillVideo(number: number): Promise<BackfillVideo> {
+  return lookupBackfillVideoFn({data: {number}})
+}
+
+export function suggestBackfillReference(
+  videoId: string,
+): Promise<{reference: string | null; songName: string | null}> {
+  return suggestBackfillReferenceFn({data: {videoId}})
+}
+
+export function createBackfillDevotions(
+  rows: BackfillRowInput[],
+): Promise<{created: number[]; failed: {number: number; error: string}[]}> {
+  return createBackfillDevotionsFn({data: {rows}})
 }
 
 export function fixChainRoot(id: number) {

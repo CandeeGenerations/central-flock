@@ -4,6 +4,12 @@ Each release lists the `feat`, `fix`, `perf` and `revert` commits that reached `
 before. The Release workflow (`.github/workflows/release.yaml`) writes these entries; see
 RUNBOOK.md → Releasing.
 
+## [1.10.0](https://github.com/CandeeGenerations/central-flock/compare/v1.9.0...v1.10.0) (2026-12-15)
+
+### Features
+
+* mark guest devotionals as re-airs ([#187](https://github.com/CandeeGenerations/central-flock/issues/187)) ([d9fc370](https://github.com/CandeeGenerations/central-flock/commit/d9fc37033863b62909a475627eca2b67473d4a25))
+
 ## [1.9.0](https://github.com/CandeeGenerations/central-flock/compare/v1.8.1...v1.9.0) (2026-12-15)
 
 ### Features

@@ -54,6 +54,7 @@
         "server/lib/alert-delivery.ts",
         "server/services/settings.ts",
         "server/services/youtube-extract.ts",
+        "server/lib/youtube-public.ts",
         "server/services/events-story/run.ts",
         "server/**/*.test.ts",
         "server/test/**"

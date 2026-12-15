@@ -8,6 +8,7 @@ import {
   fetchAvailableCalendars,
   fetchContacts,
   fetchUpcomingEvents,
+  fetchYoutubeTranscript,
   sendImage,
   sendText,
   setRetryDelaysForTest,
@@ -22,6 +23,9 @@ vi.mock('../services/applescript.js', () => ({
 vi.mock('../services/calendar.js', () => ({
   fetchAvailableCalendars: vi.fn(),
   fetchUpcomingEvents: vi.fn(),
+}))
+vi.mock('youtube-transcript', () => ({
+  YoutubeTranscript: {fetchTranscript: vi.fn(async () => [{offset: 0, duration: 1, text: 'direct'}])},
 }))
 vi.mock('node:fs/promises', () => ({readFile: vi.fn(async () => Buffer.from('jpeg-bytes'))}))
 
@@ -127,6 +131,25 @@ describe('SEND_ALLOWLIST', () => {
 
 describe('cgen-api mode', () => {
   beforeEach(useCgenApi)
+
+  it('reads YouTube captions through the Mac', async () => {
+    fetchSpy.mockResolvedValueOnce(json(200, {segments: [{offset: 1000, text: 'from the Mac'}]}))
+    expect(await fetchYoutubeTranscript('BCVR28Gsy-A')).toEqual([{offset: 1000, text: 'from the Mac'}])
+    const [url, init] = fetchSpy.mock.calls[0]
+    expect(url).toBe('https://api.example.test/api/mac/youtube-transcript?videoId=BCVR28Gsy-A')
+    expect(init.method).toBe('GET')
+  })
+
+  it("reports cgen-api's answer when a video has no captions", async () => {
+    fetchSpy.mockResolvedValueOnce(json(404, {error: 'This video has no captions'}))
+    await expect(fetchYoutubeTranscript('BCVR28Gsy-A')).rejects.toThrow('This video has no captions')
+  })
+
+  it('reads captions directly in a sandbox, without reaching the Mac', async () => {
+    process.env.CENTRAL_FLOCK_SANDBOX = '1'
+    expect(await fetchYoutubeTranscript('BCVR28Gsy-A')).toEqual([{offset: 0, text: 'direct'}])
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
 
   it('posts a text with the key and an idempotency key', async () => {
     fetchSpy.mockResolvedValueOnce(json(200, {ok: true}))

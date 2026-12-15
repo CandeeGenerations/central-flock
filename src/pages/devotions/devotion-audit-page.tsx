@@ -276,9 +276,20 @@ export function DevotionAuditPage() {
               </Link>
             ))}
           </div>
-          <Link to="/devotions/missing" className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
-            Add a missing devotion →
-          </Link>
+          <div className="flex flex-wrap gap-4">
+            <Link
+              to="/devotions/backfill"
+              className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
+            >
+              Backfill from YouTube →
+            </Link>
+            <Link
+              to="/devotions/missing"
+              className="inline-flex items-center gap-1 text-sm text-primary hover:underline"
+            >
+              Add a missing devotion →
+            </Link>
+          </div>
         </div>
       </AuditSection>
 

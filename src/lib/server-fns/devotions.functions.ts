@@ -348,3 +348,33 @@ export const enrichParsedDevotionsFn = createServerFn({method: 'POST'})
     const {enrichParsedDevotions} = await import('../../../server/services/devotion-scan')
     return enrichParsedDevotions(data.devotions)
   })
+
+// --- Backfilling missing devotions from YouTube -------------------------------------------------
+
+export const getBackfillCandidatesFn = createServerFn({method: 'GET'}).handler(async () => {
+  const {listBackfillCandidates} = await import('../../../server/services/devotion-backfill')
+  return listBackfillCandidates()
+})
+
+/** Public YouTube reads only, so it works in a sandbox too. */
+export const lookupBackfillVideoFn = createServerFn({method: 'POST'})
+  .validator((data: unknown) => ({number: fields(data).number}))
+  .handler(async ({data}) => {
+    const {lookupBackfillVideo} = await import('../../../server/services/devotion-backfill')
+    return lookupBackfillVideo(data.number)
+  })
+
+/** A transcript read and a Claude call; refuses in a sandbox. */
+export const suggestBackfillReferenceFn = createServerFn({method: 'POST'})
+  .validator((data: unknown) => ({videoId: fields(data).videoId}))
+  .handler(async ({data}) => {
+    const {suggestBackfillReference} = await import('../../../server/services/devotion-backfill')
+    return suggestBackfillReference(data.videoId)
+  })
+
+export const createBackfillDevotionsFn = createServerFn({method: 'POST'})
+  .validator((data: unknown) => ({rows: fields(data).rows}))
+  .handler(async ({data}) => {
+    const {createBackfillDevotions} = await import('../../../server/services/devotion-backfill')
+    return createBackfillDevotions(data.rows)
+  })

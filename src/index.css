@@ -211,21 +211,3 @@
   inset: 0;
   pointer-events: none;
 }
-
-/*
- * Loading indicator (`Spinner`): each bird of the logo flaps around the point where its wings meet. Squashing the
- * bird through zero and below turns its arched wings into a downstroke, and the lift nudges it up on the way.
- */
-@theme {
-  --animate-flock-flap: flock-flap 0.9s ease-in-out infinite;
-
-  @keyframes flock-flap {
-    0%,
-    100% {
-      transform: translateY(0) scaleY(1);
-    }
-    50% {
-      transform: translateY(-4px) scaleY(-0.55);
-    }
-  }
-}

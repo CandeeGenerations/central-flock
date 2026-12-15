@@ -1,3 +1,4 @@
+import {ChainRepairButton} from '@/components/devotions/chain-repair-dialog'
 import {PageHeader} from '@/components/page-header'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
@@ -234,6 +235,7 @@ export function DevotionAuditPage() {
   if (isLoading || !audit) return <PageSpinner />
 
   const hasIssues = audit.issueCount > 0
+  const chainIssueCount = audit.brokenChains.length + audit.chainLineageIssues.length
 
   return (
     <div className="p-4 md:p-6 space-y-4 md:space-y-5">
@@ -248,7 +250,7 @@ export function DevotionAuditPage() {
           ) : (
             <CheckCircle2 className="h-6 w-6 text-green-500 shrink-0" />
           )}
-          <div>
+          <div className="flex-1">
             <p className="text-lg font-semibold">
               {hasIssues
                 ? `${audit.issueCount} issue${audit.issueCount === 1 ? '' : 's'} found across ${audit.totalDevotions.toLocaleString()} devotions`
@@ -258,6 +260,7 @@ export function DevotionAuditPage() {
               Numbers #{audit.numberRange.min}&ndash;#{audit.numberRange.max}
             </p>
           </div>
+          {chainIssueCount > 0 && <ChainRepairButton />}
         </CardContent>
       </Card>
 

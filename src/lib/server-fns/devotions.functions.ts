@@ -217,6 +217,38 @@ export const updateChainIgnoresFn = createServerFn({method: 'POST'})
     return updateChainIgnores(data.id, {add: data.add, remove: data.remove})
   })
 
+/** The chain fixes the audit calls for, without writing anything (the Audit page's Fix chains). */
+export const getChainRepairPlanFn = createServerFn({method: 'GET'}).handler(async () => {
+  const {getChainRepairPlan} = await import('../../../server/services/devotion-chain')
+  return getChainRepairPlan()
+})
+
+function numberList(value: unknown): number[] {
+  if (!Array.isArray(value)) throw new Error('Expected a list of numbers')
+  return value.map((n) => {
+    const num = Number(n)
+    if (!Number.isInteger(num) || num <= 0) throw new Error('Expected a list of numbers')
+    return num
+  })
+}
+
+/** Write the chosen chain fixes; a chain that changed since the plan was made is skipped. */
+export const applyChainRepairsFn = createServerFn({method: 'POST'})
+  .validator((data: unknown) => {
+    const repairs = fields(data).repairs
+    if (!Array.isArray(repairs)) throw new Error('Expected repairs')
+    return {
+      repairs: repairs.map((r: unknown) => {
+        const repair = fields(r)
+        return {id: Number(repair.id), oldChain: numberList(repair.oldChain), newChain: numberList(repair.newChain)}
+      }),
+    }
+  })
+  .handler(async ({data}) => {
+    const {applyChainRepairs} = await import('../../../server/services/devotion-chain')
+    return applyChainRepairs(data.repairs)
+  })
+
 // --- Passage pool -------------------------------------------------------------------------------
 
 /** A Claude call; refuses in a sandbox. */

@@ -480,6 +480,8 @@ export function buildDevotionAudit(all: DevotionRow[], today: string) {
   }
   mismatchedRevisits.sort((a, b) => b.number - a.number)
 
+  const {guestReairIssues, possibleGuestReairs} = auditGuestReairs(all)
+
   const issueCount =
     missingNumbers.length +
     missingDates.length +
@@ -490,7 +492,9 @@ export function buildDevotionAudit(all: DevotionRow[], today: string) {
     speakerGaps.reduce((sum, s) => sum + s.missing.length + s.duplicates.length, 0) +
     brokenChains.length +
     mismatchedRevisits.length +
-    chainLineageIssues.length
+    chainLineageIssues.length +
+    guestReairIssues.length +
+    possibleGuestReairs.length
 
   return {
     missingNumbers,
@@ -504,10 +508,200 @@ export function buildDevotionAudit(all: DevotionRow[], today: string) {
     brokenChains,
     mismatchedRevisits,
     chainLineageIssues,
+    guestReairIssues,
+    possibleGuestReairs,
     totalDevotions: all.length,
     numberRange: {min: minNum, max: maxNum},
     issueCount,
   }
+}
+
+// --- Guest re-airs ------------------------------------------------------------------------------
+//
+// A guest devotional aired again is still a guest (it keeps its own guest number), with
+// `referencedDevotions` naming the earlier airings of that speaker's devotional, nearest first.
+
+/** Days between two ISO dates. */
+function daysBetween(later: string, earlier: string): number {
+  return Math.round((Date.parse(later + 'T12:00:00Z') - Date.parse(earlier + 'T12:00:00Z')) / 86_400_000)
+}
+
+/** A guest re-air usually airs a year after the last time: this window, in days. */
+export const GUEST_REAIR_WINDOW = {min: 330, max: 400}
+
+export type GuestReairIssueType = 'not-found' | 'not-same-speaker' | 'out-of-order' | 'root-is-reair' | 'verse-mismatch'
+
+type GuestAuditRow = Pick<
+  DevotionRow,
+  | 'id'
+  | 'number'
+  | 'date'
+  | 'devotionType'
+  | 'guestSpeaker'
+  | 'guestNumber'
+  | 'subcode'
+  | 'bibleReference'
+  | 'referencedDevotions'
+  | 'chainIgnores'
+>
+
+const sameVerses = (a: Set<string>, b: Set<string>) => a.size > 0 && a.size === b.size && [...a].every((k) => b.has(k))
+
+/**
+ * Guest re-airs whose chain is wrong (`guestReairIssues`), and unlinked guest devotionals that look
+ * like a re-air of an earlier one by the same speaker (`possibleGuestReairs`): a subcode naming it
+ * ("#981"), or the same verses about a year later. Numbers in `chainIgnores` are never suggested.
+ */
+export function auditGuestReairs(all: GuestAuditRow[]) {
+  const byNum = new Map(all.map((d) => [d.number, d]))
+  const guests = all.filter((d) => d.devotionType === 'guest').sort((a, b) => a.date.localeCompare(b.date))
+
+  const guestReairIssues: {
+    id: number
+    number: number
+    date: string
+    guestSpeaker: string | null
+    issueType: GuestReairIssueType
+    detail: string
+  }[] = []
+  for (const d of guests) {
+    const chain = parseChain(d.referencedDevotions)
+    if (chain.length === 0) continue
+    const issue = (issueType: GuestReairIssueType, detail: string) =>
+      guestReairIssues.push({id: d.id, number: d.number, date: d.date, guestSpeaker: d.guestSpeaker, issueType, detail})
+
+    const missing = chain.filter((n) => !byNum.has(n))
+    if (missing.length > 0) {
+      issue('not-found', `Re-air of ${missing.map((n) => `#${n}`).join(', ')}, which doesn't exist.`)
+      continue
+    }
+    const members = chain.map((n) => byNum.get(n)!)
+    const others = members.filter((m) => m.devotionType !== 'guest' || m.guestSpeaker !== d.guestSpeaker)
+    if (others.length > 0) {
+      issue(
+        'not-same-speaker',
+        `${others.map((m) => `#${m.number}`).join(', ')} ${others.length === 1 ? "isn't" : "aren't"} a guest devotional by ${d.guestSpeaker ?? 'the same speaker'}.`,
+      )
+      continue
+    }
+    let prev = d.date
+    const late = members.find((m) => {
+      const bad = m.date >= prev
+      prev = m.date
+      return bad
+    })
+    if (late) {
+      issue('out-of-order', `#${late.number} (${late.date}) is out of date order; list the nearest airing first.`)
+      continue
+    }
+    const root = members[members.length - 1]
+    const rootChain = parseChain(root.referencedDevotions)
+    if (rootChain.length > 0) {
+      issue('root-is-reair', `#${root.number} is itself a re-air of #${rootChain.join(', #')}; add those too.`)
+      continue
+    }
+    const mine = d.bibleReference ? verseKeysOf(d.bibleReference) : new Set<string>()
+    const theirs = root.bibleReference ? verseKeysOf(root.bibleReference) : new Set<string>()
+    if (mine.size > 0 && theirs.size > 0 && ![...mine].some((k) => theirs.has(k))) {
+      issue(
+        'verse-mismatch',
+        `${d.bibleReference} doesn't share a verse with #${root.number} (${root.bibleReference}).`,
+      )
+    }
+  }
+  guestReairIssues.sort((a, b) => b.number - a.number)
+
+  const possibleGuestReairs: {
+    id: number
+    number: number
+    date: string
+    guestSpeaker: string | null
+    guestNumber: number | null
+    bibleReference: string | null
+    reason: 'subcode' | 'verse-year'
+    candidate: {id: number; number: number; date: string; guestNumber: number | null; bibleReference: string | null}
+    proposedChain: number[]
+  }[] = []
+  for (const d of guests) {
+    if (parseChain(d.referencedDevotions).length > 0) continue
+    const ignored = new Set(parseChain(d.chainIgnores))
+    const usable = (c: GuestAuditRow | undefined): c is GuestAuditRow =>
+      !!c &&
+      c.devotionType === 'guest' &&
+      c.guestSpeaker === d.guestSpeaker &&
+      c.number !== d.number &&
+      c.date < d.date &&
+      !ignored.has(c.number)
+
+    let candidate: GuestAuditRow | undefined
+    let reason: 'subcode' | 'verse-year' = 'subcode'
+    const named = d.subcode?.trim().match(/^#(\d+)$/)
+    if (named && usable(byNum.get(Number(named[1])))) candidate = byNum.get(Number(named[1]))
+    if (!candidate && d.bibleReference) {
+      const mine = verseKeysOf(d.bibleReference)
+      candidate = guests
+        .filter((c) => usable(c) && !!c.bibleReference && sameVerses(mine, verseKeysOf(c.bibleReference)))
+        .filter((c) => {
+          const gap = daysBetween(d.date, c.date)
+          return gap >= GUEST_REAIR_WINDOW.min && gap <= GUEST_REAIR_WINDOW.max
+        })
+        .at(-1)
+      reason = 'verse-year'
+    }
+    if (!candidate) continue
+    possibleGuestReairs.push({
+      id: d.id,
+      number: d.number,
+      date: d.date,
+      guestSpeaker: d.guestSpeaker,
+      guestNumber: d.guestNumber,
+      bibleReference: d.bibleReference,
+      reason,
+      candidate: {
+        id: candidate.id,
+        number: candidate.number,
+        date: candidate.date,
+        guestNumber: candidate.guestNumber,
+        bibleReference: candidate.bibleReference,
+      },
+      proposedChain: [candidate.number, ...parseChain(candidate.referencedDevotions)],
+    })
+  }
+  possibleGuestReairs.sort((a, b) => b.number - a.number)
+
+  return {guestReairIssues, possibleGuestReairs}
+}
+
+/**
+ * Mark guest devotionals as re-airs of earlier ones by the same speaker: each gets the earlier one
+ * and that one's own re-air chain. Runs in one transaction; a bad link fails the whole batch.
+ */
+export function linkGuestReairs(links: {id: number; number: number}[]): {linked: number} {
+  if (links.length === 0) throw new HttpError(400, 'Nothing to link')
+  return db.transaction((tx) => {
+    const rows = links.map(({id, number}) => {
+      const d = tx.select().from(schema.devotions).where(eq(schema.devotions.id, id)).get()
+      if (!d) throw new HttpError(404, `Devotion ${id} not found`)
+      return {d, number}
+    })
+    // Oldest first, so a re-air of a re-air linked in the same batch picks up the earlier link.
+    rows.sort((a, b) => a.d.date.localeCompare(b.d.date) || a.d.number - b.d.number)
+    for (const {d, number} of rows) {
+      if (d.devotionType !== 'guest') throw new HttpError(400, `#${d.number} isn't a guest devotional`)
+      const earlier = tx.select().from(schema.devotions).where(eq(schema.devotions.number, number)).get()
+      if (!earlier) throw new HttpError(404, `Devotion #${number} not found`)
+      if (earlier.devotionType !== 'guest' || earlier.guestSpeaker !== d.guestSpeaker) {
+        throw new HttpError(400, `#${number} isn't a guest devotional by ${d.guestSpeaker ?? 'the same speaker'}`)
+      }
+      if (earlier.date >= d.date) throw new HttpError(400, `#${number} isn't earlier than #${d.number}`)
+      const chain = [earlier.number, ...parseChain(earlier.referencedDevotions)]
+      tx.update(schema.devotions)
+        .set({referencedDevotions: JSON.stringify(chain), updatedAt: sql`datetime('now')`})
+        .where(eq(schema.devotions.id, d.id))
+        .run()
+    }
+    return {linked: links.length}
+  })
 }
 
 /** GET /api/devotions/audit */

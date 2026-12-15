@@ -30,7 +30,7 @@ describe('seedDatabase', () => {
     expect(count('messages')).toBe(2)
     expect(count('drafts')).toBe(2)
     expect(count('special_music_changes')).toBe(1)
-    expect(count('devotions')).toBe(24)
+    expect(count('devotions')).toBe(28)
     expect(count('generated_passages')).toBe(7)
     expect(count('nursery_assignments')).toBeGreaterThan(0)
     expect(count('service_records')).toBeGreaterThan(0)

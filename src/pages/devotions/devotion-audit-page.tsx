@@ -5,12 +5,12 @@ import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {PageSpinner} from '@/components/ui/spinner'
-import {type DevotionAudit, fixChainRoot} from '@/lib/devotion-api'
+import {type DevotionAudit, fixChainRoot, linkGuestReairs, updateChainIgnores} from '@/lib/devotion-api'
 import {devotionsQueries} from '@/lib/queries/devotions'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link} from '@tanstack/react-router'
-import {AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Wrench} from 'lucide-react'
+import {AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Link2, Wrench, X} from 'lucide-react'
 import {useState} from 'react'
 import {toast} from 'sonner'
 
@@ -229,6 +229,132 @@ const mismatchedColumns = mismatchColumn.columns([
   }),
 ])
 
+type PossibleReair = Audit['possibleGuestReairs'][number]
+
+/** Link guest re-airs to the earlier airing, or dismiss a suggestion ("not a re-air of"). */
+function useGuestReairActions() {
+  const qc = useQueryClient()
+  const refresh = (ids: number[]) => {
+    qc.invalidateQueries({queryKey: queryKeys.devotionAudit})
+    for (const id of ids) qc.invalidateQueries({queryKey: queryKeys.devotion(id)})
+  }
+  const link = useMutation({
+    mutationFn: (rows: PossibleReair[]) => linkGuestReairs(rows.map((r) => ({id: r.id, number: r.candidate.number}))),
+    onSuccess: (data, rows) => {
+      refresh(rows.map((r) => r.id))
+      toast.success(`Marked ${data.linked} guest devotional${data.linked === 1 ? '' : 's'} as re-airs`)
+    },
+    onError: (err) => toast.error(err instanceof Error ? err.message : 'Failed to link re-airs'),
+  })
+  const dismiss = useMutation({
+    mutationFn: (row: PossibleReair) => updateChainIgnores(row.id, {add: [row.candidate.number]}),
+    onSuccess: (_data, row) => refresh([row.id]),
+    onError: (err) => toast.error(err instanceof Error ? err.message : 'Failed to dismiss'),
+  })
+  return {link, dismiss}
+}
+
+function GuestReairActions({row}: {row: PossibleReair}) {
+  const {link, dismiss} = useGuestReairActions()
+  const busy = link.isPending || dismiss.isPending
+  return (
+    <div className="flex justify-end gap-1.5">
+      <Button size="sm" variant="outline" onClick={() => link.mutate([row])} disabled={busy}>
+        <Link2 className="h-3.5 w-3.5" />
+        Re-air
+      </Button>
+      <Button size="sm" variant="ghost" onClick={() => dismiss.mutate(row)} disabled={busy} title="Not a re-air">
+        <X className="h-3.5 w-3.5" />
+        Not one
+      </Button>
+    </div>
+  )
+}
+
+function LinkAllReairsButton({rows}: {rows: PossibleReair[]}) {
+  const {link} = useGuestReairActions()
+  return (
+    <Button size="sm" onClick={() => link.mutate(rows)} disabled={link.isPending}>
+      <Link2 className="h-3.5 w-3.5" />
+      Mark all {rows.length} as re-airs
+    </Button>
+  )
+}
+
+const guestLabel = (speaker: string | null, guestNumber: number | null) =>
+  `${speaker ?? 'Guest'}${guestNumber != null ? ` #${guestNumber}` : ''}`
+
+const reairColumn = dataTableColumns<PossibleReair>()
+const possibleReairColumns = reairColumn.columns([
+  reairColumn.display({id: 'number', header: 'Guest', cell: ({row}) => <DevotionLink {...row.original} />}),
+  reairColumn.display({
+    id: 'speaker',
+    header: 'Speaker',
+    meta: {cellClassName: 'whitespace-nowrap'},
+    cell: ({row}) => guestLabel(row.original.guestSpeaker, row.original.guestNumber),
+  }),
+  reairColumn.display({
+    id: 'date',
+    header: 'Date',
+    meta: {cellClassName: 'text-muted-foreground whitespace-nowrap'},
+    cell: ({row}) => fmtDate(row.original.date),
+  }),
+  reairColumn.display({id: 'scripture', header: 'Scripture', cell: ({row}) => row.original.bibleReference || '—'}),
+  reairColumn.display({
+    id: 'candidate',
+    header: 'Re-air of',
+    meta: {cellClassName: 'whitespace-nowrap'},
+    cell: ({row}) => {
+      const c = row.original.candidate
+      return (
+        <span className="flex items-center gap-1.5">
+          <DevotionLink id={c.id} number={c.number} />
+          <span className="text-muted-foreground">
+            · {guestLabel(row.original.guestSpeaker, c.guestNumber)} · {fmtDate(c.date)}
+          </span>
+        </span>
+      )
+    },
+  }),
+  reairColumn.display({
+    id: 'reason',
+    header: 'Why',
+    meta: {cellClassName: 'text-muted-foreground'},
+    cell: ({row}) =>
+      row.original.reason === 'subcode'
+        ? `Subcode names #${row.original.candidate.number}`
+        : 'Same verse, a year later',
+  }),
+  reairColumn.display({
+    id: 'actions',
+    header: 'Actions',
+    meta: {align: 'right', cellClassName: 'text-right'},
+    cell: ({row}) => <GuestReairActions row={row.original} />,
+  }),
+])
+
+const reairIssueColumn = dataTableColumns<Audit['guestReairIssues'][number]>()
+const guestReairIssueColumns = reairIssueColumn.columns([
+  reairIssueColumn.display({id: 'number', header: 'Guest', cell: ({row}) => <DevotionLink {...row.original} />}),
+  reairIssueColumn.display({
+    id: 'speaker',
+    header: 'Speaker',
+    cell: ({row}) => row.original.guestSpeaker ?? '—',
+  }),
+  reairIssueColumn.display({
+    id: 'date',
+    header: 'Date',
+    meta: {cellClassName: 'text-muted-foreground whitespace-nowrap'},
+    cell: ({row}) => fmtDate(row.original.date),
+  }),
+  reairIssueColumn.display({
+    id: 'detail',
+    header: 'Problem',
+    meta: {cellClassName: 'text-muted-foreground'},
+    cell: ({row}) => row.original.detail,
+  }),
+])
+
 export function DevotionAuditPage() {
   const {data: audit, isLoading} = useQuery({...devotionsQueries.audit(), refetchOnMount: 'always'})
 
@@ -350,6 +476,25 @@ export function DevotionAuditPage() {
       {/* Revisits with Mismatched Verses */}
       <AuditSection title="Revisits with Mismatched Verses" count={audit.mismatchedRevisits.length}>
         <DataTable data={audit.mismatchedRevisits} columns={mismatchedColumns} getRowId={(m) => String(m.id)} />
+      </AuditSection>
+
+      {/* Possible Guest Re-airs */}
+      <AuditSection title="Possible Guest Re-airs" count={audit.possibleGuestReairs.length}>
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-muted-foreground">
+              Guest devotionals that look like an earlier one by the same speaker aired again. Marking one keeps its
+              guest number and links it to the earlier airing.
+            </p>
+            {audit.possibleGuestReairs.length > 1 && <LinkAllReairsButton rows={audit.possibleGuestReairs} />}
+          </div>
+          <DataTable data={audit.possibleGuestReairs} columns={possibleReairColumns} getRowId={(r) => String(r.id)} />
+        </div>
+      </AuditSection>
+
+      {/* Guest Re-air Problems */}
+      <AuditSection title="Guest Re-air Problems" count={audit.guestReairIssues.length}>
+        <DataTable data={audit.guestReairIssues} columns={guestReairIssueColumns} getRowId={(r) => String(r.id)} />
       </AuditSection>
 
       {/* Guest Number Sequence Gaps */}

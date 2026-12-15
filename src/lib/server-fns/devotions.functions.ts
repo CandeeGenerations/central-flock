@@ -249,6 +249,23 @@ export const applyChainRepairsFn = createServerFn({method: 'POST'})
     return applyChainRepairs(data.repairs)
   })
 
+/** Mark guest devotionals as re-airs of earlier ones by the same speaker. */
+export const linkGuestReairsFn = createServerFn({method: 'POST'})
+  .validator((data: unknown) => {
+    const links = fields(data).links
+    if (!Array.isArray(links) || links.length === 0) throw new Error('Expected links')
+    return {
+      links: links.map((l: unknown) => {
+        const [id, number] = numberList([fields(l).id, fields(l).number])
+        return {id, number}
+      }),
+    }
+  })
+  .handler(async ({data}) => {
+    const {linkGuestReairs} = await import('../../../server/services/devotion-chain')
+    return linkGuestReairs(data.links)
+  })
+
 // --- Passage pool -------------------------------------------------------------------------------
 
 /** A Claude call; refuses in a sandbox. */

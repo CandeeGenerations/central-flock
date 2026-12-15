@@ -45,11 +45,22 @@ const TYPE_STYLES: Record<string, {className: string; label: string}> = {
   revisit: {className: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200', label: 'Revisit'},
 }
 
+function parseNumbers(raw: string | null): number[] {
+  try {
+    const value: unknown = raw ? JSON.parse(raw) : []
+    return Array.isArray(value) ? value.filter((n): n is number => typeof n === 'number') : []
+  } catch {
+    return []
+  }
+}
+
 function TypeBadge({devotion}: {devotion: Devotion}) {
   const style = TYPE_STYLES[devotion.devotionType] || TYPE_STYLES.original
   let label = style.label
   if (devotion.devotionType === 'guest' && devotion.guestSpeaker) {
     label = `${devotion.guestSpeaker}${devotion.guestNumber ? ` #${devotion.guestNumber}` : ''}`
+    const earlier = parseNumbers(devotion.referencedDevotions)
+    if (earlier.length > 0) label += ` · re-air of #${earlier[0]}`
   } else if (devotion.devotionType === 'revisit' && devotion.referencedDevotions) {
     try {
       const nums = JSON.parse(devotion.referencedDevotions) as number[]

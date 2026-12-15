@@ -37,6 +37,7 @@ import {
   importParsedDevotionsFn,
   importPublishingGuideFn,
   insertIntoChainFn,
+  linkGuestReairsFn,
   lookupBackfillVideoFn,
   parseScanImageFn,
   pullPassagesForScanFn,
@@ -268,7 +269,12 @@ export function insertIntoChain(id: number, numbers: number[]) {
   return insertIntoChainFn({data: {id, numbers}})
 }
 
-/** Add and/or remove numbers from a revisit's chain ignores. */
+/** Mark guest devotionals as re-airs: each gets `number` (an earlier airing by the same speaker) and its chain. */
+export function linkGuestReairs(links: {id: number; number: number}[]) {
+  return linkGuestReairsFn({data: {links}})
+}
+
+/** Add and/or remove numbers from a devotion's chain ignores (for a guest: "not a re-air of"). */
 export function updateChainIgnores(id: number, body: {add?: number[]; remove?: number[]}) {
   return updateChainIgnoresFn({data: {id, ...body}})
 }
@@ -612,6 +618,27 @@ export interface DevotionAudit {
     issueType: 'root-not-found' | 'root-is-revisit' | 'inconsistent-root' | 'missing-siblings'
     detail: string
     related: {number: number; date: string}[]
+  }[]
+  /** Guest re-airs whose chain points at the wrong devotionals. */
+  guestReairIssues: {
+    id: number
+    number: number
+    date: string
+    guestSpeaker: string | null
+    issueType: 'not-found' | 'not-same-speaker' | 'out-of-order' | 'root-is-reair' | 'verse-mismatch'
+    detail: string
+  }[]
+  /** Unlinked guest devotionals that look like a re-air of an earlier one by the same speaker. */
+  possibleGuestReairs: {
+    id: number
+    number: number
+    date: string
+    guestSpeaker: string | null
+    guestNumber: number | null
+    bibleReference: string | null
+    reason: 'subcode' | 'verse-year'
+    candidate: {id: number; number: number; date: string; guestNumber: number | null; bibleReference: string | null}
+    proposedChain: number[]
   }[]
   totalDevotions: number
   numberRange: {min: number; max: number}

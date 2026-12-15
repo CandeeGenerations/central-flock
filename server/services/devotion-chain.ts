@@ -628,7 +628,7 @@ export function auditGuestReairs(all: GuestAuditRow[]) {
       c.devotionType === 'guest' &&
       c.guestSpeaker === d.guestSpeaker &&
       c.number !== d.number &&
-      (c.date < d.date || (c.date === d.date && c.number < d.number)) &&
+      c.date < d.date &&
       !ignored.has(c.number)
 
     let candidate: GuestAuditRow | undefined

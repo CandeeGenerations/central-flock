@@ -11,7 +11,7 @@ import {type PageSize} from '@/components/ui/pagination'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner, Spinner} from '@/components/ui/spinner'
 import {Tooltip, TooltipContent, TooltipTrigger} from '@/components/ui/tooltip'
-import {usePersistedState} from '@/hooks/use-persisted-state'
+import {readPersistedState, usePersistedState} from '@/hooks/use-persisted-state'
 import {
   type BackfillCandidate,
   type BackfillRowInput,
@@ -25,7 +25,7 @@ import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {useNavigate} from '@tanstack/react-router'
 import {AlertTriangle, ExternalLink, Plus, Search, Sparkles} from 'lucide-react'
-import {useState} from 'react'
+import {useEffect, useState} from 'react'
 import {toast} from 'sonner'
 
 type DevotionType = BackfillRowInput['devotionType']
@@ -62,6 +62,22 @@ interface Row {
 
 const EMPTY: RowState = {lookup: 'idle', suggest: 'idle'}
 const PAGE_SIZES: PageSize[] = [25, 50, 100, 'all']
+// The rows' work (videos found, suggestions, edits) is kept in this browser so a refresh doesn't lose it.
+const ROWS_KEY = 'devotion-backfill-rows'
+
+/** Saved rows, with any lookup that was still running when the page closed set back to idle. */
+function restoreStates(): Record<number, RowState> {
+  const saved = readPersistedState<Record<number, RowState>>(ROWS_KEY, {})
+  const restored: Record<number, RowState> = {}
+  for (const [number, state] of Object.entries(saved)) {
+    restored[Number(number)] = {
+      ...state,
+      lookup: state.lookup === 'loading' ? 'idle' : state.lookup,
+      suggest: state.suggest === 'loading' ? 'idle' : state.suggest,
+    }
+  }
+  return restored
+}
 
 function toRow(candidate: BackfillCandidate, state: RowState = EMPTY): Row {
   const date = state.date ?? state.video?.date ?? ''
@@ -96,7 +112,14 @@ export function DevotionBackfillPage() {
   const queryClient = useQueryClient()
   const {confirm, dialog: confirmDialog} = useConfirm()
   const {data: candidates, isLoading} = useQuery({...devotionsQueries.backfill(), refetchOnMount: 'always'})
-  const [states, setStates] = useState<Record<number, RowState>>({})
+  const [states, setStates] = useState<Record<number, RowState>>(restoreStates)
+  useEffect(() => {
+    try {
+      localStorage.setItem(ROWS_KEY, JSON.stringify(states))
+    } catch {
+      // Storage full or blocked: the page still works, it just won't survive a refresh.
+    }
+  }, [states])
   const [running, setRunning] = useState<'find' | 'suggest' | null>(null)
   const [page, setPage] = usePersistedState('devotion-backfill-page', 1)
   const [size, setSize] = usePersistedState<PageSize>('devotion-backfill-size', 50)

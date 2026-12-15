@@ -35,7 +35,8 @@ const MAIN_REFERENCE_PROMPT = `You read the transcript of a short daily devotion
 Return ONLY a single JSON object (no prose, no code fence):
 {"reference": "<Book chapter:verse(s), e.g. John 3:16 or Romans 8:28-30, or null if none is named>", "songName": "<title of a hymn or song he sings or names as the devotional's song, or null>"}
 
-Use standard English book names. Give one passage; join two with "; " only when both carry the devotional equally.`
+Use standard English book names. Give one passage; join two with "; " only when both carry the devotional equally.
+He often quotes or reads Scripture without naming the chapter and verse: identify the passage from the words (KJV wording) and return it. Return null only when the devotional quotes no Scripture at all. The transcript is machine-made, so allow for misheard words.`
 
 export type DevotionReferenceSuggestion = {reference: string | null; songName: string | null}
 

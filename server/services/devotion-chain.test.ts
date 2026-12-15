@@ -7,6 +7,7 @@ import {
   chainInsertTargets,
   extendChainToRoot,
   planChainInsert,
+  planChainRepairs,
   revisitIdsWithChainIssues,
 } from './devotion-chain.js'
 
@@ -128,5 +129,96 @@ describe('chain edits', () => {
     )
     expect(extendChainToRoot([20], byNum)).toEqual({newChain: [20, 10], resolved: true})
     expect(extendChainToRoot([99], byNum)).toEqual({newChain: [99], resolved: false})
+  })
+})
+
+describe('planChainRepairs', () => {
+  const today = '2026-12-15'
+  const chainOf = (plan: ReturnType<typeof planChainRepairs>, number: number) =>
+    plan.repairs.find((r) => r.number === number)?.newChain
+
+  it('adds an earlier sibling revisit of the same original', () => {
+    const original = row(10, '2024-01-01', 'original')
+    const first = row(20, '2024-06-01', 'revisit', {referencedDevotions: '[10]', bibleReference: 'Romans 8:28'})
+    const second = row(30, '2025-01-01', 'revisit', {referencedDevotions: '[10]', bibleReference: 'Romans 8:29'})
+    const plan = planChainRepairs([original, first, second], today)
+    expect(chainOf(plan, 30)).toEqual([20, 10])
+    expect(plan.repairs.find((r) => r.number === 30)?.added).toEqual([
+      {number: 20, date: '2024-06-01', reason: 'sibling'},
+    ])
+    expect(plan.repairs).toHaveLength(1)
+  })
+
+  it("extends a chain that ends at a revisit, then picks up that root's siblings", () => {
+    const original = row(10, '2024-01-01', 'original')
+    const a = row(20, '2024-03-01', 'revisit', {referencedDevotions: '[10]'})
+    const b = row(25, '2024-06-01', 'revisit', {referencedDevotions: '[20,10]'})
+    const c = row(30, '2025-01-01', 'revisit', {referencedDevotions: '[20]'})
+    const plan = planChainRepairs([original, a, b, c], today)
+    expect(chainOf(plan, 30)).toEqual([25, 20, 10])
+    const reasons = plan.repairs.find((r) => r.number === 30)?.added.map((x) => [x.number, x.reason])
+    expect(reasons).toEqual([
+      [25, 'sibling'],
+      [10, 'root'],
+    ])
+  })
+
+  it('clears every chain issue the audit reports', () => {
+    const original = row(10, '2024-01-01', 'original')
+    const a = row(20, '2024-03-01', 'revisit', {referencedDevotions: '[10]'})
+    const b = row(25, '2024-06-01', 'revisit', {referencedDevotions: '[]'})
+    const c = row(30, '2025-01-01', 'revisit', {referencedDevotions: '[20]'})
+    const all = [original, a, b, c]
+    const plan = planChainRepairs(all, today)
+    const fixed = all.map((d) => {
+      const repair = plan.repairs.find((r) => r.id === d.id)
+      return repair ? {...d, referencedDevotions: JSON.stringify(repair.newChain)} : d
+    })
+    const asRows = (rows: ChainRow[]) =>
+      rows.map(
+        (d) =>
+          ({...d, guestSpeaker: null, guestNumber: null}) as unknown as Parameters<
+            typeof buildDevotionAudit
+          >[0][number],
+      )
+    const before = buildDevotionAudit(asRows(all), today)
+    const after = buildDevotionAudit(asRows(fixed), today)
+    expect(before.brokenChains.length + before.chainLineageIssues.length).toBeGreaterThan(0)
+    expect(after.brokenChains).toEqual([])
+    expect(after.chainLineageIssues).toEqual([])
+  })
+
+  it('never adds an ignored number or a future devotion', () => {
+    const original = row(10, '2024-01-01', 'original')
+    const ignored = row(20, '2024-06-01', 'revisit', {referencedDevotions: '[10]'})
+    const future = row(30, '2027-01-01', 'revisit', {referencedDevotions: '[10]'})
+    const later = row(40, '2027-02-01', 'revisit', {referencedDevotions: '[10]', chainIgnores: '[20]'})
+    const plan = planChainRepairs([original, ignored, future, later], today)
+    expect(chainOf(plan, 40)).toBeUndefined()
+  })
+
+  it('seeds an empty chain only when its verse matches share one original', () => {
+    const original = row(10, '2024-01-01', 'original')
+    const empty = row(30, '2025-01-01', 'revisit', {referencedDevotions: null})
+    expect(chainOf(planChainRepairs([original, empty], today), 30)).toEqual([10])
+
+    const otherOriginal = row(5, '2023-01-01', 'original')
+    const ambiguous = planChainRepairs([otherOriginal, original, empty], today)
+    expect(chainOf(ambiguous, 30)).toBeUndefined()
+    expect(ambiguous.skipped.map((s) => s.number)).toEqual([30])
+  })
+
+  it('leaves a chain whose root does not exist', () => {
+    const revisit = row(30, '2025-01-01', 'revisit', {referencedDevotions: '[999]'})
+    const plan = planChainRepairs([revisit], today)
+    expect(plan.repairs).toEqual([])
+    expect(plan.skipped[0].reason).toMatch(/#999/)
+  })
+
+  it('does not rewrite a chain just to reorder it', () => {
+    const original = row(10, '2024-01-01', 'original')
+    const a = row(20, '2024-03-01', 'revisit', {referencedDevotions: '[10]'})
+    const b = row(30, '2025-01-01', 'revisit', {referencedDevotions: '[10,20]'})
+    expect(planChainRepairs([original, a, b], today).repairs).toEqual([])
   })
 })

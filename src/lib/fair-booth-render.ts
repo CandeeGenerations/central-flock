@@ -306,7 +306,7 @@ const FAIR_ROLE_ORDER: Record<FairBoothFairRole, number> = {
 }
 
 export function orderRoster(roster: RosterRow[]): RosterRow[] {
-  return [...roster].sort((a, b) => {
+  return roster.toSorted((a, b) => {
     const ra = FAIR_ROLE_ORDER[a.fairRole]
     const rb = FAIR_ROLE_ORDER[b.fairRole]
     if (ra !== rb) return ra - rb

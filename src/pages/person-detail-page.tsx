@@ -327,7 +327,7 @@ export function PersonDetailPage() {
         </CardHeader>
         {person.groups && person.groups.length > 0 ? (
           <DataTable
-            data={[...person.groups].sort((a, b) => a.name.localeCompare(b.name))}
+            data={person.groups.toSorted((a, b) => a.name.localeCompare(b.name))}
             columns={columns}
             getRowId={(g) => String(g.id)}
             onRowClick={(g) => navigate({to: '/groups/$id', params: {id: String(g.id)}})}

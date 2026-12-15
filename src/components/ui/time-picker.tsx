@@ -1,4 +1,5 @@
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover'
+import {isEnterKey} from '@/lib/keyboard'
 import {cn} from '@/lib/utils'
 import {Clock, X} from 'lucide-react'
 import * as React from 'react'
@@ -130,7 +131,7 @@ export function TimePicker({
           onChange={(e) => setText(e.target.value)}
           onBlur={commit}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') {
+            if (isEnterKey(e)) {
               e.preventDefault()
               ;(e.target as HTMLInputElement).blur()
             } else if (e.key === 'Escape') {

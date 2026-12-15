@@ -25,6 +25,7 @@ import {
 import type {Draft, Message, Person, TemplateVariable} from '@/lib/api'
 import {formatDateTime} from '@/lib/date'
 import {formatFullName} from '@/lib/format'
+import {isEnterKey} from '@/lib/keyboard'
 import {draftsQueries} from '@/lib/queries/drafts'
 import {messagesQueries} from '@/lib/queries/messages'
 import {peopleQueries} from '@/lib/queries/people'
@@ -992,7 +993,7 @@ export function MessageHistoryPage() {
               placeholder="e.g. Event Invitation"
               autoFocus
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && templateName.trim()) saveAsTemplateMutation.mutate()
+                if (isEnterKey(e) && templateName.trim()) saveAsTemplateMutation.mutate()
               }}
             />
           </div>

@@ -57,7 +57,7 @@ export function usePathName(pathname: string, search: Record<string, unknown> = 
       pathPrefixes(pathname).flatMap((path) => {
         const matches = router.matchRoutes(path)
         if (matches.at(-1)?.routeId === '/_app/$') return []
-        const named = [...matches].reverse().find((m) => m.staticData?.pageName)?.staticData
+        const named = matches.toReversed().find((m) => m.staticData?.pageName)?.staticData
         if (!named?.pageName) return []
         // Only the page itself reads the search params: its ancestors are links without them.
         const bySearch =

@@ -48,7 +48,7 @@ export function ExportSchedulePdfDialog({
   const noneSelected = selected.size === 0
   const total = Math.max(0, copies) + selected.size
 
-  const sorted = useMemo(() => recipients.slice().sort((a, b) => a.name.localeCompare(b.name)), [recipients])
+  const sorted = useMemo(() => recipients.toSorted((a, b) => a.name.localeCompare(b.name)), [recipients])
 
   function toggle(key: string) {
     setSelected((prev) => {

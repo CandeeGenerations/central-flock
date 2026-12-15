@@ -23,6 +23,7 @@ import {
 } from '@/lib/api'
 import type {GlobalVariable, Template, TemplateVariable} from '@/lib/api'
 import {formatDateTime} from '@/lib/date'
+import {isEnterKey} from '@/lib/keyboard'
 import {globalVariablesQueries} from '@/lib/queries/global-variables'
 import {templatesQueries} from '@/lib/queries/templates'
 import {queryKeys} from '@/lib/query-keys'
@@ -300,10 +301,7 @@ function VariablesTab() {
   const {data: variables, isLoading} = useQuery(globalVariablesQueries.list(debouncedSearch))
 
   // Variables always list by name.
-  const sortedVariables = useMemo(
-    () => [...(variables ?? [])].sort((a, b) => a.name.localeCompare(b.name)),
-    [variables],
-  )
+  const sortedVariables = useMemo(() => (variables ?? []).toSorted((a, b) => a.name.localeCompare(b.name)), [variables])
 
   const toggleSelect = useSetToggle(setSelectedIds)
 
@@ -364,7 +362,7 @@ function VariablesTab() {
         onChange={(e) => onChange(e.target.value)}
         className="h-8"
         onKeyDown={(e) => {
-          if (e.key === 'Enter') handleUpdate()
+          if (isEnterKey(e)) handleUpdate()
           if (e.key === 'Escape') setEditingId(null)
         }}
       />

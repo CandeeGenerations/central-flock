@@ -163,7 +163,7 @@ function PassagePickerModal({
     )
   })
 
-  const sorted = [...filtered].sort((a, b) => {
+  const sorted = filtered.toSorted((a, b) => {
     if (a.recorded !== b.recorded) return a.recorded ? -1 : 1
     return 0
   })

@@ -8,7 +8,7 @@ Central Flock is a macOS desktop app for managing contacts and sending personali
 
 - `pnpm dev` — Start the TanStack Start dev server (port 5173): pages, server functions and server routes in one process
 - `pnpm build` — TanStack Start production build into `.output/` (`pnpm start` runs it)
-- `pnpm lint` — Run TypeScript type checking (both `tsconfig.app.json` and `tsconfig.server.json`) + oxlint
+- `pnpm lint` — Run TypeScript type checking (both `tsconfig.app.json` and `tsconfig.server.json`) + oxlint + the modern-web-guidance legacy scan
 - `pnpm test` — Offline unit tests (Vitest; DB module is stubbed)
 - `pnpm test:ai` — Live Claude smoke test, one call per AI feature against a temp DB copy (costs cents; `AI_TEST_ALL=1` adds the expensive features)
 - `pnpm mcp:check [url]` — Sign in to the MCP server as a Bot and call every tool (local dev server, or a PR environment's URL; never production)
@@ -60,6 +60,7 @@ Schema is in `server/db/schema.ts` using Drizzle ORM. Tables: `people`, `groups`
 - Tables: a list page's table is `DataTable` (`src/components/ui/data-table.tsx`, TanStack Table) with columns from `dataTableColumns` and paging from `useTablePaging` (size picker, remembered page); no raw `@/components/ui/table` in pages (lint-enforced) — see `docs/conventions/tables.md`.
 - Forms: `useAppForm` (`src/components/form/app-form.ts`, TanStack Form) with a Zod schema in `validators`; unsaved, autosave and Unsent Message through `useFormUnsavedChanges` / `useFormAutosave` / `useFormUnsentMessage`; no per-field `useState` inside a `<form>` (lint-enforced) — see `docs/conventions/forms.md`.
 - Shared UI: pages use the components in `src/components/ui/` (`PageHeader`, `Button`, `Tabs`, `useConfirm`/`ConfirmDialog`, `Spinner`, `DataTable`, `RadioGroup`…), not hand-styled HTML; `confirm()`, spinner `Loader2` imports, raw `<table>`, native date and time inputs, hand-wired `type="file"` inputs (use `FilePickerButton` / `useFilePicker`) and underlined raw `<button>`s (use `Button variant="link"`) are lint-banned — see `docs/conventions/ui-components.md`.
+- Modern web platform: `pnpm lint` runs `pnpm legacy-scan` (modern-web-guidance, pinned) and fails on any finding; Enter-to-submit uses `isEnterKey` from `src/lib/keyboard.ts`, copies sort with `toSorted` — see `docs/conventions/modern-web.md`.
 - Client collections: list pages that load a whole table and edit rows in place (People, Groups, Pins, RSVP entries) read TanStack DB collections from `src/lib/collections/index.ts` with `useLiveQuery` and edit them optimistically; server-paged lists, detail pages and forms keep `queryOptions` — see `docs/conventions/db-collections.md`.
 - API client with typed helpers in `src/lib/api.ts`
 - Server logic lives in `server/services/` (one module per section), called by the server functions and server routes

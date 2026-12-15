@@ -60,7 +60,7 @@ export function formatTimeShort(minute: number): string {
 }
 
 function mergeRanges(ranges: ShiftRange[]): ShiftRange[] {
-  const sorted = [...ranges].sort((a, b) => a.startMinute - b.startMinute)
+  const sorted = ranges.toSorted((a, b) => a.startMinute - b.startMinute)
   const out: ShiftRange[] = []
   for (const r of sorted) {
     const last = out[out.length - 1]

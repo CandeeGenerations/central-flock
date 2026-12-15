@@ -22,11 +22,9 @@ async function inlineImagesAsDataUrls(root: HTMLElement): Promise<void> {
         img.removeAttribute('crossorigin')
         img.src = dataUrl
       } catch (err) {
-        const wrapped = new Error(
-          `Failed to load image ${img.src}: ${err instanceof Error ? err.message : String(err)}`,
-        )
-        ;(wrapped as Error & {cause?: unknown}).cause = err
-        throw wrapped
+        throw new Error(`Failed to load image ${img.src}: ${err instanceof Error ? err.message : String(err)}`, {
+          cause: err,
+        })
       }
     }),
   )

@@ -34,7 +34,7 @@ export interface RepeatFlag {
 // Entry id → how it repeats something on an earlier Sunday. Only *earlier* Sundays count, so the
 // first time a request appears it isn't flagged. A whole-text match wins over a name match.
 export function repeatedFromEarlierSundays(sundays: SundayLike[]): Map<number, RepeatFlag> {
-  const ordered = [...sundays].sort((a, b) => a.sundayDate.localeCompare(b.sundayDate))
+  const ordered = sundays.toSorted((a, b) => a.sundayDate.localeCompare(b.sundayDate))
   const seenText = new Map<string, string[]>() // normalized text → Sundays it appeared on
   const seenName = new Map<string, string[]>() // name → Sundays it appeared on
   const out = new Map<number, RepeatFlag>()
@@ -63,8 +63,8 @@ export function repeatedFromEarlierSundays(sundays: SundayLike[]): Map<number, R
 
 // Entries in A–Z order by their text (blank entries last), for the "Sort A–Z" action.
 export function alphabeticalIds(entries: {id: number; text: string}[]): number[] {
-  return [...entries]
-    .sort((a, b) => {
+  return entries
+    .toSorted((a, b) => {
       const ta = a.text.trim()
       const tb = b.text.trim()
       if (!ta !== !tb) return ta ? -1 : 1

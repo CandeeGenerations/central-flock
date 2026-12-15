@@ -15,6 +15,13 @@ function getSystemDark() {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
 }
 
+// Applies the resolved theme: the .dark class drives the CSS variables, and <meta name="color-scheme">
+// tells the browser which scheme to paint its own UI (scrollbars, form controls) in before CSS loads.
+function applyThemeToDocument(dark: boolean) {
+  document.documentElement.classList.toggle('dark', dark)
+  document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', dark ? 'dark' : 'light')
+}
+
 function resolveIsDark(mode: ThemeMode): boolean {
   if (mode === 'system') return getSystemDark()
   return mode === 'dark'
@@ -29,12 +36,12 @@ export function ThemeProvider({children}: {children: React.ReactNode}) {
   })
   const [isDark, setIsDark] = useState(() => {
     const dark = resolveIsDark(mode)
-    if (typeof document !== 'undefined') document.documentElement.classList.toggle('dark', dark)
+    if (typeof document !== 'undefined') applyThemeToDocument(dark)
     return dark
   })
 
   const applyDark = useCallback((dark: boolean) => {
-    document.documentElement.classList.toggle('dark', dark)
+    applyThemeToDocument(dark)
     setIsDark(dark)
   }, [])
 

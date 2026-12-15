@@ -15,6 +15,7 @@ import {PageSpinner} from '@/components/ui/spinner'
 import {describeExportError, useScheduleExport} from '@/hooks/use-schedule-export'
 import {useServiceTimes} from '@/hooks/use-service-times'
 import {formatDate} from '@/lib/date'
+import {isEnterKey} from '@/lib/keyboard'
 import {schedulesQueries} from '@/lib/queries/schedules'
 import {queryKeys} from '@/lib/query-keys'
 import {
@@ -297,7 +298,7 @@ export function SpecialMusicScheduleViewPage() {
                   value={labelValue}
                   onChange={(e) => setLabelDraft(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' && labelValue.trim()) renameMutation.mutate(labelValue.trim())
+                    if (isEnterKey(e) && labelValue.trim()) renameMutation.mutate(labelValue.trim())
                   }}
                 />
                 <Button

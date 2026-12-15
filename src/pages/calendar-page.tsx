@@ -4,7 +4,7 @@ import {Calendar as CalendarWidget} from '@/components/ui/calendar'
 import {Card, CardContent} from '@/components/ui/card'
 import {Pagination} from '@/components/ui/pagination'
 import {SearchInput} from '@/components/ui/search-input'
-import {PageSpinner} from '@/components/ui/spinner'
+import {PageSpinner, Spinner} from '@/components/ui/spinner'
 import {type CalendarEvent, triggerCalendarSync} from '@/lib/api'
 import {calendarQueries} from '@/lib/queries/calendar'
 import {settingsQueries} from '@/lib/queries/settings'
@@ -468,7 +468,7 @@ function CalendarHeader({
         )}
       </div>
       <Button variant="outline" size="sm" onClick={onRefresh} disabled={isFetching} title="Sync now">
-        <RefreshCw className={cn('h-4 w-4', isFetching && 'animate-spin')} />
+        {isFetching ? <Spinner size="sm" /> : <RefreshCw className="h-4 w-4" />}
       </Button>
     </div>
   )

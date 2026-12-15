@@ -1,5 +1,6 @@
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
+import {InlineSpinner} from '@/components/ui/spinner'
 import type {WeekAhead as WeekAheadData, WeekAheadService} from '@/lib/api'
 import {parseUTC} from '@/lib/date'
 import {homeQueries} from '@/lib/queries/home'
@@ -136,7 +137,7 @@ export function WeekAhead() {
       </CardHeader>
       <CardContent>
         {isLoading || !data ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">Loading…</p>
+          <InlineSpinner className="justify-center p-0 py-6 text-sm" />
         ) : days.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">Nothing on these seven days.</p>
         ) : (

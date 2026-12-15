@@ -49,7 +49,7 @@ export function AuthGate({children}: {children: ReactNode}) {
   if (isLoading) {
     return (
       <div className="flex h-[calc(100dvh-var(--env-bar-h))] items-center justify-center">
-        <Spinner size="lg" />
+        <Spinner size="lg" className="h-12 w-12" />
       </div>
     )
   }

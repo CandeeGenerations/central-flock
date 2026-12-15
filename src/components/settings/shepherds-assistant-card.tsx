@@ -3,6 +3,7 @@ import {PagedSheet, formatWhen} from '@/components/history/paged-sheet'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
+import {InlineSpinner} from '@/components/ui/spinner'
 import {type BotActivityEntry, type BotSummary, type Paged, removeBot, switchOffBot} from '@/lib/api'
 import {settingsQueries} from '@/lib/queries/settings'
 import {queryKeys} from '@/lib/query-keys'
@@ -61,7 +62,7 @@ export function ShepherdsAssistantCard() {
           </code>
           .
         </p>
-        {isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}
+        {isLoading && <InlineSpinner className="p-0 text-sm" />}
         {bots?.length === 0 && <p className="text-sm text-muted-foreground">No assistants have signed in yet.</p>}
         {bots?.map((bot) => (
           <BotRow

@@ -1,6 +1,7 @@
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
+import {InlineSpinner} from '@/components/ui/spinner'
 import {
   type ConnectionProvider,
   type ConnectionSummary,
@@ -66,7 +67,7 @@ export function ConnectionsCard() {
         <p className="text-xs text-muted-foreground">
           Sign-ins to outside services Central Flock acts through, such as for the weekly Events Story.
         </p>
-        {isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}
+        {isLoading && <InlineSpinner className="p-0 text-sm" />}
         {connections?.map((c) => (
           <ConnectionRow
             key={c.provider}

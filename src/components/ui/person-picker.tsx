@@ -1,4 +1,5 @@
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover'
+import {InlineSpinner} from '@/components/ui/spinner'
 import {peopleQueries} from '@/lib/queries/people'
 import {cn} from '@/lib/utils'
 import {useDebouncedValue} from '@tanstack/react-pacer'
@@ -116,7 +117,7 @@ export function PersonPicker({
         </div>
         <div className="max-h-60 overflow-y-auto overscroll-contain p-1.5">
           {!results ? (
-            <p className="text-sm text-muted-foreground text-center py-3">Loading…</p>
+            <InlineSpinner className="justify-center p-0 py-3 text-sm" />
           ) : results.data.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-3">No people match</p>
           ) : (

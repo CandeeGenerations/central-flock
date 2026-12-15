@@ -92,11 +92,12 @@ export function PageSpinner() {
   )
 }
 
-export function InlineSpinner() {
+/** The small flock beside a label, for a section or list that is still loading. */
+export function InlineSpinner({label = 'Loading…', className}: {label?: string; className?: string}) {
   return (
-    <div className="p-6 flex items-center gap-2 text-muted-foreground">
+    <div className={cn('p-6 flex items-center gap-2 text-muted-foreground', className)}>
       <Spinner size="sm" />
-      <span>Loading…</span>
+      <span>{label}</span>
     </div>
   )
 }

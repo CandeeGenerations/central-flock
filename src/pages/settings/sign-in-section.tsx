@@ -2,6 +2,7 @@ import {useAppForm} from '@/components/form/app-form'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
+import {InlineSpinner} from '@/components/ui/spinner'
 import {signInQueries} from '@/lib/queries/sign-in'
 import {queryKeys} from '@/lib/query-keys'
 import {
@@ -94,7 +95,7 @@ export function SignInSettingsSection() {
               Sign-in is off in this copy of Central Flock, so passkeys can&rsquo;t be added here.
             </p>
           )}
-          {isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}
+          {isLoading && <InlineSpinner className="p-0 text-sm" />}
           {data?.passkeys.length === 0 && (
             <p className="text-sm text-muted-foreground">No passkeys yet. You sign in with an emailed code.</p>
           )}

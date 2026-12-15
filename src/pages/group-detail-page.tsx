@@ -382,7 +382,7 @@ export function GroupDetailPage() {
                 )}
                 <div ref={sentinelRef} className="h-1" />
                 {isFetchingNextPage && (
-                  <p className="text-center text-muted-foreground text-sm py-2">Loading more...</p>
+                  <InlineSpinner label="Loading more…" className="justify-center p-0 py-2 text-sm" />
                 )}
               </div>
             </div>

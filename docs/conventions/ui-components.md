@@ -57,7 +57,7 @@ confirm({title: 'Discard this scan?', confirmLabel: 'Discard', onConfirm: () => 
 ## Don't
 
 - Call the browser's `confirm`, `alert` or `prompt`. Lint fails it (`no-restricted-globals`).
-- Import `Loader2` / `LoaderCircle` from `lucide-react` for a spinner. Lint fails it (`no-restricted-imports`).
+- Import any `Loader*` icon from `lucide-react` for a spinner. Lint fails it (`no-restricted-imports`). Every loading state shows the flapping flock: `Spinner` in buttons and next to icons, `InlineSpinner` (with a `label`) for a section or list, `PageSpinner` for a page. No bare "Loading…" text, `animate-spin` icons or `animate-pulse` skeleton bars.
 - Write a raw `<table>` in a page. Lint fails it (`central-flock-tables/no-raw-table`, `lint/table-rules.js`).
 - Use a native date box (`type="date"`, `datetime-local`, `month`, `week` on an `input`, `Input` or field). Lint
   fails it (`central-flock-ui/use-date-picker`, `lint/ui-rules.js`); use `DatePicker` / `DateTimePicker`.

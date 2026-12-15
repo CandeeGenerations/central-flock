@@ -1,6 +1,7 @@
 import {RankBadge, SensitiveBadge} from '@/components/sermons/rank-badges'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
+import {InlineSpinner} from '@/components/ui/spinner'
 import {Textarea} from '@/components/ui/textarea'
 import {sermonsQueries} from '@/lib/queries/sermons'
 import {queryKeys} from '@/lib/query-keys'
@@ -126,7 +127,7 @@ export function SocialQuoteCard({sermonId, quote}: {sermonId: number; quote: Soc
         {showContext && (
           <div className="rounded-md bg-muted/50 p-3 text-sm leading-relaxed">
             {contextLoading ? (
-              <span className="text-muted-foreground">Loading…</span>
+              <InlineSpinner className="p-0" />
             ) : context?.available ? (
               <>
                 <span className="text-muted-foreground">…{context.before} </span>

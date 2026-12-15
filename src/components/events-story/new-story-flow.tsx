@@ -5,6 +5,7 @@ import {Checkbox} from '@/components/ui/checkbox'
 import {DateTimePicker} from '@/components/ui/date-time-picker'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
+import {InlineSpinner} from '@/components/ui/spinner'
 import {
   type ConnectionCheck,
   type ConnectionProvider,
@@ -129,7 +130,7 @@ function WeekPicker({
         <CardTitle className="text-base">Which week is this Story for?</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
-        {weeks.isLoading && <p className="text-sm text-muted-foreground">Loading weeks…</p>}
+        {weeks.isLoading && <InlineSpinner label="Loading weeks…" className="p-0 text-sm" />}
         {weeks.error && <p className="text-sm text-destructive">{weeks.error.message}</p>}
         {weeks.data && (
           <div className="grid gap-2 sm:grid-cols-2">

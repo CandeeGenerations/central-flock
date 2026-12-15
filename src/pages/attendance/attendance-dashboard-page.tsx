@@ -6,6 +6,7 @@ import {type DateRange, DateRangePicker} from '@/components/ui/date-range-picker
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Label} from '@/components/ui/label'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
+import {InlineSpinner} from '@/components/ui/spinner'
 import {useTablePaging} from '@/hooks/use-table-paging'
 import {type Metric, type RecordEdit, type ServiceRecordRow, updateRecord} from '@/lib/attendance-api'
 import {linreg} from '@/lib/chart-math'
@@ -419,7 +420,7 @@ function HistoryDialog({record, onClose}: {record: ServiceRecordRow | null; onCl
           </DialogTitle>
         </DialogHeader>
         {isLoading ? (
-          <p className="text-muted-foreground py-4">Loading…</p>
+          <InlineSpinner className="p-0 py-4" />
         ) : (edits ?? []).length === 0 ? (
           <p className="text-muted-foreground py-4">No edit history (imported record).</p>
         ) : (

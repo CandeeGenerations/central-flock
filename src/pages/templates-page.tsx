@@ -8,7 +8,7 @@ import {Checkbox} from '@/components/ui/checkbox'
 import {DataTable, type TableSort, dataTableColumns} from '@/components/ui/data-table'
 import {Input} from '@/components/ui/input'
 import {SearchInput} from '@/components/ui/search-input'
-import {PageSpinner} from '@/components/ui/spinner'
+import {InlineSpinner, PageSpinner} from '@/components/ui/spinner'
 import {Tabs, TabsList, TabsTrigger} from '@/components/ui/tabs'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {PRAYER_REQUEST_TEMPLATE_WARNING, usePrayerRequest} from '@/hooks/use-prayer-request'
@@ -460,7 +460,7 @@ function VariablesTab() {
 
       {isLoading ? (
         <CardContent>
-          <div className="text-center py-8 text-muted-foreground">Loading...</div>
+          <InlineSpinner className="justify-center p-0 py-8" />
         </CardContent>
       ) : (
         <>

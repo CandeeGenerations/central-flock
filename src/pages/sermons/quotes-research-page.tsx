@@ -5,6 +5,7 @@ import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
+import {InlineSpinner} from '@/components/ui/spinner'
 import {Tabs, TabsContent, TabsList, TabsTrigger} from '@/components/ui/tabs'
 import {queryKeys} from '@/lib/query-keys'
 import {type MusicResult, type ResearchResult, runMusicSearch, runResearch} from '@/lib/quotes-api'
@@ -191,10 +192,7 @@ export function QuotesResearchPage() {
       {mutation.isPending && (
         <Card>
           <CardContent className="pt-4 space-y-3">
-            <div className="h-4 bg-muted animate-pulse rounded w-3/4" />
-            <div className="h-4 bg-muted animate-pulse rounded w-1/2" />
-            <div className="h-4 bg-muted animate-pulse rounded w-5/6" />
-            <p className="text-sm text-muted-foreground text-center pt-2">Researching…</p>
+            <InlineSpinner label="Researching…" className="justify-center p-0 py-2 text-sm" />
           </CardContent>
         </Card>
       )}
@@ -237,9 +235,7 @@ export function QuotesResearchPage() {
             {musicPending ? (
               <Card>
                 <CardContent className="pt-4 space-y-3">
-                  <div className="h-4 bg-muted animate-pulse rounded w-3/4" />
-                  <div className="h-4 bg-muted animate-pulse rounded w-2/3" />
-                  <p className="text-sm text-muted-foreground text-center pt-2">Searching music…</p>
+                  <InlineSpinner label="Searching music…" className="justify-center p-0 py-2 text-sm" />
                 </CardContent>
               </Card>
             ) : musicResults ? (

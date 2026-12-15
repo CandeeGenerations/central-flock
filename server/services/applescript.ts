@@ -30,10 +30,10 @@ function spawnStdin(command: string, args: string[], input: string): Promise<str
 const sendLock = processState('applescript-send-lock', () => ({tail: Promise.resolve() as Promise<void>}))
 
 function acquireSendLock(): Promise<() => void> {
-  let release: () => void
+  const {promise, resolve: release} = Promise.withResolvers<void>()
   const prev = sendLock.tail
-  sendLock.tail = new Promise((resolve) => (release = resolve))
-  return prev.then(() => release!)
+  sendLock.tail = promise
+  return prev.then(() => release)
 }
 
 function setClipboard(text: string): Promise<string> {

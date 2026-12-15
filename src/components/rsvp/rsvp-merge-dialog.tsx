@@ -49,7 +49,7 @@ function MergeFlow({
   const [step, setStep] = useState<Step>('target')
   const initialTarget = useMemo(() => {
     if (lists.length === 0) return 0
-    return [...lists].sort((a, b) => b.counts.total - a.counts.total)[0]!.id
+    return lists.toSorted((a, b) => b.counts.total - a.counts.total)[0]!.id
   }, [lists])
   const [targetId, setTargetId] = useState<number>(initialTarget)
   const [preview, setPreview] = useState<MergePreview | null>(null)

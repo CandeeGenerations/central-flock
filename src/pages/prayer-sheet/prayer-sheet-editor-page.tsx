@@ -314,7 +314,7 @@ export function PrayerSheetEditorPage() {
   const repeats = useMemo(() => repeatedFromEarlierSundays(edition?.sundays ?? []), [edition?.sundays])
   // The editor lists the newest Sunday first; the printed sheet keeps oldest → newest.
   const sundaysNewestFirst = useMemo(
-    () => [...(edition?.sundays ?? [])].sort((a, b) => b.sundayDate.localeCompare(a.sundayDate)),
+    () => (edition?.sundays ?? []).toSorted((a, b) => b.sundayDate.localeCompare(a.sundayDate)),
     [edition?.sundays],
   )
 

@@ -614,15 +614,7 @@ function CalendarPrintEditor({year, month, page, events, scheduleItems, dayOverr
       .catch((err: Error) => toast.error(err.message))
   }
 
-  const eventsByDate = useMemo(
-    () =>
-      events.reduce<Record<string, CalendarPrintEvent[]>>((acc, e) => {
-        if (!acc[e.date]) acc[e.date] = []
-        acc[e.date].push(e)
-        return acc
-      }, {}),
-    [events],
-  )
+  const eventsByDate = useMemo(() => Object.groupBy(events, (e) => e.date), [events])
   const sortedDates = useMemo(() => Object.keys(eventsByDate).sort(), [eventsByDate])
 
   const submitEventForm = () => {
@@ -834,7 +826,7 @@ function CalendarPrintEditor({year, month, page, events, scheduleItems, dayOverr
                   sortedDates.map((date) => (
                     <div key={date} className="space-y-1">
                       <div className="text-xs font-medium text-muted-foreground">{date}</div>
-                      {eventsByDate[date].map((event) => (
+                      {(eventsByDate[date] ?? []).map((event) => (
                         <div key={event.id} className="flex items-center gap-2 text-sm">
                           <span
                             className={`px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase ${styleBadgeColor(event.style)}`}

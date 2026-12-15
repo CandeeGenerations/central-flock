@@ -2,6 +2,7 @@ import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Input} from '@/components/ui/input'
 import {SearchInput} from '@/components/ui/search-input'
+import {isEnterKey} from '@/lib/keyboard'
 import {peopleQueries} from '@/lib/queries/people'
 import {cn} from '@/lib/utils'
 import {useDebouncedValue} from '@tanstack/react-pacer'
@@ -76,7 +77,7 @@ export function PerformerMultiPicker({
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
       setHighlight((i) => (i > 0 ? i - 1 : filteredResults.length - 1))
-    } else if (e.key === 'Enter') {
+    } else if (isEnterKey(e)) {
       e.preventDefault()
       if (highlight >= 0 && highlight < filteredResults.length) {
         add(filteredResults[highlight].id)
@@ -155,7 +156,7 @@ export function PerformerMultiPicker({
           value={guestInput}
           onChange={(e) => setGuestInput(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') {
+            if (isEnterKey(e)) {
               e.preventDefault()
               addGuest()
             }

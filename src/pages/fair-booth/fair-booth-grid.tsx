@@ -123,7 +123,7 @@ export function FairBoothGrid({
         (s) => s.dayDate === day.date && slotIndexForSignup(s, day) === slot.index,
       )
       const orderRank: Record<string, number> = {unit_leader: 0, asst_unit: 1, worker: 2}
-      const sorted = [...inSlot].sort((a, b) => {
+      const sorted = inSlot.toSorted((a, b) => {
         const ra = orderRank[a.shiftRole] ?? 9
         const rb = orderRank[b.shiftRole] ?? 9
         if (ra !== rb) return ra - rb

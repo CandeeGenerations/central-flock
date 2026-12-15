@@ -111,7 +111,7 @@ function parsePrefix(query: string): {group: string | null; rest: string} {
 }
 
 function sortGroups(groups: string[]): string[] {
-  return [...groups].sort((a, b) => {
+  return groups.toSorted((a, b) => {
     const ai = GROUP_ORDER.indexOf(a)
     const bi = GROUP_ORDER.indexOf(b)
     if (ai === -1 && bi === -1) return a.localeCompare(b)

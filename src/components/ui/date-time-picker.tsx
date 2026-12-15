@@ -1,6 +1,7 @@
 import {Calendar} from '@/components/ui/calendar'
 import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
+import {isEnterKey} from '@/lib/keyboard'
 import {cn} from '@/lib/utils'
 import {CalendarIcon, X} from 'lucide-react'
 import {useState} from 'react'
@@ -101,7 +102,7 @@ export function DatePicker({value, onChange, placeholder = 'Pick a date...'}: Da
           onChange={(e) => setText(e.target.value)}
           onBlur={commit}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') {
+            if (isEnterKey(e)) {
               e.preventDefault()
               commit()
               ;(e.target as HTMLInputElement).blur()

@@ -66,7 +66,7 @@ function ageOf(person: Person) {
 }
 
 function GroupBadges({person}: {person: Person}) {
-  const sortedGroups = [...(person.groups ?? [])].sort((a, b) => a.name.localeCompare(b.name))
+  const sortedGroups = (person.groups ?? []).toSorted((a, b) => a.name.localeCompare(b.name))
   const overflow = sortedGroups.slice(3)
   return (
     <div className="flex flex-wrap gap-1">

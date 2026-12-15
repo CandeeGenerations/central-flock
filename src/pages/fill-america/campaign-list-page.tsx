@@ -64,10 +64,10 @@ function dayDelta(fromIso: string, toIso: string): number {
 /** The one campaign to surface at the top: running now, else the last one to finish inside the window. */
 function liveCampaign(campaigns: CampaignSummary[], today: string): CampaignSummary | null {
   const ongoing = campaigns.filter((c) => c.startDate <= today && c.endDate >= today)
-  if (ongoing.length > 0) return [...ongoing].sort((a, b) => b.startDate.localeCompare(a.startDate))[0]
+  if (ongoing.length > 0) return ongoing.toSorted((a, b) => b.startDate.localeCompare(a.startDate))[0]
   const cutoff = addDaysIso(today, -LIVE_WINDOW_DAYS)
   const recent = campaigns.filter((c) => c.endDate < today && c.endDate >= cutoff)
-  return [...recent].sort((a, b) => b.endDate.localeCompare(a.endDate))[0] ?? null
+  return recent.toSorted((a, b) => b.endDate.localeCompare(a.endDate))[0] ?? null
 }
 
 /**

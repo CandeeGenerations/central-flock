@@ -7,6 +7,7 @@ import {Label} from '@/components/ui/label'
 import {Spinner} from '@/components/ui/spinner'
 import {Textarea} from '@/components/ui/textarea'
 import {analyzeBibleVerses, createDevotion} from '@/lib/devotion-api'
+import {isEnterKey} from '@/lib/keyboard'
 import {useMutation} from '@tanstack/react-query'
 import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {BookOpen, Plus, Video} from 'lucide-react'
@@ -123,7 +124,7 @@ export function DevotionMissingPage() {
                 onChange={(e) => setUrl(e.target.value)}
                 placeholder="https://youtube.com/watch?v=… or video ID"
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && url.trim()) analyzeMutation.mutate(url.trim())
+                  if (isEnterKey(e) && url.trim()) analyzeMutation.mutate(url.trim())
                 }}
               />
               <Button

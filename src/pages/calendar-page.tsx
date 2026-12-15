@@ -210,10 +210,10 @@ export function CalendarPage() {
           const end = new Date(e.endDate).getTime()
           return start < monthEnd && end > monthStart
         })
-    return [...inScope].sort((a, b) => a.startDate.localeCompare(b.startDate))
+    return inScope.toSorted((a, b) => a.startDate.localeCompare(b.startDate))
   }, [visibleEvents, displayedMonth, q])
 
-  const filterKey = `${displayedMonth.getTime()}|${q}|${[...effectiveEnabled].sort().join(',')}`
+  const filterKey = `${displayedMonth.getTime()}|${q}|${Array.from(effectiveEnabled).sort().join(',')}`
   const [lastFilterKey, setLastFilterKey] = useState(filterKey)
   if (lastFilterKey !== filterKey) {
     setLastFilterKey(filterKey)

@@ -615,7 +615,7 @@ export function auditGuestReairs(all: GuestAuditRow[]) {
     guestSpeaker: string | null
     guestNumber: number | null
     bibleReference: string | null
-    reason: 'subcode' | 'same-verse'
+    reason: 'subcode' | 'same-subcode' | 'same-verse'
     daysLater: number
     candidate: {id: number; number: number; date: string; guestNumber: number | null; bibleReference: string | null}
     proposedChain: number[]
@@ -632,16 +632,20 @@ export function auditGuestReairs(all: GuestAuditRow[]) {
       !ignored.has(c.number)
 
     let candidate: GuestAuditRow | undefined
-    let reason: 'subcode' | 'same-verse' = 'subcode'
+    let reason: 'subcode' | 'same-subcode' | 'same-verse' = 'subcode'
     const named = d.subcode?.trim().match(/^#(\d+)$/)
     if (named && usable(byNum.get(Number(named[1])))) candidate = byNum.get(Number(named[1]))
     if (!candidate && d.bibleReference) {
       const mine = verseKeysOf(d.bibleReference)
-      // The nearest earlier airing of the same verses, however long ago.
-      candidate = guests
-        .filter((c) => usable(c) && !!c.bibleReference && sameVerses(mine, verseKeysOf(c.bibleReference)))
-        .at(-1)
-      reason = 'same-verse'
+      // The nearest earlier airing of the same verses, however long ago; one with the same subcode
+      // wins, since a re-aired series keeps its subcodes ("24" in Oct 2025 and again in Oct 2026).
+      const matches = guests.filter(
+        (c) => usable(c) && !!c.bibleReference && sameVerses(mine, verseKeysOf(c.bibleReference)),
+      )
+      const subcode = d.subcode?.trim()
+      const sameSubcode = subcode ? matches.filter((c) => c.subcode?.trim() === subcode).at(-1) : undefined
+      candidate = sameSubcode ?? matches.at(-1)
+      reason = sameSubcode ? 'same-subcode' : 'same-verse'
     }
     if (!candidate) continue
     possibleGuestReairs.push({

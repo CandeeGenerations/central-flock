@@ -330,6 +330,19 @@ describe('auditGuestReairs', () => {
     expect(possibleGuestReairs.map((p) => [p.number, p.candidate.number, p.reason])).toEqual([[2, 1, 'subcode']])
   })
 
+  it('prefers an earlier airing with the same subcode over a nearer one', () => {
+    const series = guest(1, '2025-10-23', 'Tyler', {bibleReference: 'Psalm 27:14', subcode: '24'})
+    const other = guest(2, '2026-06-23', 'Tyler', {bibleReference: 'Psalm 27:14', subcode: '008 - BR'})
+    const reair = guest(3, '2026-10-15', 'Tyler', {bibleReference: 'Psalm 27:14', subcode: '24'})
+    const plain = guest(4, '2026-11-01', 'Tyler', {bibleReference: 'Psalm 27:14'})
+    const found = auditGuestReairs([series, other, reair, plain]).possibleGuestReairs
+    expect(found.map((p) => [p.number, p.candidate.number, p.reason])).toEqual([
+      [4, 3, 'same-verse'],
+      [3, 1, 'same-subcode'],
+      [2, 1, 'same-verse'],
+    ])
+  })
+
   it('reports re-air chains that point at the wrong devotionals', () => {
     const o = {...row(1, '2022-01-01', 'original'), guestSpeaker: null, guestNumber: null, subcode: null}
     const a = guest(2, '2022-02-01', 'Ed')

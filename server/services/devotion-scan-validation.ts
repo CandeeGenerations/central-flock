@@ -154,7 +154,7 @@ export function validateParsedDevotions(
 
   if (rows.length === 0) return issues
 
-  const ordered = [...rows].sort((a, b) => a.date.getTime() - b.date.getTime())
+  const ordered = rows.toSorted((a, b) => a.date.getTime() - b.date.getTime())
   const firstDate = ordered[0].date
   const lastDate = ordered[ordered.length - 1].date
 

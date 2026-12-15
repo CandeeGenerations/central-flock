@@ -2,6 +2,7 @@ import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {SearchInput} from '@/components/ui/search-input'
+import {InlineSpinner} from '@/components/ui/spinner'
 import {formatFullName} from '@/lib/format'
 import {rsvpQueries} from '@/lib/queries/rsvp'
 import {queryKeys} from '@/lib/query-keys'
@@ -146,7 +147,9 @@ export function RsvpAddPersonDialog({open, onOpenChange, listId}: Props) {
                 ))
               )}
               <div ref={sentinelRef} className="h-1" />
-              {isFetchingNextPage && <p className="text-center text-muted-foreground text-sm py-2">Loading more...</p>}
+              {isFetchingNextPage && (
+                <InlineSpinner label="Loading more…" className="justify-center p-0 py-2 text-sm" />
+              )}
             </div>
           </div>
           {selectedPeople.length > 0 && (

@@ -22,6 +22,8 @@ export const Route = createRootRouteWithContext<{queryClient: QueryClient}>()({
         name: 'viewport',
         content: 'width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover',
       },
+      // The theme provider narrows this to 'light' or 'dark' once it resolves the saved theme.
+      {name: 'color-scheme', content: 'light dark'},
       {name: 'apple-mobile-web-app-capable', content: 'yes'},
       {name: 'apple-mobile-web-app-title', content: 'Flock'},
       {title: `${ENV_BAR_TITLE_PREFIX}Central Flock`},

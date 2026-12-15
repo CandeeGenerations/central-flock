@@ -93,6 +93,7 @@ export const queryKeys = {
   devotionMonths: ['devotion-months'] as const,
   devotionStats: ['devotion-stats'] as const,
   devotionAudit: ['devotion-audit'] as const,
+  devotionChainRepairs: ['devotion-audit', 'chain-repairs'] as const,
   devotionBackfill: ['devotion-backfill'] as const,
   devotionChain: (numbers?: number[]) => {
     if (numbers !== undefined) return ['devotion-chain', numbers.join(',')] as const

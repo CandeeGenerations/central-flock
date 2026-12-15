@@ -22,6 +22,7 @@ import {
   updateCampaign,
 } from '@/lib/fill-america-api'
 import {SEASON_LABELS, seasonalPredecessors, weekLabel} from '@/lib/fill-america-core'
+import {isEnterKey} from '@/lib/keyboard'
 import {fillAmericaQueries, invalidateFillAmericaTotals} from '@/lib/queries/fill-america'
 import {queryKeys} from '@/lib/query-keys'
 import {useSelector} from '@tanstack/react-form'
@@ -648,7 +649,7 @@ function SeasonalComparison({campaignId, totals}: {campaignId: number; totals: C
 
   const previous = useMemo(() => {
     // The list arrives newest-first; the predecessor rule wants ascending.
-    const asc = [...(campaigns ?? [])].sort((a, b) => a.startDate.localeCompare(b.startDate))
+    const asc = (campaigns ?? []).toSorted((a, b) => a.startDate.localeCompare(b.startDate))
     const i = asc.findIndex((c) => c.id === campaignId)
     if (i < 0) return null
     const j = seasonalPredecessors(asc)[i]
@@ -773,7 +774,7 @@ function NumberCell({
         if (next !== value) onCommit(next)
       }}
       onKeyDown={(e) => {
-        if (e.key === 'Enter') e.currentTarget.blur()
+        if (isEnterKey(e)) e.currentTarget.blur()
         if (e.key === 'Escape') {
           setDraft(null)
           e.currentTarget.blur()

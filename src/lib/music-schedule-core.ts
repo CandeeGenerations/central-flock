@@ -492,7 +492,7 @@ export function assignEpisodeNumbers(
 ): Record<number, number | null> {
   const counters: Record<number, number> = {...highestByYear}
   const out: Record<number, number | null> = {}
-  const ordered = [...services].sort((a, b) => a.date.localeCompare(b.date))
+  const ordered = services.toSorted((a, b) => a.date.localeCompare(b.date))
   for (const s of ordered) {
     if (!s.meeting || !s.uploaded) {
       out[s.id] = null

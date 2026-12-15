@@ -280,7 +280,7 @@ export function restoreTo(id: number): {description: string} {
   const reversals = later.map((c) => decode(c.rows))
   const ids = reversals.flat().map((t) => t.id)
   recordSpecialChange(description, {ids}, () => {
-    for (const rows of reversals) for (const t of [...rows].reverse()) putBack(t.id, t.before, t.after)
+    for (const rows of reversals) for (const t of rows.toReversed()) putBack(t.id, t.before, t.after)
   })
   return {description}
 }

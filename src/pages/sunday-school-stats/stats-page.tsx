@@ -7,6 +7,7 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/c
 // oxlint-disable-next-line central-flock-tables/use-data-table -- a quarter grid, not a list: grouped headers (rowSpan/colSpan) and a four-cell inline editor per department. See docs/conventions/tables.md.
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table'
 import {linreg, trendDelta} from '@/lib/chart-math'
+import {isEnterKey} from '@/lib/keyboard'
 import {sundaySchoolStatsQueries} from '@/lib/queries/sunday-school'
 import {queryKeys} from '@/lib/query-keys'
 import {QUARTERS, type Quarter, quarterOrdinal} from '@/lib/sunday-school-roll-core'
@@ -533,7 +534,7 @@ function NumberCell({value, onCommit}: {value: number | null; onCommit: (v: numb
         if (next !== value) onCommit(next)
       }}
       onKeyDown={(e) => {
-        if (e.key === 'Enter') e.currentTarget.blur()
+        if (isEnterKey(e)) e.currentTarget.blur()
         if (e.key === 'Escape') {
           setDraft(null)
           e.currentTarget.blur()

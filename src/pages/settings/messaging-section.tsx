@@ -138,8 +138,8 @@ export function MessagingSettingsSection() {
             <SearchableSelect
               value={prayerTemplateId}
               onValueChange={(value) => mutation.mutate({key: PRAYER_REQUEST_TEMPLATE_KEY, value})}
-              options={[...(templates ?? [])]
-                .sort((a, b) => a.name.localeCompare(b.name))
+              options={(templates ?? [])
+                .toSorted((a, b) => a.name.localeCompare(b.name))
                 .map((t) => ({value: String(t.id), label: t.name}))}
               placeholder="Choose a template..."
               className="w-full"

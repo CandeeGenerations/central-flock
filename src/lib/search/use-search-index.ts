@@ -98,8 +98,7 @@ export function useSearchIndex(enabled: boolean): SearchIndex {
     const scores = sectionsQuery.data ?? {}
     const navItems = actions
       .filter((a) => a.group === 'Navigation')
-      .slice()
-      .sort((a, b) => (scores[b.navPath ?? ''] ?? 0) - (scores[a.navPath ?? ''] ?? 0))
+      .toSorted((a, b) => (scores[b.navPath ?? ''] ?? 0) - (scores[a.navPath ?? ''] ?? 0))
     const otherActions = actions.filter((a) => a.group !== 'Navigation')
     for (const a of [...navItems, ...otherActions]) push(a)
     const perProvider = providers.map((p, i) => (dataDeps[i] ? p.toItems(dataDeps[i] as never) : null))

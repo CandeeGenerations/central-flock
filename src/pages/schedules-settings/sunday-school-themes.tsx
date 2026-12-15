@@ -115,7 +115,7 @@ export function SundaySchoolThemesPane() {
     )
   }
 
-  const sortedThemes = [...(themes ?? [])].sort((a, b) => b.year - a.year)
+  const sortedThemes = (themes ?? []).toSorted((a, b) => b.year - a.year)
 
   const column = dataTableColumns<(typeof sortedThemes)[number]>()
   const columns = column.columns([

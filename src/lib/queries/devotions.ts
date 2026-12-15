@@ -2,6 +2,7 @@ import {
   checkDevotionSwap,
   fetchBackfillCandidates,
   fetchChainAudit,
+  fetchChainRepairPlan,
   fetchDevotion,
   fetchDevotionAudit,
   fetchDevotionMonths,
@@ -124,6 +125,13 @@ export const devotionsQueries = {
     queryOptions({
       queryKey: queryKeys.devotionAudit,
       queryFn: fetchDevotionAudit,
+    }),
+
+  /** The chain fixes the audit calls for (the Audit page's Fix chains dialog). */
+  chainRepairs: () =>
+    queryOptions({
+      queryKey: queryKeys.devotionChainRepairs,
+      queryFn: fetchChainRepairPlan,
     }),
 
   /** The audit's missing numbers, with what later revisits say about each (the Backfill page). */

@@ -849,3 +849,279 @@ export function updateChainIgnores(id: number, body: {add?: unknown; remove?: un
 
   return {ignored: next}
 }
+
+// --- Repairing chains in bulk -------------------------------------------------------------------
+
+/** Why the repair adds a number: the chain ended at a revisit, a sibling revisit, or a verse match. */
+export type ChainRepairReason = 'root' | 'sibling' | 'verse'
+
+export type ChainRepair = {
+  id: number
+  number: number
+  date: string
+  bibleReference: string | null
+  oldChain: number[]
+  newChain: number[]
+  added: {number: number; date: string; reason: ChainRepairReason}[]
+}
+
+/** A revisit the repair leaves for a person, and why. */
+export type ChainRepairSkip = {
+  id: number
+  number: number
+  date: string
+  reason: string
+  /** For an empty chain with several possible originals: the originals to pick from. */
+  choices?: number[]
+  /** The empty-chain revisit this one waits on: it clears once that one's chain is set. */
+  waitingOn?: number
+}
+
+const MAX_REPAIR_PASSES = 10
+
+/**
+ * The chain fixes the audit's chain checks call for, for every revisit, without writing anything:
+ * a chain that ends at a revisit is extended down to its original (`root-is-revisit`), earlier
+ * revisits of the same original are added (`missing-siblings`), and earlier devotions of the same
+ * lineage sharing a verse are added (Broken Revisit Chains). A revisit with an empty chain is only
+ * seeded when every verse match leads back to one original. A chain whose root doesn't exist or
+ * that mixes lineages is left for a person. Numbers in a revisit's chainIgnores are never added,
+ * nor devotions dated after `today`. The passes repeat until nothing changes, since one fix (a new
+ * root) can call for another (that root's siblings).
+ */
+export function planChainRepairs(all: ChainRow[], today: string): {repairs: ChainRepair[]; skipped: ChainRepairSkip[]} {
+  const work = new Map(all.map((d) => [d.number, {...d}]))
+  const verseIndex = buildVerseIndex(all)
+  const original = new Map(all.map((d) => [d.number, parseChain(d.referencedDevotions)]))
+  const reasons = new Map<number, Map<number, ChainRepairReason>>()
+  const skipped = new Map<number, ChainRepairSkip>()
+  const waitingOn = new Map<number, number>()
+
+  const revisits = all
+    .filter((d) => d.devotionType === 'revisit')
+    .sort((a, b) => a.date.localeCompare(b.date) || a.number - b.number)
+  const dateOf = (n: number) => work.get(n)?.date ?? ''
+  const sortChain = (chain: number[]) => [...new Set(chain)].sort((a, b) => dateOf(b).localeCompare(dateOf(a)) || b - a)
+  const rootOf = (n: number): number | null => {
+    const d = work.get(n)
+    if (!d) return null
+    if (d.devotionType !== 'revisit') return d.number
+    const chain = parseChain(d.referencedDevotions)
+    return chain.length > 0 ? chain[chain.length - 1] : null
+  }
+  const usable = (d: ChainRow, n: number, ignores: Set<number>) => {
+    const candidate = work.get(n)
+    return !!candidate && n !== d.number && !ignores.has(n) && candidate.date <= today
+  }
+
+  for (let pass = 0; pass < MAX_REPAIR_PASSES; pass++) {
+    let changed = false
+    for (const r of revisits) {
+      const d = work.get(r.number)!
+      const ignores = new Set(parseChain(d.chainIgnores))
+      let chain = parseChain(d.referencedDevotions)
+      const add = (n: number, reason: ChainRepairReason) => {
+        if (chain.includes(n)) return
+        chain = [...chain, n]
+        if (!reasons.has(d.number)) reasons.set(d.number, new Map())
+        if (!reasons.get(d.number)!.has(n)) reasons.get(d.number)!.set(n, reason)
+      }
+      skipped.delete(d.number)
+      waitingOn.delete(d.number)
+
+      if (chain.length === 0) {
+        // Seed an empty chain only when its verse matches agree on one original.
+        if (!d.bibleReference) continue
+        // A revisit with an empty chain of its own has no lineage yet, so it can't vouch for one.
+        const priors = missingPriors(d, verseIndex, work, false).filter(
+          (e) => usable(d, e.number, ignores) && rootOf(e.number) != null,
+        )
+        if (priors.length === 0) continue
+        const roots = [...new Set(priors.map((e) => rootOf(e.number)!))].sort((a, b) => a - b)
+        if (roots.length !== 1) {
+          skipped.set(d.number, {
+            id: d.id,
+            number: d.number,
+            date: d.date,
+            reason: `Empty chain; its verses match ${roots.length} originals. Pick the one it revisits`,
+            choices: roots,
+          })
+          continue
+        }
+        for (const e of priors) add(e.number, 'verse')
+        chain = sortChain(chain)
+      }
+
+      // Root: walk down through a chain that ends at a revisit.
+      for (let i = 0; i < 50; i++) {
+        const tail = work.get(chain[chain.length - 1])
+        if (!tail || tail.devotionType !== 'revisit') break
+        const before = chain.length
+        // Ignored numbers stay out, except the tail's own root: the chain has to end at an original.
+        const tailChain = parseChain(tail.referencedDevotions)
+        const tailRoot = tailChain[tailChain.length - 1]
+        for (const n of tailChain) if (usable(d, n, n === tailRoot ? new Set() : ignores)) add(n, 'root')
+        if (chain.length === before) break
+        chain = sortChain(chain)
+      }
+
+      const rootNumber = chain[chain.length - 1]
+      const root = work.get(rootNumber)
+      if (!root) {
+        skipped.set(d.number, {id: d.id, number: d.number, date: d.date, reason: `Root #${rootNumber} doesn't exist`})
+      } else if (root.devotionType === 'revisit') {
+        skipped.set(d.number, {
+          id: d.id,
+          number: d.number,
+          date: d.date,
+          reason: `Chain still ends at revisit #${rootNumber}`,
+        })
+      } else if (chain.slice(0, -1).some((n) => work.get(n)?.devotionType === 'revisit' && rootOf(n) !== rootNumber)) {
+        skipped.set(d.number, {id: d.id, number: d.number, date: d.date, reason: 'Chain mixes lineages'})
+      } else {
+        // Siblings: earlier revisits of the same original.
+        for (const s of revisits) {
+          const sib = work.get(s.number)!
+          if (sib.date >= d.date || rootOf(sib.number) !== rootNumber) continue
+          if (usable(d, sib.number, ignores)) add(sib.number, 'sibling')
+        }
+        // Verses: earlier devotions of the same lineage sharing a verse.
+        if (d.bibleReference && verseKeysOf(d.bibleReference).size > 0) {
+          const withChain = {...d, referencedDevotions: JSON.stringify(chain)}
+          for (const e of missingPriors(withChain, verseIndex, work, false)) {
+            if (!usable(d, e.number, ignores)) continue
+            // An empty-chain revisit would become this chain's root; it waits until its own chain is set.
+            if (rootOf(e.number) == null) waitingOn.set(d.number, e.number)
+            else add(e.number, 'verse')
+          }
+        }
+      }
+
+      // Only a chain that gained numbers is rewritten (and re-sorted): order alone isn't a fix. A chain
+      // left for a person keeps what it has, even if the root walk got partway.
+      if (!skipped.has(d.number) && chain.length > parseChain(d.referencedDevotions).length) {
+        d.referencedDevotions = JSON.stringify(sortChain(chain))
+        changed = true
+      }
+    }
+    if (!changed) break
+  }
+
+  for (const [number, blocker] of waitingOn) {
+    if (skipped.has(number) || rootOf(blocker) != null) continue
+    // A blocker that isn't already a pick (nothing earlier matches it) still needs a person.
+    const b = work.get(blocker)!
+    if (!skipped.has(blocker)) {
+      skipped.set(blocker, {
+        id: b.id,
+        number: blocker,
+        date: b.date,
+        reason: 'Empty chain, and nothing earlier matches its verses; set the revisit it repeats by hand',
+      })
+    }
+    const d = work.get(number)!
+    skipped.set(number, {
+      id: d.id,
+      number,
+      date: d.date,
+      reason: `Also matches revisit #${blocker}, whose chain is empty; set #${blocker}'s chain first`,
+      waitingOn: blocker,
+    })
+  }
+
+  const repairs: ChainRepair[] = []
+  for (const r of revisits) {
+    const d = work.get(r.number)!
+    const oldChain = original.get(r.number) ?? []
+    const newChain = parseChain(d.referencedDevotions)
+    if (JSON.stringify(oldChain) === JSON.stringify(newChain)) continue
+    const why = reasons.get(r.number) ?? new Map<number, ChainRepairReason>()
+    repairs.push({
+      id: d.id,
+      number: d.number,
+      date: d.date,
+      bibleReference: d.bibleReference,
+      oldChain,
+      newChain,
+      added: newChain
+        .filter((n) => !oldChain.includes(n))
+        .map((n) => ({number: n, date: dateOf(n), reason: why.get(n) ?? ('verse' as ChainRepairReason)})),
+    })
+  }
+  repairs.sort((a, b) => b.number - a.number)
+  return {repairs, skipped: [...skipped.values()].sort((a, b) => b.number - a.number)}
+}
+
+/** The chain repairs the audit calls for, as of now (GET /api/devotions/chain-repairs). */
+export function getChainRepairPlan() {
+  const all = db.select(CHAIN_COLUMNS).from(schema.devotions).all()
+  return planChainRepairs(all, new Date().toISOString().slice(0, 10))
+}
+
+/**
+ * Whether `chain` ends at an original and every revisit in it already ends at that same original, in
+ * `byNum`. A chosen fix can lean on another fix (a revisit it adds only reaches the root once its own
+ * chain is fixed); if that other fix wasn't written, this one would mix lineages, so it isn't either.
+ */
+export function chainHoldsTogether(
+  chain: number[],
+  byNum: Map<number, Pick<ChainRow, 'devotionType' | 'referencedDevotions'>>,
+) {
+  const rootNumber = chain[chain.length - 1]
+  const root = byNum.get(rootNumber)
+  if (!root || root.devotionType === 'revisit') return false
+  return chain.every((n) => {
+    const d = byNum.get(n)
+    if (!d) return false
+    if (d.devotionType !== 'revisit') return true
+    const own = parseChain(d.referencedDevotions)
+    return own[own.length - 1] === rootNumber
+  })
+}
+
+/**
+ * Write the chosen repairs (POST /api/devotions/chain-repairs), oldest revisit first. A revisit whose
+ * chain changed since the plan was made is `stale`, so a stale page can't undo someone's edit; one that
+ * leans on a fix that wasn't written is `blocked` (see chainHoldsTogether).
+ */
+export function applyChainRepairs(repairs: {id: number; oldChain: number[]; newChain: number[]}[]): {
+  applied: number[]
+  stale: number[]
+  blocked: number[]
+} {
+  const applied: number[] = []
+  const stale: number[] = []
+  const blocked: number[] = []
+  db.transaction((tx) => {
+    const rows = tx.select(CHAIN_COLUMNS).from(schema.devotions).all()
+    const byId = new Map(rows.map((d) => [d.id, d]))
+    const byNum = new Map(rows.map((d) => [d.number, d]))
+    const ordered = repairs.toSorted((a, b) => {
+      const da = byId.get(a.id)?.date ?? ''
+      const dbDate = byId.get(b.id)?.date ?? ''
+      return da.localeCompare(dbDate) || (byId.get(a.id)?.number ?? 0) - (byId.get(b.id)?.number ?? 0)
+    })
+    for (const r of ordered) {
+      const current = byId.get(r.id)
+      if (!current || current.devotionType !== 'revisit') {
+        stale.push(r.id)
+        continue
+      }
+      if (JSON.stringify(parseChain(current.referencedDevotions)) !== JSON.stringify(r.oldChain)) {
+        stale.push(r.id)
+        continue
+      }
+      if (!chainHoldsTogether(r.newChain, byNum)) {
+        blocked.push(r.id)
+        continue
+      }
+      tx.update(schema.devotions)
+        .set({referencedDevotions: JSON.stringify(r.newChain), updatedAt: sql`datetime('now')`})
+        .where(eq(schema.devotions.id, r.id))
+        .run()
+      current.referencedDevotions = JSON.stringify(r.newChain)
+      applied.push(r.id)
+    }
+  })
+  return {applied, stale, blocked}
+}

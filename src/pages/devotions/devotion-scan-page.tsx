@@ -163,7 +163,7 @@ function PassagePickerModal({
     )
   })
 
-  const sorted = [...filtered].sort((a, b) => {
+  const sorted = filtered.toSorted((a, b) => {
     if (a.recorded !== b.recorded) return a.recorded ? -1 : 1
     return 0
   })
@@ -1429,7 +1429,7 @@ export function DevotionScanPage() {
                     <Button size="sm" onClick={handleParse} disabled={parseState.isRunning}>
                       {parseState.isRunning ? (
                         <>
-                          <Spinner size="sm" className="text-current mr-1.5" />
+                          <Spinner size="sm" tone="current" className="mr-1.5" />
                           Parsing with AI...
                         </>
                       ) : (
@@ -1661,7 +1661,7 @@ export function DevotionScanPage() {
                 Discard
               </Button>
               <Button variant="outline" size="sm" onClick={handleSaveDraft} disabled={saving}>
-                {saving ? <Spinner size="sm" className="text-current mr-1.5" /> : <Save className="h-4 w-4 mr-1.5" />}
+                {saving ? <Spinner size="sm" tone="current" className="mr-1.5" /> : <Save className="h-4 w-4 mr-1.5" />}
                 Save Draft
               </Button>
               <Button
@@ -1673,7 +1673,7 @@ export function DevotionScanPage() {
               >
                 {importing ? (
                   <>
-                    <Spinner size="sm" className="text-current mr-1.5" />
+                    <Spinner size="sm" tone="current" className="mr-1.5" />
                     Importing...
                   </>
                 ) : (
@@ -1713,7 +1713,7 @@ export function DevotionScanPage() {
                 Cancel
               </Button>
               <Button size="sm" onClick={handleEditChainSave} disabled={editChainLoading}>
-                {editChainLoading ? <Spinner size="sm" className="text-current mr-1.5" /> : null}
+                {editChainLoading ? <Spinner size="sm" tone="current" className="mr-1.5" /> : null}
                 Save
               </Button>
             </div>

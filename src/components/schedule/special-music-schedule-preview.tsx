@@ -66,7 +66,7 @@ function formatDate(d: string): string {
 // displayFirstNameOnly = true render bare ("Madeline"). Mirrors the
 // printed-sheet convention.
 function renderLinkedNames(performers: SpecialMusicCell['performers']): string[] {
-  const sorted = performers.slice().sort((a, b) => a.ordering - b.ordering)
+  const sorted = performers.toSorted((a, b) => a.ordering - b.ordering)
   const out: string[] = []
   let i = 0
   while (i < sorted.length) {

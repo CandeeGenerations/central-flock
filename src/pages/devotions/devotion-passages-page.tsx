@@ -188,7 +188,7 @@ export function DevotionPassagesPage() {
             <Button type="submit" form="generate-passages-form" disabled={genState.isRunning}>
               {genState.isRunning ? (
                 <>
-                  <Spinner size="sm" className="text-current mr-1.5" />
+                  <Spinner size="sm" tone="current" className="mr-1.5" />
                   Generating...
                 </>
               ) : (

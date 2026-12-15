@@ -13,6 +13,7 @@ import {cancelMessage, createTemplate, resendFailedMessage, resumeMessage, sendN
 import type {TemplateVariable} from '@/lib/api'
 import {formatDateTime} from '@/lib/date'
 import {formatFullName} from '@/lib/format'
+import {isEnterKey} from '@/lib/keyboard'
 import {messagesQueries} from '@/lib/queries/messages'
 import {queryKeys} from '@/lib/query-keys'
 import {useDebouncedValue} from '@tanstack/react-pacer'
@@ -532,7 +533,7 @@ export function MessageDetailPage() {
               placeholder="e.g. Event Invitation"
               autoFocus
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && templateName.trim()) saveAsTemplateMutation.mutate()
+                if (isEnterKey(e) && templateName.trim()) saveAsTemplateMutation.mutate()
               }}
             />
           </div>

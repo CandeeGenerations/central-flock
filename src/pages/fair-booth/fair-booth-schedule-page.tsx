@@ -6,6 +6,7 @@ import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger
 import {Input} from '@/components/ui/input'
 import {PageSpinner} from '@/components/ui/spinner'
 import {type FairDay, deriveFairDays} from '@/lib/fair-booth-render'
+import {isEnterKey} from '@/lib/keyboard'
 import {schedulesQueries} from '@/lib/queries/schedules'
 import {type FooterBlock, schedulesKeys, updateFairBoothSchedule, upsertFairBoothRosterAttrs} from '@/lib/schedules-api'
 import {useHotkey} from '@tanstack/react-hotkeys'
@@ -141,7 +142,7 @@ export function FairBoothSchedulePage() {
               value={labelDraft}
               onChange={(e) => setLabelDraft(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && labelDraft.trim()) renameMutation.mutate(labelDraft.trim())
+                if (isEnterKey(e) && labelDraft.trim()) renameMutation.mutate(labelDraft.trim())
                 if (e.key === 'Escape') setEditingLabel(false)
               }}
               className="h-9 w-72"

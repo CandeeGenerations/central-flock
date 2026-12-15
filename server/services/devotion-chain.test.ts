@@ -4,9 +4,11 @@ import {
   type ChainRow,
   buildDevotionAudit,
   chainAuditStatuses,
+  chainHoldsTogether,
   chainInsertTargets,
   extendChainToRoot,
   planChainInsert,
+  planChainRepairs,
   revisitIdsWithChainIssues,
 } from './devotion-chain.js'
 
@@ -128,5 +130,157 @@ describe('chain edits', () => {
     )
     expect(extendChainToRoot([20], byNum)).toEqual({newChain: [20, 10], resolved: true})
     expect(extendChainToRoot([99], byNum)).toEqual({newChain: [99], resolved: false})
+  })
+})
+
+describe('planChainRepairs', () => {
+  const today = '2026-12-15'
+  const chainOf = (plan: ReturnType<typeof planChainRepairs>, number: number) =>
+    plan.repairs.find((r) => r.number === number)?.newChain
+
+  it('adds an earlier sibling revisit of the same original', () => {
+    const original = row(10, '2024-01-01', 'original')
+    const first = row(20, '2024-06-01', 'revisit', {referencedDevotions: '[10]', bibleReference: 'Romans 8:28'})
+    const second = row(30, '2025-01-01', 'revisit', {referencedDevotions: '[10]', bibleReference: 'Romans 8:29'})
+    const plan = planChainRepairs([original, first, second], today)
+    expect(chainOf(plan, 30)).toEqual([20, 10])
+    expect(plan.repairs.find((r) => r.number === 30)?.added).toEqual([
+      {number: 20, date: '2024-06-01', reason: 'sibling'},
+    ])
+    expect(plan.repairs).toHaveLength(1)
+  })
+
+  it("extends a chain that ends at a revisit, then picks up that root's siblings", () => {
+    const original = row(10, '2024-01-01', 'original')
+    const a = row(20, '2024-03-01', 'revisit', {referencedDevotions: '[10]'})
+    const b = row(25, '2024-06-01', 'revisit', {referencedDevotions: '[20,10]'})
+    const c = row(30, '2025-01-01', 'revisit', {referencedDevotions: '[20]'})
+    const plan = planChainRepairs([original, a, b, c], today)
+    expect(chainOf(plan, 30)).toEqual([25, 20, 10])
+    const reasons = plan.repairs.find((r) => r.number === 30)?.added.map((x) => [x.number, x.reason])
+    expect(reasons).toEqual([
+      [25, 'sibling'],
+      [10, 'root'],
+    ])
+  })
+
+  it('clears every chain issue the audit reports', () => {
+    const original = row(10, '2024-01-01', 'original')
+    const a = row(20, '2024-03-01', 'revisit', {referencedDevotions: '[10]'})
+    const b = row(25, '2024-06-01', 'revisit', {referencedDevotions: '[]'})
+    const c = row(30, '2025-01-01', 'revisit', {referencedDevotions: '[20]'})
+    const all = [original, a, b, c]
+    const plan = planChainRepairs(all, today)
+    const fixed = all.map((d) => {
+      const repair = plan.repairs.find((r) => r.id === d.id)
+      return repair ? {...d, referencedDevotions: JSON.stringify(repair.newChain)} : d
+    })
+    const asRows = (rows: ChainRow[]) =>
+      rows.map(
+        (d) =>
+          ({...d, guestSpeaker: null, guestNumber: null}) as unknown as Parameters<
+            typeof buildDevotionAudit
+          >[0][number],
+      )
+    const before = buildDevotionAudit(asRows(all), today)
+    const after = buildDevotionAudit(asRows(fixed), today)
+    expect(before.brokenChains.length + before.chainLineageIssues.length).toBeGreaterThan(0)
+    expect(after.brokenChains).toEqual([])
+    expect(after.chainLineageIssues).toEqual([])
+  })
+
+  it('never adds an ignored number or a future devotion', () => {
+    const original = row(10, '2024-01-01', 'original')
+    const ignored = row(20, '2024-06-01', 'revisit', {referencedDevotions: '[10]'})
+    const future = row(30, '2027-01-01', 'revisit', {referencedDevotions: '[10]'})
+    const later = row(40, '2027-02-01', 'revisit', {referencedDevotions: '[10]', chainIgnores: '[20]'})
+    const plan = planChainRepairs([original, ignored, future, later], today)
+    expect(chainOf(plan, 40)).toBeUndefined()
+  })
+
+  it('keeps ignored numbers out of a root walk, but still reaches the original', () => {
+    const original = row(10, '2024-01-01', 'original')
+    const a = row(20, '2024-03-01', 'revisit', {referencedDevotions: '[10]'})
+    const b = row(30, '2024-06-01', 'revisit', {referencedDevotions: '[20,10]', bibleReference: 'Romans 8:28'})
+    const c = row(40, '2025-01-01', 'revisit', {referencedDevotions: '[30]', chainIgnores: '[20]'})
+    expect(chainOf(planChainRepairs([original, a, b, c], today), 40)).toEqual([30, 10])
+  })
+
+  it('seeds an empty chain only when its verse matches share one original', () => {
+    const original = row(10, '2024-01-01', 'original')
+    const empty = row(30, '2025-01-01', 'revisit', {referencedDevotions: null})
+    expect(chainOf(planChainRepairs([original, empty], today), 30)).toEqual([10])
+
+    const otherOriginal = row(5, '2023-01-01', 'original')
+    const ambiguous = planChainRepairs([otherOriginal, original, empty], today)
+    expect(chainOf(ambiguous, 30)).toBeUndefined()
+    expect(ambiguous.skipped.map((s) => [s.number, s.choices])).toEqual([[30, [5, 10]]])
+  })
+
+  it('never adds an empty-chain revisit to another chain, and says what it waits on', () => {
+    const a = row(5, '2023-01-01', 'original')
+    const b = row(10, '2024-01-01', 'original')
+    const unknown = row(20, '2024-06-01', 'revisit', {referencedDevotions: null})
+    const later = row(30, '2025-01-01', 'revisit', {referencedDevotions: '[10]'})
+    const plan = planChainRepairs([a, b, unknown, later], today)
+    expect(chainOf(plan, 30)).toBeUndefined()
+    expect(plan.skipped.find((s) => s.number === 30)?.waitingOn).toBe(20)
+    expect(plan.skipped.find((s) => s.number === 20)?.choices).toEqual([5, 10])
+  })
+
+  it('leaves a chain whose root does not exist', () => {
+    const revisit = row(30, '2025-01-01', 'revisit', {referencedDevotions: '[999]'})
+    const plan = planChainRepairs([revisit], today)
+    expect(plan.repairs).toEqual([])
+    expect(plan.skipped[0].reason).toMatch(/#999/)
+  })
+
+  it('skip-lists an empty-chain revisit others wait on, even with nothing to pick', () => {
+    const original = row(10, '2024-01-01', 'original', {bibleReference: 'Romans 8:28'})
+    const unknown = row(20, '2024-06-01', 'revisit', {referencedDevotions: null, bibleReference: 'John 3:16'})
+    const later = row(30, '2025-01-01', 'revisit', {
+      referencedDevotions: '[10]',
+      bibleReference: 'Romans 8:28; John 3:16',
+    })
+    const plan = planChainRepairs([original, unknown, later], today)
+    expect(plan.skipped.map((s) => s.number).toSorted()).toEqual([20, 30])
+    expect(plan.skipped.find((s) => s.number === 20)?.choices).toBeUndefined()
+  })
+
+  it('does not offer a partial root walk for a chain it leaves for a person', () => {
+    const unknown = row(15, '2024-01-01', 'revisit', {referencedDevotions: null, bibleReference: 'Romans 8:28'})
+    const mid = row(20, '2024-06-01', 'revisit', {referencedDevotions: '[15,999]', bibleReference: 'Romans 8:28'})
+    const later = row(30, '2025-01-01', 'revisit', {referencedDevotions: '[20]', bibleReference: 'Romans 8:28'})
+    const plan = planChainRepairs([unknown, mid, later], today)
+    expect(chainOf(plan, 30)).toBeUndefined()
+    expect(plan.skipped.map((s) => s.number)).toContain(30)
+  })
+
+  it('does not rewrite a chain just to reorder it', () => {
+    const original = row(10, '2024-01-01', 'original')
+    const a = row(20, '2024-03-01', 'revisit', {referencedDevotions: '[10]'})
+    const b = row(30, '2025-01-01', 'revisit', {referencedDevotions: '[10,20]'})
+    expect(planChainRepairs([original, a, b], today).repairs).toEqual([])
+  })
+})
+
+describe('chainHoldsTogether', () => {
+  const byNum = (rows: ChainRow[]) => new Map(rows.map((d) => [d.number, d]))
+  const o = row(10, '2024-01-01', 'original')
+  const r = row(20, '2024-03-01', 'revisit', {referencedDevotions: '[10]'})
+  const sUnfixed = row(25, '2024-06-01', 'revisit', {referencedDevotions: '[20]'})
+  const sFixed = {...sUnfixed, referencedDevotions: '[20,10]'}
+
+  it('accepts a chain whose revisits all end at its original', () => {
+    expect(chainHoldsTogether([25, 20, 10], byNum([o, r, sFixed]))).toBe(true)
+  })
+
+  it('refuses one that leans on a revisit whose own fix was not written', () => {
+    expect(chainHoldsTogether([25, 20, 10], byNum([o, r, sUnfixed]))).toBe(false)
+  })
+
+  it('refuses one that ends at a revisit or a missing number', () => {
+    expect(chainHoldsTogether([20], byNum([o, r]))).toBe(false)
+    expect(chainHoldsTogether([99], byNum([o]))).toBe(false)
   })
 })

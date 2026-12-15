@@ -275,7 +275,7 @@ function wordingFinding(
   })
   if (!changed) return null
   let fixText = text
-  for (const e of [...edits].sort((a, b) => b.start - a.start || b.order - a.order)) {
+  for (const e of edits.toSorted((a, b) => b.start - a.start || b.order - a.order)) {
     fixText = fixText.slice(0, e.start) + e.insert + fixText.slice(e.end)
   }
   return {diff, fixText, verses: verses.join(',')}

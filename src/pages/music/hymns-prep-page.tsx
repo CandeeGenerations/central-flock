@@ -3,6 +3,7 @@ import {HymnResultView} from '@/components/hymn-result-view'
 import {PageHeader} from '@/components/page-header'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Label} from '@/components/ui/label'
+import {InlineSpinner} from '@/components/ui/spinner'
 import {usePersistedState} from '@/hooks/use-persisted-state'
 import {type HymnSuggestionResult, type HymnalFilter, runHymnSuggestion} from '@/lib/hymns-api'
 import {hymnsQueries} from '@/lib/queries/hymns'
@@ -171,10 +172,7 @@ export function HymnsPrepPage() {
       {mutation.isPending && (
         <Card>
           <CardContent className="pt-4 space-y-3">
-            <div className="h-4 bg-muted animate-pulse rounded w-3/4" />
-            <div className="h-4 bg-muted animate-pulse rounded w-1/2" />
-            <div className="h-4 bg-muted animate-pulse rounded w-5/6" />
-            <p className="text-sm text-muted-foreground text-center pt-2">Asking Claude to build a song service…</p>
+            <InlineSpinner label="Asking Claude to build a song service…" className="justify-center p-0 py-2 text-sm" />
           </CardContent>
         </Card>
       )}

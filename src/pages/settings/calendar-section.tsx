@@ -1,8 +1,8 @@
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
+import {InlineSpinner, Spinner} from '@/components/ui/spinner'
 import {settingsQueries} from '@/lib/queries/settings'
-import {cn} from '@/lib/utils'
 import {useQuery} from '@tanstack/react-query'
 import {RefreshCw} from 'lucide-react'
 import {useMemo} from 'react'
@@ -53,14 +53,14 @@ function ChurchCalendarsCard({selectedNames, onSave}: {selectedNames: string[]; 
       <CardHeader className="flex flex-row items-center justify-between pb-2">
         <CardTitle>Church Calendars</CardTitle>
         <Button variant="ghost" size="sm" onClick={() => refetch()} disabled={isFetching}>
-          <RefreshCw className={cn('h-4 w-4', isFetching && 'animate-spin')} />
+          {isFetching ? <Spinner size="sm" /> : <RefreshCw className="h-4 w-4" />}
         </Button>
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-xs text-muted-foreground">
           Select which Apple Calendar calendars to show in the Calendar section and on the Home page.
         </p>
-        {isLoading && <p className="text-sm text-muted-foreground">Loading calendars…</p>}
+        {isLoading && <InlineSpinner label="Loading calendars…" className="p-0 text-sm" />}
         {error && (
           <p className="text-sm text-destructive">
             {error instanceof Error ? error.message : 'Failed to load calendars'}

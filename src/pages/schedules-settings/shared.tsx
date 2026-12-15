@@ -6,6 +6,7 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/c
 import {Textarea} from '@/components/ui/textarea'
 import {useFormSavedCopy} from '@/hooks/use-form-saved-copy'
 import {type GroupWithMembers} from '@/lib/api'
+import {isEnterKey} from '@/lib/keyboard'
 import {groupsQueries} from '@/lib/queries/groups'
 import {schedulesQueries} from '@/lib/queries/schedules'
 import {
@@ -390,7 +391,7 @@ function HouseholdRow({
             setEditing(false)
           }}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+            if (isEnterKey(e)) (e.target as HTMLInputElement).blur()
             if (e.key === 'Escape') {
               setName(household.name)
               setEditing(false)

@@ -1217,8 +1217,8 @@ function MessageComposePage() {
                       onValueChange={handleTemplateSelect}
                       options={[
                         {value: 'none', label: 'No template'},
-                        ...[...templatesList]
-                          .sort((a, b) => a.name.localeCompare(b.name))
+                        ...templatesList
+                          .toSorted((a, b) => a.name.localeCompare(b.name))
                           .map((t) => ({
                             value: String(t.id),
                             label: t.name,

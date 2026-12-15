@@ -8,6 +8,7 @@ import {InlineSpinner} from '@/components/ui/spinner'
 import {PRAYER_REQUEST_TEMPLATE_WARNING, usePrayerRequest} from '@/hooks/use-prayer-request'
 import {createTemplate, deleteTemplates, updateTemplate} from '@/lib/api'
 import type {Template, TemplateVariable} from '@/lib/api'
+import {isEnterKey} from '@/lib/keyboard'
 import {globalVariablesQueries} from '@/lib/queries/global-variables'
 import {templatesQueries} from '@/lib/queries/templates'
 import {queryKeys} from '@/lib/query-keys'
@@ -458,7 +459,7 @@ function AddVariable({existing, onAdd}: {existing: string[]; onAdd: (v: Template
               aria-label="New variable name"
               placeholder="variableName"
               onKeyDown={(e) => {
-                if (e.key === 'Enter') {
+                if (isEnterKey(e)) {
                   e.preventDefault()
                   void form.handleSubmit()
                 }

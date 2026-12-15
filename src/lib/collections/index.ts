@@ -83,7 +83,7 @@ function makeCollections(queryClient: QueryClient) {
       },
       onUpdate: async ({transaction, collection}) => {
         if (transaction.mutations.some((m) => 'position' in m.changes)) {
-          const order = [...collection.toArray].sort((a, b) => a.position - b.position).map((pin) => pin.id)
+          const order = collection.toArray.toSorted((a, b) => a.position - b.position).map((pin) => pin.id)
           await reorderPins(order)
         }
         await Promise.all(

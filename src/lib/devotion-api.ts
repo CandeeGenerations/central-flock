@@ -1,5 +1,6 @@
 import {
   analyzeBibleVersesFn,
+  applyChainRepairsFn,
   assignPoolPassageFn,
   checkExistingNumbersFn,
   clearUnusedPoolPassagesFn,
@@ -15,6 +16,7 @@ import {
   generatePoolPassagesFn,
   getBackfillCandidatesFn,
   getChainAuditFn,
+  getChainRepairPlanFn,
   getDevotionAuditFn,
   getDevotionById,
   getDevotionMonthsFn,
@@ -228,6 +230,33 @@ export function createBackfillDevotions(
   rows: BackfillRowInput[],
 ): Promise<{created: number[]; failed: {number: number; error: string}[]}> {
   return createBackfillDevotionsFn({data: {rows}})
+}
+
+/** Why a chain fix adds a number: the chain ended at a revisit, a sibling revisit, or a verse match. */
+export type ChainRepairReason = 'root' | 'sibling' | 'verse'
+
+export interface ChainRepair {
+  id: number
+  number: number
+  date: string
+  bibleReference: string | null
+  oldChain: number[]
+  newChain: number[]
+  added: {number: number; date: string; reason: ChainRepairReason}[]
+}
+
+export interface ChainRepairPlan {
+  repairs: ChainRepair[]
+  skipped: {id: number; number: number; date: string; reason: string; choices?: number[]; waitingOn?: number}[]
+}
+
+export function fetchChainRepairPlan(): Promise<ChainRepairPlan> {
+  return getChainRepairPlanFn()
+}
+
+/** Write the chosen chain fixes; `stale`: changed since the plan was made; `blocked`: leaned on a fix that wasn't written. */
+export function applyChainRepairs(repairs: Pick<ChainRepair, 'id' | 'oldChain' | 'newChain'>[]) {
+  return applyChainRepairsFn({data: {repairs}})
 }
 
 export function fixChainRoot(id: number) {

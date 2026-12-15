@@ -226,7 +226,7 @@ export function importParsedDevotions(input: unknown) {
 
   // Scanned sheets rarely print guest numbers, so continue each speaker's
   // sequence. Walk in devotion order so rows in this batch chain off each other.
-  for (const d of [...devotions].sort((a, b) => a.number - b.number)) {
+  for (const d of devotions.toSorted((a, b) => a.number - b.number)) {
     if (d.devotionType === 'guest' && d.guestSpeaker && d.guestNumber == null) {
       d.guestNumber = nextGuestNumber(d.guestSpeaker, d.number, devotions)
     }

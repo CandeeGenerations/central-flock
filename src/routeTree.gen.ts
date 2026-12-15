@@ -38,6 +38,7 @@ import { Route as AppCalendarPrintRouteImport } from './routes/_app/calendar/pri
 import { Route as AppDevotionsIndexRouteImport } from './routes/_app/devotions/index'
 import { Route as AppDevotionsIdRouteImport } from './routes/_app/devotions/$id'
 import { Route as AppDevotionsAuditRouteImport } from './routes/_app/devotions/audit'
+import { Route as AppDevotionsBackfillRouteImport } from './routes/_app/devotions/backfill'
 import { Route as AppDevotionsMissingRouteImport } from './routes/_app/devotions/missing'
 import { Route as AppDevotionsNewRouteImport } from './routes/_app/devotions/new'
 import { Route as AppDevotionsScanRouteImport } from './routes/_app/devotions/scan'
@@ -296,6 +297,11 @@ const AppDevotionsIdRoute = AppDevotionsIdRouteImport.update({
 const AppDevotionsAuditRoute = AppDevotionsAuditRouteImport.update({
   id: '/devotions/audit',
   path: '/devotions/audit',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDevotionsBackfillRoute = AppDevotionsBackfillRouteImport.update({
+  id: '/devotions/backfill',
+  path: '/devotions/backfill',
   getParentRoute: () => AppRoute,
 } as any)
 const AppDevotionsMissingRoute = AppDevotionsMissingRouteImport.update({
@@ -926,6 +932,7 @@ export interface FileRoutesByFullPath {
   '/calendar/print': typeof AppCalendarPrintRoute
   '/devotions/$id': typeof AppDevotionsIdRoute
   '/devotions/audit': typeof AppDevotionsAuditRoute
+  '/devotions/backfill': typeof AppDevotionsBackfillRoute
   '/devotions/missing': typeof AppDevotionsMissingRoute
   '/devotions/new': typeof AppDevotionsNewRoute
   '/devotions/scan': typeof AppDevotionsScanRoute
@@ -1064,6 +1071,7 @@ export interface FileRoutesByTo {
   '/calendar/print': typeof AppCalendarPrintRoute
   '/devotions/$id': typeof AppDevotionsIdRoute
   '/devotions/audit': typeof AppDevotionsAuditRoute
+  '/devotions/backfill': typeof AppDevotionsBackfillRoute
   '/devotions/missing': typeof AppDevotionsMissingRoute
   '/devotions/new': typeof AppDevotionsNewRoute
   '/devotions/scan': typeof AppDevotionsScanRoute
@@ -1205,6 +1213,7 @@ export interface FileRoutesById {
   '/_app/calendar/print': typeof AppCalendarPrintRoute
   '/_app/devotions/$id': typeof AppDevotionsIdRoute
   '/_app/devotions/audit': typeof AppDevotionsAuditRoute
+  '/_app/devotions/backfill': typeof AppDevotionsBackfillRoute
   '/_app/devotions/missing': typeof AppDevotionsMissingRoute
   '/_app/devotions/new': typeof AppDevotionsNewRoute
   '/_app/devotions/scan': typeof AppDevotionsScanRoute
@@ -1348,6 +1357,7 @@ export interface FileRouteTypes {
     | '/calendar/print'
     | '/devotions/$id'
     | '/devotions/audit'
+    | '/devotions/backfill'
     | '/devotions/missing'
     | '/devotions/new'
     | '/devotions/scan'
@@ -1486,6 +1496,7 @@ export interface FileRouteTypes {
     | '/calendar/print'
     | '/devotions/$id'
     | '/devotions/audit'
+    | '/devotions/backfill'
     | '/devotions/missing'
     | '/devotions/new'
     | '/devotions/scan'
@@ -1626,6 +1637,7 @@ export interface FileRouteTypes {
     | '/_app/calendar/print'
     | '/_app/devotions/$id'
     | '/_app/devotions/audit'
+    | '/_app/devotions/backfill'
     | '/_app/devotions/missing'
     | '/_app/devotions/new'
     | '/_app/devotions/scan'
@@ -1968,6 +1980,13 @@ declare module '@tanstack/react-router' {
       path: '/devotions/audit'
       fullPath: '/devotions/audit'
       preLoaderRoute: typeof AppDevotionsAuditRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/devotions/backfill': {
+      id: '/_app/devotions/backfill'
+      path: '/devotions/backfill'
+      fullPath: '/devotions/backfill'
+      preLoaderRoute: typeof AppDevotionsBackfillRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/devotions/missing': {
@@ -2955,6 +2974,7 @@ interface AppRouteChildren {
   AppCalendarPrintRoute: typeof AppCalendarPrintRoute
   AppDevotionsIdRoute: typeof AppDevotionsIdRoute
   AppDevotionsAuditRoute: typeof AppDevotionsAuditRoute
+  AppDevotionsBackfillRoute: typeof AppDevotionsBackfillRoute
   AppDevotionsMissingRoute: typeof AppDevotionsMissingRoute
   AppDevotionsNewRoute: typeof AppDevotionsNewRoute
   AppDevotionsScanRoute: typeof AppDevotionsScanRoute
@@ -3038,6 +3058,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppCalendarPrintRoute: AppCalendarPrintRoute,
   AppDevotionsIdRoute: AppDevotionsIdRoute,
   AppDevotionsAuditRoute: AppDevotionsAuditRoute,
+  AppDevotionsBackfillRoute: AppDevotionsBackfillRoute,
   AppDevotionsMissingRoute: AppDevotionsMissingRoute,
   AppDevotionsNewRoute: AppDevotionsNewRoute,
   AppDevotionsScanRoute: AppDevotionsScanRoute,

@@ -6,7 +6,7 @@ import {afterAll, beforeAll, describe, expect, it} from 'vitest'
 import {db, schema} from '../db/index.js'
 import {AI_MODELS, AI_MODEL_KEYS, effortConfig} from '../lib/ai-models.js'
 import {type AiResponseInfo, createMessage, onAiResponse} from '../lib/anthropic-client.js'
-import {findBibleVerses} from '../services/bible-verses.js'
+import {findBibleVerses, suggestDevotionReference} from '../services/bible-verses.js'
 import {generateDevotionPassage} from '../services/devotion-generation.js'
 import {parseDevotionImage} from '../services/devotion-ocr.js'
 import {generateHashtags} from '../services/gwendolyn-hashtags.js'
@@ -128,6 +128,16 @@ describe('features', () => {
     const result = await tracked(() => findBibleVerses(transcript))
     expect(result).toMatch(/John\s+3/)
     expect(result).toMatch(/Romans\s+8/)
+  })
+
+  it('devotion backfill reference', async () => {
+    const transcript = [
+      '[0:05] Good morning. Our verse today is Psalm 23 verse 1.',
+      '[0:12] The Lord is my shepherd; I shall not want.',
+      '[1:40] He is a good shepherd to every one of His sheep.',
+    ].join('\n')
+    const result = await tracked(() => suggestDevotionReference(transcript))
+    expect(result.reference).toMatch(/Psalm\s+23/)
   })
 
   it('devotion passage generation', async () => {

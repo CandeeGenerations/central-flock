@@ -56,6 +56,7 @@ export function buildNavigationActions(): SearchItem[] {
     nav('/', 'Home', LayoutDashboard, ['dashboard', 'start']),
     nav('/devotions/scan', 'Devotion Scan', ScanLine, ['scan', 'ocr', 'sheet', 'import']),
     nav('/devotions/missing', 'Devotion Missing', SearchX, ['missing', 'gaps', 'incomplete']),
+    nav('/devotions/backfill', 'Devotion Backfill', SearchX, ['backfill', 'missing', 'youtube']),
     nav('/music/hymns', 'Hymn Prep', Music, ['hymn', 'prep', 'song service']),
     nav('/sermons/research', 'Sermon Research', Sparkles, ['research']),
     nav('/import', 'Import CSV', Upload, ['upload']),

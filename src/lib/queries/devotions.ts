@@ -1,5 +1,6 @@
 import {
   checkDevotionSwap,
+  fetchBackfillCandidates,
   fetchChainAudit,
   fetchDevotion,
   fetchDevotionAudit,
@@ -120,6 +121,13 @@ export const devotionsQueries = {
     queryOptions({
       queryKey: queryKeys.devotionAudit,
       queryFn: fetchDevotionAudit,
+    }),
+
+  /** The audit's missing numbers, with what later revisits say about each (the Backfill page). */
+  backfill: () =>
+    queryOptions({
+      queryKey: queryKeys.devotionBackfill,
+      queryFn: fetchBackfillCandidates,
     }),
 
   /** The devotions a revisit's chain references, by number. */

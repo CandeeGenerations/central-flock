@@ -526,9 +526,6 @@ function daysBetween(later: string, earlier: string): number {
   return Math.round((Date.parse(later + 'T12:00:00Z') - Date.parse(earlier + 'T12:00:00Z')) / 86_400_000)
 }
 
-/** A guest re-air usually airs a year after the last time: this window, in days. */
-export const GUEST_REAIR_WINDOW = {min: 330, max: 400}
-
 export type GuestReairIssueType = 'not-found' | 'not-same-speaker' | 'out-of-order' | 'root-is-reair' | 'verse-mismatch'
 
 type GuestAuditRow = Pick<
@@ -550,7 +547,7 @@ const sameVerses = (a: Set<string>, b: Set<string>) => a.size > 0 && a.size === 
 /**
  * Guest re-airs whose chain is wrong (`guestReairIssues`), and unlinked guest devotionals that look
  * like a re-air of an earlier one by the same speaker (`possibleGuestReairs`): a subcode naming it
- * ("#981"), or the same verses about a year later. Numbers in `chainIgnores` are never suggested.
+ * ("#981"), or the same verses aired earlier. Numbers in `chainIgnores` are never suggested.
  */
 export function auditGuestReairs(all: GuestAuditRow[]) {
   const byNum = new Map(all.map((d) => [d.number, d]))
@@ -618,7 +615,8 @@ export function auditGuestReairs(all: GuestAuditRow[]) {
     guestSpeaker: string | null
     guestNumber: number | null
     bibleReference: string | null
-    reason: 'subcode' | 'verse-year'
+    reason: 'subcode' | 'same-verse'
+    daysLater: number
     candidate: {id: number; number: number; date: string; guestNumber: number | null; bibleReference: string | null}
     proposedChain: number[]
   }[] = []
@@ -630,23 +628,20 @@ export function auditGuestReairs(all: GuestAuditRow[]) {
       c.devotionType === 'guest' &&
       c.guestSpeaker === d.guestSpeaker &&
       c.number !== d.number &&
-      c.date < d.date &&
+      (c.date < d.date || (c.date === d.date && c.number < d.number)) &&
       !ignored.has(c.number)
 
     let candidate: GuestAuditRow | undefined
-    let reason: 'subcode' | 'verse-year' = 'subcode'
+    let reason: 'subcode' | 'same-verse' = 'subcode'
     const named = d.subcode?.trim().match(/^#(\d+)$/)
     if (named && usable(byNum.get(Number(named[1])))) candidate = byNum.get(Number(named[1]))
     if (!candidate && d.bibleReference) {
       const mine = verseKeysOf(d.bibleReference)
+      // The nearest earlier airing of the same verses, however long ago.
       candidate = guests
         .filter((c) => usable(c) && !!c.bibleReference && sameVerses(mine, verseKeysOf(c.bibleReference)))
-        .filter((c) => {
-          const gap = daysBetween(d.date, c.date)
-          return gap >= GUEST_REAIR_WINDOW.min && gap <= GUEST_REAIR_WINDOW.max
-        })
         .at(-1)
-      reason = 'verse-year'
+      reason = 'same-verse'
     }
     if (!candidate) continue
     possibleGuestReairs.push({
@@ -657,6 +652,7 @@ export function auditGuestReairs(all: GuestAuditRow[]) {
       guestNumber: d.guestNumber,
       bibleReference: d.bibleReference,
       reason,
+      daysLater: daysBetween(d.date, candidate.date),
       candidate: {
         id: candidate.id,
         number: candidate.number,

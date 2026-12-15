@@ -323,7 +323,7 @@ const possibleReairColumns = reairColumn.columns([
     cell: ({row}) =>
       row.original.reason === 'subcode'
         ? `Subcode names #${row.original.candidate.number}`
-        : 'Same verse, a year later',
+        : `Same verse, ${row.original.daysLater} day${row.original.daysLater === 1 ? '' : 's'} later`,
   }),
   reairColumn.display({
     id: 'actions',

@@ -298,26 +298,28 @@ describe('auditGuestReairs', () => {
     }
   }
 
-  it('suggests the same verse by the same speaker about a year later, with its earlier airings', () => {
+  it('suggests the nearest earlier airing of the same verse by the same speaker, with its chain', () => {
     const first = guest(1, '2023-01-10', 'Ed')
     const second = guest(2, '2024-01-08', 'Ed', {referencedDevotions: '[1]'})
     const third = guest(3, '2025-01-12', 'Ed')
     const {possibleGuestReairs, guestReairIssues} = auditGuestReairs([first, second, third])
     expect(guestReairIssues).toEqual([])
     expect(possibleGuestReairs.map((p) => [p.number, p.candidate.number, p.reason, p.proposedChain])).toEqual([
-      [3, 2, 'verse-year', [2, 1]],
+      [3, 2, 'same-verse', [2, 1]],
     ])
   })
 
-  it('needs the same speaker, the same verses and the yearly window', () => {
+  it('needs the same speaker and the same verses, at any gap', () => {
     const rows = [
       guest(1, '2023-01-10', 'Ed'),
       guest(2, '2024-01-10', 'Gabe'), // another speaker
       guest(3, '2024-01-11', 'Ed', {bibleReference: 'Psalm 46:1-2'}), // more verses
-      guest(4, '2023-06-01', 'Ed'), // too soon after #1
       {...row(5, '2022-01-10', 'original'), guestSpeaker: null, guestNumber: null, subcode: null},
     ]
     expect(auditGuestReairs(rows).possibleGuestReairs).toEqual([])
+    const soon = guest(4, '2023-01-12', 'Ed')
+    const found = auditGuestReairs([...rows, soon]).possibleGuestReairs
+    expect(found.map((p) => [p.number, p.candidate.number, p.daysLater])).toEqual([[4, 1, 2]])
   })
 
   it('follows a subcode naming the earlier airing, and leaves out dismissed ones', () => {

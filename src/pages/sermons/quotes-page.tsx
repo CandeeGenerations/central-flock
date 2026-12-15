@@ -8,6 +8,7 @@ import {SearchableSelect} from '@/components/ui/searchable-select'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {usePersistedState} from '@/hooks/use-persisted-state'
+import {SERVER_PAGE_SIZE_OPTIONS, useTablePaging} from '@/hooks/use-table-paging'
 import {quotesQueries} from '@/lib/queries/quotes'
 import type {Quote} from '@/lib/quotes-api'
 import {useDebouncedValue} from '@tanstack/react-pacer'
@@ -102,8 +103,7 @@ export function QuotesPage() {
   const [search, setSearch] = useState('')
   const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const [authorFilter, setAuthorFilter] = useState('')
-  const [page, setPage] = useState(1)
-  const [pageSize] = useState(20)
+  const {page, setPage, pageSize, paging} = useTablePaging('quotes', 20, SERVER_PAGE_SIZE_OPTIONS)
   const [sortField, setSortField] = usePersistedState<'capturedAt' | 'createdAt'>('quotes.sort', 'capturedAt')
   const [sortDir, setSortDir] = usePersistedState<'asc' | 'desc'>('quotes.dir', 'desc')
 
@@ -193,7 +193,7 @@ export function QuotesPage() {
             sort={tableSort}
             onSortChange={onSortChange}
             manualSorting
-            paging={{page, onPageChange: setPage, pageSize, total: data?.total ?? 0, noun: 'quotes'}}
+            paging={{...paging, total: data?.total ?? 0, noun: 'quotes'}}
             onRowClick={(q) => navigate({to: '/sermons/quotes/$id', params: {id: String(q.id)}})}
             emptyMessage={
               hasFilters ? (

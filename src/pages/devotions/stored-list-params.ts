@@ -18,6 +18,7 @@ export function storedDevotionListFilters(): DevotionListFilters {
     flagged: readPersistedState('devotions.flaggedFilter', 'all'),
     months: readPersistedState<string[]>('devotions.monthFilters', []),
     page: readPersistedState('devotions.page', 1),
+    pageSize: readPersistedState<number>('devotions.size', 50),
     sort: readPersistedState<'date' | 'number'>('devotions.sort', 'date'),
     sortDir: readPersistedState<'asc' | 'desc'>('devotions.sortDir', 'desc'),
   }

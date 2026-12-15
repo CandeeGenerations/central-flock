@@ -23,9 +23,11 @@ with Phase 6 of [plans/tanstack-migration.md](../../plans/tanstack-migration.md)
   numbers and ISO dates, `alphanumeric`, `datetime`). The page owns the sort as one `TableSort`
   (`{id, desc}` or `null`) and persists it: `usePersistedState<TableSort>('groups.sort', {id: 'name',
 desc: false})`, then `sort` / `onSortChange`. `allowUnsorted` adds a third click that clears it.
-- **Paging:** `paging={{page, onPageChange, pageSize, noun}}`, with `page` 1-based and persisted like
-  before. `sizeOptions` + `onPageSizeChange` add the size picker. A page past the end shows the last
-  page.
+- **Paging:** every paged list offers the page-size picker and remembers its page and size in this browser.
+  `useTablePaging(key, defaultSize)` (`src/hooks/use-table-paging.ts`) holds both; spread its `paging`
+  and add the noun: `paging={{...paging, noun: 'groups'}}`. A page past the end shows the last page.
+- **Server-side paging:** pass `SERVER_PAGE_SIZE_OPTIONS` (no "All"; the routes cap pageSize at 100), send
+  the hook's `pageSize` with the query, and have the route loader read the same `<key>.size`.
 - **Server-side lists** (People): pass the page's rows as `data`, the full count as `paging.total`, and
   `manualSorting`; the query key carries the sort and page.
 - **Search and filters stay with the page.** It filters the rows and passes what matches.
@@ -44,6 +46,8 @@ desc: false})`, then `sort` / `onSortChange`. `allowUnsorted` adds a third click
 
 ## Don't
 
+- Hand a `DataTable` a `paging` object without the size picker. Lint fails it
+  (`central-flock-tables/paging-size-picker`); spread `useTablePaging`'s `paging`.
 - Import `@/components/ui/table` in a page. Lint fails it (`central-flock-tables/use-data-table`,
   `lint/table-rules.js`). The one exception is a grid that isn't a list, like the Sunday School quarter
   grid (`stats-page.tsx`: grouped headers and a four-cell editor per department). It disables the rule on

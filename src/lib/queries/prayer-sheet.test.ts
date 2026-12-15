@@ -14,8 +14,14 @@ describe('prayerSheetQueries', () => {
   })
 
   it('keep the list page key and normalise missing filters', () => {
-    expect(prayerSheetQueries.editions().queryKey).toEqual(['prayerSheetEditions', 1, 0, ''])
-    expect(prayerSheetQueries.editions({page: 2, year: 2026}).queryKey).toEqual(['prayerSheetEditions', 2, 2026, ''])
+    expect(prayerSheetQueries.editions().queryKey).toEqual(['prayerSheetEditions', 1, 0, '', 25])
+    expect(prayerSheetQueries.editions({page: 2, year: 2026}).queryKey).toEqual([
+      'prayerSheetEditions',
+      2,
+      2026,
+      '',
+      25,
+    ])
   })
 
   it('keep every editions page and the palette index under prayerSheetEditionsAll', () => {

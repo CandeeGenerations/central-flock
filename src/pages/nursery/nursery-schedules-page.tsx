@@ -9,6 +9,7 @@ import {Label} from '@/components/ui/label'
 import {SearchInput} from '@/components/ui/search-input'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
+import {useTablePaging} from '@/hooks/use-table-paging'
 import type {NurserySchedule} from '@/lib/nursery-api'
 import {deleteNurserySchedule, generateNurserySchedule} from '@/lib/nursery-api'
 import {nurseryKeys} from '@/lib/nursery-query-keys'
@@ -35,8 +36,6 @@ const MONTH_NAMES = [
   'December',
 ]
 
-const PAGE_SIZE = 25
-
 const routeApi = getRouteApi('/_app/nursery/')
 
 function getDefaultMonth(): {month: number; year: number} {
@@ -51,7 +50,7 @@ export function NurserySchedulesPage() {
   const [deleteTarget, setDeleteTarget] = useState<NurserySchedule | null>(null)
   const [search, setSearch] = useState('')
   const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
-  const [page, setPage] = useState(1)
+  const {setPage, paging} = useTablePaging('nursery-schedules', 25)
   const [generateOpenManual, setGenerateOpenManual] = useState(false)
   // The command palette lands here with ?new=1; derived so the dialog opens on the first render.
   const wantsNew = routeApi.useSearch().new === 1
@@ -183,7 +182,7 @@ export function NurserySchedulesPage() {
         </CardContent>
         <DataTable
           containerClassName="overflow-x-auto border-t"
-          paging={{page: page, onPageChange: setPage, pageSize: PAGE_SIZE, noun: 'schedules'}}
+          paging={{...paging, noun: 'schedules'}}
           data={filtered}
           columns={columns}
           getRowId={(schedule) => String(schedule.id)}

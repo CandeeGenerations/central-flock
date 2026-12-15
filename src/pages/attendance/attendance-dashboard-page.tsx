@@ -6,6 +6,7 @@ import {type DateRange, DateRangePicker} from '@/components/ui/date-range-picker
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Label} from '@/components/ui/label'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
+import {useTablePaging} from '@/hooks/use-table-paging'
 import {type Metric, type RecordEdit, type ServiceRecordRow, updateRecord} from '@/lib/attendance-api'
 import {linreg} from '@/lib/chart-math'
 import {formatDate} from '@/lib/date'
@@ -274,14 +275,12 @@ function Tile({label, value, sub}: {label: string; value: number | undefined; su
   )
 }
 
-const RECORDS_PAGE_SIZE = 25
-
 function RecordsTable({serviceTimeId, from, to}: {serviceTimeId: number | null; from: string; to: string}) {
   const qc = useQueryClient()
   const {data: records} = useQuery(attendanceQueries.records(serviceTimeId, from, to))
   const [editing, setEditing] = useState<ServiceRecordRow | null>(null)
   const [historyRecord, setHistoryRecord] = useState<ServiceRecordRow | null>(null)
-  const [page, setPage] = useState(1)
+  const {setPage, paging} = useTablePaging('attendance-dashboard', 25)
 
   // A range change can leave the table on a page that no longer exists.
   const [lastRange, setLastRange] = useState(`${serviceTimeId}|${from}|${to}`)
@@ -389,7 +388,7 @@ function RecordsTable({serviceTimeId, from, to}: {serviceTimeId: number | null; 
       </CardHeader>
       <DataTable
         containerClassName="overflow-x-auto border-t"
-        paging={{page: page, onPageChange: setPage, pageSize: RECORDS_PAGE_SIZE, noun: 'records'}}
+        paging={{...paging, noun: 'records'}}
         data={all}
         columns={columns}
         getRowId={(r) => String(r.id)}

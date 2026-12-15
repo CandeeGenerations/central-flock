@@ -106,6 +106,7 @@
         ],
         "central-flock-tables/use-data-table": "error",
         "central-flock-tables/no-raw-table": "error",
+        "central-flock-tables/paging-size-picker": "error",
         "central-flock-ui/use-date-picker": "error",
         "central-flock-ui/use-time-picker": "error",
         "central-flock-ui/use-file-picker": "error",
@@ -146,6 +147,7 @@
       "rules": {
         "central-flock-tables/use-data-table": "off",
         "central-flock-tables/no-raw-table": "off",
+        "central-flock-tables/paging-size-picker": "off",
         "central-flock-ui/use-date-picker": "off",
         "central-flock-ui/use-time-picker": "off",
         "central-flock-ui/use-file-picker": "off",

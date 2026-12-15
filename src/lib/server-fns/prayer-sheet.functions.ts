@@ -26,7 +26,7 @@ async function idWithBody(data: unknown) {
 
 /** GET /api/prayer-sheet/editions?page=&year=&search=. */
 export const getPrayerSheetEditionsFn = createServerFn({method: 'GET'})
-  .validator(async (data: {page?: string; year?: string; search?: string}) => {
+  .validator(async (data: {page?: string; pageSize?: string; year?: string; search?: string}) => {
     const {queryInput} = await import('../../../server/start/server-fn-input')
     return queryInput(data)
   })

@@ -10,6 +10,7 @@ import {Label} from '@/components/ui/label'
 import {SearchInput} from '@/components/ui/search-input'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
+import {useTablePaging} from '@/hooks/use-table-paging'
 import {workersNotesQueries} from '@/lib/queries/workers-notes'
 import {
   type WorkersNotesEditionSummary,
@@ -24,8 +25,6 @@ import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {Plus, Trash2} from 'lucide-react'
 import {useState} from 'react'
 import {toast} from 'sonner'
-
-const PAGE_SIZE = 25
 
 const TERM_OPTIONS: {value: WorkersNotesTerm; label: string}[] = [
   {value: 1, label: 'January – April'},
@@ -52,7 +51,7 @@ export function WorkersNotesListPage() {
   const [startOverride, setStartOverride] = useState('')
   const [search, setSearch] = useState('')
   const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
-  const [page, setPage] = useState(1)
+  const {setPage, paging} = useTablePaging('workers-notes-list', 25)
   const [deleteTarget, setDeleteTarget] = useState<WorkersNotesEditionSummary | null>(null)
 
   const {data: editions, isLoading} = useQuery(workersNotesQueries.list())
@@ -178,7 +177,7 @@ export function WorkersNotesListPage() {
         </CardContent>
         <DataTable
           containerClassName="overflow-x-auto border-t"
-          paging={{page: page, onPageChange: setPage, pageSize: PAGE_SIZE, noun: 'editions'}}
+          paging={{...paging, noun: 'editions'}}
           data={filtered}
           columns={columns}
           getRowId={(e) => String(e.id)}

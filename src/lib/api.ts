@@ -1429,9 +1429,10 @@ export interface PrayerSheetMinistryItem {
   sortOrder: number
 }
 
-export function fetchPrayerSheetEditions(params?: {page?: number; year?: number; search?: string}) {
+export function fetchPrayerSheetEditions(params?: {page?: number; pageSize?: number; year?: number; search?: string}) {
   const q = new URLSearchParams()
   if (params?.page) q.set('page', String(params.page))
+  if (params?.pageSize) q.set('pageSize', String(params.pageSize))
   if (params?.year) q.set('year', String(params.year))
   if (params?.search) q.set('search', params.search)
   return getPrayerSheetEditionsFn({data: Object.fromEntries(q)})

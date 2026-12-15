@@ -39,5 +39,30 @@ export default {
         }
       },
     },
+    // Every paged list offers the page-size picker and remembers its page (Tyler, Dec 2026). useTablePaging
+    // (src/hooks/use-table-paging.ts) gives both: spread its `paging` into DataTable's paging prop.
+    'paging-size-picker': {
+      create(context) {
+        return {
+          JSXAttribute(node) {
+            if (node.name.type !== 'JSXIdentifier' || node.name.name !== 'paging') return
+            const owner = node.parent
+            if (!owner || owner.name?.type !== 'JSXIdentifier' || owner.name.name !== 'DataTable') return
+            const value = node.value?.type === 'JSXExpressionContainer' ? node.value.expression : null
+            if (!value || value.type !== 'ObjectExpression') return
+            const ok = value.properties.some(
+              (p) =>
+                p.type === 'SpreadElement' ||
+                (p.type === 'Property' && p.key.type === 'Identifier' && p.key.name === 'sizeOptions'),
+            )
+            if (!ok)
+              context.report({
+                node,
+                message: `A paged DataTable offers the page-size picker and remembers its page: spread useTablePaging's paging (src/hooks/use-table-paging.ts). ${SEE}`,
+              })
+          },
+        }
+      },
+    },
   },
 }

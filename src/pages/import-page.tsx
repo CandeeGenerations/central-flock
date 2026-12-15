@@ -4,12 +4,13 @@ import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
+import {useFilePicker} from '@/components/ui/file-picker'
 import {Label} from '@/components/ui/label'
 import {type ImportPreview, executeImport, previewImport} from '@/lib/api'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQueryClient} from '@tanstack/react-query'
 import {CheckCircle, FileText, Upload} from 'lucide-react'
-import {useRef, useState} from 'react'
+import {useState} from 'react'
 import {toast} from 'sonner'
 
 type PreviewPerson = ImportPreview['people'][number]
@@ -53,7 +54,6 @@ const previewColumns = column.columns([
 
 export function ImportPage() {
   const queryClient = useQueryClient()
-  const fileRef = useRef<HTMLInputElement>(null)
   const [preview, setPreview] = useState<ImportPreview | null>(null)
   const [skipDuplicates, setSkipDuplicates] = useState(true)
   const [importResult, setImportResult] = useState<{
@@ -87,16 +87,17 @@ export function ImportPage() {
     onError: (err: Error) => toast.error(err.message),
   })
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    const reader = new FileReader()
-    reader.onload = (ev) => {
-      const csvData = ev.target?.result as string
-      previewMutation.mutate(csvData)
-    }
-    reader.readAsText(file)
-  }
+  const csvPicker = useFilePicker({
+    accept: '.csv',
+    onFiles: ([file]) => {
+      const reader = new FileReader()
+      reader.onload = (ev) => {
+        const csvData = ev.target?.result as string
+        previewMutation.mutate(csvData)
+      }
+      reader.readAsText(file)
+    },
+  })
 
   return (
     <div className="p-4 md:p-6 space-y-6">
@@ -107,7 +108,7 @@ export function ImportPage() {
         <CardContent className="pt-6">
           <div
             className="border-2 border-dashed rounded-lg p-8 text-center cursor-pointer hover:border-primary/50 transition-colors"
-            onClick={() => fileRef.current?.click()}
+            onClick={csvPicker.open}
           >
             <Upload className="h-10 w-10 mx-auto mb-3 text-muted-foreground" />
             <p className="text-sm text-muted-foreground">Click to upload a CSV file</p>
@@ -115,7 +116,7 @@ export function ImportPage() {
               Expected columns: Phone Number, First Name, Last Name, Groups, Status
             </p>
           </div>
-          <input ref={fileRef} type="file" accept=".csv" className="hidden" onChange={handleFileChange} />
+          {csvPicker.input}
         </CardContent>
       </Card>
 

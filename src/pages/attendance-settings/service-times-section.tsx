@@ -281,7 +281,7 @@ function ServiceTimeForm({initial, pending, onClose, onSave}: React.ComponentPro
             />
           )}
         </form.AppField>
-        <form.AppField name="time">{(f) => <f.TextField id="st-time" label="Time" type="time" />}</form.AppField>
+        <form.AppField name="time">{(f) => <f.TimeField id="st-time" label="Time" />}</form.AppField>
       </div>
       <DialogFooter className="mt-4">
         <Button type="button" variant="outline" onClick={onClose}>

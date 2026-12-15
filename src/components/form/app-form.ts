@@ -10,6 +10,7 @@ import {
   SubmitButton,
   TextField,
   TextareaField,
+  TimeField,
 } from './fields'
 import {fieldContext, formContext} from './form-context'
 
@@ -28,6 +29,7 @@ export const {useAppForm, withForm} = createFormHook({
     MultiSelectField,
     DateField,
     DateTimeField,
+    TimeField,
     PersonField,
     CheckboxField,
   },

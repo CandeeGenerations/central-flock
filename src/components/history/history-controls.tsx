@@ -165,14 +165,16 @@ function HistoryRow({
           {isCurrent && ' · current'}
         </span>
         {!entry.undone && !isCurrent && (
-          <button
+          <Button
+            variant="link"
+            size="inline"
             type="button"
-            className="underline hover:text-foreground disabled:opacity-50"
+            className="underline hover:text-foreground disabled:opacity-50 text-inherit"
             disabled={disabled}
             onClick={onRestore}
           >
             Restore to here
-          </button>
+          </Button>
         )}
       </div>
     </div>

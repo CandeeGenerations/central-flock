@@ -680,13 +680,15 @@ function CalendarPrintEditor({year, month, page, events, scheduleItems, dayOverr
                     className="flex-1 font-mono text-xs"
                   />
                   {themeColor && (
-                    <button
+                    <Button
+                      variant="link"
+                      size="inline"
                       type="button"
                       onClick={() => setThemeColor('')}
                       className="text-xs text-muted-foreground underline hover:text-foreground"
                     >
                       Reset
-                    </button>
+                    </Button>
                   )}
                 </div>
                 <div className="flex flex-wrap gap-1.5 pt-1">
@@ -777,16 +779,24 @@ function CalendarPrintEditor({year, month, page, events, scheduleItems, dayOverr
                     {isOverriding ? 'Custom (this month)' : 'Using default'}
                   </span>
                 </span>
-                <button type="button" className="underline hover:text-foreground" onClick={() => setOverrideOpen(true)}>
-                  {isOverriding ? 'Edit override' : 'Override for this month'}
-                </button>
-                <button
+                <Button
+                  variant="link"
+                  size="inline"
                   type="button"
-                  className="underline hover:text-foreground"
+                  className="underline hover:text-foreground text-inherit"
+                  onClick={() => setOverrideOpen(true)}
+                >
+                  {isOverriding ? 'Edit override' : 'Override for this month'}
+                </Button>
+                <Button
+                  variant="link"
+                  size="inline"
+                  type="button"
+                  className="underline hover:text-foreground text-inherit"
                   onClick={() => setDefaultScheduleOpen(true)}
                 >
                   Edit default
-                </button>
+                </Button>
               </div>
               <label className="flex items-center gap-2 text-sm cursor-pointer">
                 <Checkbox

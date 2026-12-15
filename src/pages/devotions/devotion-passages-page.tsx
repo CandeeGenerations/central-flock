@@ -272,13 +272,18 @@ function RecordedToggle({passage}: {passage: PoolPassage}) {
 function AssignedDevotion({devotion}: {devotion: NonNullable<PoolPassage['assignedDevotion']>}) {
   const navigate = useNavigate()
   return (
-    <button
-      className="text-left text-primary hover:underline cursor-pointer truncate max-w-full"
+    <Button
+      variant="link"
+      size="inline"
+      type="button"
+      className="max-w-full justify-start text-left"
       onClick={() => navigate({to: '/devotions/$id', params: {id: String(devotion.id)}})}
     >
-      #{devotion.number}
-      {devotion.title ? ` · ${devotion.title}` : ''}
-    </button>
+      <span className="truncate">
+        #{devotion.number}
+        {devotion.title ? ` · ${devotion.title}` : ''}
+      </span>
+    </Button>
   )
 }
 

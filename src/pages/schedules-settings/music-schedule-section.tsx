@@ -1,6 +1,7 @@
 import {useAppForm} from '@/components/form/app-form'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
+import {FilePickerButton} from '@/components/ui/file-picker'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
@@ -12,7 +13,6 @@ import {schedulesKeys, uploadSchedulesLogo} from '@/lib/schedules-api'
 import {useSelector} from '@tanstack/react-form'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {ImagePlus, Trash2} from 'lucide-react'
-import {useRef} from 'react'
 import {toast} from 'sonner'
 
 import {TypeDefaultsCard, saveType} from './shared'
@@ -30,7 +30,6 @@ export function MusicScheduleSettingsSection() {
   // Time refreshes these headings.
   const {active} = useServiceTimes()
 
-  const graphicInputRef = useRef<HTMLInputElement>(null)
   const uploadGraphic = useMutation({
     mutationFn: (imageData: string) => uploadSchedulesLogo(imageData, 'music_footer'),
     onSuccess: () => {
@@ -107,29 +106,20 @@ export function MusicScheduleSettingsSection() {
                 </Button>
               </div>
             ) : null}
-            <input
-              ref={graphicInputRef}
-              type="file"
+            <FilePickerButton
               accept="image/*"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0]
-                if (!file) return
+              onFiles={([file]) => {
                 const reader = new FileReader()
                 reader.onload = () => uploadGraphic.mutate(reader.result as string)
                 reader.readAsDataURL(file)
-                e.target.value = ''
               }}
-            />
-            <Button
               size="sm"
               variant="outline"
               disabled={uploadGraphic.isPending}
-              onClick={() => graphicInputRef.current?.click()}
             >
               <ImagePlus className="mr-2 h-4 w-4" />
               {settings.musicSchedule.footerImagePath ? 'Replace graphic' : 'Upload graphic'}
-            </Button>
+            </FilePickerButton>
           </div>
         </CardContent>
       </Card>

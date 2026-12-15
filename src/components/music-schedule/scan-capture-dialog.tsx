@@ -1,6 +1,7 @@
 import {AIProgress} from '@/components/ai-progress'
 import {Button} from '@/components/ui/button'
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
+import {useFilePicker} from '@/components/ui/file-picker'
 import {useProgressOperation} from '@/hooks/use-sse'
 import {createMusicScan, musicScanKeys, photoToDataUrl} from '@/lib/music-scan-api'
 import type {ScanSummary} from '@/lib/music-scan-types'
@@ -8,7 +9,7 @@ import {weekLabel} from '@/lib/music-schedule-core'
 import {useQueryClient} from '@tanstack/react-query'
 import {useNavigate} from '@tanstack/react-router'
 import {Plus, Upload, X} from 'lucide-react'
-import {useRef, useState} from 'react'
+import {useState} from 'react'
 import {toast} from 'sonner'
 
 const STAGES = [
@@ -29,7 +30,6 @@ const MAX_PHOTOS = 3
 export function ScanCaptureDialog({open, onOpenChange}: {open: boolean; onOpenChange: (open: boolean) => void}) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const inputRef = useRef<HTMLInputElement>(null)
   const [photos, setPhotos] = useState<string[]>([])
   const [dragging, setDragging] = useState(false)
   const [done, setDone] = useState<{id: number; weekStart: string | null; summary: ScanSummary} | null>(null)
@@ -40,7 +40,7 @@ export function ScanCaptureDialog({open, onOpenChange}: {open: boolean; onOpenCh
     setDone(null)
   }
 
-  const addFiles = async (files: FileList | null) => {
+  const addFiles = async (files: FileList | File[] | null) => {
     if (!files?.length) return
     try {
       const urls = await Promise.all([...files].map((f) => photoToDataUrl(f)))
@@ -49,6 +49,8 @@ export function ScanCaptureDialog({open, onOpenChange}: {open: boolean; onOpenCh
       toast.error('Could not read that photo')
     }
   }
+
+  const photoPicker = useFilePicker({accept: 'image/*', multiple: true, onFiles: (files) => void addFiles(files)})
 
   const scan = async () => {
     try {
@@ -78,17 +80,7 @@ export function ScanCaptureDialog({open, onOpenChange}: {open: boolean; onOpenCh
           </DialogDescription>
         </DialogHeader>
 
-        <input
-          ref={inputRef}
-          type="file"
-          accept="image/*"
-          multiple
-          className="hidden"
-          onChange={(e) => {
-            void addFiles(e.target.files)
-            e.target.value = ''
-          }}
-        />
+        {photoPicker.input}
 
         {done ? (
           <div className="space-y-2 rounded border p-3">
@@ -139,7 +131,7 @@ export function ScanCaptureDialog({open, onOpenChange}: {open: boolean; onOpenCh
                     <button
                       type="button"
                       disabled={state.isRunning}
-                      onClick={() => inputRef.current?.click()}
+                      onClick={photoPicker.open}
                       className="text-muted-foreground hover:bg-muted flex aspect-[3/4] flex-col items-center justify-center gap-1 rounded border text-sm"
                     >
                       <Plus className="h-5 w-5" />
@@ -151,7 +143,7 @@ export function ScanCaptureDialog({open, onOpenChange}: {open: boolean; onOpenCh
                 <button
                   type="button"
                   disabled={state.isRunning}
-                  onClick={() => inputRef.current?.click()}
+                  onClick={photoPicker.open}
                   className="w-full cursor-pointer space-y-2 py-8"
                 >
                   <Upload className="text-muted-foreground mx-auto h-8 w-8" />

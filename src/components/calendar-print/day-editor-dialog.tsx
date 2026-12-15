@@ -279,20 +279,24 @@ function DayEditorBody({
                   {picked.size} of {eligibleItems.length} selected — {overflowTone.text}
                 </span>
                 <div className="flex gap-3">
-                  <button
+                  <Button
+                    variant="link"
+                    size="inline"
                     type="button"
                     className="underline text-muted-foreground hover:text-foreground"
                     onClick={resetToDefault}
                   >
                     Reset to default
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="link"
+                    size="inline"
                     type="button"
                     className="underline text-muted-foreground hover:text-foreground"
                     onClick={clearAll}
                   >
                     Clear
-                  </button>
+                  </Button>
                 </div>
               </div>
               {picked.size === 0 && (

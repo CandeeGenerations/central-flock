@@ -41,7 +41,8 @@ export async function createMessage(label: string, params: Anthropic.MessageCrea
 3. Add the file to the `no-restricted-globals` allow-list in `.oxlintrc.json`, with the reason.
 4. Add a row to the table above.
 
-Public, read-only fetches (YouTube oEmbed in `services/youtube-extract.ts`, the Canva preview and
+Public, read-only fetches (YouTube oEmbed in `services/youtube-extract.ts`, the channel search and
+watch pages in `lib/youtube-public.ts`, the Canva preview and
 export downloads in `services/events-story/run.ts`) are allowed in a sandbox, since they only read.
 Revisit if one ever writes.
 
@@ -49,7 +50,7 @@ Revisit if one ever writes.
 
 - **Call `fetch` directly in `server/`.** Lint fails outside the approved files:
   `mac-bridge.ts`, `notify-me.ts`, `services/settings.ts` (the webhook test button, which checks
-  `isSandbox()` itself), `youtube-extract.ts`, `events-story/run.ts`, and tests.
+  `isSandbox()` itself), `youtube-extract.ts`, `youtube-public.ts`, `events-story/run.ts`, and tests.
 - Import `services/applescript.ts` or `services/calendar.ts` from a feature. They only work on the
   Mac; go through `mac-bridge.ts`.
 - Check `isSandbox()` in a feature to skip an outbound call. Put the check in the client so the

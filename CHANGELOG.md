@@ -4,6 +4,18 @@ Each release lists the `feat`, `fix`, `perf` and `revert` commits that reached `
 before. The Release workflow (`.github/workflows/release.yaml`) writes these entries; see
 RUNBOOK.md → Releasing.
 
+## [1.9.0](https://github.com/CandeeGenerations/central-flock/compare/v1.8.1...v1.9.0) (2026-12-15)
+
+### Features
+
+* fix revisit chains in bulk from the devotion audit ([#186](https://github.com/CandeeGenerations/central-flock/issues/186)) ([1b8cb4f](https://github.com/CandeeGenerations/central-flock/commit/1b8cb4fff05d90ea6650bf4728d6c838cab055fd))
+* flapping flock for every loading indicator ([#185](https://github.com/CandeeGenerations/central-flock/issues/185)) ([dc497cb](https://github.com/CandeeGenerations/central-flock/commit/dc497cbfc6b1f6375e839aafc454259e8d4eaab9))
+
+### Bug Fixes
+
+* modernize legacy web patterns and require a clean legacy scan ([#182](https://github.com/CandeeGenerations/central-flock/issues/182)) ([bea0a23](https://github.com/CandeeGenerations/central-flock/commit/bea0a234da6eff776aede24222bd1a2ffdbd9f2e))
+* wrap Messages tabs into a 2x2 grid on phones ([#184](https://github.com/CandeeGenerations/central-flock/issues/184)) ([2e73b49](https://github.com/CandeeGenerations/central-flock/commit/2e73b495190961a6b2b5bee8729a882bfecd657e))
+
 ## [1.8.1](https://github.com/CandeeGenerations/central-flock/compare/v1.8.0...v1.8.1) (2026-12-15)
 
 ## [1.8.0](https://github.com/CandeeGenerations/central-flock/compare/v1.7.1...v1.8.0) (2026-12-15)

@@ -636,7 +636,7 @@ export interface DevotionAudit {
     guestSpeaker: string | null
     guestNumber: number | null
     bibleReference: string | null
-    reason: 'subcode' | 'same-verse'
+    reason: 'subcode' | 'same-subcode' | 'same-verse'
     daysLater: number
     candidate: {id: number; number: number; date: string; guestNumber: number | null; bibleReference: string | null}
     proposedChain: number[]

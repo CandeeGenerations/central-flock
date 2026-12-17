@@ -10,6 +10,7 @@ import {
 } from '@/components/music-schedule/editor/service-fields'
 import {SaveStatus} from '@/components/music-schedule/save-status'
 import {Button} from '@/components/ui/button'
+import {Card, CardContent} from '@/components/ui/card'
 import {Input} from '@/components/ui/input'
 import {Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle} from '@/components/ui/sheet'
 import {PageSpinner} from '@/components/ui/spinner'
@@ -364,55 +365,57 @@ function ServiceEditor({week, initial}: {week: MusicWeek; initial: MusicService}
               </p>
             ) : null}
             {booth.length ? (
-              <div className="bg-card space-y-3 rounded-lg border p-3">
-                {booth.map((b, i) => (
-                  <div key={b.slot} className="space-y-1">
-                    <span className="text-muted-foreground text-xs">{SLOT_LABELS[b.slot]}</span>
-                    <div className="flex items-center gap-1">
-                      <Input
-                        value={b.text}
-                        onChange={(e) =>
-                          writeBooth(
-                            boothRef.current.map((x, idx) => (idx === i ? {...x, text: e.target.value} : x)),
-                            false,
-                          )
-                        }
-                      />
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant={b.highlight ? 'default' : 'outline'}
-                        aria-label="Highlight this line on the Sound Booth sheet"
-                        title="Highlight this line on the Sound Booth sheet"
-                        className="h-9 w-9 shrink-0 pointer-coarse:h-10 pointer-coarse:w-10"
-                        onClick={() =>
-                          writeBooth(
-                            boothRef.current.map((x, idx) => (idx === i ? {...x, highlight: !x.highlight} : x)),
-                            true,
-                          )
-                        }
-                      >
-                        <Highlighter className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="shrink-0 pointer-coarse:h-10"
-                        title="Replace this wording with a fresh draft from the Service Order"
-                        disabled={rewrite.isPending}
-                        onClick={() => rewrite.mutate(b.slot)}
-                      >
-                        <RefreshCw className="mr-1 h-3 w-3" /> Rewrite
-                      </Button>
+              <Card size="sm">
+                <CardContent className="space-y-3">
+                  {booth.map((b, i) => (
+                    <div key={b.slot} className="space-y-1">
+                      <span className="text-muted-foreground text-xs">{SLOT_LABELS[b.slot]}</span>
+                      <div className="flex items-center gap-1">
+                        <Input
+                          value={b.text}
+                          onChange={(e) =>
+                            writeBooth(
+                              boothRef.current.map((x, idx) => (idx === i ? {...x, text: e.target.value} : x)),
+                              false,
+                            )
+                          }
+                        />
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant={b.highlight ? 'default' : 'outline'}
+                          aria-label="Highlight this line on the Sound Booth sheet"
+                          title="Highlight this line on the Sound Booth sheet"
+                          className="h-9 w-9 shrink-0 pointer-coarse:h-10 pointer-coarse:w-10"
+                          onClick={() =>
+                            writeBooth(
+                              boothRef.current.map((x, idx) => (idx === i ? {...x, highlight: !x.highlight} : x)),
+                              true,
+                            )
+                          }
+                        >
+                          <Highlighter className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="shrink-0 pointer-coarse:h-10"
+                          title="Replace this wording with a fresh draft from the Service Order"
+                          disabled={rewrite.isPending}
+                          onClick={() => rewrite.mutate(b.slot)}
+                        >
+                          <RefreshCw className="mr-1 h-3 w-3" /> Rewrite
+                        </Button>
+                      </div>
+                      {b.stale ? (
+                        <p className="text-xs text-amber-700">
+                          Drafted from roles that have since changed — Rewrite for a fresh draft, or keep your wording.
+                        </p>
+                      ) : null}
                     </div>
-                    {b.stale ? (
-                      <p className="text-xs text-amber-700">
-                        Drafted from roles that have since changed — Rewrite for a fresh draft, or keep your wording.
-                      </p>
-                    ) : null}
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </CardContent>
+              </Card>
             ) : null}
           </section>
         </div>

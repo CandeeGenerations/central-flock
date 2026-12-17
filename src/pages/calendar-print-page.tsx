@@ -15,7 +15,7 @@ import {ScheduleEditorDialog} from '@/components/calendar-print/schedule-editor-
 import {YearCopyDialog} from '@/components/calendar-print/year-copy-dialog'
 import {ConfirmDialog} from '@/components/confirm-dialog'
 import {Button} from '@/components/ui/button'
-import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
+import {Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
 import {DatePicker} from '@/components/ui/date-time-picker'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
@@ -662,7 +662,7 @@ function CalendarPrintEditor({year, month, page, events, scheduleItems, dayOverr
                     id="theme-color"
                     value={themeColor || '#1e293b'}
                     onChange={(e) => setThemeColor(e.target.value)}
-                    className="h-9 w-12 cursor-pointer rounded-3xl border border-transparent bg-field px-1.5"
+                    className="size-9 shrink-0 cursor-pointer appearance-none rounded-full border-0 bg-transparent p-0 ring-1 ring-foreground/10 [&::-moz-color-swatch]:rounded-full [&::-moz-color-swatch]:border-0 [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0"
                     aria-label="Pick custom color"
                   />
                   <Input
@@ -847,14 +847,17 @@ function CalendarPrintEditor({year, month, page, events, scheduleItems, dayOverr
           </Card>
         </div>
 
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="text-sm text-muted-foreground">Preview (click a day to edit)</div>
-            <Button size="sm" variant="outline" onClick={() => setLightboxOpen(true)}>
-              Expand
-            </Button>
-          </div>
-          <div className="block w-full bg-zinc-100 dark:bg-zinc-900 rounded-md p-4 overflow-hidden">
+        <Card className="min-w-0 self-start">
+          <CardHeader>
+            <CardTitle>Preview</CardTitle>
+            <CardDescription>Click a day to edit</CardDescription>
+            <CardAction>
+              <Button size="sm" variant="outline" onClick={() => setLightboxOpen(true)}>
+                Expand
+              </Button>
+            </CardAction>
+          </CardHeader>
+          <CardContent className="overflow-hidden">
             <LightboxPreview>
               <CalendarGridEditor
                 year={year}
@@ -873,8 +876,8 @@ function CalendarPrintEditor({year, month, page, events, scheduleItems, dayOverr
                 onCellClick={(d) => setDayEditorDate(d)}
               />
             </LightboxPreview>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Lightbox preview */}

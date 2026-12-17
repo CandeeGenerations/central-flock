@@ -919,6 +919,41 @@ export function CalendarGrid({
     const verseHere = effVersePlacement === id && !!verseNode
     const scheduleHere = effSchedulePlacement === id && hasSchedule
     if (!titleHere && !themeHere && !verseHere && !scheduleHere) return null
+    // Schedule sharing a multi-day cell with the theme or verse: the schedule sits on the left at its own
+    // width and the theme and verse fill the rest, side by side, instead of stacking and overflowing.
+    if (scheduleHere && (themeHere || verseHere) && !titleHere && rc.span >= 2) {
+      return (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            display: 'grid',
+            gridTemplateColumns: 'auto 1fr',
+            columnGap: '8px',
+            alignItems: 'center',
+            padding: '8px 0',
+            zIndex: 1,
+            pointerEvents: 'none',
+          }}
+        >
+          <div style={{display: 'flex', flexDirection: 'column', padding: '0 4px', minWidth: 0}}>{scheduleNode(1)}</div>
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '8px',
+              minWidth: 0,
+              textAlign: 'center',
+            }}
+          >
+            {themeHere && themeNode}
+            {verseHere && verseNode}
+          </div>
+        </div>
+      )
+    }
     return (
       <div
         style={{

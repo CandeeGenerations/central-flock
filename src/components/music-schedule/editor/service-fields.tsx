@@ -61,8 +61,8 @@ export type FieldChange = (patch: Partial<ServiceFieldsDraft>, opts?: {immediate
 /** Title, Text, their notes, the Occasion and the week-by-week switches — what gets typed every week. */
 export function DetailsStrip({fields, onChange}: {fields: ServiceFieldsDraft; onChange: FieldChange}) {
   return (
-    <Card size="sm">
-      <CardContent className="@container grid gap-3 @xl:grid-cols-2">
+    <Card size="sm" className="@container">
+      <CardContent className="grid gap-3 @xl:grid-cols-2">
         <Field label="Title">
           <Input value={fields.title} onChange={(e) => onChange({title: e.target.value})} />
           <Note

@@ -391,14 +391,16 @@ export function PeoplePage() {
                         Name Duplicates ({duplicatesData.nameDuplicates.length})
                       </h3>
                       {duplicatesData.nameDuplicates.map((group, i) => (
-                        <div key={i} className="border rounded-lg p-3 space-y-2">
-                          <p className="font-medium">{group.name}</p>
-                          <DataTable
-                            data={group.people}
-                            columns={nameDuplicateColumns}
-                            getRowId={(p) => String(p.id)}
-                          />
-                        </div>
+                        <Card key={i} size="sm">
+                          <CardContent className="space-y-2">
+                            <p className="font-medium">{group.name}</p>
+                            <DataTable
+                              data={group.people}
+                              columns={nameDuplicateColumns}
+                              getRowId={(p) => String(p.id)}
+                            />
+                          </CardContent>
+                        </Card>
                       ))}
                     </div>
                   )}
@@ -408,13 +410,15 @@ export function PeoplePage() {
                         Similar Phone Numbers ({duplicatesData.phoneDuplicates.length})
                       </h3>
                       {duplicatesData.phoneDuplicates.map((group, i) => (
-                        <div key={i} className="border rounded-lg p-3">
-                          <DataTable
-                            data={group.people}
-                            columns={phoneDuplicateColumns}
-                            getRowId={(p) => String(p.id)}
-                          />
-                        </div>
+                        <Card key={i} size="sm">
+                          <CardContent>
+                            <DataTable
+                              data={group.people}
+                              columns={phoneDuplicateColumns}
+                              getRowId={(p) => String(p.id)}
+                            />
+                          </CardContent>
+                        </Card>
                       ))}
                     </div>
                   )}

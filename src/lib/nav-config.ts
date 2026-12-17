@@ -42,7 +42,8 @@ export type NavGroup = {id: string; label: string; icon: LucideIcon; children: N
 /**
  * Returns true when the given child's `to` (or one of its `matchPaths`) is the best match
  * for the current pathname. A sibling with a more specific prefix match "wins" — e.g. on
- * /nursery/settings, only /nursery/settings is active (not /nursery).
+ * /nursery/settings, only /nursery/settings is active (not /nursery). Entries in other groups count
+ * too, so /calendar/print (Documents) does not also light up /calendar (Calendar > Upcoming).
  */
 type ActiveTarget = {to: string; matchPaths?: string[]}
 
@@ -53,8 +54,9 @@ export function isChildActive(child: ActiveTarget | string, pathname: string, si
   const matches = (path: string) => pathname === path || pathname.startsWith(path + '/')
   if (!candidates.some(matches)) return false
 
-  // A sibling with a longer matching path takes precedence (more specific route wins).
-  return !siblings.some((s) => {
+  // A sibling, or any nav entry in another group, with a longer matching path takes precedence (more
+  // specific route wins): /calendar/print lives under Documents, so it must not light up Calendar > Upcoming.
+  return ![...siblings, ...navGroups.flatMap((g) => g.children)].some((s) => {
     if (s.to === target.to) return false
     const sibPaths = [s.to, ...(s.matchPaths ?? [])]
     return sibPaths.some((p) => p.length > target.to.length && matches(p))

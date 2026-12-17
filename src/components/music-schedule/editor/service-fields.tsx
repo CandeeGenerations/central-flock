@@ -1,4 +1,5 @@
 import {Button} from '@/components/ui/button'
+import {Card, CardContent} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
@@ -60,8 +61,8 @@ export type FieldChange = (patch: Partial<ServiceFieldsDraft>, opts?: {immediate
 /** Title, Text, their notes, the Occasion and the week-by-week switches — what gets typed every week. */
 export function DetailsStrip({fields, onChange}: {fields: ServiceFieldsDraft; onChange: FieldChange}) {
   return (
-    <div className="@container rounded-lg border bg-card p-3">
-      <div className="grid gap-3 @xl:grid-cols-2">
+    <Card size="sm" className="@container">
+      <CardContent className="grid gap-3 @xl:grid-cols-2">
         <Field label="Title">
           <Input value={fields.title} onChange={(e) => onChange({title: e.target.value})} />
           <Note
@@ -136,8 +137,8 @@ export function DetailsStrip({fields, onChange}: {fields: ServiceFieldsDraft; on
             Uploaded
           </label>
         </div>
-      </div>
-    </div>
+      </CardContent>
+    </Card>
   )
 }
 

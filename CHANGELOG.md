@@ -4,6 +4,12 @@ Each release lists the `feat`, `fix`, `perf` and `revert` commits that reached `
 before. The Release workflow (`.github/workflows/release.yaml`) writes these entries; see
 RUNBOOK.md → Releasing.
 
+## [1.10.2](https://github.com/CandeeGenerations/central-flock/compare/v1.10.1...v1.10.2) (2026-12-17)
+
+### Bug Fixes
+
+* Calendar Print polish (preview card, colour swatch, menu highlight, schedule beside theme) ([#191](https://github.com/CandeeGenerations/central-flock/issues/191)) ([eae4542](https://github.com/CandeeGenerations/central-flock/commit/eae4542bf30f436be5f7def3c6336dc128b42344))
+
 ## [1.10.1](https://github.com/CandeeGenerations/central-flock/compare/v1.10.0...v1.10.1) (2026-12-15)
 
 ### Bug Fixes

@@ -14,6 +14,8 @@ import {CalendarPrintHistoryControls, invalidateCalendarPrint} from '@/component
 import {ScheduleEditorDialog} from '@/components/calendar-print/schedule-editor-dialog'
 import {YearCopyDialog} from '@/components/calendar-print/year-copy-dialog'
 import {ConfirmDialog} from '@/components/confirm-dialog'
+import {useAppForm} from '@/components/form/app-form'
+import {SaveStatus} from '@/components/music-schedule/save-status'
 import {Button} from '@/components/ui/button'
 import {Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
@@ -27,6 +29,9 @@ import {RadioGroup, RadioGroupItem} from '@/components/ui/radio-group'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Textarea} from '@/components/ui/textarea'
+import {UnsavedChangesDialog} from '@/components/unsaved-changes-dialog'
+import {useFormAutosave} from '@/hooks/use-form-autosave'
+import {useFormUnsavedChanges} from '@/hooks/use-form-unsaved-changes'
 import type {
   CalendarPrintDayOverride,
   CalendarPrintEvent,
@@ -48,6 +53,7 @@ import {
 import {type CalendarExportFormat, generateCalendarExport} from '@/lib/calendar-pdf'
 import {calendarQueries} from '@/lib/queries/calendar'
 import {type RepeatRule, describeRule, guessRule, parseRule, ruleAlternatives, sameRule} from '@/lib/repeat-rules'
+import {useSelector} from '@tanstack/react-form'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {CalendarPlus, ChevronDown, ChevronLeft, ChevronRight, Download} from 'lucide-react'
@@ -376,9 +382,9 @@ export function CalendarPrintPage() {
         <div className="p-6">Failed to load.</div>
       ) : (
         <CalendarPrintEditor
-          // updatedAt is in the key so an undo / Restore that puts back older page details
-          // re-seeds the form fields below instead of leaving them showing the newer text.
-          key={`${year}-${month}-${pageQuery.data.page.id}-${pageQuery.data.page.updatedAt}`}
+          // Keyed by month, not updatedAt: Page Details autosave, and a remount on every save would drop
+          // what's being typed. The editor re-seeds itself when an undo / Restore changes the details.
+          key={`${year}-${month}-${pageQuery.data.page.id}`}
           year={year}
           month={month}
           page={pageQuery.data.page}
@@ -390,6 +396,48 @@ export function CalendarPrintPage() {
       )}
     </div>
   )
+}
+
+/** The Page Details fields, as the form holds them (placements default rather than null). */
+interface PageDetails {
+  theme: string
+  themeColor: string
+  themePlacement: string
+  versePlacement: string
+  schedulePlacement: string
+  verseText: string
+  verseReference: string
+  hideNormalScheduleFooter: boolean
+}
+
+function pageDetailsFrom(page: CalendarPrintPage): PageDetails {
+  return {
+    theme: page.theme ?? '',
+    themeColor: page.themeColor ?? '',
+    themePlacement: page.themePlacement ?? DEFAULT_PLACEMENT,
+    versePlacement: page.versePlacement ?? DEFAULT_PLACEMENT,
+    schedulePlacement: page.schedulePlacement ?? DEFAULT_SCHEDULE_PLACEMENT,
+    verseText: page.verseText ?? '',
+    verseReference: page.verseReference ?? '',
+    hideNormalScheduleFooter: page.hideNormalScheduleFooter,
+  }
+}
+
+function pageDetailsPayload(d: PageDetails) {
+  return {
+    theme: d.theme || null,
+    themeColor: d.themeColor || null,
+    themePlacement: d.themePlacement === DEFAULT_PLACEMENT ? null : d.themePlacement,
+    versePlacement: d.versePlacement === DEFAULT_PLACEMENT ? null : d.versePlacement,
+    schedulePlacement: d.schedulePlacement === DEFAULT_SCHEDULE_PLACEMENT ? null : d.schedulePlacement,
+    verseText: d.verseText || null,
+    verseReference: d.verseReference || null,
+    hideNormalScheduleFooter: d.hideNormalScheduleFooter,
+  }
+}
+
+function samePageDetails(a: PageDetails, b: PageDetails): boolean {
+  return (Object.keys(a) as (keyof PageDetails)[]).every((k) => a[k] === b[k])
 }
 
 interface EditorProps {
@@ -407,14 +455,61 @@ function CalendarPrintEditor({year, month, page, events, scheduleItems, dayOverr
 
   // Initial form state seeded from server data; component is keyed by year-month so it
   // remounts on month change and these initializers re-run.
-  const [theme, setTheme] = useState(page.theme ?? '')
-  const [themeColor, setThemeColor] = useState(page.themeColor ?? '')
-  const [themePlacement, setThemePlacement] = useState(page.themePlacement ?? DEFAULT_PLACEMENT)
-  const [versePlacement, setVersePlacement] = useState(page.versePlacement ?? DEFAULT_PLACEMENT)
-  const [schedulePlacement, setSchedulePlacement] = useState(page.schedulePlacement ?? DEFAULT_SCHEDULE_PLACEMENT)
-  const [verseText, setVerseText] = useState(page.verseText ?? '')
-  const [verseReference, setVerseReference] = useState(page.verseReference ?? '')
-  const [hideNormalScheduleFooter, setHideNormalScheduleFooter] = useState(page.hideNormalScheduleFooter)
+  // Page Details live in one form and save as you type (and at once when leaving the page, changing
+  // month or hiding the tab).
+  const form = useAppForm({defaultValues: pageDetailsFrom(page)})
+  const details = useSelector(form.store, (st) => st.values)
+  const {
+    theme,
+    themeColor,
+    themePlacement,
+    versePlacement,
+    schedulePlacement,
+    verseText,
+    verseReference,
+    hideNormalScheduleFooter,
+  } = details
+  const setTheme = (v: string) => form.setFieldValue('theme', v)
+  const setThemeColor = (v: string) => form.setFieldValue('themeColor', v)
+  const setThemePlacement = (v: string) => form.setFieldValue('themePlacement', v)
+  const setVersePlacement = (v: string) => form.setFieldValue('versePlacement', v)
+  const setSchedulePlacement = (v: string) => form.setFieldValue('schedulePlacement', v)
+  const setVerseText = (v: string) => form.setFieldValue('verseText', v)
+  const setVerseReference = (v: string) => form.setFieldValue('verseReference', v)
+  const setHideNormalScheduleFooter = (v: boolean) => form.setFieldValue('hideNormalScheduleFooter', v)
+
+  const detailsSave = useFormAutosave(form, {
+    save: (d) =>
+      updateCalendarPrintPage(year, month, pageDetailsPayload(d)).then(() => invalidateCalendarPrint(queryClient)),
+  })
+  const saved = useMemo(() => pageDetailsFrom(page), [page])
+  const {blocker} = useFormUnsavedChanges(form, saved)
+
+  // An undo / Restore changes the saved details under us: show them, unless edits are still waiting to save.
+  useEffect(() => {
+    if (detailsSave.isDirty() || detailsSave.status === 'saving') return
+    if (!samePageDetails(form.state.values, saved)) form.reset(saved, {keepDefaultValues: true})
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [saved])
+
+  // Leaving the page saves at once; the "unsaved changes" dialog only appears if that save failed.
+  const [leaveFailed, setLeaveFailed] = useState(false)
+  useEffect(() => {
+    if (blocker.state !== 'blocked') {
+      setLeaveFailed(false)
+      return
+    }
+    let cancelled = false
+    void detailsSave.flush().then(() => {
+      if (cancelled) return
+      if (detailsSave.isDirty()) setLeaveFailed(true)
+      else blocker.proceed()
+    })
+    return () => {
+      cancelled = true
+    }
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [blocker.state])
 
   const placementOptions = useMemo(() => getAvailablePlacements(year, month), [year, month])
   const schedulePlacementOptions = useMemo(() => getSchedulePlacements(year, month), [year, month])
@@ -461,25 +556,6 @@ function CalendarPrintEditor({year, month, page, events, scheduleItems, dayOverr
   })
 
   const defaultScheduleQuery = useQuery(calendarQueries.printDefaultSchedule())
-
-  const updatePageMutation = useMutation({
-    mutationFn: () =>
-      updateCalendarPrintPage(year, month, {
-        theme: theme || null,
-        themeColor: themeColor || null,
-        themePlacement: themePlacement === DEFAULT_PLACEMENT ? null : themePlacement,
-        versePlacement: versePlacement === DEFAULT_PLACEMENT ? null : versePlacement,
-        schedulePlacement: schedulePlacement === DEFAULT_SCHEDULE_PLACEMENT ? null : schedulePlacement,
-        verseText: verseText || null,
-        verseReference: verseReference || null,
-        hideNormalScheduleFooter,
-      }),
-    onSuccess: () => {
-      invalidateCalendarPrint(queryClient)
-      toast.success('Saved')
-    },
-    onError: (err: Error) => toast.error(err.message),
-  })
 
   const createEventMutation = useMutation({
     mutationFn: (data: {date: string; title: string; style: CalendarPrintEventStyle; repeatRule: RepeatRule}) => {
@@ -641,6 +717,9 @@ function CalendarPrintEditor({year, month, page, events, scheduleItems, dayOverr
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Page Details</CardTitle>
+              <CardAction>
+                <SaveStatus status={detailsSave.status} onRetry={detailsSave.retry} />
+              </CardAction>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="space-y-1.5">
@@ -797,9 +876,6 @@ function CalendarPrintEditor({year, month, page, events, scheduleItems, dayOverr
                 />
                 <span>Hide Normal Schedule block (this month)</span>
               </label>
-              <Button onClick={() => updatePageMutation.mutate()} disabled={updatePageMutation.isPending}>
-                Save Page Details
-              </Button>
             </CardContent>
           </Card>
 
@@ -879,6 +955,18 @@ function CalendarPrintEditor({year, month, page, events, scheduleItems, dayOverr
           </CardContent>
         </Card>
       </div>
+
+      {leaveFailed ? (
+        <UnsavedChangesDialog
+          blocker={blocker}
+          onSave={async () => {
+            await detailsSave.flush()
+            // Still unsaved: throw so the dialog keeps the page instead of leaving.
+            if (detailsSave.isDirty()) throw new Error('Not saved')
+          }}
+          what="your Page Details"
+        />
+      ) : null}
 
       {/* Lightbox preview */}
       <Dialog open={lightboxOpen} onOpenChange={setLightboxOpen}>

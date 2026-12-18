@@ -103,7 +103,8 @@ export const WorkersNotesPage1 = forwardRef<HTMLDivElement, Page1Props>(function
           ) : null}
 
           <div style={{fontSize: '11pt', fontWeight: 700, textAlign: 'center', marginBottom: 26}}>
-            Verse: &ldquo;{theme.verseText}&rdquo; {theme.verseRef}
+            <div>Verse: &ldquo;{theme.verseText}&rdquo;</div>
+            <div>{theme.verseRef}</div>
           </div>
         </div>
       ) : (

@@ -1,7 +1,9 @@
 import {and, asc, desc, eq, gte, inArray, lt, lte, sql} from 'drizzle-orm'
 
 import {db, schema} from '../db/index.js'
+import {printFeedEvents} from './calendar-print-feed.js'
 import {findDoubleBookings} from './double-booking.js'
+import {eventTypeResolver, listEventTypes} from './event-types.js'
 import {workerDisplayName} from './nursery-workers.js'
 import {getSetting} from './settings.js'
 import {specialMusicServiceTimeIds} from './special-music-cells.js'
@@ -324,13 +326,19 @@ function calendarEvents(from: string, to: string) {
     location: string | null
     calendarName: string
     recurring: boolean
+    /** The event's Event Type (server/services/event-types.ts), set by a title word or a hand pick. */
+    typeName: string | null
+    typeColor: string | null
   }[] = []
   let calendarColors: Record<string, string> = {}
   try {
     const rawNames = getSetting('churchCalendarNames')
     const calendarNames: string[] = rawNames ? JSON.parse(rawNames) : []
     if (calendarNames.length > 0) {
-      events = db
+      const types = listEventTypes()
+      const typesById = new Map(types.map((t) => [t.id, t]))
+      const typeOf = eventTypeResolver(types)
+      const synced = db
         .select()
         .from(schema.calendarEvents)
         .where(
@@ -342,6 +350,9 @@ function calendarEvents(from: string, to: string) {
         )
         .orderBy(schema.calendarEvents.startDate)
         .all()
+      // The Calendar Print's Events too (calendar-print-feed.ts), as on Upcoming Events.
+      events = [...synced, ...printFeedEvents(from, to, synced)]
+        .sort((a, b) => a.startDate.localeCompare(b.startDate))
         .map((r) => ({
           id: r.eventUid,
           title: r.title,
@@ -350,6 +361,7 @@ function calendarEvents(from: string, to: string) {
           location: r.location,
           calendarName: r.calendarName,
           recurring: r.recurring,
+          ...((t) => ({typeName: t?.name ?? null, typeColor: t?.color ?? null}))(typesById.get(typeOf(r).typeId ?? -1)),
         }))
     }
     const rawColors = getSetting('calendarColors')

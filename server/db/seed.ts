@@ -1,3 +1,4 @@
+import {eq} from 'drizzle-orm'
 import type {BetterSQLite3Database} from 'drizzle-orm/better-sqlite3'
 import {gzipSync} from 'node:zlib'
 
@@ -554,6 +555,7 @@ export function seedDatabase(db: Db, today = new Date()): void {
       {offset: 8, title: 'Ladies’ Bible Study / 10:30 am', style: 'regular'},
       {offset: 12, title: '* Youth Saturation\n\n10 am - 2 pm', style: 'regular'},
       {offset: 20, title: 'Church Workday', style: 'regular'},
+      {offset: 15, title: 'Men’s Breakfast\n& Work Day\n\n8 am', style: 'bold'},
       {offset: 34, title: 'Missions Conference\n\n7 pm', style: 'bold'},
     ]
     const pageIds = new Map<string, number>()
@@ -588,6 +590,137 @@ export function seedDatabase(db: Db, today = new Date()): void {
         })),
       )
       .run()
+
+    // --- Upcoming Events (Calendar) ----------------------------------------------------------
+    // Two church calendars and a synced copy of their events over the next two months: timed,
+    // all-day, multi-day and weekly recurring, so the Upcoming Events page, Home's Week Ahead and the
+    // RSVP event picker have something to show. A sandbox never syncs, so these rows stay put.
+    tx.insert(schema.settings)
+      .values([
+        {key: 'churchCalendarNames', value: JSON.stringify(['Church', 'Youth'])},
+        {key: 'calendarColors', value: JSON.stringify({Church: '#3B82F6', Youth: '#F97316'})},
+        {key: 'calendarLastSyncedAt', value: new Date(today.getTime() - 12 * 60_000).toISOString()},
+      ])
+      .onConflictDoNothing()
+      .run()
+    const at = (dayOffset: number, hour: number, minute = 0) =>
+      new Date(today.getFullYear(), today.getMonth(), today.getDate() + dayOffset, hour, minute)
+    const seedCalendarEvents: {
+      uid: string
+      title: string
+      start: Date
+      end: Date
+      allDay?: boolean
+      location?: string
+      calendar: 'Church' | 'Youth'
+      recurring?: boolean
+    }[] = [
+      {
+        uid: 'seed-cal-dinner',
+        title: 'Fellowship Dinner',
+        start: at(3, 18),
+        end: at(3, 20),
+        location: 'Fellowship Hall',
+        calendar: 'Church',
+      },
+      {
+        uid: 'seed-cal-bible-study',
+        title: 'Ladies’ Bible Study',
+        start: at(8, 10, 30),
+        end: at(8, 12),
+        location: 'Room 104',
+        calendar: 'Church',
+      },
+      {
+        uid: 'seed-cal-saturation',
+        title: 'Youth Saturation',
+        start: at(12, 10),
+        end: at(12, 14),
+        location: 'Meet at the church',
+        calendar: 'Youth',
+      },
+      {
+        uid: 'seed-cal-pastor-out',
+        title: 'Pastor out',
+        start: at(5, 0),
+        end: at(7, 0),
+        allDay: true,
+        calendar: 'Church',
+      },
+      {
+        uid: 'seed-cal-workday',
+        title: 'Church Workday',
+        start: at(20, 0),
+        end: at(21, 0),
+        allDay: true,
+        calendar: 'Church',
+      },
+      {
+        uid: 'seed-cal-lock-in',
+        title: 'Youth Lock-in',
+        start: at(16, 19),
+        end: at(17, 7),
+        location: 'Gym',
+        calendar: 'Youth',
+      },
+      {
+        uid: 'seed-cal-missions',
+        title: 'Missions Conference',
+        start: at(34, 19),
+        end: at(34, 21),
+        location: 'Auditorium',
+        calendar: 'Church',
+      },
+      {
+        uid: 'seed-cal-deacons',
+        title: 'Deacons’ Meeting',
+        start: at(10, 19),
+        end: at(10, 20, 30),
+        location: 'Library',
+        calendar: 'Church',
+      },
+    ]
+    for (let week = 0; week < 9; week++) {
+      const offset = ((3 - today.getDay() + 7) % 7) + week * 7
+      seedCalendarEvents.push({
+        uid: 'seed-cal-midweek',
+        title: 'Midweek Prayer',
+        start: at(offset, 19),
+        end: at(offset, 20),
+        location: 'Auditorium',
+        calendar: 'Church',
+        recurring: true,
+      })
+    }
+    tx.insert(schema.calendarEvents)
+      .values(
+        seedCalendarEvents.map((e) => ({
+          eventUid: e.uid,
+          title: e.title,
+          startDate: e.start.toISOString(),
+          endDate: e.end.toISOString(),
+          allDay: e.allDay ?? false,
+          location: e.location ?? null,
+          calendarName: e.calendar,
+          recurring: e.recurring ?? false,
+        })),
+      )
+      .onConflictDoNothing()
+      .run()
+
+    // Event Types come from migration 0075 (the starting set). One hand pick: Church Workday is Fellowship
+    // House though its title says neither.
+    const fellowshipType = tx
+      .select({id: schema.eventTypes.id})
+      .from(schema.eventTypes)
+      .where(eq(schema.eventTypes.name, 'Fellowship House'))
+      .get()
+    if (fellowshipType) {
+      tx.insert(schema.calendarEventTypePicks)
+        .values({eventUid: 'seed-cal-workday', eventTypeId: fellowshipType.id})
+        .onConflictDoNothing()
+        .run()
+    }
 
     // --- Week Ahead (Home) ------------------------------------------------------------------
     // The 11:00 service has a nursery, and the coming week has a Music Schedule, so Home's Week Ahead

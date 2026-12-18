@@ -34,9 +34,21 @@ function anchorDownload(blob: Blob, filename: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 0)
 }
 
+// Download names read like a document title ("Nursery Schedule - January 2027"),
+// so they can hold characters a file system refuses. A colon (John 3:16) becomes
+// a period; slashes and the other reserved characters become hyphens.
+export function safeFilename(name: string): string {
+  return name
+    .replace(/:/g, '.')
+    .replace(/[\\/*?"<>|]/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 // Deliver a generated file to the user. Resolves once the file has been handed
 // off (or parked behind the Save toast); it does not wait for the share sheet.
-export async function saveExportedFile(blob: Blob, filename: string, mimeType?: string): Promise<void> {
+export async function saveExportedFile(blob: Blob, rawFilename: string, mimeType?: string): Promise<void> {
+  const filename = safeFilename(rawFilename)
   const file = new File([blob], filename, {type: mimeType || blob.type || 'application/octet-stream'})
 
   if (!isStandalone() || !canShareFiles(file)) {

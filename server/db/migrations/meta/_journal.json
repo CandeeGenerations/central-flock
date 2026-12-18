@@ -519,6 +519,20 @@
       "when": 1797614149429,
       "tag": "0073_calendar_title_at_top",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "6",
+      "when": 1797616488850,
+      "tag": "0074_event_types",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "6",
+      "when": 1797620124393,
+      "tag": "0075_default_event_types",
+      "breakpoints": true
     }
   ]
 }

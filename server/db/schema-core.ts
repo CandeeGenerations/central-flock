@@ -253,6 +253,29 @@ export const calendarEvents = sqliteTable(
   ],
 )
 
+// Event Types: Central Flock's own labels for synced calendar events (Out, Youth, Service…), since one
+// Mac calendar can hold everything. A type matches an event when one of its keywords is a whole word of
+// the title; types are tried in sort order. The synced rows are rebuilt on every sync, so types live
+// here and a hand-picked type is kept by event_uid (like RSVP lists, ADR 0013).
+export const eventTypes = sqliteTable('event_types', {
+  id: integer('id').primaryKey({autoIncrement: true}),
+  name: text('name').notNull(),
+  color: text('color').notNull(),
+  // JSON string[] of title words, matched case-insensitively as whole words.
+  keywords: text('keywords').notNull().default('[]'),
+  sortOrder: integer('sort_order').notNull().default(0),
+  createdAt: text('created_at')
+    .default(sql`(datetime('now'))`)
+    .notNull(),
+})
+
+// A type picked by hand for one event (every occurrence, for a repeating event, which shares its uid).
+// A null type means "no type", overriding any keyword match.
+export const calendarEventTypePicks = sqliteTable('calendar_event_type_picks', {
+  eventUid: text('event_uid').primaryKey(),
+  eventTypeId: integer('event_type_id').references(() => eventTypes.id, {onDelete: 'cascade'}),
+})
+
 export const rsvpLists = sqliteTable('rsvp_lists', {
   id: integer('id').primaryKey({autoIncrement: true}),
   name: text('name').notNull(),

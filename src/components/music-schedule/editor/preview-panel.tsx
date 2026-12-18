@@ -58,7 +58,7 @@ export function PreviewPanel({
       </PreviewSection>
       {photos.length ? (
         <PreviewSection label="Photos">
-          <ScanPhotoViewer photos={photos} className="h-[70vh]" />
+          <ScanPhotoViewer photos={photos} className="h-[calc(var(--preview-height,75vh)-4rem)]" />
         </PreviewSection>
       ) : null}
     </div>

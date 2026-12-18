@@ -99,13 +99,8 @@ export function FairBoothSchedulePage() {
     const p = people.find((x) => x.id === focusedPersonId)
     return p ? [p.firstName, p.lastName].filter(Boolean).join(' ') || `Person ${p.id}` : null
   })()
-  const slug = (s: string) =>
-    s
-      .replace(/[^a-z0-9]+/gi, '-')
-      .replace(/^-|-$/g, '')
-      .toLowerCase()
-  const filenameBase = `fair-booth-${slug(schedule.scopeLabel)}`
-  const shiftsFilename = focusedName ? `${filenameBase}-${slug(focusedName)}-shifts` : filenameBase
+  const filenameBase = `Fair Booth Schedule - ${schedule.scopeLabel}`
+  const shiftsFilename = focusedName ? `Fair Booth Shifts - ${focusedName} - ${schedule.scopeLabel}` : filenameBase
   const [half0Range, half1Range] = (() => {
     try {
       const days = deriveFairDays(scopeStart)
@@ -200,7 +195,7 @@ export function FairBoothSchedulePage() {
                     await exportFairBoothPdf(
                       [printHalf0Ref.current, printHalf1Ref.current],
                       printRosterRef.current,
-                      `${filenameBase}-split`,
+                      `${filenameBase} (Split)`,
                     )
                   })
                 }
@@ -223,7 +218,7 @@ export function FairBoothSchedulePage() {
                   await new Promise((r) => setTimeout(r, 120))
                   await withExport(async () => {
                     if (!printGridRef.current || !printRosterRef.current) return
-                    await exportFairBoothPdf([printGridRef.current], printRosterRef.current, `${filenameBase}-blank`)
+                    await exportFairBoothPdf([printGridRef.current], printRosterRef.current, `${filenameBase} (Blank)`)
                   })
                   setBlank(false)
                 }}
@@ -239,7 +234,7 @@ export function FairBoothSchedulePage() {
                     await exportFairBoothPdf(
                       [printHalf0Ref.current, printHalf1Ref.current],
                       printRosterRef.current,
-                      `${filenameBase}-blank-split`,
+                      `${filenameBase} (Blank, Split)`,
                     )
                   })
                   setBlank(false)
@@ -253,7 +248,7 @@ export function FairBoothSchedulePage() {
                   await new Promise((r) => setTimeout(r, 120))
                   await withExport(async () => {
                     if (!printGridRef.current) return
-                    await exportFairBoothJpg(printGridRef.current, `${filenameBase}-blank`)
+                    await exportFairBoothJpg(printGridRef.current, `${filenameBase} (Blank)`)
                   })
                   setBlank(false)
                 }}

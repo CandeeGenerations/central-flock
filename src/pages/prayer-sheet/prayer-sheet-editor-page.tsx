@@ -28,6 +28,7 @@ import {
 import {type RepeatFlag, alphabeticalIds, repeatedFromEarlierSundays} from '@/lib/prayer-sheet-entries'
 import {prayerSheetQueries} from '@/lib/queries/prayer-sheet'
 import {queryKeys} from '@/lib/query-keys'
+import {saveExportedFile} from '@/lib/save-exported-file'
 import {cn} from '@/lib/utils'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, getRouteApi} from '@tanstack/react-router'
@@ -351,8 +352,16 @@ export function PrayerSheetEditorPage() {
     doc.addImage(backImg, 'JPEG', 0, 0, halfW, pageH)
     doc.addImage(backImg, 'JPEG', halfW, 0, halfW, pageH)
 
-    const latestDate = edition.sundays[edition.sundays.length - 1]?.sundayDate ?? 'unknown'
-    doc.save(`prayer-sheet-${latestDate}.pdf`)
+    const latestDate = edition.sundays[edition.sundays.length - 1]?.sundayDate
+    const dateLabel = latestDate
+      ? new Date(latestDate + 'T12:00:00').toLocaleDateString('en-US', {month: 'long', day: 'numeric', year: 'numeric'})
+      : null
+    // Never doc.save() — it bypasses the iOS standalone path (ADR 0017).
+    await saveExportedFile(
+      doc.output('blob'),
+      dateLabel ? `Prayer Sheet - ${dateLabel}.pdf` : 'Prayer Sheet.pdf',
+      'application/pdf',
+    )
     toast.success('PDF saved. Print at Actual Size (100%), not Scale to Fit, so both halves cut evenly.', {
       duration: 10000,
     })

@@ -88,7 +88,7 @@ export function DetailsStrip({fields, onChange}: {fields: ServiceFieldsDraft; on
             onChange={(e) => onChange({occasion: e.target.value})}
           />
         </Field>
-        <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
+        <div className="flex flex-col gap-2">
           <Field label="Episode">
             <div className="flex items-center gap-1">
               <Button
@@ -116,26 +116,29 @@ export function DetailsStrip({fields, onChange}: {fields: ServiceFieldsDraft; on
               </Button>
             </div>
           </Field>
-          <label
-            className="flex h-8 items-center gap-2 text-sm pointer-coarse:h-10"
-            title="Unchecked, it is left off both printed sheets"
-          >
-            <Checkbox
-              checked={fields.meeting}
-              onCheckedChange={(v) => onChange({meeting: v === true}, {immediate: true})}
-            />
-            Meeting
-          </label>
-          <label
-            className="flex h-8 items-center gap-2 text-sm pointer-coarse:h-10"
-            title="Goes on the podcast feed, so it gets an episode number"
-          >
-            <Checkbox
-              checked={fields.uploaded}
-              onCheckedChange={(v) => onChange({uploaded: v === true}, {immediate: true})}
-            />
-            Uploaded
-          </label>
+          {/* Meeting and Uploaded sit on their own row under the episode stepper */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <label
+              className="flex h-8 items-center gap-2 text-sm pointer-coarse:h-10"
+              title="Unchecked, it is left off both printed sheets"
+            >
+              <Checkbox
+                checked={fields.meeting}
+                onCheckedChange={(v) => onChange({meeting: v === true}, {immediate: true})}
+              />
+              Meeting
+            </label>
+            <label
+              className="flex h-8 items-center gap-2 text-sm pointer-coarse:h-10"
+              title="Goes on the podcast feed, so it gets an episode number"
+            >
+              <Checkbox
+                checked={fields.uploaded}
+                onCheckedChange={(v) => onChange({uploaded: v === true}, {immediate: true})}
+              />
+              Uploaded
+            </label>
+          </div>
         </div>
       </CardContent>
     </Card>

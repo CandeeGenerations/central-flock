@@ -1,3 +1,5 @@
+import {saveExportedFile} from '@/lib/save-exported-file'
+
 // jspdf is imported dynamically so it stays out of the main bundle; every other
 // export path in the app does the same.
 
@@ -82,5 +84,5 @@ export async function generateVerseStripsPdf(options: GenerateVerseStripsPdfOpti
     currentRowHeight = Math.max(currentRowHeight, boxHeight)
   }
 
-  doc.save(filename)
+  await saveExportedFile(doc.output('blob'), filename, 'application/pdf')
 }

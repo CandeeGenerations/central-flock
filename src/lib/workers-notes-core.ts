@@ -60,13 +60,6 @@ export function termThroughLabel(year: number, term: WorkersNotesTerm): string {
   return `${MONTH_NAMES[months[0] - 1]} through ${MONTH_NAMES[months[3] - 1]} ${year}`
 }
 
-/** Slug for export filenames: "jan-apr-2026". */
-export function termSlug(year: number, term: WorkersNotesTerm): string {
-  const months = termMonths(term)
-  const abbr = (m: number) => MONTH_NAMES[m - 1].slice(0, 3).toLowerCase()
-  return `${abbr(months[0])}-${abbr(months[3])}-${year}`
-}
-
 /** Term 3 rolls into the next year's term 1. */
 export function nextTerm(year: number, term: WorkersNotesTerm): {year: number; term: WorkersNotesTerm} {
   return term === 3 ? {year: year + 1, term: 1} : {year, term: (term + 1) as WorkersNotesTerm}

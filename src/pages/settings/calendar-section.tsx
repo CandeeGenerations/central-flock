@@ -7,6 +7,7 @@ import {useQuery} from '@tanstack/react-query'
 import {RefreshCw} from 'lucide-react'
 import {useMemo} from 'react'
 
+import {EventTypesCard} from './event-types-card'
 import {useSettingMutation} from './use-setting-mutation'
 
 // Settings → Calendar: which Apple Calendar calendars the Calendar section and Home show.
@@ -25,10 +26,13 @@ export function CalendarSettingsSection() {
   }, [settings])
 
   return (
-    <ChurchCalendarsCard
-      selectedNames={churchCalendarNames}
-      onSave={(names) => mutation.mutate({key: 'churchCalendarNames', value: JSON.stringify(names)})}
-    />
+    <div className="space-y-6">
+      <ChurchCalendarsCard
+        selectedNames={churchCalendarNames}
+        onSave={(names) => mutation.mutate({key: 'churchCalendarNames', value: JSON.stringify(names)})}
+      />
+      <EventTypesCard />
+    </div>
   )
 }
 

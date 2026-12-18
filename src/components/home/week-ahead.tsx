@@ -178,12 +178,16 @@ function DayRow({item, calendarColors}: {item: DayItem; calendarColors: Record<s
           <span
             className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
             style={{
-              backgroundColor: item.event.recurring
-                ? '#9CA3AF'
-                : (calendarColors[item.event.calendarName] ?? '#6B7280'),
+              // An Event Type's colour wins (Settings → Calendar → Event Types), as on Upcoming Events.
+              backgroundColor:
+                item.event.typeColor ??
+                (item.event.recurring ? '#9CA3AF' : (calendarColors[item.event.calendarName] ?? '#6B7280')),
             }}
           />
           <span className="min-w-0 flex-1 truncate text-sm font-medium">{item.event.title || '(No title)'}</span>
+          {item.event.typeName && (
+            <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{item.event.typeName}</span>
+          )}
           <span className="shrink-0 text-xs text-muted-foreground">
             {item.event.allDay ? 'All day' : formatInstant(item.event.startDate)}
           </span>

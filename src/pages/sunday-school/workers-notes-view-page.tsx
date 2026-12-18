@@ -8,7 +8,7 @@ import {exportFixedPagePdf} from '@/lib/fixed-page-pdf'
 import {schedulesQueries} from '@/lib/queries/schedules'
 import {workersNotesQueries} from '@/lib/queries/workers-notes'
 import {deleteWorkersNotesEdition, updateWorkersNotesEdition, workersNotesKeys} from '@/lib/workers-notes-api'
-import {type WorkersNotesTerm, termRangeLabel, termSlug} from '@/lib/workers-notes-core'
+import {type WorkersNotesTerm, termRangeLabel} from '@/lib/workers-notes-core'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {Trash2} from 'lucide-react'
@@ -76,10 +76,7 @@ export function WorkersNotesViewPage() {
               if (!page1Ref.current || !page2Ref.current) return
               setExporting(true)
               try {
-                await exportFixedPagePdf(
-                  [page1Ref.current, page2Ref.current],
-                  `workers-notes-${termSlug(edition.year, term)}`,
-                )
+                await exportFixedPagePdf([page1Ref.current, page2Ref.current], `Workers’ Notes - ${label}`)
               } catch (e) {
                 toast.error(e instanceof Error ? e.message : 'Export failed')
               } finally {

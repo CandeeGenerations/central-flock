@@ -29,7 +29,7 @@ const MONTH_NAMES = [
 ]
 
 function fileBaseName(year: number, month: number) {
-  return `calendar-${year}-${String(month).padStart(2, '0')}-${MONTH_NAMES[month - 1]}`
+  return `Calendar - ${MONTH_NAMES[month - 1]} ${year}`
 }
 
 export async function generateCalendarExport({element, year, month, format}: GenerateCalendarOptions): Promise<void> {

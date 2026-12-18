@@ -87,11 +87,6 @@ export function rollSheetTitle(titlePrefix: string, year: number, quarter: Quart
   return sheetLabel.trim() ? `${head} | ${sheetLabel.trim()}` : head
 }
 
-/** Slug for export filenames: "2026-q3". */
-export function quarterSlug(year: number, quarter: Quarter): string {
-  return `${year}-q${quarter}`
-}
-
 export function nextQuarter(year: number, quarter: Quarter): {year: number; quarter: Quarter} {
   return quarter === 4 ? {year: year + 1, quarter: 1} : {year, quarter: (quarter + 1) as Quarter}
 }

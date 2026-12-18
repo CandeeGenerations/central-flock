@@ -25,7 +25,7 @@ import {
 import {
   type Quarter,
   ROLL_ROW_COUNT,
-  quarterSlug,
+  quarterOrdinal,
   quarterTitleLabel,
   scholarCount,
   scholarLines,
@@ -177,7 +177,11 @@ function RollEditor({rollId, roll, settings}: {rollId: number; roll: SundaySchoo
               if (nodes.length !== printedPages.length) return
               setExporting(true)
               try {
-                await exportFixedPagePdf(nodes, `attendance-${quarterSlug(roll.year, quarter)}`, 'landscape')
+                await exportFixedPagePdf(
+                  nodes,
+                  `Sunday School Roll - ${quarterOrdinal(quarter)} Quarter - ${roll.year}`,
+                  'landscape',
+                )
               } catch (e) {
                 toast.error(e instanceof Error ? e.message : 'Export failed')
               } finally {

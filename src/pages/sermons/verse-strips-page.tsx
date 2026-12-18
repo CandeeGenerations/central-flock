@@ -65,7 +65,7 @@ export function VerseStripsPage() {
       await generateVerseStripsPdf({
         strips,
         wordFontSize: fontSize,
-        filename: `verse-strips-${slugify(trimmedRef) || 'verse'}.pdf`,
+        filename: `Verse Strips - ${trimmedRef}.pdf`,
       })
       toast.success('PDF downloaded')
     } catch (err) {
@@ -211,11 +211,4 @@ function ReferenceStrip({text}: {text: string}) {
       {text}
     </div>
   )
-}
-
-function slugify(input: string): string {
-  return input
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
 }

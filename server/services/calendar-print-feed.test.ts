@@ -64,4 +64,16 @@ describe('printFeedEvents', () => {
     const synced = [{title: 'Fellowship House', startDate: '2027-01-14T15:30:00.000Z'}]
     expect(feed.printFeedEvents(from, to, synced).map((e) => e.startDate)).toEqual(['2027-01-15T15:30:00.000Z'])
   })
+
+  it('starts all-day events at Eastern midnight on DST-change days', () => {
+    addPrint('2027-03-14', 'Daylight Saving Time Begins')
+    addPrint('2027-11-06', 'Fall Festival')
+    const events = feed.printFeedEvents('2027-03-01T00:00:00Z', '2027-12-01T00:00:00Z', [])
+    const spring = events.find((e) => e.title.startsWith('Daylight'))!
+    expect(spring.startDate).toBe('2027-03-14T05:00:00.000Z') // midnight EST
+    expect(spring.endDate).toBe('2027-03-15T04:00:00.000Z') // midnight EDT
+    const fall = events.find((e) => e.title === 'Fall Festival')!
+    expect(fall.startDate).toBe('2027-11-06T04:00:00.000Z') // midnight EDT
+    expect(fall.endDate).toBe('2027-11-07T04:00:00.000Z') // midnight EDT, before the 2 am switch
+  })
 })

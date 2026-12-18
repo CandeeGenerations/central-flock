@@ -38,9 +38,33 @@ function addDays(iso: string, days: number): string {
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10)
 }
 
+const wallClock = new Intl.DateTimeFormat('en-US', {
+  timeZone: TIME_ZONE,
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+})
+
+/** Eastern wall time of an instant, as minutes since the epoch (read as if it were UTC). */
+function wallMinutes(ms: number): number {
+  const p = Object.fromEntries(wallClock.formatToParts(new Date(ms)).map((x) => [x.type, x.value]))
+  return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) / 60_000
+}
+
+/**
+ * The instant of an Eastern wall time. `zonedIso` takes the offset at noon, which is wrong for times
+ * before the 2 am switch on a DST-change day (midnight starts of all-day events), so correct once
+ * against the wall time the first guess actually lands on.
+ */
 function at(date: string, hhmm: string): string {
   const [h, m] = hhmm.split(':').map(Number)
-  return new Date(zonedIso(date, h, m, TIME_ZONE)).toISOString()
+  const guess = Date.parse(zonedIso(date, h, m, TIME_ZONE))
+  const [y, mo, d] = date.split('-').map(Number)
+  const wanted = Date.UTC(y, mo - 1, d, h, m) / 60_000
+  return new Date(guess + (wanted - wallMinutes(guess)) * 60_000).toISOString()
 }
 
 /** Print Events whose start falls in [fromIso, toIso), minus those a synced event already covers. */

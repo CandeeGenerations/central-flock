@@ -72,6 +72,7 @@ function isBlankPage(p: Page): boolean {
     !p.verseText &&
     !p.verseReference &&
     !p.hideNormalScheduleFooter &&
+    !p.titleAtTop &&
     !pageItems(p.id).length
   )
 }

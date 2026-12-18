@@ -29,6 +29,7 @@ describe('migrations on an empty database', () => {
     expect(tables).not.toContain('nursery_schedules')
     expect(columns(db, 'messages')).not.toContain('group_id')
     expect(columns(db, 'calendar_print_pages')).toContain('hide_normal_schedule_footer')
+    expect(columns(db, 'calendar_print_pages')).toContain('title_at_top')
     expect(columns(db, 'normal_schedule_items')).toContain('hidden')
     expect(columns(db, 'calendar_print_day_overrides')).toContain('show_normal_schedule_label')
     expect(columns(db, 'people')).toContain('display_first_name_only')

@@ -168,7 +168,6 @@ export function CalendarPage() {
     [],
   )
   const [hiddenTypeList, setHiddenTypeList] = usePersistedState<string[]>('upcoming-events:hidden-types', [])
-  const hiddenTypes = useMemo(() => new Set(hiddenTypeList), [hiddenTypeList])
   const [rsvpFromEvent, setRsvpFromEvent] = useState<{eventUid: string; title: string} | null>(null)
   const [search, setSearch] = useState('')
 
@@ -208,6 +207,13 @@ export function CalendarPage() {
   const allCalendarNames = data?.calendarNames ?? configuredCalendars
   const calendarColorOf = (name: string) => data?.calendarColors?.[name] ?? FALLBACK_COLOR
   const eventTypes = useMemo(() => data?.eventTypes ?? [], [data])
+  // With no types the Types toggles aren't shown, so a saved "No type" hide must not empty the page.
+  // Keys of deleted types are dropped too.
+  const hiddenTypes = useMemo(() => {
+    if (eventTypes.length === 0) return new Set<string>()
+    const live = new Set([NO_TYPE, ...eventTypes.map((t) => String(t.id))])
+    return new Set(hiddenTypeList.filter((k) => live.has(k)))
+  }, [hiddenTypeList, eventTypes])
   const typesById = useMemo(() => new Map(eventTypes.map((t) => [t.id, t])), [eventTypes])
   // An event wears its type's colour; an untyped one, its calendar's.
   const eventColor = (event: CalendarEvent) =>

@@ -65,14 +65,22 @@ export function HomePage() {
       {/* Today's RSVPs */}
       <TodaysRsvps />
 
-      {/* Pins */}
-      <PinsGrid />
+      {/* On a wide screen (a computer, or an iPad in landscape) Pins and Jump back in sit beside the
+          Week Ahead; below lg they stack. Their grids size to their column (container queries). */}
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+        <div className="@container min-w-0 space-y-6">
+          {/* Pins */}
+          <PinsGrid />
 
-      {/* Jump back in */}
-      <JumpBackIn recents={recents ?? []} />
+          {/* Jump back in */}
+          <JumpBackIn recents={recents ?? []} />
+        </div>
 
-      {/* The next seven days */}
-      <WeekAhead />
+        {/* The next seven days */}
+        <div className="min-w-0">
+          <WeekAhead />
+        </div>
+      </div>
 
       {/* Mobile settings & logout */}
       <div className="md:hidden grid grid-cols-2 gap-3 pt-2">
@@ -320,7 +328,7 @@ function JumpBackIn({recents}: {recents: RecentEntity[]}) {
   return (
     <section>
       <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-2">Jump back in</h2>
-      <div className="grid grid-cols-1 gap-1 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-1 @md:grid-cols-2 @3xl:grid-cols-3">
         {items.map((item) => {
           const Icon = ENTITY_ICON[item.entityType] ?? Hash
           // The server's path can point into any section, so it is a URL, not a typed route.

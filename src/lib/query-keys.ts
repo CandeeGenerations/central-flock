@@ -127,6 +127,8 @@ export const queryKeys = {
     return ['calendar-events'] as const
   },
   calendarEventsSearchIndex: (days: number) => ['calendar-events', days, 'search-index'] as const,
+  /** Event Types (Settings → Calendar); a change also invalidates calendarEvents(), which carries each event's type. */
+  eventTypes: ['event-types'] as const,
   /** One month's print page; with no year and month, the prefix of every month. */
   calendarPrintPage: (year?: number, month?: number) => {
     if (year !== undefined && month !== undefined) return ['calendarPrintPage', year, month] as const

@@ -2,6 +2,7 @@ import {and, asc, desc, eq, gte, inArray, lt, lte, sql} from 'drizzle-orm'
 
 import {db, schema} from '../db/index.js'
 import {findDoubleBookings} from './double-booking.js'
+import {eventTypeResolver, listEventTypes} from './event-types.js'
 import {workerDisplayName} from './nursery-workers.js'
 import {getSetting} from './settings.js'
 import {specialMusicServiceTimeIds} from './special-music-cells.js'
@@ -324,12 +325,18 @@ function calendarEvents(from: string, to: string) {
     location: string | null
     calendarName: string
     recurring: boolean
+    /** The event's Event Type (server/services/event-types.ts), set by a title word or a hand pick. */
+    typeName: string | null
+    typeColor: string | null
   }[] = []
   let calendarColors: Record<string, string> = {}
   try {
     const rawNames = getSetting('churchCalendarNames')
     const calendarNames: string[] = rawNames ? JSON.parse(rawNames) : []
     if (calendarNames.length > 0) {
+      const types = listEventTypes()
+      const typesById = new Map(types.map((t) => [t.id, t]))
+      const typeOf = eventTypeResolver(types)
       events = db
         .select()
         .from(schema.calendarEvents)
@@ -350,6 +357,7 @@ function calendarEvents(from: string, to: string) {
           location: r.location,
           calendarName: r.calendarName,
           recurring: r.recurring,
+          ...((t) => ({typeName: t?.name ?? null, typeColor: t?.color ?? null}))(typesById.get(typeOf(r).typeId ?? -1)),
         }))
     }
     const rawColors = getSetting('calendarColors')

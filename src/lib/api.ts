@@ -27,7 +27,17 @@ import {
   updateCalendarPrintPageFn,
   upsertCalendarPrintDayOverrideFn,
 } from '@/lib/server-fns/calendar-print.functions'
-import {getAvailableCalendarsFn, getCalendarEventsFn, syncCalendarFn} from '@/lib/server-fns/calendar.functions'
+import {
+  createEventTypeFn,
+  deleteEventTypeFn,
+  getAvailableCalendarsFn,
+  getCalendarEventsFn,
+  getEventTypesFn,
+  reorderEventTypesFn,
+  setEventTypePickFn,
+  syncCalendarFn,
+  updateEventTypeFn,
+} from '@/lib/server-fns/calendar.functions'
 import {
   checkConnectionFn,
   disconnectConnectionFn,
@@ -1120,10 +1130,29 @@ export interface CalendarEvent {
   location: string | null
   calendarName: string
   recurring: boolean
+  /** The event's Event Type, if any, and whether a title keyword or a hand pick set it. */
+  typeId: number | null
+  typeSource: 'keyword' | 'picked' | null
+}
+
+/** Central Flock's own label for calendar events, matched by title keywords or picked by hand. */
+export interface EventType {
+  id: number
+  name: string
+  color: string
+  keywords: string[]
+  sortOrder: number
+}
+
+export interface EventTypeInput {
+  name: string
+  color: string
+  keywords: string[]
 }
 
 export interface CalendarEventsResponse {
   events: CalendarEvent[]
+  eventTypes: EventType[]
   calendarNames: string[]
   missing: string[]
   calendarColors: Record<string, string>
@@ -1149,6 +1178,31 @@ export function fetchCalendarEvents(days: number): Promise<CalendarEventsRespons
 
 export function triggerCalendarSync(): Promise<CalendarSyncResponse> {
   return syncCalendarFn()
+}
+
+export function fetchEventTypes(): Promise<EventType[]> {
+  return getEventTypesFn()
+}
+
+export function createEventType(input: EventTypeInput): Promise<EventType> {
+  return createEventTypeFn({data: input})
+}
+
+export function updateEventType(id: number, body: Partial<EventTypeInput>): Promise<EventType> {
+  return updateEventTypeFn({data: {id, body}})
+}
+
+export function deleteEventType(id: number): Promise<{ok: true}> {
+  return deleteEventTypeFn({data: {id}})
+}
+
+export function reorderEventTypes(ids: number[]): Promise<EventType[]> {
+  return reorderEventTypesFn({data: {ids}})
+}
+
+/** A type id, null for "no type", or 'auto' to let title keywords decide again. */
+export function setEventTypePick(eventUid: string, eventTypeId: number | null | 'auto'): Promise<{ok: true}> {
+  return setEventTypePickFn({data: {eventUid, eventTypeId}})
 }
 
 // Calendar Print

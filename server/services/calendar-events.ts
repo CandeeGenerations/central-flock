@@ -4,6 +4,7 @@ import {db, schema} from '../db/index.js'
 import {HttpError} from '../lib/http-error.js'
 import {fetchAvailableCalendars} from '../lib/mac-bridge.js'
 import {syncCalendarEvents} from './calendar-sync.js'
+import {eventTypeResolver, listEventTypes} from './event-types.js'
 import {getSetting} from './settings.js'
 
 // The Calendar page and the Settings calendar picker. Served by the Calendar server functions
@@ -58,7 +59,10 @@ export function getCalendarEvents(daysParam: unknown) {
     .orderBy(schema.calendarEvents.startDate)
     .all()
 
+  const eventTypes = listEventTypes()
+  const typeOf = eventTypeResolver(eventTypes)
   const events = rows.map((r) => ({
+    ...typeOf(r),
     id: r.eventUid,
     title: r.title,
     startDate: r.startDate,
@@ -74,7 +78,7 @@ export function getCalendarEvents(daysParam: unknown) {
   const lastSyncedAt = getSetting('calendarLastSyncedAt') || null
   const lastSyncError = getSetting('calendarLastSyncError') || null
 
-  return {events, calendarNames, missing, calendarColors, lastSyncedAt, lastSyncError}
+  return {events, eventTypes, calendarNames, missing, calendarColors, lastSyncedAt, lastSyncError}
 }
 
 /**

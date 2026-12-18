@@ -589,6 +589,143 @@ export function seedDatabase(db: Db, today = new Date()): void {
       )
       .run()
 
+    // --- Upcoming Events (Calendar) ----------------------------------------------------------
+    // Two church calendars and a synced copy of their events over the next two months: timed,
+    // all-day, multi-day and weekly recurring, so the Upcoming Events page, Home's Week Ahead and the
+    // RSVP event picker have something to show. A sandbox never syncs, so these rows stay put.
+    tx.insert(schema.settings)
+      .values([
+        {key: 'churchCalendarNames', value: JSON.stringify(['Church', 'Youth'])},
+        {key: 'calendarColors', value: JSON.stringify({Church: '#3B82F6', Youth: '#F97316'})},
+        {key: 'calendarLastSyncedAt', value: new Date(today.getTime() - 12 * 60_000).toISOString()},
+      ])
+      .onConflictDoNothing()
+      .run()
+    const at = (dayOffset: number, hour: number, minute = 0) =>
+      new Date(today.getFullYear(), today.getMonth(), today.getDate() + dayOffset, hour, minute)
+    const seedCalendarEvents: {
+      uid: string
+      title: string
+      start: Date
+      end: Date
+      allDay?: boolean
+      location?: string
+      calendar: 'Church' | 'Youth'
+      recurring?: boolean
+    }[] = [
+      {
+        uid: 'seed-cal-dinner',
+        title: 'Fellowship Dinner',
+        start: at(3, 18),
+        end: at(3, 20),
+        location: 'Fellowship Hall',
+        calendar: 'Church',
+      },
+      {
+        uid: 'seed-cal-bible-study',
+        title: 'Ladies’ Bible Study',
+        start: at(8, 10, 30),
+        end: at(8, 12),
+        location: 'Room 104',
+        calendar: 'Church',
+      },
+      {
+        uid: 'seed-cal-saturation',
+        title: 'Youth Saturation',
+        start: at(12, 10),
+        end: at(12, 14),
+        location: 'Meet at the church',
+        calendar: 'Youth',
+      },
+      {
+        uid: 'seed-cal-pastor-out',
+        title: 'Pastor out',
+        start: at(5, 0),
+        end: at(7, 0),
+        allDay: true,
+        calendar: 'Church',
+      },
+      {
+        uid: 'seed-cal-workday',
+        title: 'Church Workday',
+        start: at(20, 0),
+        end: at(21, 0),
+        allDay: true,
+        calendar: 'Church',
+      },
+      {
+        uid: 'seed-cal-lock-in',
+        title: 'Youth Lock-in',
+        start: at(16, 19),
+        end: at(17, 7),
+        location: 'Gym',
+        calendar: 'Youth',
+      },
+      {
+        uid: 'seed-cal-missions',
+        title: 'Missions Conference',
+        start: at(34, 19),
+        end: at(34, 21),
+        location: 'Auditorium',
+        calendar: 'Church',
+      },
+      {
+        uid: 'seed-cal-deacons',
+        title: 'Deacons’ Meeting',
+        start: at(10, 19),
+        end: at(10, 20, 30),
+        location: 'Library',
+        calendar: 'Church',
+      },
+    ]
+    for (let week = 0; week < 9; week++) {
+      const offset = ((3 - today.getDay() + 7) % 7) + week * 7
+      seedCalendarEvents.push({
+        uid: 'seed-cal-midweek',
+        title: 'Midweek Prayer',
+        start: at(offset, 19),
+        end: at(offset, 20),
+        location: 'Auditorium',
+        calendar: 'Church',
+        recurring: true,
+      })
+    }
+    tx.insert(schema.calendarEvents)
+      .values(
+        seedCalendarEvents.map((e) => ({
+          eventUid: e.uid,
+          title: e.title,
+          startDate: e.start.toISOString(),
+          endDate: e.end.toISOString(),
+          allDay: e.allDay ?? false,
+          location: e.location ?? null,
+          calendarName: e.calendar,
+          recurring: e.recurring ?? false,
+        })),
+      )
+      .onConflictDoNothing()
+      .run()
+
+    // Event Types for those events: three set by title words, and one hand pick (Church Workday is
+    // Fellowship though its title says neither).
+    const seededTypes = tx
+      .insert(schema.eventTypes)
+      .values([
+        {name: 'Out', color: '#EF4444', keywords: JSON.stringify(['out', 'away']), sortOrder: 0},
+        {name: 'Youth', color: '#F97316', keywords: JSON.stringify(['youth']), sortOrder: 1},
+        {name: 'Prayer & services', color: '#8B5CF6', keywords: JSON.stringify(['prayer', 'service']), sortOrder: 2},
+        {name: 'Fellowship', color: '#10B981', keywords: JSON.stringify(['dinner', 'fellowship']), sortOrder: 3},
+      ])
+      .returning({id: schema.eventTypes.id, name: schema.eventTypes.name})
+      .all()
+    const fellowshipType = seededTypes.find((t) => t.name === 'Fellowship')
+    if (fellowshipType) {
+      tx.insert(schema.calendarEventTypePicks)
+        .values({eventUid: 'seed-cal-workday', eventTypeId: fellowshipType.id})
+        .onConflictDoNothing()
+        .run()
+    }
+
     // --- Week Ahead (Home) ------------------------------------------------------------------
     // The 11:00 service has a nursery, and the coming week has a Music Schedule, so Home's Week Ahead
     // shows songs, a Special and nursery together on Sunday (CONTEXT.md → Week Ahead).

@@ -420,6 +420,7 @@ export function updateCalendarPrintPage(year: number, month: number, bodyInput: 
   if ('verseText' in body) patch.verseText = body.verseText ?? null
   if ('verseReference' in body) patch.verseReference = body.verseReference ?? null
   if ('hideNormalScheduleFooter' in body) patch.hideNormalScheduleFooter = !!body.hideNormalScheduleFooter
+  if ('titleAtTop' in body) patch.titleAtTop = !!body.titleAtTop
 
   const label = monthLabel(year, month)
   const description =

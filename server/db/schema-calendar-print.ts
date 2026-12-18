@@ -24,6 +24,8 @@ export const calendarPrintPages = sqliteTable(
     verseText: text('verse_text'),
     verseReference: text('verse_reference'),
     hideNormalScheduleFooter: integer('hide_normal_schedule_footer', {mode: 'boolean'}).notNull().default(false),
+    // Month name above the grid instead of in the first week's empty cells.
+    titleAtTop: integer('title_at_top', {mode: 'boolean'}).notNull().default(false),
     createdAt: text('created_at')
       .default(sql`(datetime('now'))`)
       .notNull(),

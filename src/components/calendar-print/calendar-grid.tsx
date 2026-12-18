@@ -41,6 +41,8 @@ interface CalendarGridProps {
   dayOverrides: CalendarPrintDayOverride[]
   events: CalendarPrintEvent[]
   hideNormalScheduleFooter?: boolean
+  // Put the month name above the grid even when the first week has room for it, freeing those cells.
+  titleAtTop?: boolean
   // When set, in-month cells become tappable. Export path leaves this undefined.
   onCellClick?: (date: string) => void
 }
@@ -71,8 +73,9 @@ export interface PlacementOption {
 
 // Returns the list of placement options for a given month: the default footer variants
 // plus every open out-of-month merged cell (excluding the cell that hosts the footer).
-// The cell that hosts the month/year title gets a special "Under Month/Year" label.
-export function getAvailablePlacements(year: number, month: number): PlacementOption[] {
+// The cell that hosts the month/year title gets a special "Under Month/Year" label, unless the
+// title sits above the grid.
+export function getAvailablePlacements(year: number, month: number, titleAtTop = false): PlacementOption[] {
   const layout = buildLayout(year, month)
   const renderRows = buildRenderRows(layout)
   const options: PlacementOption[] = [
@@ -92,7 +95,7 @@ export function getAvailablePlacements(year: number, month: number): PlacementOp
   // Identify the leading cell (if any) which may host the title
   const firstRow = renderRows[0]
   const leadingOut = firstRow[0]?.type === 'merged_out_leading' ? firstRow[0] : null
-  const titleCellId = leadingOut !== null && leadingOut.span >= 2 ? cellPlacementId(leadingOut) : null
+  const titleCellId = !titleAtTop && leadingOut !== null && leadingOut.span >= 2 ? cellPlacementId(leadingOut) : null
 
   for (const row of renderRows) {
     for (const rc of row) {
@@ -113,11 +116,17 @@ export function getAvailablePlacements(year: number, month: number): PlacementOp
   return options
 }
 
+// True when the month's first week has empty cells wide enough to hold the month name, so it can
+// either sit there or above the grid.
+export function hasTitleCell(year: number, month: number): boolean {
+  return new Date(year, month - 1, 1).getDay() >= 2
+}
+
 // Normal Schedule placement: the footer, or any of the same open cells theme and verse can use.
-export function getSchedulePlacements(year: number, month: number): PlacementOption[] {
+export function getSchedulePlacements(year: number, month: number, titleAtTop = false): PlacementOption[] {
   return [
     {id: DEFAULT_SCHEDULE_PLACEMENT, label: 'Default — footer'},
-    ...getAvailablePlacements(year, month).filter((opt) => !isFooterPlacement(opt.id)),
+    ...getAvailablePlacements(year, month, titleAtTop).filter((opt) => !isFooterPlacement(opt.id)),
   ]
 }
 
@@ -722,6 +731,7 @@ export function CalendarGrid({
   dayOverrides,
   events,
   hideNormalScheduleFooter = false,
+  titleAtTop = false,
   onCellClick,
 }: CalendarGridProps) {
   const accentColor = themeColor || DEFAULT_ACCENT
@@ -758,7 +768,7 @@ export function CalendarGrid({
 
   // Title placement
   const firstRow = renderRows[0]
-  const leadingOut = firstRow[0]?.type === 'merged_out_leading' ? firstRow[0] : null
+  const leadingOut = !titleAtTop && firstRow[0]?.type === 'merged_out_leading' ? firstRow[0] : null
   const titleHorizontal = leadingOut !== null && leadingOut.span >= 3
   const titleStacked = leadingOut !== null && leadingOut.span === 2
   const titleAboveGrid = !titleHorizontal && !titleStacked

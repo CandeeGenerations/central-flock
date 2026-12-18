@@ -6,6 +6,7 @@ import {
   PAGE_WIDTH,
   getAvailablePlacements,
   getSchedulePlacements,
+  hasTitleCell,
   parseInlineItemIds,
 } from '@/components/calendar-print/calendar-grid'
 import {CalendarGridEditor} from '@/components/calendar-print/calendar-grid-editor'
@@ -408,6 +409,7 @@ interface PageDetails {
   verseText: string
   verseReference: string
   hideNormalScheduleFooter: boolean
+  titleAtTop: boolean
 }
 
 function pageDetailsFrom(page: CalendarPrintPage): PageDetails {
@@ -420,6 +422,7 @@ function pageDetailsFrom(page: CalendarPrintPage): PageDetails {
     verseText: page.verseText ?? '',
     verseReference: page.verseReference ?? '',
     hideNormalScheduleFooter: page.hideNormalScheduleFooter,
+    titleAtTop: page.titleAtTop,
   }
 }
 
@@ -433,6 +436,7 @@ function pageDetailsPayload(d: PageDetails) {
     verseText: d.verseText || null,
     verseReference: d.verseReference || null,
     hideNormalScheduleFooter: d.hideNormalScheduleFooter,
+    titleAtTop: d.titleAtTop,
   }
 }
 
@@ -468,6 +472,7 @@ function CalendarPrintEditor({year, month, page, events, scheduleItems, dayOverr
     verseText,
     verseReference,
     hideNormalScheduleFooter,
+    titleAtTop,
   } = details
   const setTheme = (v: string) => form.setFieldValue('theme', v)
   const setThemeColor = (v: string) => form.setFieldValue('themeColor', v)
@@ -477,6 +482,7 @@ function CalendarPrintEditor({year, month, page, events, scheduleItems, dayOverr
   const setVerseText = (v: string) => form.setFieldValue('verseText', v)
   const setVerseReference = (v: string) => form.setFieldValue('verseReference', v)
   const setHideNormalScheduleFooter = (v: boolean) => form.setFieldValue('hideNormalScheduleFooter', v)
+  const setTitleAtTop = (v: boolean) => form.setFieldValue('titleAtTop', v)
 
   const detailsSave = useFormAutosave(form, {
     save: (d) =>
@@ -511,8 +517,11 @@ function CalendarPrintEditor({year, month, page, events, scheduleItems, dayOverr
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [blocker.state])
 
-  const placementOptions = useMemo(() => getAvailablePlacements(year, month), [year, month])
-  const schedulePlacementOptions = useMemo(() => getSchedulePlacements(year, month), [year, month])
+  const placementOptions = useMemo(() => getAvailablePlacements(year, month, titleAtTop), [year, month, titleAtTop])
+  const schedulePlacementOptions = useMemo(
+    () => getSchedulePlacements(year, month, titleAtTop),
+    [year, month, titleAtTop],
+  )
 
   const [eventForm, setEventForm] = useState<EventFormState | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<CalendarPrintEvent | null>(null)
@@ -798,6 +807,12 @@ function CalendarPrintEditor({year, month, page, events, scheduleItems, dayOverr
                   placeholder="Ephesians 3:14-15"
                 />
               </div>
+              {hasTitleCell(year, month) && (
+                <label className="flex items-center gap-2 text-sm cursor-pointer">
+                  <Checkbox checked={titleAtTop} onCheckedChange={(v) => setTitleAtTop(v === true)} />
+                  <span>Put the month name above the calendar</span>
+                </label>
+              )}
               <div className="space-y-1.5">
                 <Label>Theme placement</Label>
                 <Select value={themePlacement} onValueChange={setThemePlacement}>
@@ -949,6 +964,7 @@ function CalendarPrintEditor({year, month, page, events, scheduleItems, dayOverr
                 dayOverrides={dayOverrides}
                 events={events}
                 hideNormalScheduleFooter={hideNormalScheduleFooter}
+                titleAtTop={titleAtTop}
                 onCellClick={(d) => setDayEditorDate(d)}
               />
             </LightboxPreview>
@@ -988,6 +1004,7 @@ function CalendarPrintEditor({year, month, page, events, scheduleItems, dayOverr
                 dayOverrides={dayOverrides}
                 events={events}
                 hideNormalScheduleFooter={hideNormalScheduleFooter}
+                titleAtTop={titleAtTop}
                 onCellClick={(d) => {
                   setLightboxOpen(false)
                   setDayEditorDate(d)
@@ -1038,6 +1055,7 @@ function CalendarPrintEditor({year, month, page, events, scheduleItems, dayOverr
             dayOverrides={dayOverrides}
             events={events}
             hideNormalScheduleFooter={hideNormalScheduleFooter}
+            titleAtTop={titleAtTop}
           />
         </div>
       </div>

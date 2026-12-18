@@ -1,8 +1,8 @@
+import {PageHeader} from '@/components/page-header'
 import {RsvpListCreateDialog} from '@/components/rsvp/rsvp-list-create-dialog'
 import {Button} from '@/components/ui/button'
-import {Calendar as CalendarWidget} from '@/components/ui/calendar'
+import {CalendarDayButton, Calendar as CalendarWidget} from '@/components/ui/calendar'
 import {Card, CardContent} from '@/components/ui/card'
-import {Pagination} from '@/components/ui/pagination'
 import {SearchInput} from '@/components/ui/search-input'
 import {PageSpinner, Spinner} from '@/components/ui/spinner'
 import {type CalendarEvent, triggerCalendarSync} from '@/lib/api'
@@ -12,82 +12,59 @@ import {queryKeys} from '@/lib/query-keys'
 import {cn} from '@/lib/utils'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link} from '@tanstack/react-router'
-import {CalendarDays, Calendar as CalendarIcon, CheckSquare, MapPin, RefreshCw, Settings} from 'lucide-react'
-import {useMemo, useState} from 'react'
+import {
+  Calendar as CalendarIcon,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardList,
+  Clock,
+  MapPin,
+  RefreshCw,
+  Repeat,
+  Settings,
+  X,
+} from 'lucide-react'
+import {type ComponentProps, createContext, use, useEffect, useMemo, useState} from 'react'
+import type {DayButton} from 'react-day-picker'
 
 const DAYS_AHEAD = 180
-const PAGE_SIZE = 10
+const FALLBACK_COLOR = '#6B7280'
 
-const MONTHS_LONG = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-]
-
-function ordinalSuffix(n: number): string {
-  const v = n % 100
-  if (v >= 11 && v <= 13) return 'th'
-  switch (n % 10) {
-    case 1:
-      return 'st'
-    case 2:
-      return 'nd'
-    case 3:
-      return 'rd'
-    default:
-      return 'th'
-  }
-}
-
-function formatDatePart(d: Date): string {
-  const day = d.getDate()
-  return `${MONTHS_LONG[d.getMonth()]} ${day}${ordinalSuffix(day)}, ${d.getFullYear()}`
-}
-
-function formatTimePart(d: Date): string {
-  const h = d.getHours()
-  const ampm = h < 12 ? 'AM' : 'PM'
-  const h12 = h === 0 ? 12 : h > 12 ? h - 12 : h
-  const mm = String(d.getMinutes()).padStart(2, '0')
-  return `${h12}:${mm} ${ampm}`
-}
+const monthYearFormat = new Intl.DateTimeFormat(undefined, {month: 'long', year: 'numeric'})
+const weekdayShortFormat = new Intl.DateTimeFormat(undefined, {weekday: 'short'})
+const monthShortFormat = new Intl.DateTimeFormat(undefined, {month: 'short'})
+const shortDateFormat = new Intl.DateTimeFormat(undefined, {weekday: 'short', month: 'short', day: 'numeric'})
+const timeFormat = new Intl.DateTimeFormat(undefined, {hour: 'numeric', minute: '2-digit'})
 
 function sameDay(a: Date, b: Date): boolean {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
 }
 
-function formatFullDateTime(event: CalendarEvent): string {
-  const start = new Date(event.startDate)
-  const end = new Date(event.endDate)
-  const startDate = formatDatePart(start)
-  if (event.allDay) {
-    const lastDay = new Date(end.getTime() - 1)
-    if (sameDay(start, lastDay)) return `${startDate} · All day`
-    return `${startDate} – ${formatDatePart(lastDay)} · All day`
-  }
-  if (sameDay(start, end)) return `${startDate} at ${formatTimePart(start)} – ${formatTimePart(end)}`
-  return `${startDate} ${formatTimePart(start)} – ${formatDatePart(end)} ${formatTimePart(end)}`
+function startOfDay(d: Date): Date {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate())
+}
+
+function startOfMonth(d: Date): Date {
+  return new Date(d.getFullYear(), d.getMonth(), 1)
+}
+
+function addMonths(d: Date, n: number): Date {
+  return new Date(d.getFullYear(), d.getMonth() + n, 1)
 }
 
 function dayKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-function eventDayKeys(event: CalendarEvent): string[] {
-  const start = new Date(event.startDate)
+/** The last day an event covers: an all-day event's end is the midnight after its last day. */
+function lastDayOf(event: CalendarEvent): Date {
   const end = new Date(event.endDate)
-  const cursor = new Date(start.getFullYear(), start.getMonth(), start.getDate())
-  const endBoundary = event.allDay ? new Date(end.getTime() - 1) : end
-  const endDay = new Date(endBoundary.getFullYear(), endBoundary.getMonth(), endBoundary.getDate())
+  return startOfDay(event.allDay ? new Date(end.getTime() - 1) : end)
+}
+
+function eventDayKeys(event: CalendarEvent): string[] {
+  const cursor = startOfDay(new Date(event.startDate))
+  const endDay = lastDayOf(event)
   const keys: string[] = []
   for (let i = 0; cursor <= endDay && i < 366; i++) {
     keys.push(dayKey(cursor))
@@ -96,30 +73,75 @@ function eventDayKeys(event: CalendarEvent): string[] {
   return keys
 }
 
-function ColorDot({color, className}: {color: string; className?: string}) {
-  return <span className={cn('inline-block rounded-full shrink-0', className)} style={{backgroundColor: color}} />
+/** The time line under an event's title; the day itself is the group it sits in. */
+function formatWhen(event: CalendarEvent): string {
+  const start = new Date(event.startDate)
+  const end = new Date(event.endDate)
+  if (event.allDay) {
+    const last = lastDayOf(event)
+    return sameDay(start, last) ? 'All day' : `All day · through ${shortDateFormat.format(last)}`
+  }
+  if (sameDay(start, end)) return `${timeFormat.format(start)} – ${timeFormat.format(end)}`
+  return `${timeFormat.format(start)} – ${shortDateFormat.format(end)}, ${timeFormat.format(end)}`
 }
 
 function formatRelative(iso: string | null | undefined): string {
   if (!iso) return 'never'
-  const then = new Date(iso).getTime()
-  const diff = Date.now() - then
+  const diff = Date.now() - new Date(iso).getTime()
   if (diff < 60_000) return 'just now'
   const mins = Math.round(diff / 60_000)
   if (mins < 60) return `${mins}m ago`
   const hrs = Math.round(mins / 60)
   if (hrs < 24) return `${hrs}h ago`
-  const days = Math.round(hrs / 24)
-  return `${days}d ago`
+  return `${Math.round(hrs / 24)}d ago`
 }
 
-function startOfMonth(d: Date): Date {
-  return new Date(d.getFullYear(), d.getMonth(), 1)
+interface DayGroup {
+  key: string
+  date: Date
+  events: CalendarEvent[]
+}
+
+/** Groups sorted events by day; `floor` moves events that began before it (multi-day) onto it. */
+function groupByDay(events: CalendarEvent[], floor?: Date): DayGroup[] {
+  const groups: DayGroup[] = []
+  const byKey = new Map<string, DayGroup>()
+  for (const event of events) {
+    const start = startOfDay(new Date(event.startDate))
+    const date = floor && start < floor ? floor : start
+    const key = dayKey(date)
+    let group = byKey.get(key)
+    if (!group) {
+      group = {key, date, events: []}
+      byKey.set(key, group)
+      groups.push(group)
+    }
+    group.events.push(event)
+  }
+  return groups.toSorted((a, b) => a.date.getTime() - b.date.getTime())
+}
+
+// The mini calendar's day cells read their event colours from here, so the DayButton component
+// stays one stable type instead of a new closure every render.
+const DayColorsContext = createContext<Map<string, string[]>>(new Map())
+
+function DotsDayButton({children, ...props}: ComponentProps<typeof DayButton>) {
+  const colors = use(DayColorsContext).get(dayKey(props.day.date)) ?? []
+  return (
+    <CalendarDayButton {...props}>
+      {children}
+      <span className="flex h-1.5 items-center gap-0.5 opacity-100!" aria-hidden>
+        {colors.slice(0, 3).map((color) => (
+          <span key={color} className="size-1.5 rounded-full" style={{backgroundColor: color}} />
+        ))}
+      </span>
+    </CalendarDayButton>
+  )
 }
 
 export function CalendarPage() {
   const [displayedMonth, setDisplayedMonth] = useState<Date>(() => startOfMonth(new Date()))
-  const [page, setPage] = useState(1)
+  const [selectedDay, setSelectedDay] = useState<Date | undefined>()
   const [dismissedMissing, setDismissedMissing] = useState<Set<string>>(new Set())
   const [enabledCalendars, setEnabledCalendars] = useState<Set<string> | null>(null)
   const [rsvpFromEvent, setRsvpFromEvent] = useState<{eventUid: string; title: string} | null>(null)
@@ -158,92 +180,109 @@ export function CalendarPage() {
   const handleSync = () => syncMutation.mutate()
   const isBusy = isFetching || syncMutation.isPending
 
-  const effectiveEnabled = useMemo(() => {
-    if (enabledCalendars !== null) return enabledCalendars
-    const names = data?.calendarNames ?? configuredCalendars
-    return new Set(names)
-  }, [enabledCalendars, data, configuredCalendars])
+  const allCalendarNames = data?.calendarNames ?? configuredCalendars
+  const colorOf = (name: string) => data?.calendarColors?.[name] ?? FALLBACK_COLOR
+
+  const effectiveEnabled = useMemo(
+    () => enabledCalendars ?? new Set(data?.calendarNames ?? configuredCalendars),
+    [enabledCalendars, data, configuredCalendars],
+  )
 
   const toggleCalendar = (name: string) => {
     setEnabledCalendars((prev) => {
-      const base = prev ?? new Set(data?.calendarNames ?? configuredCalendars)
-      const next = new Set(base)
+      const next = new Set(prev ?? data?.calendarNames ?? configuredCalendars)
       if (next.has(name)) next.delete(name)
       else next.add(name)
       return next
     })
   }
 
-  const allCalendarNames = data?.calendarNames ?? configuredCalendars
+  const visibleEvents = useMemo(
+    () => (data?.events ?? []).filter((e) => effectiveEnabled.has(e.calendarName)),
+    [data, effectiveEnabled],
+  )
 
-  const visibleEvents = useMemo(() => {
-    if (!data?.events) return []
-    return data.events.filter((e) => effectiveEnabled.has(e.calendarName))
-  }, [data, effectiveEnabled])
-
-  const daysWithEvents = useMemo(() => {
-    const set = new Set<string>()
-    const out: Date[] = []
+  // Each day's calendar colours, for the dots under the mini calendar's dates.
+  const dayColors = useMemo(() => {
+    const map = new Map<string, string[]>()
     for (const event of visibleEvents) {
+      const color = data?.calendarColors?.[event.calendarName] ?? FALLBACK_COLOR
       for (const key of eventDayKeys(event)) {
-        if (set.has(key)) continue
-        set.add(key)
-        const [y, m, d] = key.split('-').map(Number)
-        out.push(new Date(y, m - 1, d))
+        const colors = map.get(key) ?? []
+        if (!colors.includes(color)) colors.push(color)
+        map.set(key, colors)
       }
     }
-    return out
-  }, [visibleEvents])
+    return map
+  }, [visibleEvents, data])
 
   // Searching leaves the month behind on purpose: "when is the fall banquet"
   // cannot be answered by a filter that only ever looks at one month, and
-  // month-by-month hunting for it is the thing being replaced. The calendar
-  // sidebar keeps its own month either way.
+  // month-by-month hunting for it is the thing being replaced.
   const q = search.trim().toLowerCase()
-  const listedEvents = useMemo(() => {
-    const monthStart = new Date(displayedMonth.getFullYear(), displayedMonth.getMonth(), 1).getTime()
-    const monthEnd = new Date(displayedMonth.getFullYear(), displayedMonth.getMonth() + 1, 1).getTime()
-    const inScope = q
-      ? visibleEvents.filter((e) => [e.title, e.location, e.calendarName].some((f) => f?.toLowerCase().includes(q)))
-      : visibleEvents.filter((e) => {
-          const start = new Date(e.startDate).getTime()
-          const end = new Date(e.endDate).getTime()
-          return start < monthEnd && end > monthStart
-        })
-    return inScope.toSorted((a, b) => a.startDate.localeCompare(b.startDate))
+  const groups = useMemo(() => {
+    if (q) {
+      const matches = visibleEvents.filter((e) =>
+        [e.title, e.location, e.calendarName].some((f) => f?.toLowerCase().includes(q)),
+      )
+      return groupByDay(matches.toSorted((a, b) => a.startDate.localeCompare(b.startDate)))
+    }
+    const monthStart = displayedMonth.getTime()
+    const monthEnd = addMonths(displayedMonth, 1).getTime()
+    const inMonth = visibleEvents.filter(
+      (e) => new Date(e.startDate).getTime() < monthEnd && new Date(e.endDate).getTime() > monthStart,
+    )
+    return groupByDay(
+      inMonth.toSorted((a, b) => a.startDate.localeCompare(b.startDate)),
+      displayedMonth,
+    )
   }, [visibleEvents, displayedMonth, q])
 
-  const filterKey = `${displayedMonth.getTime()}|${q}|${Array.from(effectiveEnabled).sort().join(',')}`
-  const [lastFilterKey, setLastFilterKey] = useState(filterKey)
-  if (lastFilterKey !== filterKey) {
-    setLastFilterKey(filterKey)
-    setPage(1)
+  const eventCount = groups.reduce((n, g) => n + g.events.length, 0)
+
+  // Picking a day in the mini calendar scrolls the agenda to it, or to the next day that has events.
+  const selectedKey = selectedDay ? dayKey(selectedDay) : null
+  const targetKey = selectedKey ? groups.find((g) => g.key >= selectedKey)?.key : undefined
+  useEffect(() => {
+    if (!targetKey) return
+    document.getElementById(`day-${targetKey}`)?.scrollIntoView({behavior: 'smooth', block: 'start'})
+  }, [targetKey, selectedKey])
+
+  const goToMonth = (month: Date) => {
+    setDisplayedMonth(startOfMonth(month))
+    setSelectedDay(undefined)
   }
 
-  const paginatedEvents = useMemo(() => {
-    const start = (page - 1) * PAGE_SIZE
-    return listedEvents.slice(start, start + PAGE_SIZE)
-  }, [listedEvents, page])
+  const pickDay = (day: Date | undefined) => {
+    setSearch('')
+    setSelectedDay(day)
+    if (day) setDisplayedMonth(startOfMonth(day))
+  }
 
   const missingToShow = (data?.missing ?? []).filter((m) => !dismissedMissing.has(m))
+  const syncButton = (
+    <Button variant="outline" size="sm" onClick={handleSync} disabled={isBusy}>
+      {isBusy ? <Spinner size="sm" /> : <RefreshCw />}
+      Sync now
+    </Button>
+  )
 
   if (configuredCalendars.length === 0 && !isLoading) {
     return (
       <div className="p-4 md:p-6 space-y-6">
-        <CalendarHeader onRefresh={handleSync} isFetching={isBusy} />
-        <Card>
-          <CardContent className="py-12 text-center space-y-3">
-            <CalendarIcon className="h-10 w-10 text-muted-foreground mx-auto" />
-            <p className="text-sm font-medium">No calendars configured</p>
-            <p className="text-sm text-muted-foreground">Select calendars to display in Settings.</p>
+        <PageHeader title="Upcoming Events" actions={syncButton} />
+        <EmptyState
+          title="No calendars configured"
+          body="Choose which calendars to show in Settings."
+          action={
             <Link to="/settings/calendar">
-              <Button variant="outline" size="sm" className="mt-2">
-                <Settings className="h-4 w-4 mr-2" />
+              <Button variant="outline" size="sm">
+                <Settings />
                 Open Settings
               </Button>
             </Link>
-          </CardContent>
-        </Card>
+          }
+        />
       </div>
     )
   }
@@ -255,37 +294,38 @@ export function CalendarPage() {
     const isAccessDenied = msg.toLowerCase().includes('access denied') || msg.toLowerCase().includes('not authorized')
     return (
       <div className="p-4 md:p-6 space-y-6">
-        <CalendarHeader onRefresh={handleSync} isFetching={isBusy} />
-        <Card>
-          <CardContent className="py-12 text-center space-y-3">
-            <CalendarIcon className="h-10 w-10 text-muted-foreground mx-auto" />
-            <p className="text-sm font-medium text-destructive">
-              {isAccessDenied ? 'Calendar Access Denied' : 'Error loading events'}
-            </p>
-            {isAccessDenied ? (
-              <p className="text-sm text-muted-foreground max-w-sm mx-auto">
-                Grant Calendar access in System Settings → Privacy &amp; Security → Calendars, then refresh.
-              </p>
-            ) : (
-              <p className="text-sm text-muted-foreground max-w-sm mx-auto">{msg}</p>
-            )}
-            <Button variant="outline" size="sm" onClick={() => refetch()} className="mt-2">
-              <RefreshCw className="h-4 w-4 mr-2" />
+        <PageHeader title="Upcoming Events" actions={syncButton} />
+        <EmptyState
+          tone="destructive"
+          title={isAccessDenied ? 'Calendar Access Denied' : 'Error loading events'}
+          body={
+            isAccessDenied
+              ? 'Grant Calendar access in System Settings → Privacy & Security → Calendars, then refresh.'
+              : msg
+          }
+          action={
+            <Button variant="outline" size="sm" onClick={() => refetch()}>
+              <RefreshCw />
               Retry
             </Button>
-          </CardContent>
-        </Card>
+          }
+        />
       </div>
     )
   }
 
   const lastSyncError = syncMutation.data?.ok === false ? syncMutation.data.error : data?.lastSyncError
-  const hasEventsModifier = 'rdp-has-events'
-  const monthLabel = `${MONTHS_LONG[displayedMonth.getMonth()]} ${displayedMonth.getFullYear()}`
+  const monthLabel = monthYearFormat.format(displayedMonth)
+  const isCurrentMonth = sameDay(displayedMonth, startOfMonth(new Date()))
+  const showCalendarName = allCalendarNames.length > 1
 
   return (
     <div className="p-4 md:p-6 space-y-6">
-      <CalendarHeader onRefresh={handleSync} isFetching={isBusy} lastSyncedAt={data?.lastSyncedAt ?? null} />
+      <PageHeader
+        title="Upcoming Events"
+        subtitle={`Next ${DAYS_AHEAD} days · last synced ${formatRelative(data?.lastSyncedAt ?? null)}`}
+        actions={syncButton}
+      />
 
       {lastSyncError && (
         <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
@@ -305,135 +345,193 @@ export function CalendarPage() {
             </Link>
             .
           </span>
-          <button
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-label="Dismiss"
+            className="text-yellow-700 dark:text-yellow-300"
             onClick={() => setDismissedMissing((prev) => new Set([...prev, name]))}
-            className="shrink-0 text-yellow-600 hover:text-yellow-800 dark:text-yellow-400 cursor-pointer"
           >
-            ✕
-          </button>
+            <X />
+          </Button>
         </div>
       ))}
 
-      {allCalendarNames.length > 1 && (
-        <div className="flex flex-wrap gap-2">
-          {allCalendarNames.map((name) => {
-            const color = data?.calendarColors?.[name] ?? '#6B7280'
-            const isOn = effectiveEnabled.has(name)
-            return (
-              <button
-                key={name}
-                onClick={() => toggleCalendar(name)}
-                className={cn(
-                  'flex items-center gap-1.5 px-3 py-1 rounded-full border text-sm font-medium transition-colors cursor-pointer',
-                  isOn ? 'border-border bg-card' : 'border-border/50 bg-muted/30 text-muted-foreground',
-                )}
-              >
-                <ColorDot color={color} className="h-2 w-2" />
-                {name}
-              </button>
-            )
-          })}
-        </div>
-      )}
-
-      <Card>
-        <CardContent className="p-0">
-          <div className="grid grid-cols-1 lg:grid-cols-5">
-            {/* Events list */}
-            <div className="lg:col-span-3 p-4 md:p-6 space-y-3 lg:border-r">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-lg font-semibold">
-                  {q ? `Matching “${search.trim()}”` : `Events in ${monthLabel}`}
-                </h2>
-                <SearchInput
-                  value={search}
-                  onChange={setSearch}
-                  onClear={() => setSearch('')}
-                  placeholder="Search all events…"
-                  containerClassName="w-full sm:w-64"
-                />
-              </div>
-              {q && (
-                <p className="text-xs text-muted-foreground">
-                  Searching every event in the next {DAYS_AHEAD} days, not just {monthLabel}.
-                </p>
-              )}
-
-              {listedEvents.length === 0 ? (
-                <div className="py-12 text-center">
-                  <p className="text-sm text-muted-foreground">
-                    {q ? `No events match “${search.trim()}”.` : `No events in ${monthLabel}.`}
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
+        {/* Agenda */}
+        <Card className="py-0">
+          <CardContent className="p-0">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 md:px-6">
+              {q ? (
+                <div className="min-w-0">
+                  <h2 className="truncate text-lg font-semibold">Matching &ldquo;{search.trim()}&rdquo;</h2>
+                  <p className="text-xs text-muted-foreground">
+                    {eventCount} {eventCount === 1 ? 'event' : 'events'} in the next {DAYS_AHEAD} days
                   </p>
                 </div>
               ) : (
-                <>
-                  <div className="rounded-lg border divide-y">
-                    {paginatedEvents.map((event, idx) => {
-                      const calendarColor = data?.calendarColors?.[event.calendarName] ?? '#6B7280'
-                      const color = event.recurring ? '#9CA3AF' : calendarColor
-                      const firstLineLocation = event.location ? event.location.split('\n')[0] : null
-                      return (
-                        <div key={`${event.id}-${idx}`} className="flex items-start gap-3 px-4 py-3">
-                          <ColorDot color={color} className="h-2.5 w-2.5 mt-1.5" />
-                          <div className="flex-1 min-w-0 space-y-1">
-                            <p className="text-sm font-semibold truncate">{event.title || '(No title)'}</p>
-                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                              <span className="flex items-center gap-1">
-                                <CalendarDays className="h-3 w-3 shrink-0" />
-                                <span>{formatFullDateTime(event)}</span>
-                              </span>
-                              {firstLineLocation && (
-                                <span className="flex items-center gap-1 min-w-0">
-                                  <MapPin className="h-3 w-3 shrink-0" />
-                                  <span className="truncate">{firstLineLocation}</span>
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                          {!event.recurring && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="shrink-0"
-                              onClick={() => setRsvpFromEvent({eventUid: event.id, title: event.title || ''})}
-                              title="Start RSVP list for this event"
-                            >
-                              <CheckSquare className="h-4 w-4" />
-                            </Button>
-                          )}
-                        </div>
-                      )
-                    })}
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Previous month"
+                    onClick={() => goToMonth(addMonths(displayedMonth, -1))}
+                  >
+                    <ChevronLeft />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Next month"
+                    onClick={() => goToMonth(addMonths(displayedMonth, 1))}
+                  >
+                    <ChevronRight />
+                  </Button>
+                  <div className="ml-1 min-w-0">
+                    <h2 className="text-lg font-semibold leading-tight">{monthLabel}</h2>
+                    <p className="text-xs text-muted-foreground">
+                      {eventCount} {eventCount === 1 ? 'event' : 'events'}
+                    </p>
                   </div>
-                  <Pagination
-                    page={page}
-                    pageSize={PAGE_SIZE}
-                    total={listedEvents.length}
-                    onPageChange={setPage}
-                    noun="events"
-                  />
-                </>
+                  {!isCurrentMonth && (
+                    <Button variant="outline" size="xs" className="ml-2" onClick={() => goToMonth(new Date())}>
+                      Today
+                    </Button>
+                  )}
+                </div>
               )}
-            </div>
-
-            {/* Month calendar sidebar */}
-            <div className="lg:col-span-2 p-4 md:p-6 flex justify-center items-start">
-              <CalendarWidget
-                mode="single"
-                month={displayedMonth}
-                onMonthChange={setDisplayedMonth}
-                style={{'--cell-size': '4rem'} as React.CSSProperties}
-                className="[&_[data-day]]:pointer-events-none [&_[data-day]]:cursor-default [&_[data-day]]:hover:bg-transparent [&_[data-day]]:hover:text-foreground"
-                modifiers={{[hasEventsModifier]: daysWithEvents}}
-                modifiersClassNames={{
-                  [hasEventsModifier]:
-                    'relative after:content-[""] after:absolute after:bottom-2 after:left-1/2 after:-translate-x-1/2 after:h-1.5 after:w-1.5 after:rounded-full after:bg-primary',
-                }}
+              <SearchInput
+                value={search}
+                onChange={setSearch}
+                onClear={() => setSearch('')}
+                placeholder="Search all events…"
+                containerClassName="w-full sm:w-64"
               />
             </div>
-          </div>
-        </CardContent>
-      </Card>
+
+            {groups.length === 0 ? (
+              <div className="px-6 py-16 text-center space-y-3">
+                <CalendarIcon className="mx-auto h-8 w-8 text-muted-foreground" />
+                <p className="text-sm text-muted-foreground">
+                  {q ? `No events match “${search.trim()}”.` : `Nothing on the calendar in ${monthLabel}.`}
+                </p>
+                {!q && (
+                  <Button variant="outline" size="sm" onClick={() => goToMonth(addMonths(displayedMonth, 1))}>
+                    Next month
+                    <ChevronRight />
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <div className="divide-y">
+                {groups.map((group, i) => {
+                  const newMonth = q && (i === 0 || group.date.getMonth() !== groups[i - 1].date.getMonth())
+                  const isToday = sameDay(group.date, new Date())
+                  return (
+                    <div key={group.key}>
+                      {newMonth && (
+                        <h3 className="bg-muted/40 px-4 py-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground md:px-6">
+                          {monthYearFormat.format(group.date)}
+                        </h3>
+                      )}
+                      <section
+                        id={`day-${group.key}`}
+                        aria-label={shortDateFormat.format(group.date)}
+                        className={cn(
+                          'flex scroll-mt-20 gap-4 px-4 py-4 transition-colors md:px-6',
+                          group.key === targetKey && 'bg-primary/5',
+                        )}
+                      >
+                        <div className="w-12 shrink-0 text-center">
+                          <div className="text-xs font-medium uppercase text-muted-foreground">
+                            {weekdayShortFormat.format(group.date)}
+                          </div>
+                          <div
+                            className={cn(
+                              'mx-auto mt-0.5 flex size-10 items-center justify-center rounded-full text-xl font-semibold tabular-nums',
+                              isToday && 'bg-primary text-primary-foreground',
+                            )}
+                          >
+                            {group.date.getDate()}
+                          </div>
+                          {q && (
+                            <div className="text-xs text-muted-foreground">{monthShortFormat.format(group.date)}</div>
+                          )}
+                        </div>
+                        <ul className="min-w-0 flex-1 space-y-2">
+                          {group.events.map((event, idx) => (
+                            <EventRow
+                              key={`${event.id}-${event.startDate}-${idx}`}
+                              event={event}
+                              color={colorOf(event.calendarName)}
+                              showCalendarName={showCalendarName}
+                              onStartRsvp={() => setRsvpFromEvent({eventUid: event.id, title: event.title || ''})}
+                            />
+                          ))}
+                        </ul>
+                      </section>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Mini calendar and calendar filter */}
+        <aside className="space-y-4 lg:sticky lg:top-20">
+          <Card className="py-0">
+            <CardContent className="flex justify-center p-3">
+              <DayColorsContext value={dayColors}>
+                <CalendarWidget
+                  mode="single"
+                  month={displayedMonth}
+                  onMonthChange={goToMonth}
+                  selected={selectedDay}
+                  onSelect={pickDay}
+                  style={{'--cell-size': '2.4rem'} as React.CSSProperties}
+                  className="p-0"
+                  components={{DayButton: DotsDayButton}}
+                />
+              </DayColorsContext>
+            </CardContent>
+          </Card>
+
+          {allCalendarNames.length > 0 && (
+            <Card className="py-0">
+              <CardContent className="space-y-1 p-3">
+                <p className="px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Calendars
+                </p>
+                {allCalendarNames.map((name) => {
+                  const isOn = effectiveEnabled.has(name)
+                  const color = colorOf(name)
+                  return (
+                    <Button
+                      key={name}
+                      variant="ghost"
+                      size="sm"
+                      aria-pressed={isOn}
+                      disabled={allCalendarNames.length === 1}
+                      onClick={() => toggleCalendar(name)}
+                      className={cn(
+                        'w-full justify-start gap-2.5 disabled:opacity-100',
+                        !isOn && 'text-muted-foreground',
+                      )}
+                    >
+                      <span
+                        className="size-3.5 shrink-0 rounded-[4px] border-2"
+                        style={{borderColor: color, backgroundColor: isOn ? color : 'transparent'}}
+                      />
+                      <span className="truncate">{name}</span>
+                    </Button>
+                  )
+                })}
+              </CardContent>
+            </Card>
+          )}
+        </aside>
+      </div>
 
       <RsvpListCreateDialog
         open={rsvpFromEvent !== null}
@@ -447,29 +545,80 @@ export function CalendarPage() {
   )
 }
 
-function CalendarHeader({
-  onRefresh,
-  isFetching,
-  lastSyncedAt,
+function EventRow({
+  event,
+  color,
+  showCalendarName,
+  onStartRsvp,
 }: {
-  onRefresh: () => void
-  isFetching: boolean
-  lastSyncedAt?: string | null
+  event: CalendarEvent
+  color: string
+  showCalendarName: boolean
+  onStartRsvp: () => void
+}) {
+  const firstLineLocation = event.location ? event.location.split('\n')[0] : null
+  return (
+    <li
+      className="flex items-center gap-3 rounded-lg border border-l-4 bg-background/40 px-3 py-2.5"
+      style={{borderLeftColor: color}}
+    >
+      <div className="min-w-0 flex-1">
+        <p className="truncate font-medium">{event.title || '(No title)'}</p>
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+          <span className="flex items-center gap-1">
+            <Clock className="size-3 shrink-0" />
+            {formatWhen(event)}
+          </span>
+          {firstLineLocation && (
+            <span className="flex min-w-0 items-center gap-1">
+              <MapPin className="size-3 shrink-0" />
+              <span className="truncate">{firstLineLocation}</span>
+            </span>
+          )}
+          {event.recurring && (
+            <span className="flex items-center gap-1">
+              <Repeat className="size-3 shrink-0" />
+              Repeats
+            </span>
+          )}
+          {showCalendarName && <span>{event.calendarName}</span>}
+        </div>
+      </div>
+      {!event.recurring && (
+        <Button
+          variant="ghost"
+          size="xs"
+          className="shrink-0 text-muted-foreground"
+          onClick={onStartRsvp}
+          title="Start an RSVP list for this event"
+        >
+          <ClipboardList />
+          <span className="hidden sm:inline">RSVP list</span>
+        </Button>
+      )}
+    </li>
+  )
+}
+
+function EmptyState({
+  title,
+  body,
+  action,
+  tone,
+}: {
+  title: string
+  body: string
+  action: React.ReactNode
+  tone?: 'destructive'
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 flex-wrap">
-      <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          <CalendarIcon className="h-6 w-6" />
-          Upcoming
-        </h1>
-        {lastSyncedAt !== undefined && (
-          <p className="text-xs text-muted-foreground mt-1">Last synced {formatRelative(lastSyncedAt)}</p>
-        )}
-      </div>
-      <Button variant="outline" size="sm" onClick={onRefresh} disabled={isFetching} title="Sync now">
-        {isFetching ? <Spinner size="sm" /> : <RefreshCw className="h-4 w-4" />}
-      </Button>
-    </div>
+    <Card>
+      <CardContent className="py-12 text-center space-y-3">
+        <CalendarIcon className="h-10 w-10 text-muted-foreground mx-auto" />
+        <p className={cn('text-sm font-medium', tone === 'destructive' && 'text-destructive')}>{title}</p>
+        <p className="text-sm text-muted-foreground max-w-sm mx-auto">{body}</p>
+        <div className="pt-2">{action}</div>
+      </CardContent>
+    </Card>
   )
 }

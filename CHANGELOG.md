@@ -4,6 +4,12 @@ Each release lists the `feat`, `fix`, `perf` and `revert` commits that reached `
 before. The Release workflow (`.github/workflows/release.yaml`) writes these entries; see
 RUNBOOK.md → Releasing.
 
+## [1.11.0](https://github.com/CandeeGenerations/central-flock/compare/v1.10.3...v1.11.0) (2026-12-18)
+
+### Features
+
+* option to put the calendar month name above the grid ([#194](https://github.com/CandeeGenerations/central-flock/issues/194)) ([580dd07](https://github.com/CandeeGenerations/central-flock/commit/580dd07ed81a4d89760719d72a491a1b7daed2e0))
+
 ## [1.10.3](https://github.com/CandeeGenerations/central-flock/compare/v1.10.2...v1.10.3) (2026-12-17)
 
 ### Bug Fixes

@@ -228,8 +228,12 @@ export function CalendarPage() {
   const toggleCalendar = (name: string) => setHiddenCalendarList((prev) => toggleIn(prev, name))
 
   const effectiveEnabled = useMemo(() => {
+    const names = data?.calendarNames ?? configuredCalendars
+    // With one calendar its toggle is disabled, so a name hidden back when there were two must not
+    // stay hidden (it would empty the page with no way back).
+    if (names.length <= 1) return new Set(names)
     const hidden = new Set(hiddenCalendarList)
-    return new Set((data?.calendarNames ?? configuredCalendars).filter((n) => !hidden.has(n)))
+    return new Set(names.filter((n) => !hidden.has(n)))
   }, [hiddenCalendarList, data, configuredCalendars])
 
   const visibleEvents = useMemo(

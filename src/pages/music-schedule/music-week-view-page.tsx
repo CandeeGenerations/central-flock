@@ -141,7 +141,7 @@ export function MusicWeekViewPage() {
         if (!nodes.length) continue
         await exportFixedPagePdf(
           nodes,
-          sheet === 'booth' ? `sound-booth-${week.weekStart}` : `music-schedule-${week.weekStart}`,
+          `${sheet === 'booth' ? 'Sound Booth Schedule' : 'Music Schedule'} - ${week.label}`,
         )
       }
     } catch (e) {

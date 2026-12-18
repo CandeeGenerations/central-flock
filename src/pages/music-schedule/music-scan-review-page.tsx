@@ -141,8 +141,9 @@ export function MusicScanReviewPage() {
       />
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <Tabs value={String(active?.serviceTimeId)} onValueChange={setTab} className="min-w-0 gap-3">
-          <TabsList className="h-auto max-w-full flex-wrap justify-start">
+        <Tabs value={String(active?.serviceTimeId)} onValueChange={setTab} className="@container min-w-0 gap-3">
+          {/* Four services don't fit one row in a half-width column, so they sit in a 2-column grid until the column is wide enough */}
+          <TabsList className="grid w-full grid-cols-2 gap-1 rounded-2xl group-data-horizontal/tabs:h-auto @2xl:flex @2xl:gap-0 @2xl:rounded-full @2xl:group-data-horizontal/tabs:h-9">
             {proposal.services.map((s) => (
               <TabsTrigger key={s.serviceTimeId} value={String(s.serviceTimeId)} className="gap-1.5">
                 {s.name}

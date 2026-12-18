@@ -20,6 +20,7 @@ import {combineStatus, useAutosave} from '@/hooks/use-autosave'
 import {useServiceTimes} from '@/hooks/use-service-times'
 // oxlint-disable-next-line central-flock-forms/no-legacy-form-hooks -- rows autosave in separate channels (forms.md)
 import {useUnsavedChanges} from '@/hooks/use-unsaved-changes'
+import {useViewportFitHeight} from '@/hooks/use-viewport-fit-height'
 import {
   type MusicService,
   type MusicWeek,
@@ -35,7 +36,7 @@ import {musicScheduleQueries} from '@/lib/queries/music-schedule'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {ArrowLeft, Eye, Highlighter, Info, RefreshCw} from 'lucide-react'
-import {useEffect, useRef, useState} from 'react'
+import {type CSSProperties, useEffect, useRef, useState} from 'react'
 import {toast} from 'sonner'
 
 const SLOT_LABELS: Record<MusicBoothSlot, string> = {
@@ -85,6 +86,8 @@ function ServiceEditor({week, initial}: {week: MusicWeek; initial: MusicService}
   const boothRef = useRef(booth)
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
   const [previewOpen, setPreviewOpen] = useState(false)
+  const asideRef = useRef<HTMLElement>(null)
+  const asideHeight = useViewportFitHeight(asideRef)
   const [copyOpen, setCopyOpen] = useState(false)
 
   // The week lists show each week's episode numbers and service count, so a service save refreshes
@@ -420,7 +423,16 @@ function ServiceEditor({week, initial}: {week: MusicWeek; initial: MusicService}
           </section>
         </div>
 
-        <aside className="sticky top-4 hidden max-h-[calc(100vh-2rem)] overflow-y-auto @4xl:block">
+        <aside
+          ref={asideRef}
+          className="sticky top-4 hidden max-h-[calc(100vh-2rem)] overflow-y-auto @4xl:block"
+          // Ends at the bottom of the window wherever the panel starts, and lets the photo viewer fill it
+          style={
+            asideHeight
+              ? ({maxHeight: asideHeight, '--preview-height': `${asideHeight}px`} as CSSProperties)
+              : undefined
+          }
+        >
           {previewPanel}
         </aside>
       </div>

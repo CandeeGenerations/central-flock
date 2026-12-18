@@ -315,11 +315,12 @@ const ENTITY_ICON: Record<string, LucideIcon> = {
 
 function JumpBackIn({recents}: {recents: RecentEntity[]}) {
   if (recents.length === 0) return null
-  const items = recents.slice(0, 8)
+  // One even grid of one-line rows: the page you were on, its section beneath in small type.
+  const items = recents.slice(0, 6)
   return (
     <section>
-      <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">Jump back in</h2>
-      <div className="flex flex-wrap gap-2">
+      <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-2">Jump back in</h2>
+      <div className="grid grid-cols-1 gap-1 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((item) => {
           const Icon = ENTITY_ICON[item.entityType] ?? Hash
           // The server's path can point into any section, so it is a URL, not a typed route.
@@ -327,11 +328,16 @@ function JumpBackIn({recents}: {recents: RecentEntity[]}) {
             <Link
               key={item.path}
               to={item.path as LinkProps['to']}
-              className="flex items-center gap-2 rounded-full border bg-card px-3 py-1.5 text-sm hover:bg-muted/50 transition-colors"
+              title={`${item.label} · ${item.typeLabel}`}
+              className="flex min-w-0 items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-muted/50"
             >
-              <Icon className="h-4 w-4 text-muted-foreground shrink-0" />
-              <span className="font-medium truncate max-w-[200px]">{item.label}</span>
-              <span className="text-xs text-muted-foreground">{item.typeLabel}</span>
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
+                <Icon className="h-4 w-4 text-muted-foreground" />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-medium">{item.label}</span>
+                <span className="block truncate text-xs text-muted-foreground">{item.typeLabel}</span>
+              </span>
             </Link>
           )
         })}

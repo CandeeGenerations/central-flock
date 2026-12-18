@@ -1133,6 +1133,8 @@ export interface CalendarEvent {
   /** The event's Event Type, if any, and whether a title keyword or a hand pick set it. */
   typeId: number | null
   typeSource: 'keyword' | 'picked' | null
+  /** A synced Mac calendar event, or a Calendar Print Event (calendarName "Calendar Print"). */
+  source: 'calendar' | 'print'
 }
 
 /** Central Flock's own label for calendar events, matched by title keywords or picked by hand. */

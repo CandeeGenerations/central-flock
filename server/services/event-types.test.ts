@@ -50,7 +50,58 @@ describe('keywordMatcher', () => {
   })
 })
 
+describe('starting types (migration 0075)', () => {
+  it('sorts production titles into the expected types', () => {
+    const types = eventTypes.listEventTypes()
+    const name = new Map(types.map((t) => [t.id, t.name]))
+    const match = eventTypes.keywordMatcher(types)
+    const typeOf = (title: string) => {
+      const id = match(title)
+      return id === null ? null : name.get(id)
+    }
+    const expected: Record<string, string> = {
+      'Sunday Morning Church': 'Services',
+      'Wednesday Evening Church': 'Services',
+      'Christmas Candlelight Service': 'Services',
+      "The Lord's Supper": 'Services',
+      'Juni - OUT': 'Out',
+      'Frank - OUT': 'Out',
+      'Youth Saturation': 'Youth',
+      'Forge I': 'Youth',
+      'Church Picnic Kids & Youth Extravaganza': 'Youth',
+      'Youth Workers Meeting': 'Youth',
+      "Men's Breakfast & Work Day": 'Men',
+      "Faithful Men's Meeting": 'Men',
+      'Men & Boys BEAST FEAST': 'Men',
+      'Loyal Ladies Jingle Mingle': 'Ladies',
+      'Ladies & Girls Spring Tea': 'Ladies',
+      'Church Family Thanksgiving Dinner': 'Church events',
+      '64th Church Anniversary': 'Church events',
+      'PWC Fair': 'Church events',
+      'Cookies & Carols Christmas Concert at Fellowship House': 'Church events',
+      'Fellowship House': 'Fellowship House',
+      'Fellowship House Bible Study': 'Fellowship House',
+      'Cleaning & Visitation': 'Visitation',
+      Filming: 'Filming',
+      'Annual Report Meeting': 'Meetings',
+      'AGM National Conference': 'Meetings',
+      'Bible Institute Study Group': 'Meetings',
+      'Christmas Day': 'Holidays & Sundays',
+      'Resurrection Sunday': 'Holidays & Sundays',
+      'National Day of Prayer': 'Holidays & Sundays',
+      'Daylight Saving & Veterans Sunday': 'Holidays & Sundays',
+      Holiday: 'Holidays & Sundays',
+    }
+    for (const [title, type] of Object.entries(expected)) expect([title, typeOf(title)]).toEqual([title, type])
+  })
+})
+
 describe('eventTypeResolver', () => {
+  // These build their own types; the migration's starting set would match first.
+  beforeEach(() => {
+    ;(holder.db as ReturnType<typeof drizzle<typeof schema>>).delete(schema.eventTypes).run()
+  })
+
   it('lets a hand pick win over keywords, and "auto" undo it', () => {
     const out = eventTypes.createEventType({name: 'Out', color: '#EF4444', keywords: ['out']})
     const youth = eventTypes.createEventType({name: 'Youth', color: '#F97316', keywords: []})

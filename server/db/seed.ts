@@ -1,3 +1,4 @@
+import {eq} from 'drizzle-orm'
 import type {BetterSQLite3Database} from 'drizzle-orm/better-sqlite3'
 import {gzipSync} from 'node:zlib'
 
@@ -554,6 +555,7 @@ export function seedDatabase(db: Db, today = new Date()): void {
       {offset: 8, title: 'Ladies’ Bible Study / 10:30 am', style: 'regular'},
       {offset: 12, title: '* Youth Saturation\n\n10 am - 2 pm', style: 'regular'},
       {offset: 20, title: 'Church Workday', style: 'regular'},
+      {offset: 15, title: 'Men’s Breakfast\n& Work Day\n\n8 am', style: 'bold'},
       {offset: 34, title: 'Missions Conference\n\n7 pm', style: 'bold'},
     ]
     const pageIds = new Map<string, number>()
@@ -706,19 +708,13 @@ export function seedDatabase(db: Db, today = new Date()): void {
       .onConflictDoNothing()
       .run()
 
-    // Event Types for those events: three set by title words, and one hand pick (Church Workday is
-    // Fellowship though its title says neither).
-    const seededTypes = tx
-      .insert(schema.eventTypes)
-      .values([
-        {name: 'Out', color: '#EF4444', keywords: JSON.stringify(['out', 'away']), sortOrder: 0},
-        {name: 'Youth', color: '#F97316', keywords: JSON.stringify(['youth']), sortOrder: 1},
-        {name: 'Prayer & services', color: '#8B5CF6', keywords: JSON.stringify(['prayer', 'service']), sortOrder: 2},
-        {name: 'Fellowship', color: '#10B981', keywords: JSON.stringify(['dinner', 'fellowship']), sortOrder: 3},
-      ])
-      .returning({id: schema.eventTypes.id, name: schema.eventTypes.name})
-      .all()
-    const fellowshipType = seededTypes.find((t) => t.name === 'Fellowship')
+    // Event Types come from migration 0075 (the starting set). One hand pick: Church Workday is Fellowship
+    // House though its title says neither.
+    const fellowshipType = tx
+      .select({id: schema.eventTypes.id})
+      .from(schema.eventTypes)
+      .where(eq(schema.eventTypes.name, 'Fellowship House'))
+      .get()
     if (fellowshipType) {
       tx.insert(schema.calendarEventTypePicks)
         .values({eventUid: 'seed-cal-workday', eventTypeId: fellowshipType.id})

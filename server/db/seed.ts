@@ -706,6 +706,26 @@ export function seedDatabase(db: Db, today = new Date()): void {
       .onConflictDoNothing()
       .run()
 
+    // Event Types for those events: three set by title words, and one hand pick (Church Workday is
+    // Fellowship though its title says neither).
+    const seededTypes = tx
+      .insert(schema.eventTypes)
+      .values([
+        {name: 'Out', color: '#EF4444', keywords: JSON.stringify(['out', 'away']), sortOrder: 0},
+        {name: 'Youth', color: '#F97316', keywords: JSON.stringify(['youth']), sortOrder: 1},
+        {name: 'Prayer & services', color: '#8B5CF6', keywords: JSON.stringify(['prayer', 'service']), sortOrder: 2},
+        {name: 'Fellowship', color: '#10B981', keywords: JSON.stringify(['dinner', 'fellowship']), sortOrder: 3},
+      ])
+      .returning({id: schema.eventTypes.id, name: schema.eventTypes.name})
+      .all()
+    const fellowshipType = seededTypes.find((t) => t.name === 'Fellowship')
+    if (fellowshipType) {
+      tx.insert(schema.calendarEventTypePicks)
+        .values({eventUid: 'seed-cal-workday', eventTypeId: fellowshipType.id})
+        .onConflictDoNothing()
+        .run()
+    }
+
     // --- Week Ahead (Home) ------------------------------------------------------------------
     // The 11:00 service has a nursery, and the coming week has a Music Schedule, so Home's Week Ahead
     // shows songs, a Special and nursery together on Sunday (CONTEXT.md → Week Ahead).

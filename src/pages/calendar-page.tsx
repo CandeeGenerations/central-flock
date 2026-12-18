@@ -3,9 +3,20 @@ import {RsvpListCreateDialog} from '@/components/rsvp/rsvp-list-create-dialog'
 import {Button} from '@/components/ui/button'
 import {CalendarDayButton, Calendar as CalendarWidget} from '@/components/ui/calendar'
 import {Card, CardContent} from '@/components/ui/card'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import {SearchInput} from '@/components/ui/search-input'
 import {PageSpinner, Spinner} from '@/components/ui/spinner'
-import {type CalendarEvent, triggerCalendarSync} from '@/lib/api'
+import {usePersistedState} from '@/hooks/use-persisted-state'
+import {type CalendarEvent, type EventType, setEventTypePick, triggerCalendarSync} from '@/lib/api'
 import {calendarQueries} from '@/lib/queries/calendar'
 import {settingsQueries} from '@/lib/queries/settings'
 import {queryKeys} from '@/lib/query-keys'
@@ -14,6 +25,7 @@ import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link} from '@tanstack/react-router'
 import {
   Calendar as CalendarIcon,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
@@ -22,13 +34,19 @@ import {
   RefreshCw,
   Repeat,
   Settings,
+  Tag,
   X,
 } from 'lucide-react'
 import {type ComponentProps, createContext, use, useEffect, useMemo, useState} from 'react'
 import type {DayButton} from 'react-day-picker'
+import {toast} from 'sonner'
 
 const DAYS_AHEAD = 180
 const FALLBACK_COLOR = '#6B7280'
+/** The Types filter's key for events with no Event Type. */
+const NO_TYPE = 'none'
+
+const typeKey = (event: CalendarEvent) => (event.typeId === null ? NO_TYPE : String(event.typeId))
 
 const monthYearFormat = new Intl.DateTimeFormat(undefined, {month: 'long', year: 'numeric'})
 const weekdayShortFormat = new Intl.DateTimeFormat(undefined, {weekday: 'short'})
@@ -143,7 +161,14 @@ export function CalendarPage() {
   const [displayedMonth, setDisplayedMonth] = useState<Date>(() => startOfMonth(new Date()))
   const [selectedDay, setSelectedDay] = useState<Date | undefined>()
   const [dismissedMissing, setDismissedMissing] = useState<Set<string>>(new Set())
-  const [enabledCalendars, setEnabledCalendars] = useState<Set<string> | null>(null)
+  // The sidebar's filters: calendars and types switched off, kept in this browser between visits.
+  // Stored as what's hidden, so a new calendar or type shows until it is switched off.
+  const [hiddenCalendarList, setHiddenCalendarList] = usePersistedState<string[]>(
+    'upcoming-events:hidden-calendars',
+    [],
+  )
+  const [hiddenTypeList, setHiddenTypeList] = usePersistedState<string[]>('upcoming-events:hidden-types', [])
+  const hiddenTypes = useMemo(() => new Set(hiddenTypeList), [hiddenTypeList])
   const [rsvpFromEvent, setRsvpFromEvent] = useState<{eventUid: string; title: string} | null>(null)
   const [search, setSearch] = useState('')
 
@@ -181,32 +206,45 @@ export function CalendarPage() {
   const isBusy = isFetching || syncMutation.isPending
 
   const allCalendarNames = data?.calendarNames ?? configuredCalendars
-  const colorOf = (name: string) => data?.calendarColors?.[name] ?? FALLBACK_COLOR
+  const calendarColorOf = (name: string) => data?.calendarColors?.[name] ?? FALLBACK_COLOR
+  const eventTypes = useMemo(() => data?.eventTypes ?? [], [data])
+  const typesById = useMemo(() => new Map(eventTypes.map((t) => [t.id, t])), [eventTypes])
+  // An event wears its type's colour; an untyped one, its calendar's.
+  const eventColor = (event: CalendarEvent) =>
+    (event.typeId !== null ? typesById.get(event.typeId)?.color : undefined) ??
+    data?.calendarColors?.[event.calendarName] ??
+    FALLBACK_COLOR
 
-  const effectiveEnabled = useMemo(
-    () => enabledCalendars ?? new Set(data?.calendarNames ?? configuredCalendars),
-    [enabledCalendars, data, configuredCalendars],
-  )
+  const pickType = useMutation({
+    mutationFn: ({eventUid, typeId}: {eventUid: string; typeId: number | null | 'auto'}) =>
+      setEventTypePick(eventUid, typeId),
+    onSuccess: () => queryClient.invalidateQueries({queryKey: queryKeys.calendarEvents()}),
+    onError: (err) => toast.error(err instanceof Error ? err.message : 'Could not set the type'),
+  })
 
-  const toggleCalendar = (name: string) => {
-    setEnabledCalendars((prev) => {
-      const next = new Set(prev ?? data?.calendarNames ?? configuredCalendars)
-      if (next.has(name)) next.delete(name)
-      else next.add(name)
-      return next
-    })
-  }
+  const toggleIn = (list: string[], item: string) =>
+    list.includes(item) ? list.filter((x) => x !== item) : [...list, item]
+  const toggleType = (key: string) => setHiddenTypeList((prev) => toggleIn(prev, key))
+  const toggleCalendar = (name: string) => setHiddenCalendarList((prev) => toggleIn(prev, name))
+
+  const effectiveEnabled = useMemo(() => {
+    const hidden = new Set(hiddenCalendarList)
+    return new Set((data?.calendarNames ?? configuredCalendars).filter((n) => !hidden.has(n)))
+  }, [hiddenCalendarList, data, configuredCalendars])
 
   const visibleEvents = useMemo(
-    () => (data?.events ?? []).filter((e) => effectiveEnabled.has(e.calendarName)),
-    [data, effectiveEnabled],
+    () => (data?.events ?? []).filter((e) => effectiveEnabled.has(e.calendarName) && !hiddenTypes.has(typeKey(e))),
+    [data, effectiveEnabled, hiddenTypes],
   )
 
   // Each day's calendar colours, for the dots under the mini calendar's dates.
   const dayColors = useMemo(() => {
     const map = new Map<string, string[]>()
     for (const event of visibleEvents) {
-      const color = data?.calendarColors?.[event.calendarName] ?? FALLBACK_COLOR
+      const color =
+        (event.typeId !== null ? typesById.get(event.typeId)?.color : undefined) ??
+        data?.calendarColors?.[event.calendarName] ??
+        FALLBACK_COLOR
       for (const key of eventDayKeys(event)) {
         const colors = map.get(key) ?? []
         if (!colors.includes(color)) colors.push(color)
@@ -214,7 +252,7 @@ export function CalendarPage() {
       }
     }
     return map
-  }, [visibleEvents, data])
+  }, [visibleEvents, data, typesById])
 
   // Searching leaves the month behind on purpose: "when is the fall banquet"
   // cannot be answered by a filter that only ever looks at one month, and
@@ -223,7 +261,9 @@ export function CalendarPage() {
   const groups = useMemo(() => {
     if (q) {
       const matches = visibleEvents.filter((e) =>
-        [e.title, e.location, e.calendarName].some((f) => f?.toLowerCase().includes(q)),
+        [e.title, e.location, e.calendarName, e.typeId !== null ? typesById.get(e.typeId)?.name : null].some((f) =>
+          f?.toLowerCase().includes(q),
+        ),
       )
       return groupByDay(matches.toSorted((a, b) => a.startDate.localeCompare(b.startDate)))
     }
@@ -236,7 +276,7 @@ export function CalendarPage() {
       inMonth.toSorted((a, b) => a.startDate.localeCompare(b.startDate)),
       displayedMonth,
     )
-  }, [visibleEvents, displayedMonth, q])
+  }, [visibleEvents, displayedMonth, q, typesById])
 
   const eventCount = groups.reduce((n, g) => n + g.events.length, 0)
 
@@ -463,8 +503,11 @@ export function CalendarPage() {
                             <EventRow
                               key={`${event.id}-${event.startDate}-${idx}`}
                               event={event}
-                              color={colorOf(event.calendarName)}
+                              color={eventColor(event)}
+                              eventType={event.typeId !== null ? typesById.get(event.typeId) : undefined}
+                              eventTypes={eventTypes}
                               showCalendarName={showCalendarName}
+                              onPickType={(typeId) => pickType.mutate({eventUid: event.id, typeId})}
                               onStartRsvp={() => setRsvpFromEvent({eventUid: event.id, title: event.title || ''})}
                             />
                           ))}
@@ -505,7 +548,7 @@ export function CalendarPage() {
                 </p>
                 {allCalendarNames.map((name) => {
                   const isOn = effectiveEnabled.has(name)
-                  const color = colorOf(name)
+                  const color = calendarColorOf(name)
                   return (
                     <Button
                       key={name}
@@ -530,6 +573,49 @@ export function CalendarPage() {
               </CardContent>
             </Card>
           )}
+
+          <Card className="py-0">
+            <CardContent className="space-y-1 p-3">
+              <div className="flex items-center justify-between px-2 pb-1">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Types</p>
+                <Link to="/settings/calendar" className="text-xs text-muted-foreground hover:text-foreground">
+                  Manage
+                </Link>
+              </div>
+              {eventTypes.length === 0 ? (
+                <p className="px-2 pb-1 text-sm text-muted-foreground">
+                  No event types yet.{' '}
+                  <Link to="/settings/calendar" className="underline">
+                    Set them up
+                  </Link>{' '}
+                  to colour events by Out, Youth and so on.
+                </p>
+              ) : (
+                [
+                  ...eventTypes.map((t) => ({key: String(t.id), name: t.name, color: t.color})),
+                  {key: NO_TYPE, name: 'No type', color: FALLBACK_COLOR},
+                ].map(({key, name, color}) => {
+                  const isOn = !hiddenTypes.has(key)
+                  return (
+                    <Button
+                      key={key}
+                      variant="ghost"
+                      size="sm"
+                      aria-pressed={isOn}
+                      onClick={() => toggleType(key)}
+                      className={cn('w-full justify-start gap-2.5', !isOn && 'text-muted-foreground')}
+                    >
+                      <span
+                        className="size-3.5 shrink-0 rounded-full border-2"
+                        style={{borderColor: color, backgroundColor: isOn ? color : 'transparent'}}
+                      />
+                      <span className="truncate">{name}</span>
+                    </Button>
+                  )
+                })
+              )}
+            </CardContent>
+          </Card>
         </aside>
       </div>
 
@@ -548,12 +634,18 @@ export function CalendarPage() {
 function EventRow({
   event,
   color,
+  eventType,
+  eventTypes,
   showCalendarName,
+  onPickType,
   onStartRsvp,
 }: {
   event: CalendarEvent
   color: string
+  eventType: EventType | undefined
+  eventTypes: EventType[]
   showCalendarName: boolean
+  onPickType: (typeId: number | null | 'auto') => void
   onStartRsvp: () => void
 }) {
   const firstLineLocation = event.location ? event.location.split('\n')[0] : null
@@ -584,6 +676,9 @@ function EventRow({
           {showCalendarName && <span>{event.calendarName}</span>}
         </div>
       </div>
+      {eventTypes.length > 0 && (
+        <TypePicker event={event} eventType={eventType} eventTypes={eventTypes} onPick={onPickType} />
+      )}
       {!event.recurring && (
         <Button
           variant="ghost"
@@ -597,6 +692,62 @@ function EventRow({
         </Button>
       )}
     </li>
+  )
+}
+
+/** The type chip on an event: shows its type and opens a menu to pick another or go back to title words. */
+function TypePicker({
+  event,
+  eventType,
+  eventTypes,
+  onPick,
+}: {
+  event: CalendarEvent
+  eventType: EventType | undefined
+  eventTypes: EventType[]
+  onPick: (typeId: number | null | 'auto') => void
+}) {
+  // The current type is ticked; a hand-picked "No type" ticks No type.
+  const value = eventType ? String(eventType.id) : event.typeSource === 'picked' ? NO_TYPE : ''
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="xs"
+          className={cn('shrink-0', !eventType && 'text-muted-foreground')}
+          title={event.recurring ? 'Event type (applies to every time it repeats)' : 'Event type'}
+        >
+          {eventType ? <span className="size-2 rounded-full" style={{backgroundColor: eventType.color}} /> : <Tag />}
+          <span className={cn(!eventType && 'hidden sm:inline')}>{eventType?.name ?? 'Set type'}</span>
+          <ChevronDown className="size-3 opacity-60" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuLabel className="text-xs text-muted-foreground">
+          {event.typeSource === 'keyword'
+            ? 'Set by a word in the title'
+            : event.typeSource === 'picked'
+              ? 'Picked by hand'
+              : 'No title word matched'}
+        </DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={value} onValueChange={(v) => onPick(v === NO_TYPE ? null : Number(v))}>
+          {eventTypes.map((t) => (
+            <DropdownMenuRadioItem key={t.id} value={String(t.id)}>
+              <span className="size-2 shrink-0 rounded-full" style={{backgroundColor: t.color}} />
+              {t.name}
+            </DropdownMenuRadioItem>
+          ))}
+          <DropdownMenuRadioItem value={NO_TYPE}>No type</DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
+        {event.typeSource === 'picked' && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => onPick('auto')}>Go back to title words</DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 

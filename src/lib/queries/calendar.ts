@@ -3,6 +3,7 @@ import {
   fetchCalendarPrintDefaultSchedule,
   fetchCalendarPrintHistory,
   fetchCalendarPrintPage,
+  fetchEventTypes,
   fetchYearCopyPreview,
 } from '@/lib/api'
 import {queryKeys} from '@/lib/query-keys'
@@ -18,6 +19,13 @@ export const calendarQueries = {
     queryOptions({
       queryKey: queryKeys.calendarEvents(days),
       queryFn: () => fetchCalendarEvents(days),
+    }),
+
+  /** Event Types in their sort order (Settings → Calendar). */
+  eventTypes: () =>
+    queryOptions({
+      queryKey: queryKeys.eventTypes,
+      queryFn: fetchEventTypes,
     }),
 
   printPage: (year: number, month: number) =>

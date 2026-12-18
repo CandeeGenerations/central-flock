@@ -689,7 +689,8 @@ function EventRow({
       {eventTypes.length > 0 && (
         <TypePicker event={event} eventType={eventType} eventTypes={eventTypes} onPick={onPickType} />
       )}
-      {!event.recurring && (
+      {/* RSVP lists link to synced events; a Calendar Print Event has no event in Calendar.app. */}
+      {!event.recurring && event.source === 'calendar' && (
         <Button
           variant="ghost"
           size="xs"

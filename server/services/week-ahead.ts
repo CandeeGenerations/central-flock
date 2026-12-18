@@ -1,6 +1,7 @@
 import {and, asc, desc, eq, gte, inArray, lt, lte, sql} from 'drizzle-orm'
 
 import {db, schema} from '../db/index.js'
+import {printFeedEvents} from './calendar-print-feed.js'
 import {findDoubleBookings} from './double-booking.js'
 import {eventTypeResolver, listEventTypes} from './event-types.js'
 import {workerDisplayName} from './nursery-workers.js'
@@ -337,7 +338,7 @@ function calendarEvents(from: string, to: string) {
       const types = listEventTypes()
       const typesById = new Map(types.map((t) => [t.id, t]))
       const typeOf = eventTypeResolver(types)
-      events = db
+      const synced = db
         .select()
         .from(schema.calendarEvents)
         .where(
@@ -349,6 +350,9 @@ function calendarEvents(from: string, to: string) {
         )
         .orderBy(schema.calendarEvents.startDate)
         .all()
+      // The Calendar Print's Events too (calendar-print-feed.ts), as on Upcoming Events.
+      events = [...synced, ...printFeedEvents(from, to, synced)]
+        .sort((a, b) => a.startDate.localeCompare(b.startDate))
         .map((r) => ({
           id: r.eventUid,
           title: r.title,

@@ -1166,6 +1166,7 @@ export interface CalendarPrintPage {
   verseText: string | null
   verseReference: string | null
   hideNormalScheduleFooter: boolean
+  titleAtTop: boolean
   createdAt: string
   updatedAt: string
 }
@@ -1243,6 +1244,7 @@ export function updateCalendarPrintPage(
     verseText?: string | null
     verseReference?: string | null
     hideNormalScheduleFooter?: boolean
+    titleAtTop?: boolean
     scheduleItems?: NormalScheduleItemInput[] | null
   },
 ) {

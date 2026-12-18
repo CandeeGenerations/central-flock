@@ -1,0 +1,1 @@
+ALTER TABLE `calendar_print_pages` ADD `title_at_top` integer DEFAULT false NOT NULL;

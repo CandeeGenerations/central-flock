@@ -4,6 +4,19 @@ Each release lists the `feat`, `fix`, `perf` and `revert` commits that reached `
 before. The Release workflow (`.github/workflows/release.yaml`) writes these entries; see
 RUNBOOK.md → Releasing.
 
+## [1.12.0](https://github.com/CandeeGenerations/central-flock/compare/v1.11.0...v1.12.0) (2026-12-18)
+
+### Features
+
+* redesign Upcoming Events with event types, and tidy Home's Jump back in ([#196](https://github.com/CandeeGenerations/central-flock/issues/196)) ([731677c](https://github.com/CandeeGenerations/central-flock/commit/731677ccc5bf9a8d83f80ac1219fd4b31456cafe))
+* starting event types, and Calendar Print events on Upcoming Events and Week Ahead ([#200](https://github.com/CandeeGenerations/central-flock/issues/200)) ([46a234f](https://github.com/CandeeGenerations/central-flock/commit/46a234feb6de1180130e576e2e487ba70755d06f))
+
+### Bug Fixes
+
+* name every document download like the Nursery and Special Music ones ([#197](https://github.com/CandeeGenerations/central-flock/issues/197)) ([2adb167](https://github.com/CandeeGenerations/central-flock/commit/2adb16794c499422c497387b7f4c4c9c5f992fb6))
+* put the theme verse reference on its own line on Workers' Notes ([#201](https://github.com/CandeeGenerations/central-flock/issues/201)) ([6af1f5a](https://github.com/CandeeGenerations/central-flock/commit/6af1f5a176c485726ec4f5ad8dc7defb5b17945a))
+* Schedule Scan tabs, service checkboxes and photo panel fit their space ([#199](https://github.com/CandeeGenerations/central-flock/issues/199)) ([872440b](https://github.com/CandeeGenerations/central-flock/commit/872440b7169fe62acf7617dd0edc5ce664dc500e))
+
 ## [1.11.0](https://github.com/CandeeGenerations/central-flock/compare/v1.10.3...v1.11.0) (2026-12-18)
 
 ### Features

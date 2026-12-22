@@ -35,8 +35,8 @@ const RECORD = Boolean(process.env.AI_TEST_RECORD)
 
 // $/MTok (input, output) — only for the cost estimate printed at the end.
 const PRICES: Record<string, [number, number]> = {
-  'claude-opus-5-5': [4, 20],
-  'claude-sonnet-5-5': [2, 10],
+  'claude-opus-5-6': [4, 20],
+  'claude-sonnet-5-6': [2, 10],
   'claude-haiku-5-5': [0.1, 0.5],
 }
 

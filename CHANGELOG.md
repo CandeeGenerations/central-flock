@@ -4,6 +4,12 @@ Each release lists the `feat`, `fix`, `perf` and `revert` commits that reached `
 before. The Release workflow (`.github/workflows/release.yaml`) writes these entries; see
 RUNBOOK.md → Releasing.
 
+## [1.13.0](https://github.com/CandeeGenerations/central-flock/compare/v1.12.0...v1.13.0) (2026-12-22)
+
+### Features
+
+* move Claude Sonnet and Opus to 5.6 ([#202](https://github.com/CandeeGenerations/central-flock/issues/202)) ([5836524](https://github.com/CandeeGenerations/central-flock/commit/583652470e3dd742f4a1f5d21f802295cee7f536))
+
 ## [1.12.0](https://github.com/CandeeGenerations/central-flock/compare/v1.11.0...v1.12.0) (2026-12-18)
 
 ### Features

@@ -319,10 +319,10 @@ export function DevotionListPage() {
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-2xl font-bold">Devotions</h2>
         <div className="flex gap-2">
-          <Button variant="outline" asChild className="hidden md:inline-flex">
+          <Button variant="outline" asChild>
             <Link to="/devotions/scan">
               <Camera className="h-4 w-4 mr-2" />
-              Scan Sheet
+              Scan<span className="hidden sm:inline">&nbsp;Sheet</span>
               {draftCount > 0 && (
                 <Badge variant="secondary" className="ml-1.5">
                   {draftCount}
@@ -333,7 +333,7 @@ export function DevotionListPage() {
           <Button asChild>
             <Link to="/devotions/new">
               <Plus className="h-4 w-4 mr-2" />
-              Add Devotion
+              Add<span className="hidden sm:inline">&nbsp;Devotion</span>
             </Link>
           </Button>
         </div>

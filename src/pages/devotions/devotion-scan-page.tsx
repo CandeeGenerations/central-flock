@@ -423,9 +423,10 @@ export function DevotionScanPage() {
   const navigate = useNavigate()
   const draftParam = routeApi.useSearch().draft
   const draftId = draftParam !== undefined ? String(draftParam) : null
+  // No `capture`: on a phone that would open the camera only, with no way to pick a photo already taken.
+  // Any image the browser can decode works (an iPhone's HEIC included); it is re-encoded as JPEG below.
   const scanPicker = useFilePicker({
-    accept: 'image/jpeg',
-    capture: 'environment',
+    accept: 'image/*',
     onFiles: ([file]) => handleFileSelect(file),
   })
   const [imagePreview, setImagePreview] = useState<string | null>(null)
@@ -531,8 +532,8 @@ export function DevotionScanPage() {
   }, [draftId])
 
   const handleFileSelect = (file: File) => {
-    if (file.type !== 'image/jpeg') {
-      toast.error('Please select a JPEG image')
+    if (file.type && !file.type.startsWith('image/')) {
+      toast.error('Please select a photo of the sheet')
       return
     }
 
@@ -558,6 +559,10 @@ export function DevotionScanPage() {
       setImageData({base64, mediaType: 'image/jpeg'})
       setResultMeta(null)
       setRows([])
+    }
+    img.onerror = () => {
+      URL.revokeObjectURL(url)
+      toast.error("Couldn't read that image. Try a JPEG or PNG.")
     }
     img.src = url
   }
@@ -629,44 +634,44 @@ export function DevotionScanPage() {
       }
     }
 
-    setRows(
-      devotions.map((d, i) => {
-        const enrichment = enrichMap.get(d.number)
-        // If enrichment found the full chain, update referencedDevotions
-        const updatedDevotion = {...d}
-        if (enrichment?.fullChain.length) {
-          updatedDevotion.referencedDevotions = enrichment.fullChain
+    const nextRows = devotions.map((d, i): RowState => {
+      const enrichment = enrichMap.get(d.number)
+      // If enrichment found the full chain, update referencedDevotions
+      const updatedDevotion = {...d}
+      if (enrichment?.fullChain.length) {
+        updatedDevotion.referencedDevotions = enrichment.fullChain
+      }
+      // Attach generated passage data to Tyler devotions (only for newly pulled)
+      const passage = passageMap.get(i)
+      if (passage) {
+        updatedDevotion.generatedTitle = passage.title
+        updatedDevotion.generatedBibleReference = passage.bibleReference
+        updatedDevotion.generatedTalkingPoints = passage.talkingPoints
+        updatedDevotion.generatedPassageId = passage.id
+        updatedDevotion.generatedRecorded = passage.recorded
+        if (passage.subcode) {
+          updatedDevotion.subcode = passage.subcode
         }
-        // Attach generated passage data to Tyler devotions (only for newly pulled)
-        const passage = passageMap.get(i)
-        if (passage) {
-          updatedDevotion.generatedTitle = passage.title
-          updatedDevotion.generatedBibleReference = passage.bibleReference
-          updatedDevotion.generatedTalkingPoints = passage.talkingPoints
-          updatedDevotion.generatedPassageId = passage.id
-          updatedDevotion.generatedRecorded = passage.recorded
-          if (passage.subcode) {
-            updatedDevotion.subcode = passage.subcode
-          }
-          if (!updatedDevotion.bibleReference) {
-            updatedDevotion.bibleReference = passage.bibleReference
-          }
+        if (!updatedDevotion.bibleReference) {
+          updatedDevotion.bibleReference = passage.bibleReference
         }
-        // If verse doesn't match and we have the original's reference, flag it
-        return {
-          devotion: updatedDevotion,
-          existing: existingSet.has(d.number),
-          selected: !existingSet.has(d.number),
-          enrichment,
-        }
-      }),
-    )
+      }
+      // If verse doesn't match and we have the original's reference, flag it
+      return {
+        devotion: updatedDevotion,
+        existing: existingSet.has(d.number),
+        selected: !existingSet.has(d.number),
+        enrichment,
+      }
+    })
+    setRows(nextRows)
 
     const dupCount = devotions.filter((d) => existingSet.has(d.number)).length
     toast.success(
       `Loaded ${devotions.length} devotions for ${month} ${year}` +
         (dupCount > 0 ? ` (${dupCount} already exist)` : ''),
     )
+    return nextRows
   }
 
   const handleParse = async () => {
@@ -678,23 +683,27 @@ export function DevotionScanPage() {
           imageData.mediaType,
         ),
       )
-      setResultMeta({month: data.month, year: data.year})
-      await loadParsedData(data.devotions, data.month, data.year)
+      const meta = {month: data.month, year: data.year}
+      setResultMeta(meta)
+      const parsedRows = await loadParsedData(data.devotions, data.month, data.year)
+      // Save straight away, so a sheet photographed and parsed on the phone is waiting in
+      // Saved Drafts on the computer (and the AI read isn't lost if this tab closes).
+      if (parsedRows.length > 0)
+        await saveDraft(meta, parsedRows, 'Saved as a draft. Finish it here or on another device.')
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Failed to parse image')
     }
   }
 
-  const handleSaveDraft = async () => {
-    if (!resultMeta || rows.length === 0) return
+  const saveDraft = async (meta: {month: string; year: number}, draftRows: RowState[], successMessage: string) => {
     setSaving(true)
     try {
       // Only send image if it's a new data URL (not an already-stored path)
       const isNewImage = imagePreview?.startsWith('data:')
       const body = {
-        month: resultMeta.month,
-        year: resultMeta.year,
-        devotions: rows.map((r) => r.devotion),
+        month: meta.month,
+        year: meta.year,
+        devotions: draftRows.map((r) => r.devotion),
         image: isNewImage ? imagePreview : undefined,
       }
       if (currentDraftId) {
@@ -703,13 +712,18 @@ export function DevotionScanPage() {
         const result = await createScanDraft(body)
         setCurrentDraftId(result.id)
       }
-      toast.success('Draft saved')
+      toast.success(successMessage)
       refetchDrafts()
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : 'Failed to save draft')
     } finally {
       setSaving(false)
     }
+  }
+
+  const handleSaveDraft = async () => {
+    if (!resultMeta || rows.length === 0) return
+    await saveDraft(resultMeta, rows, 'Draft saved')
   }
 
   const handleDeleteDraft = async (id: number) => {
@@ -1465,8 +1479,8 @@ export function DevotionScanPage() {
             ) : (
               <div className="space-y-2 cursor-pointer" onClick={scanPicker.open}>
                 <Upload className="h-8 w-8 mx-auto text-muted-foreground" />
-                <p className="text-sm font-medium">Drop a JPG here or click to browse</p>
-                <p className="text-xs text-muted-foreground">JPEG images only</p>
+                <p className="text-sm font-medium">Drop a photo here or click to browse</p>
+                <p className="text-xs text-muted-foreground">On a phone, take a photo or pick one from your library</p>
               </div>
             )}
           </div>

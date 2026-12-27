@@ -125,6 +125,10 @@ export const drafts = sqliteTable('drafts', {
   scheduledAt: text('scheduled_at'),
   templateState: text('template_state'),
   rsvpListId: integer('rsvp_list_id').references(() => rsvpLists.id, {onDelete: 'set null'}),
+  // A Fill America reminder put back as a draft (cancelled, or saved from one) keeps its Campaign
+  // Week, so sending it again still skips households that have reported. No foreign key: the
+  // Fill America schema builds on this file; a week that's gone is ignored when it sends.
+  fillAmericaWeekId: integer('fill_america_week_id'),
   // The Bot that last started or edited this Draft (plans/central-flock-mcp.md decision 29), shown as a
   // "from <Bot>" badge. A name, not a reference, so the badge outlives the Bot.
   botName: text('bot_name'),

@@ -18,6 +18,7 @@ vi.mock('../db/index.js', async () => ({
 
 const nonReporters = await import('./fill-america-non-reporters.js')
 const reminders = await import('./fill-america-reminders.js')
+const messages = await import('./messages.js')
 
 type Db = ReturnType<typeof drizzle<typeof schema>>
 let db: Db
@@ -154,6 +155,45 @@ describe('skipReportedRecipients', () => {
       scheduledAt: new Date(Date.now() + 3_600_000).toISOString(),
     })
     expect(nonReporters.skipReportedRecipients(r.messageId)).toBe(0)
+  })
+
+  it('leaves a recipient who is not a contact of a roster household', () => {
+    const {campaign, week, entries} = setup()
+    const r = reminders.sendNonReporterReminder(campaign.id, {
+      weekNo: 1,
+      content: 'Hi',
+      scheduledAt: new Date(Date.now() + 3_600_000).toISOString(),
+    })
+    // Edited in Messages to add a coordinator, then every household reports.
+    const coordinator = person('Coordinator')
+    db.insert(schema.messageRecipients).values({messageId: r.messageId, personId: coordinator.id}).run()
+    db.insert(schema.fillAmericaTractReports).values({rosterEntryId: entries.Blank, weekId: week.id, tracts: 3}).run()
+
+    expect(nonReporters.skipReportedRecipients(r.messageId)).toBe(2)
+    const kept = db.select().from(schema.messageRecipients).where(eq(schema.messageRecipients.status, 'pending')).all()
+    expect(kept.map((x) => x.personId)).toEqual([coordinator.id])
+  })
+
+  it('stays a reminder through cancel to draft and sending the draft again', () => {
+    const {campaign, week, entries} = setup()
+    const r = reminders.sendNonReporterReminder(campaign.id, {
+      weekNo: 1,
+      content: 'Hi',
+      scheduledAt: new Date(Date.now() + 3_600_000).toISOString(),
+    })
+    const {draftId} = messages.cancelMessage(r.messageId)
+    const draft = db.select().from(schema.drafts).where(eq(schema.drafts.id, draftId!)).get()!
+    expect(draft.fillAmericaWeekId).toBe(week.id)
+
+    // The compose page sends the draft with its week, as it does its other fields.
+    const again = messages.sendMessage({
+      content: draft.content,
+      recipientIds: JSON.parse(draft.selectedIndividualIds!),
+      scheduledAt: new Date(Date.now() + 7_200_000).toISOString(),
+      fillAmericaWeekId: draft.fillAmericaWeekId,
+    })
+    db.insert(schema.fillAmericaTractReports).values({rosterEntryId: entries.Blank, weekId: week.id, tracts: 3}).run()
+    expect(nonReporters.skipReportedRecipients(again.messageId)).toBe(2)
   })
 
   it('does nothing to an ordinary message', () => {

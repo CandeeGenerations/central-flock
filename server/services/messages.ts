@@ -24,6 +24,8 @@ export interface SendMessageInput {
   scheduledAt?: string
   templateState?: string
   rsvpListId?: number | null
+  /** Makes it a Fill America reminder for this Campaign Week (see fill-america-non-reporters.ts). */
+  fillAmericaWeekId?: number | null
 }
 
 const MESSAGE_NOT_FOUND = 'Message not found'
@@ -139,6 +141,7 @@ export function sendMessage(input: SendMessageInput): {messageId: number; jobId?
   }
 
   insertRecipients(message.id, prepared)
+  if (input.fillAmericaWeekId) recordReminder(message.id, input.fillAmericaWeekId)
 
   if (prepared.isScheduled) return {messageId: message.id, scheduled: true}
   const job = startSend(message.id)
@@ -305,8 +308,24 @@ export function getMessageStatus(id: number) {
   }
 }
 
+/** Ties a message to a Campaign Week as a Fill America reminder; a week that's gone is ignored. */
+function recordReminder(messageId: number, weekId: number) {
+  const week = db
+    .select({id: schema.fillAmericaCampaignWeeks.id})
+    .from(schema.fillAmericaCampaignWeeks)
+    .where(eq(schema.fillAmericaCampaignWeeks.id, weekId))
+    .get()
+  if (week) db.insert(schema.fillAmericaReminders).values({messageId, weekId}).run()
+}
+
 // The draft a scheduled message goes back to (cancel) or is copied into (duplicate).
 function draftFromMessage(message: typeof schema.messages.$inferSelect, extra: {scheduled: boolean}) {
+  // A Fill America reminder stays one, so sending the draft again still skips who has reported.
+  const reminder = db
+    .select({weekId: schema.fillAmericaReminders.weekId})
+    .from(schema.fillAmericaReminders)
+    .where(eq(schema.fillAmericaReminders.messageId, message.id))
+    .get()
   const recipients = db
     .select({personId: schema.messageRecipients.personId, status: schema.messageRecipients.status})
     .from(schema.messageRecipients)
@@ -330,6 +349,7 @@ function draftFromMessage(message: typeof schema.messages.$inferSelect, extra: {
         ? {batchSize: message.batchSize, batchDelayMs: message.batchDelayMs, scheduledAt: message.scheduledAt}
         : {rsvpListId: message.rsvpListId ?? null}),
       templateState: message.templateState,
+      fillAmericaWeekId: reminder?.weekId ?? null,
     })
     .returning()
     .get()

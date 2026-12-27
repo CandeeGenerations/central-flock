@@ -114,9 +114,11 @@ export function listNonReporters(campaignId: number, weekNo: number): {weekId: n
 }
 
 /**
- * Called as a message starts sending. If it is a Fill America reminder, every pending recipient who
- * is no longer a contact of a household still missing that week's report is marked skipped, so a
- * scheduled reminder doesn't reach someone who reported after it was written. Returns how many.
+ * Called as a message starts sending. If it is a Fill America reminder, every pending recipient
+ * whose households on that campaign's roster have all reported for the week is marked skipped, so a
+ * scheduled reminder doesn't reach someone who reported after it was written. Anyone who isn't a
+ * contact of a household on the roster (added by hand when the message was edited, say) is left
+ * alone. Returns how many were skipped.
  */
 export function skipReportedRecipients(messageId: number): number {
   const reminder = db
@@ -130,27 +132,34 @@ export function skipReportedRecipients(messageId: number): number {
     .get()
   if (!reminder) return 0
 
-  const stillMissing = new Set(
-    db
-      .select({personId: schema.fillAmericaHouseholdContacts.personId})
-      .from(schema.fillAmericaHouseholdContacts)
-      .where(
-        inArray(schema.fillAmericaHouseholdContacts.householdId, [
-          ...unreportedHouseholdIds(reminder.weekId, reminder.campaignId),
-          // inArray needs at least one value; no household has id 0.
-          0,
-        ]),
-      )
-      .all()
-      .map((r) => r.personId),
-  )
+  const unreported = new Set(unreportedHouseholdIds(reminder.weekId, reminder.campaignId))
+  // Each person's households on this campaign's roster.
+  const householdsOf = new Map<number, number[]>()
+  for (const l of db
+    .select({
+      personId: schema.fillAmericaHouseholdContacts.personId,
+      householdId: schema.fillAmericaHouseholdContacts.householdId,
+    })
+    .from(schema.fillAmericaHouseholdContacts)
+    .innerJoin(
+      schema.fillAmericaRosterEntries,
+      eq(schema.fillAmericaRosterEntries.householdId, schema.fillAmericaHouseholdContacts.householdId),
+    )
+    .where(eq(schema.fillAmericaRosterEntries.campaignId, reminder.campaignId))
+    .all()) {
+    householdsOf.set(l.personId, [...(householdsOf.get(l.personId) ?? []), l.householdId])
+  }
+  const hasReported = (personId: number) => {
+    const hs = householdsOf.get(personId)
+    return !!hs && hs.every((h) => !unreported.has(h))
+  }
 
   const pending = db
     .select({id: schema.messageRecipients.id, personId: schema.messageRecipients.personId})
     .from(schema.messageRecipients)
     .where(and(eq(schema.messageRecipients.messageId, messageId), eq(schema.messageRecipients.status, 'pending')))
     .all()
-  const reported = pending.filter((r) => !stillMissing.has(r.personId))
+  const reported = pending.filter((r) => hasReported(r.personId))
   if (reported.length === 0) return 0
 
   db.transaction((tx) => {

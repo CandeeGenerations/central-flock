@@ -13,3 +13,5 @@ CREATE TABLE `fill_america_reminders` (
 	FOREIGN KEY (`message_id`) REFERENCES `messages`(`id`) ON UPDATE no action ON DELETE cascade,
 	FOREIGN KEY (`week_id`) REFERENCES `fill_america_campaign_weeks`(`id`) ON UPDATE no action ON DELETE cascade
 );
+--> statement-breakpoint
+ALTER TABLE `drafts` ADD `fill_america_week_id` integer;

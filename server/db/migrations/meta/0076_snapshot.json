@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "9cd76c64-326c-462f-93ea-9af08d892ab2",
+  "id": "05a6cf01-c8f6-4c4a-8393-611167bcdf03",
   "prevId": "bf03863e-be9a-434d-9c6d-c69feb9742d2",
   "tables": {
     "recorders": {
@@ -1819,6 +1819,13 @@
         },
         "rsvp_list_id": {
           "name": "rsvp_list_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "fill_america_week_id": {
+          "name": "fill_america_week_id",
           "type": "integer",
           "primaryKey": false,
           "notNull": false,

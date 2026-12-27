@@ -1,11 +1,10 @@
-import {db, schema} from '../db/index.js'
 import {badRequest} from '../lib/http-error.js'
 import {findWeek, listNonReporters} from './fill-america-non-reporters.js'
 import {sendMessage} from './messages.js'
 
 // Texts a Campaign Week's non-reporters through Messages, now or at a set time. The recipients are
 // the contacts of every household still missing that week's report when it is written; the
-// fill_america_reminders row then lets Messages drop anyone whose household reports before it goes
+// fill_america_reminders row Messages writes for it then lets Messages drop anyone whose household reports before it goes
 // out (skipReportedRecipients). It shows in Messages like any other send.
 
 /**
@@ -27,8 +26,5 @@ export function sendNonReporterReminder(campaignId: number, body: Record<string,
   ].filter((id) => !exclude.has(id))
   if (recipientIds.length === 0) throw badRequest('nobody to text: no contact of a non-reporting household is left')
 
-  // A send now starts before this row is written, which is fine: nothing can have changed yet.
-  const result = sendMessage({content, recipientIds, scheduledAt: scheduledAt || undefined})
-  db.insert(schema.fillAmericaReminders).values({messageId: result.messageId, weekId: week.id}).run()
-  return result
+  return sendMessage({content, recipientIds, scheduledAt: scheduledAt || undefined, fillAmericaWeekId: week.id})
 }

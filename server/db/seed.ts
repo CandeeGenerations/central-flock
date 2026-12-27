@@ -784,6 +784,62 @@ export function seedDatabase(db: Db, today = new Date()): void {
           .run()
       })
 
+    // Fill America: a campaign in progress whose first week has passed, with households linked to
+    // contacts and a mix of reported, zero and blank cells, so Text Non-Reporters has people to list.
+    const faStart = new Date(today)
+    faStart.setDate(faStart.getDate() - ((faStart.getDay() + 1) % 7) - 7) // the Saturday before last
+    const faWeeks = [0, 1, 2].map((i) => {
+      const d = new Date(faStart)
+      d.setDate(d.getDate() + 7 * i)
+      return isoDate(d)
+    })
+    const faCampaign = tx
+      .insert(schema.fillAmericaCampaigns)
+      .values({
+        title: 'Fill America',
+        startDate: faWeeks[0],
+        endDate: faWeeks[2],
+        season: 'winter',
+        doorHangerGoal: 500,
+      })
+      .returning()
+      .get()
+    const faWeekRows = faWeeks.map((weekDate, i) =>
+      tx
+        .insert(schema.fillAmericaCampaignWeeks)
+        .values({campaignId: faCampaign.id, weekNo: i + 1, weekDate, doorHangers: i < 2 ? 60 + 15 * i : null})
+        .returning()
+        .get(),
+    )
+    // Week 1 and 2 tracts per household; null is a blank cell (not reported).
+    const faHouseholds: {name: string; size: number; contacts: number[]; tracts: (number | null)[]}[] = [
+      {name: 'Archers', size: 4, contacts: [0, 10], tracts: [120, 95]},
+      {name: 'Bakers', size: 3, contacts: [1, 11], tracts: [80, null]},
+      {name: 'Carters', size: 2, contacts: [2], tracts: [null, null]},
+      {name: 'Dawsons', size: 5, contacts: [3, 13], tracts: [150, 0]},
+      {name: 'Ellis', size: 1, contacts: [4], tracts: [40, null]},
+      {name: 'Fletchers', size: 2, contacts: [], tracts: [null, null]},
+    ]
+    faHouseholds.forEach((h, i) => {
+      const household = tx.insert(schema.fillAmericaHouseholds).values({name: h.name, sortOrder: i}).returning().get()
+      if (h.contacts.length > 0) {
+        tx.insert(schema.fillAmericaHouseholdContacts)
+          .values(h.contacts.map((p) => ({householdId: household.id, personId: people[p].id})))
+          .run()
+      }
+      const entry = tx
+        .insert(schema.fillAmericaRosterEntries)
+        .values({campaignId: faCampaign.id, householdId: household.id, size: h.size, goal: 300, sortOrder: i})
+        .returning()
+        .get()
+      h.tracts.forEach((tracts, w) => {
+        if (tracts === null) return
+        tx.insert(schema.fillAmericaTractReports)
+          .values({rosterEntryId: entry.id, weekId: faWeekRows[w].id, tracts})
+          .run()
+      })
+    })
+
     // Pins (Home): migration 0071 adds the five starting ones; add a record and a filtered list, so
     // Home shows the kinds of page a Pin can be.
     const pinCount = tx.select().from(schema.pins).all().length

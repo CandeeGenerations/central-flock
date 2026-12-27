@@ -13,9 +13,11 @@ import {
 import {fillAmericaQueries, invalidateFillAmericaTotals} from '@/lib/queries/fill-america'
 import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
-import {ArrowDown, ArrowUp, Pencil, Plus, Trash2} from 'lucide-react'
+import {ArrowDown, ArrowUp, Pencil, Plus, Trash2, Users} from 'lucide-react'
 import {useState} from 'react'
 import {toast} from 'sonner'
+
+import {HouseholdContactsDialog} from './household-contacts-dialog'
 
 export function FillAmericaHouseholdsSection() {
   const qc = useQueryClient()
@@ -23,6 +25,7 @@ export function FillAmericaHouseholdsSection() {
 
   const [editing, setEditing] = useState<Household | null>(null)
   const [creating, setCreating] = useState(false)
+  const [linking, setLinking] = useState<Household | null>(null)
 
   // A household name shows on every campaign roster and dashboard leaderboard it
   // appears on, so those caches go too.
@@ -106,6 +109,28 @@ export function FillAmericaHouseholdsSection() {
       },
     }),
     column.display({
+      id: 'contacts',
+      header: 'Texts go to',
+      cell: ({row}) => {
+        const d = row.original
+        return (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-auto max-w-72 justify-start py-1"
+            onClick={() => setLinking(d)}
+          >
+            <Users className="mr-2 h-4 w-4 shrink-0" />
+            {d.contacts.length > 0 ? (
+              <span className="truncate">{d.contacts.map((c) => c.name).join(', ')}</span>
+            ) : (
+              <span className="text-muted-foreground">Add contacts</span>
+            )}
+          </Button>
+        )
+      },
+    }),
+    column.display({
       id: 'campaigns',
       header: 'Campaigns',
       meta: {headerClassName: 'text-center', cellClassName: 'text-muted-foreground text-center tabular-nums'},
@@ -168,7 +193,7 @@ export function FillAmericaHouseholdsSection() {
         <p className="text-muted-foreground text-sm">
           The families and individuals Fill America tracts are recorded against. Reused by every campaign, which is what
           lets a household&rsquo;s totals span four years. Headcount is not here &mdash; it is stored per campaign,
-          because families grow.
+          because families grow. Its contacts are who gets its reminder texts.
         </p>
         <Button onClick={() => setCreating(true)}>
           <Plus className="mr-2 h-4 w-4" />
@@ -190,6 +215,8 @@ export function FillAmericaHouseholdsSection() {
           />
         </div>
       </Card>
+
+      {linking && <HouseholdContactsDialog household={linking} onClose={() => setLinking(null)} />}
 
       <HouseholdDialog
         open={creating || !!editing}

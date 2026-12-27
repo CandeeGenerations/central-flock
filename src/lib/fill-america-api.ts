@@ -10,11 +10,14 @@ import {
   getFaSummaryFn,
   getHouseholdsFn,
   getLeaderboardFn,
+  getNonReportersFn,
   removeRosterEntryFn,
   reorderHouseholdsFn,
   saveDoorHangersFn,
   saveRosterEntryFn,
   saveTractsFn,
+  sendNonReporterReminderFn,
+  setHouseholdContactsFn,
   updateCampaignFn,
   updateHouseholdFn,
 } from '@/lib/server-fns/fill-america.functions'
@@ -31,6 +34,19 @@ export interface Household {
   sortOrder: number
   campaignCount: number
   totalTracts: number
+  /** The people who get the household's texts. Says nothing about Size. */
+  contacts: {id: number; name: string}[]
+}
+
+export interface NonReporter {
+  householdId: number
+  householdName: string
+  contacts: {
+    personId: number
+    name: string
+    phoneDisplay: string | null
+    status: 'active' | 'inactive' | 'do_not_contact'
+  }[]
 }
 
 export interface CampaignSummary {
@@ -101,6 +117,9 @@ export const updateHousehold = (id: number, data: Partial<{name: string; active:
 
 export const deleteHousehold = (id: number) => deleteHouseholdFn({data: {id}})
 
+export const setHouseholdContacts = (id: number, personIds: number[]) =>
+  setHouseholdContactsFn({data: {id, body: {personIds}}})
+
 export const reorderHouseholds = (ids: number[]) => reorderHouseholdsFn({data: {ids}})
 
 // --- Campaigns ---
@@ -147,6 +166,17 @@ export const saveTracts = (campaignId: number, householdId: number, weekNo: numb
   saveTractsFn({data: {id: campaignId, body: {householdId, weekNo, tracts}}})
 
 // --- Dashboard ---
+
+// --- Non-reporter texts ---
+/** The households on the roster with a blank cell for this week, each with its contacts. */
+export const fetchNonReporters = (campaignId: number, weekNo: number) =>
+  getNonReportersFn({data: {id: campaignId, weekNo}}) as Promise<{weekId: number; households: NonReporter[]}>
+
+/** Texts those contacts now, or at `scheduledAt` (ISO); a scheduled one skips whoever reports first. */
+export const sendNonReporterReminder = (
+  campaignId: number,
+  data: {weekNo: number; content: string; scheduledAt?: string; excludeIds?: number[]},
+) => sendNonReporterReminderFn({data: {id: campaignId, body: data}})
 
 export type FaMetric = 'tracts' | 'doorHangers' | 'uniqueParticipants'
 

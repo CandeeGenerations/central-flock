@@ -6,6 +6,7 @@ import {renderTemplate} from '../lib/format.js'
 import {badRequest, notFound} from '../lib/http-error.js'
 import {sendText} from '../lib/mac-bridge.js'
 import {getGroupNames, getMessageGroupIds} from '../lib/route-helpers.js'
+import {skipReportedRecipients} from './fill-america-non-reporters.js'
 import {type SendJob, cancelJob, createJob, getJob} from './message-queue.js'
 import {buildRsvpLinkMap, rsvpLinkFor} from './rsvp-link.js'
 
@@ -438,6 +439,9 @@ export function duplicateMessage(messageId: number) {
 }
 
 export async function processSendJob(job: SendJob) {
+  // A Fill America reminder drops whoever reported after it was written (scheduled ones especially).
+  skipReportedRecipients(job.messageId)
+
   const pendingRecipients = db
     .select({
       id: schema.messageRecipients.id,

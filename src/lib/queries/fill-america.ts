@@ -7,6 +7,7 @@ import {
   fetchFaSummary,
   fetchHouseholdBoard,
   fetchHouseholds,
+  fetchNonReporters,
 } from '@/lib/fill-america-api'
 import {queryKeys} from '@/lib/query-keys'
 import type {QueryClient} from '@tanstack/react-query'
@@ -38,6 +39,13 @@ export const fillAmericaQueries = {
     queryOptions({
       queryKey: queryKeys.fillAmericaCampaign(id),
       queryFn: () => fetchCampaign(id),
+    }),
+
+  /** The households that haven't reported for one week, with the contacts who'd be texted. */
+  nonReporters: (campaignId: number, weekNo: number) =>
+    queryOptions({
+      queryKey: queryKeys.fillAmericaNonReporters(campaignId, weekNo),
+      queryFn: () => fetchNonReporters(campaignId, weekNo),
     }),
 
   /** One dashboard series. `householdId` and `season` are an id/season or 'all'. */
@@ -76,6 +84,7 @@ export function invalidateFillAmericaTotals(qc: QueryClient) {
   return Promise.all([
     qc.invalidateQueries({queryKey: queryKeys.fillAmericaCampaigns}),
     qc.invalidateQueries({queryKey: queryKeys.fillAmericaCampaign()}),
+    qc.invalidateQueries({queryKey: queryKeys.fillAmericaNonReporters()}),
     qc.invalidateQueries({queryKey: queryKeys.fillAmericaSeries()}),
     qc.invalidateQueries({queryKey: queryKeys.fillAmericaSummary()}),
     qc.invalidateQueries({queryKey: queryKeys.fillAmericaLeaderboard()}),

@@ -4,6 +4,13 @@ Each release lists the `feat`, `fix`, `perf` and `revert` commits that reached `
 before. The Release workflow (`.github/workflows/release.yaml`) writes these entries; see
 RUNBOOK.md → Releasing.
 
+## [1.13.1](https://github.com/CandeeGenerations/central-flock/compare/v1.13.0...v1.13.1) (2026-12-27)
+
+### Bug Fixes
+
+* a new photo starts a new draft, and Discard deletes the sheet's draft ([a2fd683](https://github.com/CandeeGenerations/central-flock/commit/a2fd683aaee6db16984c3d4bc8fdb6a1fd4a52a5))
+* scan a devotion sheet from a phone and finish it on the computer ([b21a3a8](https://github.com/CandeeGenerations/central-flock/commit/b21a3a8fa8008b7b75dc5378e71ac04a034554cb))
+
 ## [1.13.0](https://github.com/CandeeGenerations/central-flock/compare/v1.12.0...v1.13.0) (2026-12-22)
 
 ### Features

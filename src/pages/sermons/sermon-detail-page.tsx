@@ -1,5 +1,4 @@
 import {AIProgress} from '@/components/ai-progress'
-import {ConfirmDialog} from '@/components/confirm-dialog'
 import {useAppForm} from '@/components/form/app-form'
 import {PageHeader} from '@/components/page-header'
 import {ReflectionCard} from '@/components/sermons/reflection-card'
@@ -7,6 +6,7 @@ import {SocialQuoteCard} from '@/components/sermons/social-quote-card'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Tabs, TabsContent, TabsList, TabsTrigger} from '@/components/ui/tabs'
@@ -40,7 +40,6 @@ export function SermonDetailPage() {
   const sermonId = Number(id)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [confirmRegenerate, setConfirmRegenerate] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
   const {data: sermon, isLoading} = useQuery({...sermonsQueries.detail(sermonId), enabled: Number.isFinite(sermonId)})
 
@@ -62,7 +61,6 @@ export function SermonDetailPage() {
     onSuccess: (res) => {
       queryClient.invalidateQueries({queryKey: queryKeys.sermons})
       toast.success(res.skippedQuotes > 0 ? `Regenerated — ${res.skippedQuotes} quote(s) skipped` : 'Regenerated')
-      setConfirmRegenerate(false)
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : 'Regeneration failed'),
   })
@@ -90,14 +88,16 @@ export function SermonDetailPage() {
             <Button variant="outline" onClick={() => setEditOpen(true)}>
               <Pencil className="h-4 w-4 mr-1" /> Edit
             </Button>
-            <Button
+            <ConfirmButton
               variant="outline"
-              onClick={() => setConfirmRegenerate(true)}
               disabled={regenerateMutation.isPending}
+              armedLabel="Replace all quotes and posts?"
+              warning="Every quote and post is generated again, including your edits and what you've marked used."
+              onConfirm={() => regenerateMutation.mutate()}
             >
               <RefreshCw className="h-4 w-4 mr-1" />
               {regenerateMutation.isPending ? 'Regenerating…' : 'Regenerate'}
-            </Button>
+            </ConfirmButton>
           </>
         }
       />
@@ -176,17 +176,6 @@ export function SermonDetailPage() {
           {editOpen ? <EditSermonForm sermon={sermon} onDone={() => setEditOpen(false)} /> : null}
         </DialogContent>
       </Dialog>
-
-      <ConfirmDialog
-        open={confirmRegenerate}
-        onOpenChange={setConfirmRegenerate}
-        title="Regenerate from this transcript?"
-        description="Every quote and post below is deleted and generated again — including your edits and what you've marked used."
-        confirmLabel="Regenerate"
-        variant="destructive"
-        loading={regenerateMutation.isPending}
-        onConfirm={() => regenerateMutation.mutate()}
-      />
     </div>
   )
 }

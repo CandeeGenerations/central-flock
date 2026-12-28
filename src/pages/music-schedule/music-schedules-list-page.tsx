@@ -1,9 +1,9 @@
-import {ConfirmDialog, useConfirm} from '@/components/confirm-dialog'
 import {ScanCaptureDialog} from '@/components/music-schedule/scan-capture-dialog'
 import {PageHeader} from '@/components/page-header'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {DatePicker} from '@/components/ui/date-time-picker'
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
@@ -14,7 +14,7 @@ import {PageSpinner} from '@/components/ui/spinner'
 import {Tooltip, TooltipContent, TooltipTrigger} from '@/components/ui/tooltip'
 import {useTablePaging} from '@/hooks/use-table-paging'
 import {discardMusicScan, musicScanKeys} from '@/lib/music-scan-api'
-import {type MusicWeekSummary, createMusicWeek, deleteMusicWeek, musicScheduleKeys} from '@/lib/music-schedule-api'
+import {createMusicWeek, deleteMusicWeek, musicScheduleKeys} from '@/lib/music-schedule-api'
 import {addDays, toIso, weekLabel, weekStartFor} from '@/lib/music-schedule-core'
 import {musicScanQueries} from '@/lib/queries/music-scans'
 import {musicScheduleQueries} from '@/lib/queries/music-schedule'
@@ -41,7 +41,6 @@ function nextFreeSunday(taken: Set<string>): string {
 }
 
 export function MusicSchedulesListPage() {
-  const {confirm, dialog: confirmDialog} = useConfirm()
   const navigate = useNavigate({from: '/schedules/music/'})
   const queryClient = useQueryClient()
   const [openManual, setOpenManual] = useState(false)
@@ -50,7 +49,6 @@ export function MusicSchedulesListPage() {
   const [search, setSearch] = useState('')
   const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const {setPage, paging} = useTablePaging('music-schedules-list', 25)
-  const [deleteTarget, setDeleteTarget] = useState<MusicWeekSummary | null>(null)
   const urlSearch = routeApi.useSearch()
   // ?scan=1 (the command palette's "from photos" action) opens the capture dialog.
   const [scanOpen, setScanOpenState] = useState(urlSearch.scan === 1)
@@ -90,7 +88,6 @@ export function MusicSchedulesListPage() {
     mutationFn: (id: number) => deleteMusicWeek(id),
     onSuccess: () => {
       queryClient.invalidateQueries({queryKey: musicScheduleKeys.all})
-      setDeleteTarget(null)
       toast.success('Week deleted')
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : 'Failed to delete'),
@@ -201,17 +198,15 @@ export function MusicSchedulesListPage() {
       cell: ({row}) => {
         const w = row.original
         return (
-          <Button
+          <ConfirmButton
             variant="ghost"
             size="icon"
             aria-label="Delete week"
-            onClick={(e) => {
-              e.stopPropagation()
-              setDeleteTarget(w)
-            }}
+            armedLabel="Delete week?"
+            onConfirm={() => removeWeek.mutate(w.id)}
           >
             <Trash2 className="h-4 w-4" />
-          </Button>
+          </ConfirmButton>
         )
       },
     }),
@@ -219,7 +214,6 @@ export function MusicSchedulesListPage() {
 
   return (
     <div className="space-y-4 p-4 md:p-6">
-      {confirmDialog}
       <PageHeader
         title="Music Schedule"
         primary={{label: 'New Week', icon: Plus, onClick: openDialog}}
@@ -253,21 +247,16 @@ export function MusicSchedulesListPage() {
                 >
                   Review
                 </Button>
-                <Button
+                <ConfirmButton
                   size="icon"
                   variant="ghost"
                   aria-label="Discard review"
-                  onClick={() => {
-                    confirm({
-                      title: 'Discard this scan?',
-                      description: 'Its photos are deleted.',
-                      confirmLabel: 'Discard',
-                      onConfirm: () => discard.mutate(sc.id),
-                    })
-                  }}
+                  armedLabel="Discard scan?"
+                  warning="Its photos are deleted."
+                  onConfirm={() => discard.mutate(sc.id)}
                 >
                   <Trash2 className="h-4 w-4" />
-                </Button>
+                </ConfirmButton>
               </div>
             ))}
           </CardContent>
@@ -321,17 +310,6 @@ export function MusicSchedulesListPage() {
           emptyMessage={weeks?.length ? 'No weeks match your search.' : 'No weeks yet. Click "New Week" to create one.'}
         />
       </Card>
-
-      <ConfirmDialog
-        open={!!deleteTarget}
-        onOpenChange={(v) => !v && setDeleteTarget(null)}
-        title="Delete Week"
-        description={`Delete the ${deleteTarget?.label ?? ''} schedule? This cannot be undone.`}
-        confirmLabel="Delete"
-        variant="destructive"
-        onConfirm={() => deleteTarget && removeWeek.mutate(deleteTarget.id)}
-        loading={removeWeek.isPending}
-      />
 
       <ScanCaptureDialog open={scanOpen} onOpenChange={setScanOpen} />
 

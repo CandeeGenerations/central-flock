@@ -2,6 +2,7 @@ import {PageHeader} from '@/components/page-header'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
@@ -416,15 +417,16 @@ export function MessageDetailPage() {
       {/* Actions for scheduled/past_due */}
       {(message.status === 'scheduled' || message.status === 'past_due') && (
         <div className="flex gap-2">
-          <Button
+          <ConfirmButton
             variant="destructive"
             size="sm"
-            onClick={() => cancelMutation.mutate()}
+            armedLabel="Cancel sending?"
+            onConfirm={() => cancelMutation.mutate()}
             disabled={cancelMutation.isPending}
           >
             <XCircle className="h-4 w-4 mr-1" />
             Cancel
-          </Button>
+          </ConfirmButton>
           {message.status === 'past_due' && (
             <Button size="sm" onClick={() => sendNowMutation.mutate()} disabled={sendNowMutation.isPending}>
               <Play className="h-4 w-4 mr-1" />
@@ -457,15 +459,16 @@ export function MessageDetailPage() {
                     <Play className="h-4 w-4 mr-1" />
                     Resume
                   </Button>
-                  <Button
+                  <ConfirmButton
                     variant="destructive"
                     size="sm"
-                    onClick={() => cancelMutation.mutate()}
+                    armedLabel="Cancel sending?"
+                    onConfirm={() => cancelMutation.mutate()}
                     disabled={cancelMutation.isPending}
                   >
                     <XCircle className="h-4 w-4 mr-1" />
                     Cancel
-                  </Button>
+                  </ConfirmButton>
                 </>
               )}
             </div>

@@ -1,5 +1,6 @@
 import {Button} from '@/components/ui/button'
 import {Checkbox} from '@/components/ui/checkbox'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
@@ -138,22 +139,28 @@ export function FairBoothRosterModal({scheduleId, personId, person, attrs, signu
                 Show Shifts
               </Button>
             ) : attrs?.manualInclude ? (
-              <Button
+              <ConfirmButton
                 variant="outline"
                 size="sm"
-                onClick={() => removeFromList.mutate()}
+                armedLabel="Remove from list?"
+                onConfirm={() => removeFromList.mutate()}
                 disabled={removeFromList.isPending}
               >
                 Remove from list
-              </Button>
+              </ConfirmButton>
             ) : null}
           </div>
         </div>
         <DialogFooter className="flex flex-wrap gap-2">
           {attrs && (
-            <Button variant="ghost" onClick={() => clearAttrs.mutate()} disabled={clearAttrs.isPending}>
+            <ConfirmButton
+              variant="ghost"
+              armedLabel="Reset to defaults?"
+              onConfirm={() => clearAttrs.mutate()}
+              disabled={clearAttrs.isPending}
+            >
               Reset to defaults
-            </Button>
+            </ConfirmButton>
           )}
           <Button variant="outline" onClick={onClose}>
             Cancel

@@ -1,4 +1,3 @@
-import {ConfirmDialog} from '@/components/confirm-dialog'
 import {PassageSourceBadge} from '@/components/devotions/passage-badges'
 import {useAppForm} from '@/components/form/app-form'
 import {PageHeader} from '@/components/page-header'
@@ -6,6 +5,7 @@ import {TalkingPointsPresenter} from '@/components/talking-points-presenter'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {Label} from '@/components/ui/label'
 import {PageSpinner} from '@/components/ui/spinner'
 import {deletePoolPassage, updatePoolPassage, youtubeSearchUrl} from '@/lib/devotion-api'
@@ -61,7 +61,6 @@ export function DevotionPassageDetailPage() {
   const {id} = routeApi.useParams()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
   const [presenterOpen, setPresenterOpen] = useState(false)
 
   const passageForm = useAppForm({
@@ -309,10 +308,16 @@ export function DevotionPassageDetailPage() {
       {/* Actions */}
       <div className="flex items-center justify-end gap-2">
         {!passage.used && (
-          <Button variant="destructive" size="sm" onClick={() => setDeleteConfirmOpen(true)}>
+          <ConfirmButton
+            variant="destructive"
+            size="sm"
+            disabled={deleteMutation.isPending}
+            armedLabel="Delete passage?"
+            onConfirm={() => deleteMutation.mutate()}
+          >
             <Trash2 className="h-4 w-4 mr-1.5" />
             Delete
-          </Button>
+          </ConfirmButton>
         )}
         <Button variant="outline" size="sm" onClick={() => navigate({to: '/devotions/passages'})}>
           <ArrowLeft className="h-4 w-4 mr-1.5" />
@@ -323,17 +328,6 @@ export function DevotionPassageDetailPage() {
           {saveMutation.isPending ? 'Saving...' : 'Save'}
         </Button>
       </div>
-
-      <ConfirmDialog
-        open={deleteConfirmOpen}
-        onOpenChange={setDeleteConfirmOpen}
-        title="Delete this passage?"
-        description="This action cannot be undone."
-        confirmLabel="Delete"
-        variant="destructive"
-        loading={deleteMutation.isPending}
-        onConfirm={() => deleteMutation.mutate()}
-      />
 
       <TalkingPointsPresenter
         open={presenterOpen}

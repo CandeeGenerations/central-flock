@@ -14,6 +14,7 @@ import {DayEditorDialog} from '@/components/calendar-print/day-editor-dialog'
 import {CalendarPrintHistoryControls, invalidateCalendarPrint} from '@/components/calendar-print/history-controls'
 import {ScheduleEditorDialog} from '@/components/calendar-print/schedule-editor-dialog'
 import {YearCopyDialog} from '@/components/calendar-print/year-copy-dialog'
+// oxlint-disable-next-line no-restricted-imports -- Confirm Dialog: clearing inline selections is a side effect of another action and needs explaining
 import {ConfirmDialog} from '@/components/confirm-dialog'
 import {useAppForm} from '@/components/form/app-form'
 import {SaveStatus} from '@/components/music-schedule/save-status'
@@ -524,7 +525,6 @@ function CalendarPrintEditor({year, month, page, events, scheduleItems, dayOverr
   )
 
   const [eventForm, setEventForm] = useState<EventFormState | null>(null)
-  const [deleteTarget, setDeleteTarget] = useState<CalendarPrintEvent | null>(null)
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [eventsOpen, setEventsOpen] = useState(false)
   const [defaultScheduleOpen, setDefaultScheduleOpen] = useState(false)
@@ -1148,20 +1148,6 @@ function CalendarPrintEditor({year, month, page, events, scheduleItems, dayOverr
         </DialogContent>
       </Dialog>
 
-      <ConfirmDialog
-        open={deleteTarget !== null}
-        onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title="Delete event?"
-        description={deleteTarget ? `Remove “${deleteTarget.title}” from ${deleteTarget.date}?` : ''}
-        confirmLabel="Delete"
-        variant="destructive"
-        onConfirm={() => {
-          if (deleteTarget) {
-            deleteEventMutation.mutate(deleteTarget.id, {onSuccess: () => setDeleteTarget(null)})
-          }
-        }}
-      />
-
       <DayEditorDialog
         open={dayEditorDate !== null}
         onOpenChange={(open) => !open && setDayEditorDate(null)}
@@ -1204,7 +1190,7 @@ function CalendarPrintEditor({year, month, page, events, scheduleItems, dayOverr
             ruleTouched: true,
           })
         }
-        onDeleteEvent={(event) => setDeleteTarget(event)}
+        onDeleteEvent={(event) => deleteEventMutation.mutate(event.id)}
         onSaveInlineSelection={(ids, showNoKaya, showLabel) => {
           if (dayEditorDate) saveInlineSelection(dayEditorDate, ids, showNoKaya, showLabel)
         }}

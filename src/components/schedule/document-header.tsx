@@ -1,6 +1,7 @@
 import {type HeaderAction, OverflowMenu} from '@/components/page-header'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from '@/components/ui/dropdown-menu'
 import {Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle} from '@/components/ui/sheet'
 import {ArrowLeft, ChevronDown, Download, Lock, LockOpen, Settings2} from 'lucide-react'
@@ -132,22 +133,39 @@ export function SettingsAction({
   onClick,
   destructive,
   disabled,
+  confirm,
 }: {
   icon: ReactNode
   children: ReactNode
   onClick: () => void
   destructive?: boolean
   disabled?: boolean
+  /** Makes it a Confirm Button: the first press arms it, the second runs `onClick`. */
+  confirm?: {armedLabel: string; warning?: string}
 }) {
-  return (
-    <Button
-      variant="outline"
-      disabled={disabled}
-      className={`w-full justify-start pointer-coarse:h-10 ${destructive ? 'text-destructive' : ''}`}
-      onClick={onClick}
-    >
+  const className = `w-full justify-start pointer-coarse:h-10 ${destructive ? 'text-destructive' : ''}`
+  const body = (
+    <>
       <span className="mr-2 [&_svg]:h-4 [&_svg]:w-4">{icon}</span>
       {children}
+    </>
+  )
+  if (confirm)
+    return (
+      <ConfirmButton
+        variant="outline"
+        disabled={disabled}
+        className={className}
+        armedLabel={confirm.armedLabel}
+        warning={confirm.warning}
+        onConfirm={onClick}
+      >
+        {body}
+      </ConfirmButton>
+    )
+  return (
+    <Button variant="outline" disabled={disabled} className={className} onClick={onClick}>
+      {body}
     </Button>
   )
 }

@@ -1,8 +1,7 @@
-import {ConfirmDialog} from '@/components/confirm-dialog'
 import {PageHeader} from '@/components/page-header'
 import {Badge} from '@/components/ui/badge'
-import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {SearchInput} from '@/components/ui/search-input'
 import {PageSpinner} from '@/components/ui/spinner'
@@ -15,7 +14,6 @@ import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {useNavigate} from '@tanstack/react-router'
 import {Plus, Trash2} from 'lucide-react'
-import {useState} from 'react'
 import {toast} from 'sonner'
 
 function fmtDate(iso: string | null): string {
@@ -31,7 +29,6 @@ export function QuoteSearchesPage() {
   const [search, setSearch] = usePersistedState('qsearches.q', '')
   const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const {page, pageSize, paging} = useTablePaging('qsearches', 20, SERVER_PAGE_SIZE_OPTIONS)
-  const [pendingDelete, setPendingDelete] = useState<QuoteSearch | null>(null)
 
   const {data, isLoading} = useQuery(quotesQueries.searches({q: debouncedSearch || undefined, page, pageSize}))
 
@@ -40,7 +37,6 @@ export function QuoteSearchesPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({queryKey: queryKeys.quoteSearches})
       toast.success('Search deleted')
-      setPendingDelete(null)
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : 'Delete failed'),
   })
@@ -93,9 +89,15 @@ export function QuoteSearchesPage() {
       header: '',
       meta: {headerClassName: 'w-12', cellClassName: 'text-right', stopRowClick: true},
       cell: ({row}) => (
-        <Button variant="ghost" size="icon" onClick={() => setPendingDelete(row.original)}>
+        <ConfirmButton
+          variant="ghost"
+          size="icon"
+          aria-label="Delete search"
+          armedLabel="Delete?"
+          onConfirm={() => deleteMutation.mutate(row.original.id)}
+        >
           <Trash2 className="h-4 w-4 text-muted-foreground" />
-        </Button>
+        </ConfirmButton>
       ),
     }),
   ])
@@ -133,19 +135,6 @@ export function QuoteSearchesPage() {
           containerClassName="overflow-x-auto border-t"
         />
       </Card>
-
-      <ConfirmDialog
-        open={pendingDelete !== null}
-        onOpenChange={(open) => !open && setPendingDelete(null)}
-        title="Delete search?"
-        description={
-          pendingDelete ? `This will permanently remove the saved search for "${pendingDelete.topic}".` : undefined
-        }
-        confirmLabel="Delete"
-        variant="destructive"
-        loading={deleteMutation.isPending}
-        onConfirm={() => pendingDelete && deleteMutation.mutate(pendingDelete.id)}
-      />
     </div>
   )
 }

@@ -1,3 +1,4 @@
+// oxlint-disable-next-line no-restricted-imports -- Confirm Dialog: the save is gated after an async scripture check, not on the button press
 import {ConfirmDialog} from '@/components/confirm-dialog'
 import {ScriptureFindings} from '@/components/devotions/scripture-findings'
 import {useAppForm} from '@/components/form/app-form'

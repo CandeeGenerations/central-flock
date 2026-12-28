@@ -1,8 +1,8 @@
-import {ConfirmDialog} from '@/components/confirm-dialog'
 import {PageHeader} from '@/components/page-header'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Label} from '@/components/ui/label'
@@ -11,12 +11,7 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/c
 import {PageSpinner} from '@/components/ui/spinner'
 import {useTablePaging} from '@/hooks/use-table-paging'
 import {sundaySchoolRollQueries} from '@/lib/queries/sunday-school'
-import {
-  type SundaySchoolRollSummary,
-  createSundaySchoolRoll,
-  deleteSundaySchoolRoll,
-  sundaySchoolRollKeys,
-} from '@/lib/sunday-school-roll-api'
+import {createSundaySchoolRoll, deleteSundaySchoolRoll, sundaySchoolRollKeys} from '@/lib/sunday-school-roll-api'
 import {
   QUARTERS,
   type Quarter,
@@ -43,7 +38,6 @@ export function RollListPage() {
   const [search, setSearch] = useState('')
   const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const {setPage, paging} = useTablePaging('roll-list', 25)
-  const [deleteTarget, setDeleteTarget] = useState<SundaySchoolRollSummary | null>(null)
 
   // The command palette's "New Sunday School Roll" lands here with ?new=1.
   // Derived rather than pushed into state by an effect, so arriving with the
@@ -73,7 +67,6 @@ export function RollListPage() {
     mutationFn: (id: number) => deleteSundaySchoolRoll(id),
     onSuccess: () => {
       queryClient.invalidateQueries({queryKey: sundaySchoolRollKeys.all})
-      setDeleteTarget(null)
       toast.success('Roll deleted')
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : 'Failed to delete'),
@@ -150,17 +143,15 @@ export function RollListPage() {
       cell: ({row}) => {
         const r = row.original
         return (
-          <Button
+          <ConfirmButton
             variant="ghost"
             size="icon"
             aria-label="Delete roll"
-            onClick={(e) => {
-              e.stopPropagation()
-              setDeleteTarget(r)
-            }}
+            armedLabel="Delete roll?"
+            onConfirm={() => remove.mutate(r.id)}
           >
             <Trash2 className="h-4 w-4" />
-          </Button>
+          </ConfirmButton>
         )
       },
     }),
@@ -198,17 +189,6 @@ export function RollListPage() {
           emptyMessage={rolls?.length ? 'No rolls match your search.' : 'No rolls yet. Click "New Roll" to create one.'}
         />
       </Card>
-
-      <ConfirmDialog
-        open={!!deleteTarget}
-        onOpenChange={(v) => !v && setDeleteTarget(null)}
-        title="Delete Roll"
-        description={`Delete the ${deleteTarget ? quarterTitleLabel(deleteTarget.year, deleteTarget.quarter as Quarter) : ''} roll? This cannot be undone.`}
-        confirmLabel="Delete"
-        variant="destructive"
-        onConfirm={() => deleteTarget && remove.mutate(deleteTarget.id)}
-        loading={remove.isPending}
-      />
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>

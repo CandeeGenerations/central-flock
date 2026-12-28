@@ -1,7 +1,7 @@
-import {ConfirmDialog} from '@/components/confirm-dialog'
 import {PageHeader} from '@/components/page-header'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {DatePicker} from '@/components/ui/date-time-picker'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
@@ -12,12 +12,7 @@ import {PageSpinner} from '@/components/ui/spinner'
 import {useTablePaging} from '@/hooks/use-table-paging'
 import {formatDate} from '@/lib/date'
 import {schedulesQueries} from '@/lib/queries/schedules'
-import {
-  type FairBoothScheduleListRow,
-  createFairBoothSchedule,
-  deleteFairBoothSchedule,
-  schedulesKeys,
-} from '@/lib/schedules-api'
+import {createFairBoothSchedule, deleteFairBoothSchedule, schedulesKeys} from '@/lib/schedules-api'
 import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {getRouteApi, useNavigate} from '@tanstack/react-router'
@@ -47,7 +42,6 @@ const routeApi = getRouteApi('/_app/schedules/fair-booth/')
 export function FairBoothSchedulesPage() {
   const navigate = useNavigate({from: '/schedules/fair-booth/'})
   const queryClient = useQueryClient()
-  const [deleteTarget, setDeleteTarget] = useState<FairBoothScheduleListRow | null>(null)
   const [search, setSearch] = useState('')
   const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const {setPage, paging} = useTablePaging('fair-booth-schedules', 25)
@@ -88,7 +82,6 @@ export function FairBoothSchedulesPage() {
     mutationFn: (id: number) => deleteFairBoothSchedule(id),
     onSuccess: () => {
       queryClient.invalidateQueries({queryKey: schedulesKeys.fairBoothList})
-      setDeleteTarget(null)
       toast.success('Schedule deleted')
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : 'Failed to delete'),
@@ -132,17 +125,16 @@ export function FairBoothSchedulesPage() {
       cell: ({row}) => {
         const s = row.original
         return (
-          <Button
+          <ConfirmButton
             variant="ghost"
             size="icon"
             aria-label="Delete schedule"
-            onClick={(e) => {
-              e.stopPropagation()
-              setDeleteTarget(s)
-            }}
+            armedLabel="Delete?"
+            warning="All of its signups go with it."
+            onConfirm={() => deleteMutation.mutate(s.id)}
           >
             <Trash2 className="h-4 w-4" />
-          </Button>
+          </ConfirmButton>
         )
       },
     }),
@@ -218,17 +210,6 @@ export function FairBoothSchedulesPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      <ConfirmDialog
-        open={!!deleteTarget}
-        onOpenChange={(o) => !o && setDeleteTarget(null)}
-        title="Delete schedule?"
-        description={`This permanently removes "${deleteTarget?.scopeLabel}" and all its signups.`}
-        confirmLabel="Delete"
-        variant="destructive"
-        loading={deleteMutation.isPending}
-        onConfirm={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}
-      />
     </div>
   )
 }

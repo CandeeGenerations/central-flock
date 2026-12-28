@@ -1,6 +1,7 @@
 import {NameDialog} from '@/components/form/name-dialog'
 import {Button} from '@/components/ui/button'
 import {Card} from '@/components/ui/card'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {PageSpinner} from '@/components/ui/spinner'
 import {
@@ -151,15 +152,16 @@ export function RecordersSection() {
             <Button variant="ghost" size="icon" onClick={() => setEditing(r)}>
               <Pencil className="h-4 w-4" />
             </Button>
-            <Button
+            <ConfirmButton
               variant="ghost"
               size="icon"
               disabled={r.editCount > 0}
               title={r.editCount > 0 ? 'Retire instead — has history' : 'Delete'}
-              onClick={() => deleteMut.mutate(r.id)}
+              armedLabel="Delete?"
+              onConfirm={() => deleteMut.mutate(r.id)}
             >
               <Trash2 className="h-4 w-4" />
-            </Button>
+            </ConfirmButton>
           </div>
         )
       },

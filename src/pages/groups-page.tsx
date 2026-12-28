@@ -1,8 +1,8 @@
-import {ConfirmDialog} from '@/components/confirm-dialog'
 import {CreateGroupForm} from '@/components/groups/group-forms'
 import {PageHeader} from '@/components/page-header'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {DataTable, type TableSort, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {SearchInput} from '@/components/ui/search-input'
@@ -20,7 +20,7 @@ import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQueryClient} from '@tanstack/react-query'
 import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
 import {Copy, MessageSquare, Plus, Trash2} from 'lucide-react'
-import {useMemo, useState} from 'react'
+import {useCallback, useMemo, useState} from 'react'
 import {toast} from 'sonner'
 
 const column = dataTableColumns<Group>()
@@ -29,9 +29,10 @@ interface GroupActions {
   onDuplicate: (group: Group) => void
   duplicating: boolean
   onDelete: (group: Group) => void
+  deleteWarning: (group: Group) => string | undefined
 }
 
-function groupColumns({onDuplicate, duplicating, onDelete}: GroupActions) {
+function groupColumns({onDuplicate, duplicating, onDelete, deleteWarning}: GroupActions) {
   return column.columns([
     column.accessor('name', {
       header: 'Name',
@@ -91,16 +92,16 @@ function groupColumns({onDuplicate, duplicating, onDelete}: GroupActions) {
                 <TooltipContent>Duplicate group</TooltipContent>
               </Tooltip>
             </TooltipProvider>
-            <Button
+            <ConfirmButton
               variant="ghost"
               size="icon"
-              onClick={(e) => {
-                e.stopPropagation()
-                onDelete(group)
-              }}
+              aria-label="Delete group"
+              armedLabel="Delete?"
+              warning={deleteWarning(group)}
+              onConfirm={() => onDelete(group)}
             >
               <Trash2 className="h-4 w-4 text-destructive" />
-            </Button>
+            </ConfirmButton>
           </div>
         )
       },
@@ -125,10 +126,6 @@ export function GroupsPage() {
   const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const {setPage, paging} = useTablePaging('groups', 25)
   const [sort, setSort] = usePersistedState<TableSort>('groups.sort', {id: 'name', desc: false})
-  const [deleteTarget, setDeleteTarget] = useState<{
-    id: number
-    name: string
-  } | null>(null)
 
   // The groups come from the Groups collection (TanStack DB), filtered by a live query.
   const {groups: groupsCollection} = useCollections()
@@ -143,14 +140,16 @@ export function GroupsPage() {
   })
 
   // Optimistic: the row leaves the table at once, and comes back if the server refuses.
-  const removeGroup = (id: number) => {
-    const tx = groupsCollection.delete(id)
-    setDeleteTarget(null)
-    tx.when('settled').then(
-      () => toast.success('Group deleted'),
-      (err?: Error) => toast.error(err?.message ?? 'Delete failed'),
-    )
-  }
+  const removeGroup = useCallback(
+    (id: number) => {
+      const tx = groupsCollection.delete(id)
+      tx.when('settled').then(
+        () => toast.success('Group deleted'),
+        (err?: Error) => toast.error(err?.message ?? 'Delete failed'),
+      )
+    },
+    [groupsCollection],
+  )
 
   const duplicateMutation = useMutation({
     mutationFn: duplicateGroup,
@@ -167,9 +166,10 @@ export function GroupsPage() {
       groupColumns({
         onDuplicate: (group) => duplicate(group.id),
         duplicating: duplicateMutation.isPending,
-        onDelete: (group) => setDeleteTarget({id: group.id, name: group.name}),
+        onDelete: (group) => removeGroup(group.id),
+        deleteWarning: (group) => (group.id === prayerRequest.groupId ? PRAYER_REQUEST_GROUP_WARNING : undefined),
       }),
-    [duplicate, duplicateMutation.isPending],
+    [duplicate, duplicateMutation.isPending, prayerRequest.groupId, removeGroup],
   )
 
   return (
@@ -220,23 +220,6 @@ export function GroupsPage() {
           />
         </Card>
       )}
-      <ConfirmDialog
-        open={!!deleteTarget}
-        onOpenChange={(open: boolean) => {
-          if (!open) setDeleteTarget(null)
-        }}
-        title={`Delete group "${deleteTarget?.name}"?`}
-        description={
-          deleteTarget && deleteTarget.id === prayerRequest.groupId
-            ? `Members will not be deleted. ${PRAYER_REQUEST_GROUP_WARNING}`
-            : 'Members will not be deleted.'
-        }
-        confirmLabel="Delete"
-        variant="destructive"
-        onConfirm={() => {
-          if (deleteTarget) removeGroup(deleteTarget.id)
-        }}
-      />
     </div>
   )
 }

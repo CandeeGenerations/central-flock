@@ -1,8 +1,8 @@
-import {ConfirmDialog} from '@/components/confirm-dialog'
 import {NurseryWorkerForm} from '@/components/nursery/nursery-worker-form'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {SearchInput} from '@/components/ui/search-input'
 import {PageSpinner} from '@/components/ui/spinner'
@@ -36,7 +36,6 @@ export function NurseryWorkersPane() {
   const queryClient = useQueryClient()
   const [formOpen, setFormOpen] = useState(false)
   const [editingWorker, setEditingWorker] = useState<NurseryWorker | null>(null)
-  const [deleteTarget, setDeleteTarget] = useState<NurseryWorker | null>(null)
   const [search, setSearch] = useState('')
   const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const {setPage, paging} = useTablePaging('nursery-workers', 25)
@@ -99,7 +98,6 @@ export function NurseryWorkersPane() {
       queryClient.invalidateQueries({queryKey: nurseryKeys.workers})
       // Schedules show worker names.
       queryClient.invalidateQueries({queryKey: nurseryKeys.schedule()})
-      setDeleteTarget(null)
       toast.success('Worker deleted')
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : 'Failed to delete worker'),
@@ -203,9 +201,16 @@ export function NurseryWorkersPane() {
             >
               <Pencil className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(worker)}>
+            <ConfirmButton
+              variant="ghost"
+              size="icon"
+              aria-label="Delete worker"
+              armedLabel="Delete?"
+              warning="They come off any future schedules."
+              onConfirm={() => deleteMutation.mutate(worker.id)}
+            >
               <Trash2 className="h-4 w-4 text-destructive" />
-            </Button>
+            </ConfirmButton>
           </div>
         )
       },
@@ -267,17 +272,6 @@ export function NurseryWorkersPane() {
         onSave={(data) => editingWorker && updateMutation.mutate({id: editingWorker.id, ...data})}
         serviceConfig={serviceConfig ?? []}
         isPending={updateMutation.isPending}
-      />
-
-      <ConfirmDialog
-        open={!!deleteTarget}
-        onOpenChange={(v) => !v && setDeleteTarget(null)}
-        title="Delete Worker"
-        description={`Are you sure you want to delete ${deleteTarget?.displayName}? This will remove them from any future schedules.`}
-        confirmLabel="Delete"
-        variant="destructive"
-        onConfirm={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}
-        loading={deleteMutation.isPending}
       />
     </div>
   )

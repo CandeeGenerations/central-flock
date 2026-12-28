@@ -1,4 +1,3 @@
-import {ConfirmDialog} from '@/components/confirm-dialog'
 import {DocumentHeader, SettingsAction} from '@/components/schedule/document-header'
 import {ExportSchedulePdfDialog} from '@/components/schedule/export-schedule-pdf-dialog'
 import {ScheduleCellEditor} from '@/components/schedule/schedule-cell-editor'
@@ -126,7 +125,6 @@ export function SpecialMusicScheduleViewPage() {
   const [highlightDates, setHighlightDates] = useState<Set<string>>(new Set())
   const [recipientSubtitle, setRecipientSubtitle] = useState<string>('')
   const [labelDraft, setLabelDraft] = useState<string | null>(null)
-  const [clearOpen, setClearOpen] = useState(false)
 
   const {exporting, generateImage, exportJpg, exportPackPdf, whileExporting} = useScheduleExport(pageRef)
 
@@ -175,7 +173,6 @@ export function SpecialMusicScheduleViewPage() {
       queryClient.invalidateQueries({queryKey: schedulesKeys.list('special_music')})
       // The cleared cells were Specials.
       queryClient.invalidateQueries({queryKey: queryKeys.specials})
-      setClearOpen(false)
       toast.success(deleted === 0 ? 'Nothing to clear' : `Cleared ${deleted} entr${deleted === 1 ? 'y' : 'ies'}`)
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : 'Failed to clear'),
@@ -316,12 +313,16 @@ export function SpecialMusicScheduleViewPage() {
                 <SettingsAction
                   icon={<Eraser />}
                   destructive
+                  confirm={{
+                    armedLabel: `Clear all ${cells.length}?`,
+                    warning: `Performers, songs, links and notes from ${formatDate(schedule.scopeStart!)} to ${formatDate(schedule.scopeEnd!)} go, and any other schedule covering those dates is emptied too.`,
+                  }}
                   onClick={() => {
                     close()
-                    setClearOpen(true)
+                    clearMutation.mutate()
                   }}
                 >
-                  Clear all entries…
+                  Clear all entries
                 </SettingsAction>
               </div>
             ) : null}
@@ -358,21 +359,6 @@ export function SpecialMusicScheduleViewPage() {
           </SchedulePreviewFrame>
         </CardContent>
       </Card>
-
-      <ConfirmDialog
-        open={clearOpen}
-        onOpenChange={(v) => !v && setClearOpen(false)}
-        title="Clear the whole schedule?"
-        description={`Deletes all ${cells.length} special music ${
-          cells.length === 1 ? 'entry' : 'entries'
-        } between ${formatDate(schedule.scopeStart!)} and ${formatDate(
-          schedule.scopeEnd!,
-        )} — performers, song titles, links and notes. The entries belong to those dates, so any other schedule covering them is emptied too.`}
-        confirmLabel="Clear all"
-        variant="destructive"
-        loading={clearMutation.isPending}
-        onConfirm={() => clearMutation.mutate()}
-      />
 
       <ExportSchedulePdfDialog
         open={pdfOpen}

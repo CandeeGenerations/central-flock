@@ -1,10 +1,10 @@
 import {AIProgress} from '@/components/ai-progress'
-import {useConfirm} from '@/components/confirm-dialog'
 import {PassageSourceBadge, PassageWarningBadge} from '@/components/devotions/passage-badges'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {DatePicker} from '@/components/ui/date-time-picker'
 import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog'
@@ -474,7 +474,6 @@ export function DevotionScanPage() {
   const [validating, setValidating] = useState(false)
   const [importAnyway, setImportAnyway] = useState(false)
   const queryClient = useQueryClient()
-  const {confirm, dialog: confirmDialog} = useConfirm()
 
   // Re-run date/numbering validation whenever the reviewed rows change.
   useEffect(() => {
@@ -1383,7 +1382,6 @@ export function DevotionScanPage() {
 
   return (
     <div className="p-4 md:p-6 space-y-4 md:space-y-5">
-      {confirmDialog}
       <h2 className="text-2xl font-bold">Scan Handwritten Sheet</h2>
 
       {/* Saved Drafts */}
@@ -1667,30 +1665,24 @@ export function DevotionScanPage() {
 
             {/* Actions */}
             <div className="flex items-center justify-end gap-2">
-              <Button
+              <ConfirmButton
                 variant="destructive"
                 size="sm"
-                onClick={() => {
+                armedLabel="Discard sheet?"
+                warning="Its saved draft is deleted too."
+                skipConfirm={!currentDraftId}
+                onConfirm={() => {
                   // Parsing saves a draft, so Discard deletes it too; otherwise it would linger in Saved Drafts.
-                  const discard = () => {
-                    if (currentDraftId) void handleDeleteDraft(currentDraftId)
-                    setResultMeta(null)
-                    setRows([])
-                    setCurrentDraftId(null)
-                    setImportAnyway(false)
-                  }
-                  if (!currentDraftId) return discard()
-                  confirm({
-                    title: 'Discard this sheet?',
-                    description: 'Its saved draft is deleted too. This cannot be undone.',
-                    confirmLabel: 'Discard',
-                    onConfirm: discard,
-                  })
+                  if (currentDraftId) void handleDeleteDraft(currentDraftId)
+                  setResultMeta(null)
+                  setRows([])
+                  setCurrentDraftId(null)
+                  setImportAnyway(false)
                 }}
               >
                 <Trash2 className="h-4 w-4 mr-1.5" />
                 Discard
-              </Button>
+              </ConfirmButton>
               <Button variant="outline" size="sm" onClick={handleSaveDraft} disabled={saving}>
                 {saving ? <Spinner size="sm" tone="current" className="mr-1.5" /> : <Save className="h-4 w-4 mr-1.5" />}
                 Save Draft

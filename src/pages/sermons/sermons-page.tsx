@@ -1,10 +1,10 @@
 import {AIProgress} from '@/components/ai-progress'
-import {ConfirmDialog} from '@/components/confirm-dialog'
 import {useAppForm} from '@/components/form/app-form'
 import {PageHeader} from '@/components/page-header'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {useFilePicker} from '@/components/ui/file-picker'
@@ -112,9 +112,16 @@ function sermonColumns(onDelete: (sermon: SermonListItem) => void) {
       header: '',
       meta: {headerClassName: 'w-12', cellClassName: 'text-right', stopRowClick: true},
       cell: ({row}) => (
-        <Button variant="ghost" size="icon" onClick={() => onDelete(row.original)}>
+        <ConfirmButton
+          variant="ghost"
+          size="icon"
+          aria-label="Delete sermon"
+          armedLabel="Delete?"
+          warning="The transcript and every quote and post generated from it go with it."
+          onConfirm={() => onDelete(row.original)}
+        >
           <Trash2 className="h-4 w-4 text-muted-foreground" />
-        </Button>
+        </ConfirmButton>
       ),
     }),
   ])
@@ -126,7 +133,6 @@ export function SermonsPage() {
   const [search, setSearch] = usePersistedState('sermons.q', '')
   const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const {page, pageSize, paging} = useTablePaging('sermons', 25, SERVER_PAGE_SIZE_OPTIONS)
-  const [pendingDelete, setPendingDelete] = useState<SermonListItem | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
 
   // Mirrors the devotion generators: timed stages, since the Anthropic call is a single request
@@ -166,12 +172,11 @@ export function SermonsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({queryKey: queryKeys.sermons})
       toast.success('Sermon deleted')
-      setPendingDelete(null)
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : 'Delete failed'),
   })
 
-  const columns = sermonColumns(setPendingDelete)
+  const columns = sermonColumns((sermon) => deleteMutation.mutate(sermon.id))
 
   if (isLoading && !data) return <PageSpinner />
 
@@ -227,21 +232,6 @@ export function SermonsPage() {
           ) : null}
         </DialogContent>
       </Dialog>
-
-      <ConfirmDialog
-        open={pendingDelete !== null}
-        onOpenChange={(open) => !open && setPendingDelete(null)}
-        title="Delete sermon?"
-        description={
-          pendingDelete
-            ? `This permanently removes the transcript and every quote and post generated from ${fmtDate(pendingDelete.sermonDate)}.`
-            : undefined
-        }
-        confirmLabel="Delete"
-        variant="destructive"
-        loading={deleteMutation.isPending}
-        onConfirm={() => pendingDelete && deleteMutation.mutate(pendingDelete.id)}
-      />
     </div>
   )
 }

@@ -1,8 +1,8 @@
-import {ConfirmDialog} from '@/components/confirm-dialog'
 import {HymnResultView} from '@/components/hymn-result-view'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {PageSpinner} from '@/components/ui/spinner'
 import {type HymnalFilter, deleteHymnSearch} from '@/lib/hymns-api'
 import {hymnsQueries} from '@/lib/queries/hymns'
@@ -10,7 +10,6 @@ import {queryKeys} from '@/lib/query-keys'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {getRouteApi, useNavigate} from '@tanstack/react-router'
 import {ArrowLeft, Trash2} from 'lucide-react'
-import {useState} from 'react'
 import {toast} from 'sonner'
 
 const routeApi = getRouteApi('/_app/music/hymns/searches/$id')
@@ -30,7 +29,6 @@ export function HymnSearchDetailPage() {
   const {id} = routeApi.useParams()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [deleteOpen, setDeleteOpen] = useState(false)
 
   const {data, isLoading} = useQuery(hymnsQueries.search(id))
 
@@ -53,9 +51,15 @@ export function HymnSearchDetailPage() {
         <Button variant="ghost" size="sm" onClick={() => navigate({to: '/music/hymns/searches'})}>
           <ArrowLeft className="h-4 w-4 mr-1" /> Back
         </Button>
-        <Button variant="destructive" size="sm" onClick={() => setDeleteOpen(true)}>
+        <ConfirmButton
+          variant="destructive"
+          size="sm"
+          disabled={deleteMutation.isPending}
+          armedLabel="Delete suggestion?"
+          onConfirm={() => deleteMutation.mutate()}
+        >
           <Trash2 className="h-4 w-4 mr-1" /> Delete
-        </Button>
+        </ConfirmButton>
       </div>
 
       <Card>
@@ -88,17 +92,6 @@ export function HymnSearchDetailPage() {
       </Card>
 
       <HymnResultView sections={data.sections} />
-
-      <ConfirmDialog
-        open={deleteOpen}
-        onOpenChange={setDeleteOpen}
-        title="Delete suggestion?"
-        description={`This will permanently remove the saved suggestion for "${data.title}".`}
-        confirmLabel="Delete"
-        variant="destructive"
-        loading={deleteMutation.isPending}
-        onConfirm={() => deleteMutation.mutate()}
-      />
     </div>
   )
 }

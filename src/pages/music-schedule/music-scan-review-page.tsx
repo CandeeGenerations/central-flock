@@ -1,4 +1,3 @@
-import {useConfirm} from '@/components/confirm-dialog'
 import {FitWidth} from '@/components/music-schedule/editor/preview-panel'
 import {ScanPhotoViewer} from '@/components/music-schedule/scan-photo-viewer'
 import {BoothServiceBlock, MusicServiceBlock} from '@/components/music-schedule/service-block'
@@ -7,6 +6,7 @@ import {SongInput, type SongValue} from '@/components/songs/song-input'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {Sheet, SheetContent, SheetHeader, SheetTitle} from '@/components/ui/sheet'
@@ -46,7 +46,6 @@ const routeApi = getRouteApi('/_app/schedules/music/scans/$id')
  * to the Music Schedule until Create week.
  */
 export function MusicScanReviewPage() {
-  const {confirm, dialog: confirmDialog} = useConfirm()
   const scanId = Number(routeApi.useParams().id)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -92,7 +91,6 @@ export function MusicScanReviewPage() {
 
   return (
     <div className="space-y-4 p-4 md:p-6">
-      {confirmDialog}
       <PageHeader
         title={proposal.weekStart ? weekLabel(proposal.weekStart) : 'Scan review'}
         onBack={() => navigate({to: '/schedules/music'})}
@@ -111,19 +109,14 @@ export function MusicScanReviewPage() {
             </Button>
             {!applied ? (
               <>
-                <Button
+                <ConfirmButton
                   variant="ghost"
-                  onClick={() => {
-                    confirm({
-                      title: 'Discard this scan?',
-                      description: 'Its photos are deleted and no week is created.',
-                      confirmLabel: 'Discard',
-                      onConfirm: () => discard.mutate(),
-                    })
-                  }}
+                  armedLabel="Discard scan?"
+                  warning="Its photos are deleted and no week is created."
+                  onConfirm={() => discard.mutate()}
                 >
                   Discard
-                </Button>
+                </ConfirmButton>
                 <Button disabled={apply.isPending || patch.isPending} onClick={() => apply.mutate()}>
                   <Check className="mr-2 h-4 w-4" />
                   {proposal.existingWeekId ? 'Apply to week' : 'Create week'}

@@ -1,7 +1,7 @@
-import {useConfirm} from '@/components/confirm-dialog'
 import {useAppForm} from '@/components/form/app-form'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {PageSpinner} from '@/components/ui/spinner'
 import {workersNotesQueries} from '@/lib/queries/workers-notes'
@@ -27,7 +27,6 @@ const EMPTY: ThemeFields = {
 // chorus is typed once and an old edition re-exports with the theme it was
 // printed with rather than the current one.
 export function SundaySchoolThemesPane() {
-  const {confirm, dialog: confirmDialog} = useConfirm()
   const queryClient = useQueryClient()
   const {data: themes, isLoading} = useQuery(workersNotesQueries.themes())
   // Selection is derived rather than stored, so it can't go stale when the
@@ -80,7 +79,6 @@ export function SundaySchoolThemesPane() {
   if (selected) {
     return (
       <div className="space-y-4">
-        {confirmDialog}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="icon" onClick={() => setPickedYear(-1)}>
@@ -88,22 +86,17 @@ export function SundaySchoolThemesPane() {
             </Button>
             <span className="text-2xl font-bold">{selected.year} Theme</span>
           </div>
-          <Button
+          <ConfirmButton
             variant="ghost"
             size="sm"
             disabled={remove.isPending}
-            onClick={() => {
-              confirm({
-                title: `Delete the ${selected.year} theme?`,
-                description: `Any ${selected.year} edition will print without a theme until you add one back.`,
-                confirmLabel: 'Delete',
-                onConfirm: () => remove.mutate(selected.year),
-              })
-            }}
+            armedLabel="Delete theme?"
+            warning={`Any ${selected.year} edition will print without a theme until you add one back.`}
+            onConfirm={() => remove.mutate(selected.year)}
           >
             <Trash2 className="mr-1 h-4 w-4" />
             Delete
-          </Button>
+          </ConfirmButton>
         </div>
         <ThemeForm
           key={selected.year}

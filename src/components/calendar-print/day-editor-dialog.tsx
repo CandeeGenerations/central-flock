@@ -1,6 +1,7 @@
 import {parseScheduleLine, weekdaySlug} from '@/components/calendar-print/calendar-grid'
 import {Button} from '@/components/ui/button'
 import {Checkbox} from '@/components/ui/checkbox'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import type {CalendarPrintEvent, NormalScheduleItem} from '@/lib/api'
 import {describeRule, guessRule, parseRule} from '@/lib/repeat-rules'
@@ -224,14 +225,17 @@ function DayEditorBody({
                 >
                   <Copy className="h-3.5 w-3.5" />
                 </button>
-                <button
-                  type="button"
-                  className="opacity-60 hover:opacity-100 text-destructive"
+                <ConfirmButton
+                  variant="ghost"
+                  size="icon-xs"
+                  className="size-auto p-0 opacity-60 hover:bg-transparent hover:opacity-100 text-destructive data-armed:opacity-100"
+                  aria-label="Delete"
                   title="Delete"
-                  onClick={() => onDeleteEvent(event)}
+                  armedLabel="Delete?"
+                  onConfirm={() => onDeleteEvent(event)}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                </button>
+                </ConfirmButton>
               </div>
             ))}
           </div>

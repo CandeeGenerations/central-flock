@@ -1,9 +1,9 @@
-import {ConfirmDialog} from '@/components/confirm-dialog'
 import {HotkeyLabel} from '@/components/hotkey-label'
 import {AddPersonForm} from '@/components/people/add-person-form'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {DataTable, type TableSort, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger} from '@/components/ui/dialog'
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from '@/components/ui/dropdown-menu'
@@ -180,16 +180,15 @@ function peopleColumns({onToggle, onDelete}: {onToggle: (person: Person) => void
                 {person.status === 'active' ? <ToggleRight className="h-4 w-4" /> : <ToggleLeft className="h-4 w-4" />}
               </Button>
             )}
-            <Button
+            <ConfirmButton
               variant="ghost"
               size="icon"
-              onClick={(e) => {
-                e.stopPropagation()
-                onDelete(person)
-              }}
+              aria-label="Delete person"
+              armedLabel="Delete?"
+              onConfirm={() => onDelete(person)}
             >
               <Trash2 className="h-4 w-4 text-destructive" />
-            </Button>
+            </ConfirmButton>
           </div>
         )
       },
@@ -257,7 +256,6 @@ export function PeoplePage() {
     if (!open && addFromParam) navigate({search: (prev) => ({...prev, add: undefined}), replace: true})
   }
   const [duplicatesOpen, setDuplicatesOpen] = useState(false)
-  const [deleteTarget, setDeleteTarget] = useState<number | null>(null)
   const [sort, setSort] = usePersistedState<PeopleSort>('people.sort', 'createdAt')
   const [sortDir, setSortDir] = usePersistedState<SortDir>('people.sortDir', 'desc')
   // Every person is in the People collection (TanStack DB); search, status and sort
@@ -296,14 +294,16 @@ export function PeoplePage() {
     (duplicatesData?.nameDuplicates.length || 0) + (duplicatesData?.phoneDuplicates.length || 0)
 
   // Both optimistic: the table changes at once, and rolls back if the server refuses.
-  const removePerson = (id: number) => {
-    const tx = peopleCollection.delete(id)
-    setDeleteTarget(null)
-    tx.when('settled').then(
-      () => toast.success('Person deleted'),
-      (err?: Error) => toast.error(err?.message ?? 'Delete failed'),
-    )
-  }
+  const removePerson = useCallback(
+    (id: number) => {
+      const tx = peopleCollection.delete(id)
+      tx.when('settled').then(
+        () => toast.success('Person deleted'),
+        (err?: Error) => toast.error(err?.message ?? 'Delete failed'),
+      )
+    },
+    [peopleCollection],
+  )
   const toggle = useCallback(
     (id: number) => {
       const tx = peopleCollection.update(id, (draft) => {
@@ -314,8 +314,8 @@ export function PeoplePage() {
     [peopleCollection],
   )
   const columns = useMemo(
-    () => peopleColumns({onToggle: (person) => toggle(person.id), onDelete: (person) => setDeleteTarget(person.id)}),
-    [toggle, setDeleteTarget],
+    () => peopleColumns({onToggle: (person) => toggle(person.id), onDelete: (person) => removePerson(person.id)}),
+    [toggle, removePerson],
   )
   const tableSort: TableSort = {id: sort, desc: sortDir === 'desc'}
   const nameDuplicateColumns = useMemo(
@@ -508,19 +508,6 @@ export function PeoplePage() {
           </Card>
         </>
       )}
-      <ConfirmDialog
-        open={deleteTarget !== null}
-        onOpenChange={(open: boolean) => {
-          if (!open) setDeleteTarget(null)
-        }}
-        title="Delete this person?"
-        description="This action cannot be undone."
-        confirmLabel="Delete"
-        variant="destructive"
-        onConfirm={() => {
-          if (deleteTarget !== null) removePerson(deleteTarget)
-        }}
-      />
     </div>
   )
 }

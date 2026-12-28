@@ -1,10 +1,10 @@
-import {ConfirmDialog} from '@/components/confirm-dialog'
 import {useAppForm} from '@/components/form/app-form'
 import {PageHeader} from '@/components/page-header'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {DataTable, type TableSort, dataTableColumns} from '@/components/ui/data-table'
 import {Input} from '@/components/ui/input'
 import {SearchInput} from '@/components/ui/search-input'
@@ -55,7 +55,6 @@ export function TemplatesPage() {
   const [search, setSearch] = useState('')
   const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
-  const [confirmOpen, setConfirmOpen] = useState(false)
   const [sort, setSort] = useState<TableSort>({id: 'name', desc: false})
   const {setPage, paging} = useTablePaging('templates', 25)
 
@@ -69,7 +68,6 @@ export function TemplatesPage() {
       queryClient.invalidateQueries({queryKey: queryKeys.templates()})
       toast.success(`Deleted ${data.deleted} template${data.deleted !== 1 ? 's' : ''}`)
       setSelectedIds(new Set())
-      setConfirmOpen(false)
     },
     onError: (error) => {
       toast.error(error instanceof Error ? error.message : 'Failed to delete templates')
@@ -219,10 +217,20 @@ export function TemplatesPage() {
                 />
                 <div className="flex flex-wrap gap-2 shrink-0">
                   {selectedIds.size > 0 && (
-                    <Button variant="destructive" onClick={() => setConfirmOpen(true)}>
+                    <ConfirmButton
+                      variant="destructive"
+                      disabled={deleteMutation.isPending}
+                      armedLabel={`Delete ${selectedIds.size}?`}
+                      warning={
+                        prayerRequest.templateId != null && selectedIds.has(prayerRequest.templateId)
+                          ? PRAYER_REQUEST_TEMPLATE_WARNING
+                          : undefined
+                      }
+                      onConfirm={() => deleteMutation.mutate()}
+                    >
                       <Trash2 className="h-4 w-4 mr-2" />
                       Delete ({selectedIds.size})
-                    </Button>
+                    </ConfirmButton>
                   )}
                   <Link to="/templates/new">
                     <Button>
@@ -268,21 +276,6 @@ export function TemplatesPage() {
 
         {activeTab === 'variables' && <VariablesTab />}
       </Card>
-
-      <ConfirmDialog
-        open={confirmOpen}
-        onOpenChange={setConfirmOpen}
-        title={`Delete ${selectedIds.size} template${selectedIds.size !== 1 ? 's' : ''}?`}
-        description={
-          prayerRequest.templateId != null && selectedIds.has(prayerRequest.templateId)
-            ? `This will permanently delete the selected templates. This action cannot be undone. ${PRAYER_REQUEST_TEMPLATE_WARNING}`
-            : 'This will permanently delete the selected templates. This action cannot be undone.'
-        }
-        confirmLabel="Delete"
-        variant="destructive"
-        loading={deleteMutation.isPending}
-        onConfirm={() => deleteMutation.mutate()}
-      />
     </div>
   )
 }
@@ -292,7 +285,6 @@ function VariablesTab() {
   const [search, setSearch] = useState('')
   const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
-  const [confirmOpen, setConfirmOpen] = useState(false)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [editName, setEditName] = useState('')
   const [editValue, setEditValue] = useState('')
@@ -333,7 +325,6 @@ function VariablesTab() {
       queryClient.invalidateQueries({queryKey: queryKeys.globalVariables()})
       toast.success(`Deleted ${data.deleted} variable${data.deleted !== 1 ? 's' : ''}`)
       setSelectedIds(new Set())
-      setConfirmOpen(false)
     },
     onError: (error) => {
       toast.error(error instanceof Error ? error.message : 'Failed to delete variables')
@@ -446,10 +437,16 @@ function VariablesTab() {
             containerClassName="w-full sm:max-w-sm"
           />
           {selectedIds.size > 0 && (
-            <Button variant="destructive" onClick={() => setConfirmOpen(true)}>
+            <ConfirmButton
+              variant="destructive"
+              disabled={deleteMutation.isPending}
+              armedLabel={`Delete ${selectedIds.size}?`}
+              warning="Templates that use them will show unresolved placeholders."
+              onConfirm={() => deleteMutation.mutate()}
+            >
               <Trash2 className="h-4 w-4 mr-2" />
               Delete ({selectedIds.size})
-            </Button>
+            </ConfirmButton>
           )}
         </div>
 
@@ -472,16 +469,6 @@ function VariablesTab() {
           />
         </>
       )}
-      <ConfirmDialog
-        open={confirmOpen}
-        onOpenChange={setConfirmOpen}
-        title={`Delete ${selectedIds.size} variable${selectedIds.size !== 1 ? 's' : ''}?`}
-        description="This will permanently delete the selected variables. Templates using them will show unresolved placeholders."
-        confirmLabel="Delete"
-        variant="destructive"
-        loading={deleteMutation.isPending}
-        onConfirm={() => deleteMutation.mutate()}
-      />
     </>
   )
 }

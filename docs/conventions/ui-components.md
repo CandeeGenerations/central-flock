@@ -13,7 +13,7 @@ stragglers over and added lint rules where the drift can be caught.
 | A button, icon button or small action | `Button` with a `variant` (`ghost`, `outline`, `link`…) and `size` (`xs`, `icon-xs`…)                                               |
 | A text link that runs an action       | `Button variant="link"`; inside a sentence add `size="inline"` (no box, the text's own size; `text-inherit` keeps its colour)       |
 | A ⋯ / overflow menu                   | `DropdownMenu`, or `OverflowMenu` from `page-header.tsx` for `HeaderAction`s                                                        |
-| "Are you sure?"                       | `useConfirm()` or `ConfirmDialog` (`src/components/confirm-dialog.tsx`)                                                             |
+| "Are you sure?"                       | `ConfirmButton` / `ConfirmMenuItem` (`src/components/ui/confirm-button.tsx`); see [confirmations.md](./confirmations.md)            |
 | Loading                               | `Spinner`, `PageSpinner`, `InlineSpinner` (`src/components/ui/spinner.tsx`)                                                         |
 | Switching views on a page             | `Tabs` / `TabsList` / `TabsTrigger`                                                                                                 |
 | A table of rows                       | `DataTable` (see [tables.md](./tables.md))                                                                                          |
@@ -33,9 +33,9 @@ Example (`src/pages/rsvp/rsvp-list-page.tsx`):
 ```
 
 ```tsx
-const {confirm, dialog: confirmDialog} = useConfirm()
-// …
-confirm({title: 'Discard this scan?', confirmLabel: 'Discard', onConfirm: () => discard.mutate()})
+<ConfirmButton variant="ghost" armedLabel="Discard scan?" onConfirm={() => discard.mutate()}>
+  Discard
+</ConfirmButton>
 ```
 
 ## One look for controls

@@ -1,3 +1,4 @@
+// oxlint-disable-next-line no-restricted-imports -- Confirm Dialog: removing a bot needs a sentence on what happens to its History
 import {useConfirm} from '@/components/confirm-dialog'
 import {PagedSheet, formatWhen} from '@/components/history/paged-sheet'
 import {Badge} from '@/components/ui/badge'

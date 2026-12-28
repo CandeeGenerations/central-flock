@@ -1,9 +1,9 @@
-import {ConfirmDialog} from '@/components/confirm-dialog'
 import {ScriptureFindings} from '@/components/devotions/scripture-findings'
 import {useAppForm} from '@/components/form/app-form'
 import {PageHeader} from '@/components/page-header'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner, Spinner} from '@/components/ui/spinner'
@@ -83,7 +83,6 @@ export function GwendolynDetailPage() {
   const navigate = useNavigate()
   const qc = useQueryClient()
   const [editing, setEditing] = useState(false)
-  const [showDelete, setShowDelete] = useState(false)
   const [scheduleOpen, setScheduleOpen] = useState(false)
 
   const {data: devotional, isLoading} = useQuery({
@@ -290,10 +289,16 @@ export function GwendolynDetailPage() {
 
           {/* Actions */}
           <div className="flex items-center justify-between">
-            <Button variant="destructive" size="sm" onClick={() => setShowDelete(true)}>
+            <ConfirmButton
+              variant="destructive"
+              size="sm"
+              disabled={deleteMutation.isPending}
+              armedLabel="Delete devotional?"
+              onConfirm={() => deleteMutation.mutate()}
+            >
               <Trash2 className="h-4 w-4 mr-1" />
               Delete
-            </Button>
+            </ConfirmButton>
             <div className="flex gap-2">
               <Button variant="outline" size="sm" onClick={openScheduleDialog}>
                 <MessageSquare className="h-4 w-4 mr-1" />
@@ -372,17 +377,6 @@ export function GwendolynDetailPage() {
           ) : null}
         </DialogContent>
       </Dialog>
-
-      <ConfirmDialog
-        open={showDelete}
-        onOpenChange={setShowDelete}
-        title="Delete devotional?"
-        description="This action cannot be undone."
-        confirmLabel="Delete"
-        variant="destructive"
-        onConfirm={() => deleteMutation.mutate()}
-        loading={deleteMutation.isPending}
-      />
     </div>
   )
 }

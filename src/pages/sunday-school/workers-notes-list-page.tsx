@@ -1,8 +1,8 @@
-import {ConfirmDialog} from '@/components/confirm-dialog'
 import {PageHeader} from '@/components/page-header'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
@@ -12,12 +12,7 @@ import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/c
 import {PageSpinner} from '@/components/ui/spinner'
 import {useTablePaging} from '@/hooks/use-table-paging'
 import {workersNotesQueries} from '@/lib/queries/workers-notes'
-import {
-  type WorkersNotesEditionSummary,
-  createWorkersNotesEdition,
-  deleteWorkersNotesEdition,
-  workersNotesKeys,
-} from '@/lib/workers-notes-api'
+import {createWorkersNotesEdition, deleteWorkersNotesEdition, workersNotesKeys} from '@/lib/workers-notes-api'
 import {type WorkersNotesTerm, termLabel, termRangeLabel} from '@/lib/workers-notes-core'
 import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
@@ -52,7 +47,6 @@ export function WorkersNotesListPage() {
   const [search, setSearch] = useState('')
   const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const {setPage, paging} = useTablePaging('workers-notes-list', 25)
-  const [deleteTarget, setDeleteTarget] = useState<WorkersNotesEditionSummary | null>(null)
 
   const {data: editions, isLoading} = useQuery(workersNotesQueries.list())
 
@@ -70,7 +64,6 @@ export function WorkersNotesListPage() {
     mutationFn: (id: number) => deleteWorkersNotesEdition(id),
     onSuccess: () => {
       queryClient.invalidateQueries({queryKey: workersNotesKeys.all})
-      setDeleteTarget(null)
       toast.success('Edition deleted')
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : 'Failed to delete'),
@@ -137,17 +130,15 @@ export function WorkersNotesListPage() {
       cell: ({row}) => {
         const e = row.original
         return (
-          <Button
+          <ConfirmButton
             variant="ghost"
             size="icon"
             aria-label="Delete edition"
-            onClick={(ev) => {
-              ev.stopPropagation()
-              setDeleteTarget(e)
-            }}
+            armedLabel="Delete edition?"
+            onConfirm={() => remove.mutate(e.id)}
           >
             <Trash2 className="h-4 w-4" />
-          </Button>
+          </ConfirmButton>
         )
       },
     }),
@@ -187,17 +178,6 @@ export function WorkersNotesListPage() {
           }
         />
       </Card>
-
-      <ConfirmDialog
-        open={!!deleteTarget}
-        onOpenChange={(v) => !v && setDeleteTarget(null)}
-        title="Delete Edition"
-        description={`Delete the ${deleteTarget ? termRangeLabel(deleteTarget.year, deleteTarget.term as WorkersNotesTerm) : ''} edition? This cannot be undone.`}
-        confirmLabel="Delete"
-        variant="destructive"
-        onConfirm={() => deleteTarget && remove.mutate(deleteTarget.id)}
-        loading={remove.isPending}
-      />
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>

@@ -97,6 +97,10 @@
                 "message": "Loading indicators are Spinner, PageSpinner or InlineSpinner from @/components/ui/spinner."
               },
               {
+                "name": "@/components/confirm-dialog",
+                "message": "Ask with a Confirm Button (ConfirmButton / ConfirmMenuItem from @/components/ui/confirm-button). A Confirm Dialog is only for a review or a surprise; disable this line with the reason. See docs/conventions/confirmations.md."
+              },
+              {
                 "name": "@tanstack/react-form",
                 "importNames": ["useForm"],
                 "message": "Forms use useAppForm from @/components/form/app-form, which carries the shared fields. See docs/conventions/forms.md."

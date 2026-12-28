@@ -10,6 +10,9 @@ const Toaster = ({...props}: ToasterProps) => {
     <Sonner
       theme={mode as ToasterProps['theme']}
       className="toaster group"
+      // Rich colours only for the two that should stand out: errors and warnings. Success and info keep the
+      // plain popover look (they set the same variables as normal toasts).
+      richColors
       icons={{
         success: <CircleCheckIcon className="size-4" />,
         info: <InfoIcon className="size-4" />,
@@ -23,6 +26,18 @@ const Toaster = ({...props}: ToasterProps) => {
           '--normal-text': 'var(--popover-foreground)',
           '--normal-border': 'var(--border)',
           '--border-radius': 'var(--radius)',
+          '--success-bg': 'var(--popover)',
+          '--success-text': 'var(--popover-foreground)',
+          '--success-border': 'var(--border)',
+          '--info-bg': 'var(--popover)',
+          '--info-text': 'var(--popover-foreground)',
+          '--info-border': 'var(--border)',
+          '--error-bg': 'color-mix(in srgb, var(--destructive) 12%, var(--popover))',
+          '--error-text': 'var(--destructive)',
+          '--error-border': 'color-mix(in srgb, var(--destructive) 45%, var(--popover))',
+          '--warning-bg': 'color-mix(in srgb, var(--warning) 14%, var(--popover))',
+          '--warning-text': 'var(--warning)',
+          '--warning-border': 'color-mix(in srgb, var(--warning) 50%, var(--popover))',
         } as React.CSSProperties
       }
       toastOptions={{

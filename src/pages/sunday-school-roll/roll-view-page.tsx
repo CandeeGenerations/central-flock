@@ -1,4 +1,3 @@
-import {useConfirm} from '@/components/confirm-dialog'
 import {useAppForm} from '@/components/form/app-form'
 import {ScaledPage} from '@/components/print/scaled-page'
 import {DocumentHeader, SettingsAction} from '@/components/schedule/document-header'
@@ -6,6 +5,7 @@ import {RollRowOverlay} from '@/components/sunday-school-roll/roll-row-overlay'
 import {RollSheetPage} from '@/components/sunday-school-roll/roll-sheet-page'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {Input} from '@/components/ui/input'
 import {PageSpinner} from '@/components/ui/spinner'
 import {UnsavedChangesDialog} from '@/components/unsaved-changes-dialog'
@@ -81,7 +81,6 @@ export function RollViewPage() {
 }
 
 function RollEditor({rollId, roll, settings}: {rollId: number; roll: SundaySchoolRoll; settings: SchedulesSettings}) {
-  const {confirm, dialog: confirmDialog} = useConfirm()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [exporting, setExporting] = useState(false)
@@ -152,7 +151,6 @@ function RollEditor({rollId, roll, settings}: {rollId: number; roll: SundaySchoo
 
   return (
     <div className="space-y-6 p-4 md:p-8">
-      {confirmDialog}
       <UnsavedChangesDialog blocker={blocker} onSave={() => save.mutateAsync(drafts)} what="your edits to this roll" />
 
       <DocumentHeader
@@ -194,14 +192,10 @@ function RollEditor({rollId, roll, settings}: {rollId: number; roll: SundaySchoo
           <SettingsAction
             icon={<Trash2 />}
             destructive
+            confirm={{armedLabel: 'Delete roll?'}}
             onClick={() => {
               close()
-              confirm({
-                title: `Delete the ${label} roll?`,
-                description: 'This cannot be undone.',
-                confirmLabel: 'Delete',
-                onConfirm: () => remove.mutate(),
-              })
+              remove.mutate()
             }}
           >
             Delete this roll
@@ -289,19 +283,15 @@ function RollEditor({rollId, roll, settings}: {rollId: number; roll: SundaySchoo
                   >
                     <ArrowDown className="h-4 w-4" />
                   </Button>
-                  <Button
+                  <ConfirmButton
                     size="icon"
                     variant="ghost"
-                    onClick={() => {
-                      confirm({
-                        title: `Remove the "${sheet.label || 'untitled'}" sheet from this roll?`,
-                        confirmLabel: 'Remove',
-                        onConfirm: () => form.removeFieldValue('sheets', sheetIndex),
-                      })
-                    }}
+                    aria-label="Remove sheet"
+                    armedLabel="Remove sheet?"
+                    onConfirm={() => form.removeFieldValue('sheets', sheetIndex)}
                   >
                     <Trash2 className="h-4 w-4" />
-                  </Button>
+                  </ConfirmButton>
                 </>
               )}
             </div>

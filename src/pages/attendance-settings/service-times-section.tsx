@@ -1,6 +1,7 @@
 import {useAppForm} from '@/components/form/app-form'
 import {Button} from '@/components/ui/button'
 import {Card} from '@/components/ui/card'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {PageSpinner} from '@/components/ui/spinner'
@@ -167,15 +168,16 @@ export function ServiceTimesSection() {
             <Button variant="ghost" size="icon" onClick={() => setEditing(st)}>
               <Pencil className="h-4 w-4" />
             </Button>
-            <Button
+            <ConfirmButton
               variant="ghost"
               size="icon"
               disabled={st.recordCount > 0}
               title={st.recordCount > 0 ? 'Retire instead — it has records' : 'Delete'}
-              onClick={() => deleteMutation.mutate(st.id)}
+              armedLabel="Delete?"
+              onConfirm={() => deleteMutation.mutate(st.id)}
             >
               <Trash2 className="h-4 w-4" />
-            </Button>
+            </ConfirmButton>
           </div>
         )
       },

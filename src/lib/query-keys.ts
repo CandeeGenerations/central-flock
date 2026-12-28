@@ -230,6 +230,10 @@ export const queryKeys = {
     return ['fillAmericaHouseholds'] as const
   },
   fillAmericaCampaigns: ['fillAmericaCampaigns'] as const,
+  fillAmericaNonReporters: (campaignId?: number, weekNo?: number) => {
+    if (campaignId !== undefined) return ['fillAmericaNonReporters', campaignId, weekNo] as const
+    return ['fillAmericaNonReporters'] as const
+  },
   fillAmericaCampaign: (id?: string | number) => {
     if (id !== undefined) return ['fillAmericaCampaign', String(id)] as const
     return ['fillAmericaCampaign'] as const

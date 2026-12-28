@@ -704,9 +704,24 @@ The durable participant unit — "Candees", "Harrisons", "Neil Tellier", "Unknow
 reused by every **Campaign**, which is what lets a family's giving be totalled across four years.
 Deliberately **not** linked to a **Person**: the roster is kept by family rather than by individual,
 half the entries have no single contact behind them, and a contact link would drift from the family
-headcount every time someone is added to Contacts. A single adult is a Household of one.
+headcount every time someone is added to Contacts. A single adult is a Household of one. Its
+**Household Contacts** say who gets its texts, and nothing else.
 _Avoid_: Person (that is a contact), Family (a household of one is not a family), Participant (that
 is the counted human, not the row), Team.
+
+**Household Contact**:
+A **Person** who gets a **Household**'s texts — Tyler and Carissa Candee for "Candees". Any number
+per Household, and none is allowed (that Household just can't be texted). Only routes messages: it
+never feeds **Size**, **Unique Participants** or any total, so the Household stays unlinked from
+Contacts as far as the numbers go.
+_Avoid_: Member (implies headcount), Owner.
+
+**Non-Reporter**:
+A **Household** on a **Campaign**'s roster whose **Tract Report** for one **Campaign Week** is
+blank. A 0 is a report. **Text Non-Reporters** texts their **Household Contacts**, now or at a set
+time; a scheduled one checks again when it sends and skips anyone whose Household has reported by
+then.
+_Avoid_: Missing, Late, Delinquent.
 
 **Roster Entry**:
 One **Household**'s participation in one **Campaign** — its **Size** for that campaign and its

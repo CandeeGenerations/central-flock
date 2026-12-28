@@ -433,6 +433,7 @@ export function sendMessage(data: {
   scheduledAt?: string
   templateState?: string
   rsvpListId?: number | null
+  fillAmericaWeekId?: number | null
 }): Promise<{messageId: number; jobId?: string; scheduled?: boolean}> {
   return sendMessageFn({data})
 }
@@ -515,6 +516,8 @@ export interface Draft {
   scheduledAt: string | null
   templateState: string | null
   rsvpListId: number | null
+  /** Set on a Fill America reminder put back as a draft: sending it still skips who has reported. */
+  fillAmericaWeekId: number | null
   /** The Bot that last started or edited it ("from Grok"); null when you did. */
   botName: string | null
   recipientCount?: number

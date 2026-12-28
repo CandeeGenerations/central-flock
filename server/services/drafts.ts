@@ -22,6 +22,7 @@ export interface DraftInput {
   scheduledAt?: string | null
   templateState?: string | null
   rsvpListId?: number | null
+  fillAmericaWeekId?: number | null
 }
 
 const DRAFT_NOT_FOUND = 'Draft not found'
@@ -194,6 +195,7 @@ export function createDraft(input: DraftInput) {
     scheduledAt,
     templateState,
     rsvpListId,
+    fillAmericaWeekId,
   } = input
 
   const draft = db
@@ -209,6 +211,7 @@ export function createDraft(input: DraftInput) {
       scheduledAt: scheduledAt || null,
       templateState: templateState || null,
       rsvpListId: rsvpListId ?? null,
+      fillAmericaWeekId: fillAmericaWeekId ?? null,
     })
     .returning()
     .get()
@@ -236,6 +239,7 @@ export function updateDraft(id: number, input: DraftInput) {
     scheduledAt,
     templateState,
     rsvpListId,
+    fillAmericaWeekId,
   } = input
 
   const draft = db
@@ -251,6 +255,7 @@ export function updateDraft(id: number, input: DraftInput) {
       scheduledAt: scheduledAt ?? null,
       templateState: templateState ?? null,
       rsvpListId: rsvpListId ?? null,
+      fillAmericaWeekId: fillAmericaWeekId ?? null,
       // Saved by you, so no longer "from <Bot>" (plans/central-flock-mcp.md decision 29).
       botName: null,
       updatedAt: sql`datetime('now')`,
@@ -290,6 +295,7 @@ export function duplicateDraft(id: number) {
       batchDelayMs: original.batchDelayMs,
       templateState: original.templateState,
       rsvpListId: original.rsvpListId,
+      fillAmericaWeekId: original.fillAmericaWeekId,
     })
     .returning()
     .get()

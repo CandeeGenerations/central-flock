@@ -68,6 +68,17 @@ export const deleteHouseholdFn = createServerFn({method: 'POST'})
     return deleteHousehold(data.id)
   })
 
+/** PUT /api/fill-america/households/:id/contacts */
+export const setHouseholdContactsFn = createServerFn({method: 'POST'})
+  .validator(async (data: {id: number; body: Body}) => {
+    const {idWithBodyInput} = await import('../../../server/start/server-fn-input')
+    return idWithBodyInput(data)
+  })
+  .handler(async ({data}) => {
+    const {setHouseholdContacts} = await import('../../../server/services/fill-america')
+    return setHouseholdContacts(data.id, data.body)
+  })
+
 /** POST /api/fill-america/households/reorder */
 export const reorderHouseholdsFn = createServerFn({method: 'POST'})
   .validator(async (data: {ids: number[]}) => {
@@ -174,6 +185,27 @@ export const saveTractsFn = createServerFn({method: 'POST'})
   .handler(async ({data}) => {
     const {saveTracts} = await import('../../../server/services/fill-america')
     return saveTracts(data.id, data.body)
+  })
+
+// --- Non-reporter texts ---
+
+/** GET /api/fill-america/campaigns/:id/weeks/:weekNo/non-reporters */
+export const getNonReportersFn = createServerFn({method: 'GET'})
+  .validator((data: {id: number; weekNo: number}) => campaignPathInput(data, 'weekNo'))
+  .handler(async ({data}) => {
+    const {listNonReporters} = await import('../../../server/services/fill-america-non-reporters')
+    return listNonReporters(data.id, data.weekNo)
+  })
+
+/** POST /api/fill-america/campaigns/:id/reminders: text (or schedule) a week's non-reporters. */
+export const sendNonReporterReminderFn = createServerFn({method: 'POST'})
+  .validator(async (data: {id: number; body: Body}) => {
+    const {idWithBodyInput} = await import('../../../server/start/server-fn-input')
+    return idWithBodyInput(data)
+  })
+  .handler(async ({data}) => {
+    const {sendNonReporterReminder} = await import('../../../server/services/fill-america-reminders')
+    return sendNonReporterReminder(data.id, data.body)
   })
 
 // --- Dashboard ---

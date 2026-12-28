@@ -168,6 +168,8 @@ type ComposeSnapshot = {
   scheduledAt: string | null
   templateState: string | null
   rsvpListId: number | null
+  /** A Fill America reminder's Campaign Week, carried from its draft so the send still skips reporters. */
+  fillAmericaWeekId: number | null
 }
 
 /**
@@ -255,6 +257,7 @@ function MessageComposePage() {
       scheduledAt: null,
       templateState: null,
       rsvpListId: dupState?.rsvpListId ?? null,
+      fillAmericaWeekId: null,
     } as ComposeSnapshot,
   })
   const snap = useSelector(composeForm.store, (s) => s.values)
@@ -389,6 +392,7 @@ function MessageComposePage() {
         scheduledAt: draftData.scheduledAt || null,
         templateState: ts ? serializeTemplateState(ts) : null,
         rsvpListId: draftData.rsvpListId ?? null,
+        fillAmericaWeekId: draftData.fillAmericaWeekId ?? null,
       },
       {keepDefaultValues: true},
     )
@@ -429,6 +433,8 @@ function MessageComposePage() {
         scheduledAt: local,
         templateState: ts ? serializeTemplateState(ts) : null,
         rsvpListId: editMessageData.rsvpListId ?? null,
+        // Editing keeps the message's own reminder row; nothing to carry.
+        fillAmericaWeekId: null,
       },
       {keepDefaultValues: true},
     )
@@ -766,6 +772,7 @@ function MessageComposePage() {
         scheduledAt: null,
         templateState: null,
         rsvpListId: null,
+        fillAmericaWeekId: null,
       },
       {keepDefaultValues: true},
     )
@@ -798,6 +805,7 @@ function MessageComposePage() {
         scheduledAt: scheduledAt || undefined,
         templateState: buildTemplateState(),
         rsvpListId,
+        fillAmericaWeekId: snap.fillAmericaWeekId,
       }
       if (isEditMode) {
         return updateMessage(Number(editMessageId), payload)

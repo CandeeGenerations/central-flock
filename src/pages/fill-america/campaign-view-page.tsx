@@ -28,13 +28,14 @@ import {queryKeys} from '@/lib/query-keys'
 import {useSelector} from '@tanstack/react-form'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {getRouteApi, useNavigate} from '@tanstack/react-router'
-import {Eraser, Megaphone, Plus, Send, Trash2} from 'lucide-react'
+import {BellRing, Eraser, Megaphone, Plus, Send, Trash2} from 'lucide-react'
 import {useMemo, useState} from 'react'
 import {Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis} from 'recharts'
 import {toast} from 'sonner'
 import {z} from 'zod'
 
 import {SendResultsDialog} from './send-results-dialog'
+import {TextNonReportersDialog} from './text-non-reporters-dialog'
 
 const routeApi = getRouteApi('/_app/fill-america/$id')
 
@@ -43,6 +44,7 @@ export function FillAmericaCampaignViewPage() {
   const {id} = routeApi.useParams()
   const qc = useQueryClient()
   const [sendOpen, setSendOpen] = useState(false)
+  const [remindOpen, setRemindOpen] = useState(false)
 
   const {data, isLoading} = useQuery(fillAmericaQueries.campaign(id))
 
@@ -102,7 +104,10 @@ export function FillAmericaCampaignViewPage() {
         onBack={() => navigate({to: '/fill-america'})}
         backLabel="Back to campaigns"
         badges={<Badge variant="secondary">{SEASON_LABELS[campaign.season]}</Badge>}
-        secondary={[{label: 'Send Results', icon: Send, onClick: () => setSendOpen(true)}]}
+        secondary={[
+          {label: 'Text Non-Reporters', icon: BellRing, onClick: () => setRemindOpen(true)},
+          {label: 'Send Results', icon: Send, onClick: () => setSendOpen(true)},
+        ]}
         actions={
           <>
             <Label htmlFor="fa-hanger-goal" className="text-muted-foreground text-sm">
@@ -148,6 +153,9 @@ export function FillAmericaCampaignViewPage() {
       <TopEffortsCard roster={roster} weeks={weeks} />
 
       {sendOpen && <SendResultsDialog totals={totals} onClose={() => setSendOpen(false)} />}
+      {remindOpen && (
+        <TextNonReportersDialog campaignId={campaign.id} weeks={weeks} onClose={() => setRemindOpen(false)} />
+      )}
     </div>
   )
 }

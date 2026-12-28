@@ -73,7 +73,55 @@ export function listHouseholds(query: Query) {
     .all()
   const filtered = includeInactive ? rows : rows.filter((r) => r.active)
   filtered.sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
-  return filtered
+  const contacts = householdContacts()
+  return filtered.map((r) => ({...r, contacts: contacts.get(r.id) ?? []}))
+}
+
+/** Every household's contacts — the people who get its texts — by household id, sorted by name. */
+function householdContacts() {
+  const rows = db
+    .select({
+      householdId: schema.fillAmericaHouseholdContacts.householdId,
+      id: schema.people.id,
+      firstName: schema.people.firstName,
+      lastName: schema.people.lastName,
+    })
+    .from(schema.fillAmericaHouseholdContacts)
+    .innerJoin(schema.people, eq(schema.people.id, schema.fillAmericaHouseholdContacts.personId))
+    .all()
+  const out = new Map<number, {id: number; name: string}[]>()
+  for (const r of rows) {
+    const name = [r.firstName, r.lastName].filter(Boolean).join(' ') || 'Unknown'
+    const list = out.get(r.householdId) ?? []
+    list.push({id: r.id, name})
+    out.set(r.householdId, list)
+  }
+  for (const list of out.values()) list.sort((a, b) => a.name.localeCompare(b.name))
+  return out
+}
+
+/**
+ * PUT /households/:id/contacts: replace the people who get a household's texts. Only who is texted:
+ * Size and every total stay on the roster.
+ */
+export function setHouseholdContacts(id: number, body: Body) {
+  requireIntId(id)
+  const {personIds} = body as {personIds?: unknown}
+  if (!Array.isArray(personIds) || !personIds.every((p) => Number.isInteger(p))) {
+    throw badRequest('personIds must be an array of ids')
+  }
+  const household = db.select().from(schema.fillAmericaHouseholds).where(eq(schema.fillAmericaHouseholds.id, id)).get()
+  if (!household) throw notFound('not found')
+  const ids = [...new Set(personIds as number[])]
+  db.transaction((tx) => {
+    tx.delete(schema.fillAmericaHouseholdContacts).where(eq(schema.fillAmericaHouseholdContacts.householdId, id)).run()
+    if (ids.length > 0) {
+      tx.insert(schema.fillAmericaHouseholdContacts)
+        .values(ids.map((personId) => ({householdId: id, personId})))
+        .run()
+    }
+  })
+  return {ok: true as const}
 }
 
 /** POST /households (201) */

@@ -1,13 +1,14 @@
-import {NameDialog} from '@/components/form/name-dialog'
 import {Button} from '@/components/ui/button'
 import {Card} from '@/components/ui/card'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {PageSpinner} from '@/components/ui/spinner'
+import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from '@/components/ui/tooltip'
 import {
   type Household,
   createHousehold,
   deleteHousehold,
   reorderHouseholds,
+  setHouseholdContacts,
   updateHousehold,
 } from '@/lib/fill-america-api'
 import {fillAmericaQueries, invalidateFillAmericaTotals} from '@/lib/queries/fill-america'
@@ -16,6 +17,8 @@ import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {ArrowDown, ArrowUp, Pencil, Plus, Trash2} from 'lucide-react'
 import {useState} from 'react'
 import {toast} from 'sonner'
+
+import {type HouseholdContact, HouseholdDialog} from './household-dialog'
 
 export function FillAmericaHouseholdsSection() {
   const qc = useQueryClient()
@@ -32,10 +35,16 @@ export function FillAmericaHouseholdsSection() {
   }
 
   const saveMutation = useMutation({
-    mutationFn: (data: {id?: number; name: string}) =>
-      data.id ? updateHousehold(data.id, {name: data.name}) : createHousehold(data.name),
+    mutationFn: async (data: {id?: number; name: string; contacts: HouseholdContact[]}) => {
+      const saved = data.id ? await updateHousehold(data.id, {name: data.name}) : await createHousehold(data.name)
+      await setHouseholdContacts(
+        saved.id,
+        data.contacts.map((c) => c.id),
+      )
+    },
     onSuccess: () => {
       invalidate()
+      qc.invalidateQueries({queryKey: queryKeys.fillAmericaNonReporters()})
       setEditing(null)
       setCreating(false)
       toast.success('Household saved')
@@ -106,6 +115,11 @@ export function FillAmericaHouseholdsSection() {
       },
     }),
     column.display({
+      id: 'contacts',
+      header: 'Texts go to',
+      cell: ({row}) => <ContactNames names={row.original.contacts.map((c) => c.name)} />,
+    }),
+    column.display({
       id: 'campaigns',
       header: 'Campaigns',
       meta: {headerClassName: 'text-center', cellClassName: 'text-muted-foreground text-center tabular-nums'},
@@ -168,7 +182,7 @@ export function FillAmericaHouseholdsSection() {
         <p className="text-muted-foreground text-sm">
           The families and individuals Fill America tracts are recorded against. Reused by every campaign, which is what
           lets a household&rsquo;s totals span four years. Headcount is not here &mdash; it is stored per campaign,
-          because families grow.
+          because families grow. Its contacts are who gets its reminder texts.
         </p>
         <Button onClick={() => setCreating(true)}>
           <Plus className="mr-2 h-4 w-4" />
@@ -191,39 +205,41 @@ export function FillAmericaHouseholdsSection() {
         </div>
       </Card>
 
-      <HouseholdDialog
-        open={creating || !!editing}
-        initial={editing}
-        pending={saveMutation.isPending}
-        onClose={() => {
-          setCreating(false)
-          setEditing(null)
-        }}
-        onSave={(name) => saveMutation.mutate(editing ? {id: editing.id, name} : {name})}
-      />
+      {(creating || editing) && (
+        <HouseholdDialog
+          initial={editing}
+          pending={saveMutation.isPending}
+          onClose={() => {
+            setCreating(false)
+            setEditing(null)
+          }}
+          onSave={(v) => saveMutation.mutate(editing ? {id: editing.id, ...v} : v)}
+        />
+      )}
     </div>
   )
 }
 
-function HouseholdDialog(props: {
-  open: boolean
-  initial: Household | null
-  pending: boolean
-  onClose: () => void
-  onSave: (name: string) => void
-}) {
-  const {open, initial, pending, onClose, onSave} = props
+/** A household's contacts: up to two by name, more as "+ N more" with the whole list in a tooltip. */
+function ContactNames({names}: {names: string[]}) {
+  if (names.length === 0) return <span className="text-muted-foreground">None</span>
+  if (names.length <= 2) return <>{names.join(', ')}</>
   return (
-    <NameDialog
-      key={initial?.id ?? 'new'}
-      open={open}
-      title={initial ? 'Edit Household' : 'Add Household'}
-      initialName={initial?.name ?? ''}
-      placeholder="Newcombs"
-      inputId="fa-household-name"
-      pending={pending}
-      onClose={onClose}
-      onSave={onSave}
-    />
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span className="underline decoration-dotted cursor-default">
+            {names[0]}, {names[1]} + {names.length - 2} more
+          </span>
+        </TooltipTrigger>
+        <TooltipContent>
+          <div className="text-sm">
+            {names.map((name, i) => (
+              <div key={i}>{name}</div>
+            ))}
+          </div>
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   )
 }

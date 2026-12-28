@@ -14,6 +14,8 @@ interface PersonPickerProps {
   className?: string
   // Narrow the list to people flagged as preachers (Sermon speaker picker).
   preachersOnly?: boolean
+  // People to leave out of the list, such as those already picked elsewhere.
+  excludeIds?: number[]
 }
 
 function formatPerson(p: {firstName: string | null; lastName: string | null; phoneDisplay: string | null}) {
@@ -27,6 +29,7 @@ export function PersonPicker({
   placeholder = 'Select person...',
   className,
   preachersOnly = false,
+  excludeIds,
 }: PersonPickerProps) {
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
@@ -46,6 +49,10 @@ export function PersonPicker({
     }),
     enabled: open,
   })
+
+  const shown = excludeIds?.length
+    ? (results?.data ?? []).filter((p) => !excludeIds.includes(p.id))
+    : (results?.data ?? [])
 
   const handleOpenChange = useCallback((next: boolean) => {
     setOpen(next)
@@ -118,10 +125,10 @@ export function PersonPicker({
         <div className="max-h-60 overflow-y-auto overscroll-contain p-1.5">
           {!results ? (
             <InlineSpinner className="justify-center p-0 py-3 text-sm" />
-          ) : results.data.length === 0 ? (
+          ) : shown.length === 0 ? (
             <p className="text-sm text-muted-foreground text-center py-3">No people match</p>
           ) : (
-            results.data.map((p) => (
+            shown.map((p) => (
               <button
                 key={p.id}
                 type="button"

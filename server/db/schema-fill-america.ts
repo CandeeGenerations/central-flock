@@ -1,5 +1,7 @@
 import {sql} from 'drizzle-orm'
-import {index, integer, sqliteTable, text, uniqueIndex} from 'drizzle-orm/sqlite-core'
+import {index, integer, primaryKey, sqliteTable, text, uniqueIndex} from 'drizzle-orm/sqlite-core'
+
+import {messages, people} from './schema-core.js'
 
 // Which of the four recurring slots in the year a Campaign occupies. Stored
 // rather than derived from the start month so an off-month campaign can be
@@ -110,3 +112,35 @@ export const fillAmericaTractReports = sqliteTable(
     index('fill_america_tract_reports_week_idx').on(t.weekId),
   ],
 )
+
+// The Contacts who get a Household's texts — Tyler and Carissa for "Candees". Only says who is
+// texted: Size, headcount and every total still come from the roster, so adding a contact here
+// never changes a number. A Household with no contacts can't be texted. See CONTEXT.md → Household
+// Contact.
+export const fillAmericaHouseholdContacts = sqliteTable(
+  'fill_america_household_contacts',
+  {
+    householdId: integer('household_id')
+      .notNull()
+      .references(() => fillAmericaHouseholds.id, {onDelete: 'cascade'}),
+    personId: integer('person_id')
+      .notNull()
+      .references(() => people.id, {onDelete: 'cascade'}),
+  },
+  (t) => [
+    primaryKey({columns: [t.householdId, t.personId]}),
+    index('fill_america_household_contacts_person_idx').on(t.personId),
+  ],
+)
+
+// A Message sent to a Campaign Week's non-reporters. When it goes out (on time, or by Send Now),
+// any recipient whose Households have all reported for that week since it was written is skipped,
+// so a scheduled reminder never nags someone who already turned their number in.
+export const fillAmericaReminders = sqliteTable('fill_america_reminders', {
+  messageId: integer('message_id')
+    .primaryKey()
+    .references(() => messages.id, {onDelete: 'cascade'}),
+  weekId: integer('week_id')
+    .notNull()
+    .references(() => fillAmericaCampaignWeeks.id, {onDelete: 'cascade'}),
+})

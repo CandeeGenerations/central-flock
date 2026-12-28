@@ -91,7 +91,12 @@ export function HouseholdDialog({
                       No contacts yet, so this household can&rsquo;t be texted.
                     </p>
                   )}
-                  <PersonPicker value={null} onChange={(id) => void add(id)} placeholder="Add a contact..." />
+                  <PersonPicker
+                    value={null}
+                    onChange={(id) => void add(id)}
+                    excludeIds={contacts.map((c) => c.id)}
+                    placeholder="Add a contact..."
+                  />
                 </div>
               )
             }}

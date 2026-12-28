@@ -1,8 +1,8 @@
-import {useConfirm} from '@/components/confirm-dialog'
 import {useAppForm} from '@/components/form/app-form'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Label} from '@/components/ui/label'
 import {InlineSpinner} from '@/components/ui/spinner'
@@ -44,7 +44,6 @@ export function EventTypesCard() {
   const queryClient = useQueryClient()
   const {data: types, isLoading} = useQuery(calendarQueries.eventTypes())
   const [editing, setEditing] = useState<EventType | 'new' | null>(null)
-  const {confirm, dialog: confirmDialog} = useConfirm()
 
   const invalidate = () => {
     queryClient.invalidateQueries({queryKey: queryKeys.eventTypes})
@@ -119,21 +118,16 @@ export function EventTypesCard() {
                 <Button variant="ghost" size="icon-xs" aria-label={`Edit ${t.name}`} onClick={() => setEditing(t)}>
                   <Pencil />
                 </Button>
-                <Button
+                <ConfirmButton
                   variant="ghost"
                   size="icon-xs"
                   aria-label={`Delete ${t.name}`}
-                  onClick={() =>
-                    confirm({
-                      title: `Delete “${t.name}”?`,
-                      description: 'Events with this type fall back to their title words or no type.',
-                      confirmLabel: 'Delete',
-                      onConfirm: () => remove.mutate(t.id),
-                    })
-                  }
+                  armedLabel="Delete?"
+                  warning="Events with this type fall back to their title words or no type."
+                  onConfirm={() => remove.mutate(t.id)}
                 >
                   <Trash2 />
-                </Button>
+                </ConfirmButton>
               </li>
             ))}
           </ul>
@@ -157,7 +151,6 @@ export function EventTypesCard() {
           )}
         </DialogContent>
       </Dialog>
-      {confirmDialog}
     </Card>
   )
 }

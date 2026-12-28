@@ -1,12 +1,12 @@
-import {ConfirmDialog} from '@/components/confirm-dialog'
 import {PageHeader} from '@/components/page-header'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
-import {Checkbox} from '@/components/ui/checkbox'
+import {ConfirmButton, ConfirmMenuItem} from '@/components/ui/confirm-button'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {DatePicker} from '@/components/ui/date-time-picker'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
+import {DropdownMenu, DropdownMenuContent, DropdownMenuTrigger} from '@/components/ui/dropdown-menu'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {SearchInput} from '@/components/ui/search-input'
@@ -25,7 +25,7 @@ import {
 import {useDebouncedValue} from '@tanstack/react-pacer'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {getRouteApi, useNavigate} from '@tanstack/react-router'
-import {Copy, Plus, Trash2} from 'lucide-react'
+import {Copy, MoreHorizontal, Plus, Trash2} from 'lucide-react'
 import {useMemo, useState} from 'react'
 import {toast} from 'sonner'
 
@@ -66,13 +66,6 @@ const routeApi = getRouteApi('/_app/special-music/')
 export function SpecialMusicSchedulesPage() {
   const navigate = useNavigate({from: '/special-music/'})
   const queryClient = useQueryClient()
-  const [deleteTarget, setDeleteTarget] = useState<Schedule | null>(null)
-  // A special_music entry belongs to its DATE, not to the schedule that shows
-  // it, so deleting the envelope leaves every performer and song behind — and a
-  // brand-new schedule over the same weeks shows them again, which reads as a
-  // bug. Off by default: the usual delete is of a duplicate/mistaken envelope
-  // over dates whose entries are the real plan.
-  const [deleteEntriesToo, setDeleteEntriesToo] = useState(false)
   const [duplicateTarget, setDuplicateTarget] = useState<Schedule | null>(null)
   const [dupStart, setDupStart] = useState('')
   const [dupEnd, setDupEnd] = useState('')
@@ -105,16 +98,21 @@ export function SpecialMusicSchedulesPage() {
   }, [schedules, debouncedSearch])
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: number) => {
+    // A special_music entry belongs to its DATE, not to the schedule that shows
+    // it, so deleting the envelope leaves every performer and song behind — and a
+    // brand-new schedule over the same weeks shows them again, which reads as a
+    // bug. So the row offers both: the trash keeps the entries (the usual delete is
+    // of a duplicate/mistaken envelope over dates whose entries are the real plan),
+    // and the ⋯ menu's "Delete with its entries" clears them too.
+    mutationFn: async ({id, withEntries}: {id: number; withEntries: boolean}) => {
       // Entries first: dropping the envelope makes the scope unreadable, so the
       // clear has nothing left to scope itself to.
-      const cleared = deleteEntriesToo ? (await clearSpecialMusicCells(id)).deleted : 0
+      const cleared = withEntries ? (await clearSpecialMusicCells(id)).deleted : 0
       await deleteSchedule(id)
       return {cleared}
     },
     onSuccess: ({cleared}) => {
       queryClient.invalidateQueries({queryKey: schedulesKeys.list('special_music')})
-      setDeleteTarget(null)
       toast.success(
         cleared > 0 ? `Schedule deleted — ${cleared} entr${cleared === 1 ? 'y' : 'ies'} removed` : 'Schedule deleted',
       )
@@ -234,18 +232,33 @@ export function SpecialMusicSchedulesPage() {
             >
               <Copy className="h-4 w-4" />
             </Button>
-            <Button
+            <ConfirmButton
               variant="ghost"
               size="icon"
-              title="Delete"
-              onClick={(e) => {
-                e.stopPropagation()
-                setDeleteEntriesToo(false)
-                setDeleteTarget(s)
-              }}
+              title="Delete (keeps its entries)"
+              aria-label="Delete schedule"
+              armedLabel="Delete, keep entries?"
+              onConfirm={() => deleteMutation.mutate({id: s.id, withEntries: false})}
             >
               <Trash2 className="h-4 w-4" />
-            </Button>
+            </ConfirmButton>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" aria-label="More actions" onClick={(e) => e.stopPropagation()}>
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+                <ConfirmMenuItem
+                  armedLabel="Delete schedule and entries?"
+                  warning={`Performers, song titles and links from ${s.scopeStart ? formatDate(s.scopeStart) : '—'} to ${s.scopeEnd ? formatDate(s.scopeEnd) : '—'} go with it.`}
+                  onConfirm={() => deleteMutation.mutate({id: s.id, withEntries: true})}
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Delete with its entries
+                </ConfirmMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         )
       },
@@ -318,33 +331,6 @@ export function SpecialMusicSchedulesPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      <ConfirmDialog
-        open={!!deleteTarget}
-        onOpenChange={(v) => !v && setDeleteTarget(null)}
-        title="Delete Schedule"
-        description={`Delete the ${deleteTarget?.scopeLabel ?? ''} schedule? By default this removes only the schedule — the special music entries stay on their dates, so another schedule covering those weeks still shows them.`}
-        confirmLabel="Delete"
-        variant="destructive"
-        onConfirm={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}
-        loading={deleteMutation.isPending}
-      >
-        <label className="flex cursor-pointer items-start gap-2 rounded-md border p-3 text-sm">
-          <Checkbox
-            checked={deleteEntriesToo}
-            onCheckedChange={(v) => setDeleteEntriesToo(v === true)}
-            className="mt-0.5"
-          />
-          <span>
-            Also delete the special music entries between{' '}
-            <span className="font-medium">{deleteTarget?.scopeStart ? formatDate(deleteTarget.scopeStart) : '—'}</span>{' '}
-            and <span className="font-medium">{deleteTarget?.scopeEnd ? formatDate(deleteTarget.scopeEnd) : '—'}</span>
-            <span className="text-muted-foreground block">
-              Performers, song titles and links on those dates go with them.
-            </span>
-          </span>
-        </label>
-      </ConfirmDialog>
 
       <Dialog open={!!duplicateTarget} onOpenChange={(v) => !v && setDuplicateTarget(null)}>
         <DialogContent className="max-w-sm">

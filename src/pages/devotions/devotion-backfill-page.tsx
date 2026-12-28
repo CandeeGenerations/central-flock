@@ -1,9 +1,9 @@
-import {useConfirm} from '@/components/confirm-dialog'
 import {PageHeader} from '@/components/page-header'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {DataTable, type TableSort, dataTableColumns} from '@/components/ui/data-table'
 import {DatePicker} from '@/components/ui/date-time-picker'
 import {Input} from '@/components/ui/input'
@@ -110,7 +110,6 @@ const column = dataTableColumns<Row>()
 export function DevotionBackfillPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const {confirm, dialog: confirmDialog} = useConfirm()
   const {data: candidates, isLoading} = useQuery({...devotionsQueries.backfill(), refetchOnMount: 'always'})
   const [states, setStates] = useState<Record<number, RowState>>(restoreStates)
   useEffect(() => {
@@ -399,20 +398,15 @@ export function DevotionBackfillPage() {
               {running === 'suggest' ? <Spinner size="sm" /> : <Sparkles className="h-4 w-4" />}
               Suggest references
             </Button>
-            <Button
+            <ConfirmButton
+              variant="default"
               disabled={toSave.length === 0 || createMutation.isPending}
-              onClick={() =>
-                confirm({
-                  title: `Add ${toSave.length} devotion${toSave.length === 1 ? '' : 's'}?`,
-                  description: 'They are added with every step done, since they are already published.',
-                  confirmLabel: 'Add',
-                  onConfirm: () => createMutation.mutate(),
-                })
-              }
+              armedLabel={`Add ${toSave.length}, all steps done?`}
+              onConfirm={() => createMutation.mutate()}
             >
               {createMutation.isPending ? <Spinner size="sm" /> : <Plus className="h-4 w-4" />}
               Add {toSave.length}
-            </Button>
+            </ConfirmButton>
           </div>
         }
       />
@@ -448,7 +442,6 @@ export function DevotionBackfillPage() {
           }}
         />
       </Card>
-      {confirmDialog}
     </div>
   )
 }

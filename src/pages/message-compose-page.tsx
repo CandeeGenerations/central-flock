@@ -1,9 +1,11 @@
+// oxlint-disable-next-line no-restricted-imports -- Confirm Dialog: Send is a review of recipients, groups and time before texts go out
 import {ConfirmDialog} from '@/components/confirm-dialog'
 import {useAppForm} from '@/components/form/app-form'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Calendar} from '@/components/ui/calendar'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {DateTimePicker} from '@/components/ui/date-time-picker'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
@@ -293,7 +295,6 @@ function MessageComposePage() {
   const [excludeHighlight, setExcludeHighlight] = useState(-1)
   const excludeSearchRef = useRef<HTMLInputElement>(null)
   const [sendConfirmOpen, setSendConfirmOpen] = useState(false)
-  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
   const [missingRsvpDialog, setMissingRsvpDialog] = useState<{open: boolean; missingPersonIds: number[]}>({
     open: false,
     missingPersonIds: [],
@@ -1510,15 +1511,22 @@ function MessageComposePage() {
             </div>
             <div className="flex items-center gap-2 self-end sm:self-auto">
               {!isEditMode && currentDraftId && (
-                <Button
+                <ConfirmButton
                   variant="ghost"
                   size="sm"
                   className="hover:bg-destructive/10 hover:text-destructive"
-                  onClick={() => setDeleteConfirmOpen(true)}
+                  armedLabel="Delete draft?"
+                  onConfirm={() =>
+                    deleteDrafts([currentDraftId]).then(() => {
+                      queryClient.invalidateQueries({queryKey: queryKeys.drafts()})
+                      toast.success('Draft deleted')
+                      navigate({to: '/messages', search: {tab: 'drafts'}})
+                    })
+                  }
                 >
                   <Trash2 className="h-4 w-4 mr-1.5" />
                   Delete
-                </Button>
+                </ConfirmButton>
               )}
               {!isEditMode && (
                 <Button
@@ -1722,22 +1730,6 @@ function MessageComposePage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <ConfirmDialog
-        open={deleteConfirmOpen}
-        onOpenChange={setDeleteConfirmOpen}
-        title="Delete this draft?"
-        description="This will permanently delete this draft. This action cannot be undone."
-        confirmLabel="Delete"
-        variant="destructive"
-        onConfirm={() => {
-          if (!currentDraftId) return
-          deleteDrafts([currentDraftId]).then(() => {
-            queryClient.invalidateQueries({queryKey: queryKeys.drafts()})
-            toast.success('Draft deleted')
-            navigate({to: '/messages', search: {tab: 'drafts'}})
-          })
-        }}
-      />
     </div>
   )
 }

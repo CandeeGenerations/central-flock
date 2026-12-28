@@ -1,9 +1,9 @@
-import {ConfirmDialog} from '@/components/confirm-dialog'
 import {HotkeyLabel} from '@/components/hotkey-label'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
@@ -178,7 +178,6 @@ export function MessageHistoryPage() {
     refetchMessages()
   }, [activeTab, refetchMessages])
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
-  const [confirmOpen, setConfirmOpen] = useState(false)
 
   const sentMessages = useMemo(
     () =>
@@ -208,7 +207,6 @@ export function MessageHistoryPage() {
   // Drafts state
   const {data: drafts, isLoading: draftsLoading} = useQuery(draftsQueries.list(debouncedSearch))
   const [selectedDraftIds, setSelectedDraftIds] = useState<Set<number>>(new Set())
-  const [draftConfirmOpen, setDraftConfirmOpen] = useState(false)
 
   // Birthdays & Anniversaries
   const {data: upcomingPeople} = useQuery({
@@ -272,7 +270,6 @@ export function MessageHistoryPage() {
       queryClient.invalidateQueries({queryKey: queryKeys.messages()})
       toast.success(`Deleted ${data.deleted} message${data.deleted !== 1 ? 's' : ''}`)
       setSelectedIds(new Set())
-      setConfirmOpen(false)
     },
     onError: (error) => {
       toast.error(error instanceof Error ? error.message : 'Failed to delete messages')
@@ -285,7 +282,6 @@ export function MessageHistoryPage() {
       queryClient.invalidateQueries({queryKey: queryKeys.drafts()})
       toast.success(`Deleted ${data.deleted} draft${data.deleted !== 1 ? 's' : ''}`)
       setSelectedDraftIds(new Set())
-      setDraftConfirmOpen(false)
     },
     onError: (error) => {
       toast.error(error instanceof Error ? error.message : 'Failed to delete drafts')
@@ -752,16 +748,27 @@ export function MessageHistoryPage() {
         <h2 className="text-2xl font-bold">Messages</h2>
         <div className="flex gap-2 flex-wrap">
           {(activeTab === 'sent' || activeTab === 'scheduled') && selectedIds.size > 0 && (
-            <Button variant="destructive" onClick={() => setConfirmOpen(true)}>
+            <ConfirmButton
+              variant="destructive"
+              disabled={deleteMutation.isPending}
+              armedLabel={`Delete ${selectedIds.size}?`}
+              warning="Their recipient data is deleted too."
+              onConfirm={() => deleteMutation.mutate()}
+            >
               <Trash2 className="h-4 w-4 mr-2" />
               Delete ({selectedIds.size})
-            </Button>
+            </ConfirmButton>
           )}
           {activeTab === 'drafts' && selectedDraftIds.size > 0 && (
-            <Button variant="destructive" onClick={() => setDraftConfirmOpen(true)}>
+            <ConfirmButton
+              variant="destructive"
+              disabled={deleteDraftsMutation.isPending}
+              armedLabel={`Delete ${selectedDraftIds.size}?`}
+              onConfirm={() => deleteDraftsMutation.mutate()}
+            >
               <Trash2 className="h-4 w-4 mr-2" />
               Delete ({selectedDraftIds.size})
-            </Button>
+            </ConfirmButton>
           )}
           <Link to="/messages/compose">
             <Button>
@@ -950,27 +957,6 @@ export function MessageHistoryPage() {
           </>
         )}
       </Card>
-
-      <ConfirmDialog
-        open={confirmOpen}
-        onOpenChange={setConfirmOpen}
-        title={`Delete ${selectedIds.size} message${selectedIds.size !== 1 ? 's' : ''}?`}
-        description="This will permanently delete the selected messages and all associated recipient data. This action cannot be undone."
-        confirmLabel="Delete"
-        variant="destructive"
-        loading={deleteMutation.isPending}
-        onConfirm={() => deleteMutation.mutate()}
-      />
-      <ConfirmDialog
-        open={draftConfirmOpen}
-        onOpenChange={setDraftConfirmOpen}
-        title={`Delete ${selectedDraftIds.size} draft${selectedDraftIds.size !== 1 ? 's' : ''}?`}
-        description="This will permanently delete the selected drafts. This action cannot be undone."
-        confirmLabel="Delete"
-        variant="destructive"
-        loading={deleteDraftsMutation.isPending}
-        onConfirm={() => deleteDraftsMutation.mutate()}
-      />
 
       <Dialog
         open={!!saveTemplateMsg}

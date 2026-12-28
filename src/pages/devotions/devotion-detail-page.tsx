@@ -1,5 +1,4 @@
 import {AIProgress} from '@/components/ai-progress'
-import {ConfirmDialog} from '@/components/confirm-dialog'
 import {useAppForm} from '@/components/form/app-form'
 import {PageHeader} from '@/components/page-header'
 import {TalkingPointsPresenter} from '@/components/talking-points-presenter'
@@ -7,6 +6,7 @@ import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardFooter, CardHeader, CardTitle} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
@@ -431,7 +431,6 @@ export function DevotionDetailPage() {
       devForm.setFieldValue(key, value)
     }
   }
-  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
   const [copiedField, setCopiedField] = useState<string | null>(null)
   const {state: genState, start: startGenerate} = useProgressOperation([
     {message: 'Checking previous passages\u2026', progress: 10},
@@ -439,7 +438,6 @@ export function DevotionDetailPage() {
     {message: 'Still generating\u2026', progress: 55},
     {message: 'Processing response\u2026', progress: 80},
   ])
-  const [generateConfirmOpen, setGenerateConfirmOpen] = useState(false)
   const [presenterOpen, setPresenterOpen] = useState(false)
   const [passagePickerOpen, setPassagePickerOpen] = useState(false)
 
@@ -682,14 +680,6 @@ export function DevotionDetailPage() {
     }
   }
 
-  const handleGenerate = () => {
-    if (hasExistingPassage) {
-      setGenerateConfirmOpen(true)
-    } else {
-      doGenerate()
-    }
-  }
-
   const showSongUpload =
     form.songName.trim() !== '' && (form.devotionType === 'original' || form.devotionType === 'favorite')
 
@@ -917,7 +907,15 @@ export function DevotionDetailPage() {
                           Pick from Pool
                         </Button>
                       )}
-                      <Button variant="outline" size="sm" onClick={handleGenerate} disabled={genState.isRunning}>
+                      <ConfirmButton
+                        variant="outline"
+                        size="sm"
+                        disabled={genState.isRunning}
+                        skipConfirm={!hasExistingPassage}
+                        armedLabel="Replace passage?"
+                        warning="The title, bible reference and talking points are replaced with a new AI-generated passage."
+                        onConfirm={doGenerate}
+                      >
                         {genState.isRunning ? (
                           <>
                             <Spinner size="sm" tone="current" className="mr-1.5" />
@@ -929,7 +927,7 @@ export function DevotionDetailPage() {
                             {form.talkingPoints ? 'Regenerate' : 'Generate Passage'}
                           </>
                         )}
-                      </Button>
+                      </ConfirmButton>
                     </div>
                   </div>
                   {genState.isRunning && <AIProgress message={genState.message} progress={genState.progress} />}
@@ -994,10 +992,16 @@ export function DevotionDetailPage() {
             </CardContent>
             <CardFooter className="flex items-center justify-end gap-2 border-t">
               {!isNew && (
-                <Button variant="destructive" size="sm" onClick={() => setDeleteConfirmOpen(true)}>
+                <ConfirmButton
+                  variant="destructive"
+                  size="sm"
+                  disabled={deleteMutation.isPending}
+                  armedLabel="Delete devotion?"
+                  onConfirm={() => deleteMutation.mutate()}
+                >
                   <Trash2 className="h-4 w-4 mr-1.5" />
                   Delete
-                </Button>
+                </ConfirmButton>
               )}
               <Button variant="outline" size="sm" onClick={() => navigate({to: '/devotions'})}>
                 <ArrowLeft className="h-4 w-4 mr-1.5" />
@@ -1382,29 +1386,6 @@ export function DevotionDetailPage() {
           )}
         </div>
       </div>
-
-      <ConfirmDialog
-        open={deleteConfirmOpen}
-        onOpenChange={setDeleteConfirmOpen}
-        title="Permanently delete this devotion?"
-        description="This action cannot be undone."
-        confirmLabel="Delete"
-        variant="destructive"
-        loading={deleteMutation.isPending}
-        onConfirm={() => deleteMutation.mutate()}
-      />
-
-      <ConfirmDialog
-        open={generateConfirmOpen}
-        onOpenChange={setGenerateConfirmOpen}
-        title="Regenerate passage?"
-        description="This will replace the current title, bible reference, and talking points with a new AI-generated passage."
-        confirmLabel="Regenerate"
-        onConfirm={() => {
-          setGenerateConfirmOpen(false)
-          doGenerate()
-        }}
-      />
 
       <TalkingPointsPresenter
         open={presenterOpen}

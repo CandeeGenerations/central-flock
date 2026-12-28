@@ -1,4 +1,3 @@
-import {useConfirm} from '@/components/confirm-dialog'
 import {ScaledPage} from '@/components/print/scaled-page'
 import {DocumentHeader, SettingsAction} from '@/components/schedule/document-header'
 import {PageSpinner} from '@/components/ui/spinner'
@@ -20,7 +19,6 @@ import {RegionOverlay} from './region-overlay'
 const routeApi = getRouteApi('/_app/schedules/sunday-school/$id/')
 
 export function WorkersNotesViewPage() {
-  const {confirm, dialog: confirmDialog} = useConfirm()
   const {id} = routeApi.useParams()
   const editionId = Number(id)
   const navigate = useNavigate()
@@ -60,7 +58,6 @@ export function WorkersNotesViewPage() {
 
   return (
     <div className="space-y-4 p-4 md:p-6">
-      {confirmDialog}
       <DocumentHeader
         onBack={() => navigate({to: '/schedules/sunday-school'})}
         title={label}
@@ -89,14 +86,10 @@ export function WorkersNotesViewPage() {
           <SettingsAction
             icon={<Trash2 />}
             destructive
+            confirm={{armedLabel: 'Delete edition?'}}
             onClick={() => {
               close()
-              confirm({
-                title: `Delete the ${label} edition?`,
-                description: 'This cannot be undone.',
-                confirmLabel: 'Delete',
-                onConfirm: () => remove.mutate(),
-              })
+              remove.mutate()
             }}
           >
             Delete this edition

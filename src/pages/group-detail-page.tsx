@@ -1,10 +1,10 @@
-import {ConfirmDialog} from '@/components/confirm-dialog'
 import {GroupEditForm} from '@/components/groups/group-forms'
 import {PageHeader} from '@/components/page-header'
 import {RsvpListCreateDialog} from '@/components/rsvp/rsvp-list-create-dialog'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {SearchInput} from '@/components/ui/search-input'
@@ -93,8 +93,6 @@ export function GroupDetailPage() {
   const [memberSearch, setMemberSearch] = useState('')
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
   const [highlightIndex, setHighlightIndex] = useState(-1)
-  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
-  const [removeInactiveOpen, setRemoveInactiveOpen] = useState(false)
   const [rsvpCreateOpen, setRsvpCreateOpen] = useState(false)
   const {setPage: setMembersPage, paging: membersPaging} = useTablePaging(`groupDetail.${id}.members`, 25)
   const [membersSearch, setMembersSearch] = useState('')
@@ -212,7 +210,6 @@ export function GroupDetailPage() {
       ),
     onSuccess: () => {
       invalidateGroupMembership()
-      setRemoveInactiveOpen(false)
       toast.success(`Removed ${inactiveMembers.length} inactive/DNC member${inactiveMembers.length !== 1 ? 's' : ''}`)
     },
   })
@@ -289,10 +286,16 @@ export function GroupDetailPage() {
               containerClassName="w-48"
             />
             {inactiveMembers.length > 0 && (
-              <Button variant="outline" size="sm" onClick={() => setRemoveInactiveOpen(true)}>
+              <ConfirmButton
+                variant="outline"
+                size="sm"
+                disabled={removeInactiveMutation.isPending}
+                armedLabel={`Remove ${inactiveMembers.length} from group?`}
+                onConfirm={() => removeInactiveMutation.mutate()}
+              >
                 <UserX className="h-4 w-4 mr-1" />
                 Remove Inactive/DNC ({inactiveMembers.length})
-              </Button>
+              </ConfirmButton>
             )}
             <Button
               variant="outline"
@@ -336,10 +339,16 @@ export function GroupDetailPage() {
       </Card>
 
       {/* Delete */}
-      <Button variant="destructive" onClick={() => setDeleteConfirmOpen(true)}>
+      <ConfirmButton
+        variant="destructive"
+        disabled={deleteMutation.isPending}
+        armedLabel="Delete group?"
+        warning={groupId === prayerRequest.groupId ? PRAYER_REQUEST_GROUP_WARNING : undefined}
+        onConfirm={() => deleteMutation.mutate()}
+      >
         <Trash2 className="h-4 w-4 mr-1" />
         Delete Group
-      </Button>
+      </ConfirmButton>
 
       {/* Add members dialog */}
       <Dialog open={addMembersOpen} onOpenChange={setAddMembersOpen}>
@@ -421,30 +430,6 @@ export function GroupDetailPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <ConfirmDialog
-        open={deleteConfirmOpen}
-        onOpenChange={setDeleteConfirmOpen}
-        title="Delete this group?"
-        description={
-          groupId === prayerRequest.groupId
-            ? `Members will not be deleted. ${PRAYER_REQUEST_GROUP_WARNING}`
-            : 'Members will not be deleted.'
-        }
-        confirmLabel="Delete"
-        variant="destructive"
-        loading={deleteMutation.isPending}
-        onConfirm={() => deleteMutation.mutate()}
-      />
-      <ConfirmDialog
-        open={removeInactiveOpen}
-        onOpenChange={setRemoveInactiveOpen}
-        title={`Remove ${inactiveMembers.length} inactive/DNC member${inactiveMembers.length !== 1 ? 's' : ''}?`}
-        description="They will be removed from this group but not deleted."
-        confirmLabel="Remove"
-        variant="destructive"
-        loading={removeInactiveMutation.isPending}
-        onConfirm={() => removeInactiveMutation.mutate()}
-      />
       <RsvpListCreateDialog
         open={rsvpCreateOpen}
         onOpenChange={setRsvpCreateOpen}

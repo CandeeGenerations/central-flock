@@ -1,10 +1,10 @@
-import {ConfirmDialog} from '@/components/confirm-dialog'
 import {PageHeader} from '@/components/page-header'
 import {PersonEditForm} from '@/components/people/person-edit-form'
 import {PersonSpecialsCard} from '@/components/specials/person-specials-card'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {SearchInput} from '@/components/ui/search-input'
@@ -63,14 +63,12 @@ export function PersonDetailPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [editing, setEditing] = useState(false)
-  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
   const [addGroupOpen, setAddGroupOpen] = useState(false)
   const [selectedGroupIds, setSelectedGroupIds] = useState<Set<number>>(new Set())
   const [groupSearch, setGroupSearch] = useState('')
   const [debouncedGroupSearch] = useDebouncedValue(groupSearch, {wait: 200})
   const [groupHighlight, setGroupHighlight] = useState(-1)
   const groupSearchRef = useRef<HTMLInputElement>(null)
-  const [removeAllConfirmOpen, setRemoveAllConfirmOpen] = useState(false)
 
   const {data: person, isLoading} = useQuery({
     ...peopleQueries.detail(id ?? 0),
@@ -303,10 +301,21 @@ export function PersonDetailPage() {
           <CardTitle>Groups</CardTitle>
           <div className="flex flex-wrap gap-2">
             {person.groups && person.groups.length > 0 && (
-              <Button variant="destructive" size="sm" onClick={() => setRemoveAllConfirmOpen(true)}>
+              <ConfirmButton
+                variant="destructive"
+                size="sm"
+                armedLabel={`Leave all ${person.groups.length} groups?`}
+                onConfirm={() => {
+                  if (!person.groups) return
+                  Promise.all(person.groups.map((g) => removeGroupMembers(g.id, [Number(id)]))).then(() => {
+                    invalidatePersonMembership()
+                    toast.success('Removed from all groups')
+                  })
+                }}
+              >
                 <UserMinus className="h-4 w-4 mr-1" />
                 Remove All
-              </Button>
+              </ConfirmButton>
             )}
             <Button
               variant="outline"
@@ -434,37 +443,16 @@ export function PersonDetailPage() {
 
       {/* Delete */}
       <div className="pt-4">
-        <Button variant="destructive" onClick={() => setDeleteConfirmOpen(true)}>
+        <ConfirmButton
+          variant="destructive"
+          disabled={deleteMutation.isPending}
+          armedLabel="Delete person?"
+          onConfirm={() => deleteMutation.mutate()}
+        >
           <Trash2 className="h-4 w-4 mr-1" />
           Delete Person
-        </Button>
+        </ConfirmButton>
       </div>
-      <ConfirmDialog
-        open={removeAllConfirmOpen}
-        onOpenChange={setRemoveAllConfirmOpen}
-        title={`Remove from all ${person.groups?.length || 0} groups?`}
-        description="This will remove this person from every group they belong to."
-        confirmLabel="Remove All"
-        variant="destructive"
-        onConfirm={() => {
-          if (!person.groups) return
-          Promise.all(person.groups.map((g) => removeGroupMembers(g.id, [Number(id)]))).then(() => {
-            invalidatePersonMembership()
-            setRemoveAllConfirmOpen(false)
-            toast.success('Removed from all groups')
-          })
-        }}
-      />
-      <ConfirmDialog
-        open={deleteConfirmOpen}
-        onOpenChange={setDeleteConfirmOpen}
-        title="Permanently delete this person?"
-        description="This action cannot be undone."
-        confirmLabel="Delete"
-        variant="destructive"
-        loading={deleteMutation.isPending}
-        onConfirm={() => deleteMutation.mutate()}
-      />
     </div>
   )
 }

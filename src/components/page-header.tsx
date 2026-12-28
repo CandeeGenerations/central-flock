@@ -1,4 +1,5 @@
 import {Button} from '@/components/ui/button'
+import {ConfirmButton, ConfirmMenuItem} from '@/components/ui/confirm-button'
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from '@/components/ui/dropdown-menu'
 import type {AppPath} from '@/lib/navigate-href'
 import {cn} from '@/lib/utils'
@@ -12,6 +13,8 @@ export interface HeaderAction {
   onClick?: () => void
   to?: AppPath
   disabled?: boolean
+  /** Makes it a Confirm Button (a Confirm Menu Item when folded into ⋯): two presses to run `onClick`. */
+  confirm?: {armedLabel?: string; warning?: string}
 }
 
 /**
@@ -81,6 +84,19 @@ function HeaderButton({
       {a.label}
     </>
   )
+  if (a.confirm && a.onClick)
+    return (
+      <ConfirmButton
+        variant={variant}
+        className={className}
+        disabled={a.disabled}
+        onConfirm={a.onClick}
+        armedLabel={a.confirm.armedLabel ?? `${a.label}?`}
+        warning={a.confirm.warning}
+      >
+        {body}
+      </ConfirmButton>
+    )
   return a.to ? (
     <Button variant={variant} className={className} disabled={a.disabled} asChild>
       <Link to={a.to}>{body}</Link>
@@ -118,6 +134,17 @@ export function OverflowMenu({
                 {a.label}
               </Link>
             </DropdownMenuItem>
+          ) : a.confirm && a.onClick ? (
+            <ConfirmMenuItem
+              key={a.label}
+              disabled={a.disabled}
+              onConfirm={a.onClick}
+              armedLabel={a.confirm.armedLabel ?? `${a.label}?`}
+              warning={a.confirm.warning}
+            >
+              <a.icon className="mr-2 h-4 w-4" />
+              {a.label}
+            </ConfirmMenuItem>
           ) : (
             <DropdownMenuItem key={a.label} disabled={a.disabled} onSelect={a.onClick}>
               <a.icon className="mr-2 h-4 w-4" />

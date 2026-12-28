@@ -1,7 +1,7 @@
-import {ConfirmDialog} from '@/components/confirm-dialog'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader} from '@/components/ui/card'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {PageSpinner} from '@/components/ui/spinner'
 import {quotesQueries} from '@/lib/queries/quotes'
 import {queryKeys} from '@/lib/query-keys'
@@ -23,7 +23,6 @@ export function QuoteDetailPage() {
   const navigate = useNavigate()
   const qc = useQueryClient()
   const [editOpen, setEditOpen] = useState(false)
-  const [deleteOpen, setDeleteOpen] = useState(false)
 
   const {data: quote, isLoading} = useQuery(quotesQueries.detail(id))
 
@@ -115,22 +114,18 @@ export function QuoteDetailPage() {
         <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
           <Edit className="h-4 w-4 mr-1" /> Edit
         </Button>
-        <Button variant="destructive" size="sm" onClick={() => setDeleteOpen(true)}>
+        <ConfirmButton
+          variant="destructive"
+          size="sm"
+          disabled={deleteMutation.isPending}
+          armedLabel="Delete quote?"
+          onConfirm={() => deleteMutation.mutate()}
+        >
           <Trash2 className="h-4 w-4 mr-1" /> Delete
-        </Button>
+        </ConfirmButton>
       </div>
 
       <QuoteFormDialog open={editOpen} onOpenChange={setEditOpen} quote={quote} />
-      <ConfirmDialog
-        open={deleteOpen}
-        onOpenChange={setDeleteOpen}
-        title="Delete Quote"
-        description={`Delete "${quote.title}"? This cannot be undone.`}
-        confirmLabel="Delete"
-        variant="destructive"
-        loading={deleteMutation.isPending}
-        onConfirm={() => deleteMutation.mutate()}
-      />
     </div>
   )
 }

@@ -1,4 +1,3 @@
-import {ConfirmDialog} from '@/components/confirm-dialog'
 import {useAppForm} from '@/components/form/app-form'
 import {
   SpecialFields,
@@ -12,6 +11,7 @@ import {YoutubeExtractCard} from '@/components/specials/youtube-extract-card'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {FilePickerButton} from '@/components/ui/file-picker'
 import {PageSpinner} from '@/components/ui/spinner'
 import {useServiceTimes} from '@/hooks/use-service-times'
@@ -33,7 +33,6 @@ import {useSelector} from '@tanstack/react-form'
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {Link, getRouteApi, useNavigate} from '@tanstack/react-router'
 import {AlertTriangle, Check, FileText, Trash2, Upload} from 'lucide-react'
-import {useState} from 'react'
 import {toast} from 'sonner'
 
 const routeApi = getRouteApi('/_app/music/specials/$id')
@@ -78,7 +77,6 @@ function SpecialEditor({data}: SpecialEditorProps) {
   const navigate = useNavigate()
   const serviceTimes = useServiceTimes()
   const qc = useQueryClient()
-  const [confirmOpen, setConfirmOpen] = useState(false)
 
   const updateMutation = useMutation({
     mutationFn: (state: SpecialFormState) => specialsApi.update(id, toCreateBody(state)),
@@ -214,9 +212,16 @@ function SpecialEditor({data}: SpecialEditorProps) {
                 <Check className="h-4 w-4 mr-1" /> Mark Reviewed
               </Button>
             )}
-            <Button size="sm" variant="ghost" onClick={() => setConfirmOpen(true)}>
+            <ConfirmButton
+              size="sm"
+              variant="ghost"
+              disabled={deleteMutation.isPending}
+              armedLabel="Delete special?"
+              warning="Performer links and any uploaded sheet music go with it."
+              onConfirm={() => deleteMutation.mutate()}
+            >
               <Trash2 className="h-4 w-4 mr-1" /> Delete
-            </Button>
+            </ConfirmButton>
           </div>
         </CardHeader>
       </Card>
@@ -248,14 +253,15 @@ function SpecialEditor({data}: SpecialEditorProps) {
                   <a href={data.sheetMusicPath} target="_blank" rel="noreferrer" className="hover:underline">
                     {data.sheetMusicPath.split('/').pop()}
                   </a>
-                  <Button
+                  <ConfirmButton
                     size="sm"
                     variant="ghost"
-                    onClick={() => removeSheetMutation.mutate()}
+                    armedLabel="Remove sheet music?"
+                    onConfirm={() => removeSheetMutation.mutate()}
                     disabled={removeSheetMutation.isPending}
                   >
                     <Trash2 className="h-3 w-3 mr-1" /> Remove
-                  </Button>
+                  </ConfirmButton>
                 </div>
                 {isPdf ? (
                   <iframe src={data.sheetMusicPath} className="w-full h-[60vh] rounded-md border" />
@@ -292,17 +298,6 @@ function SpecialEditor({data}: SpecialEditorProps) {
           </form>
         </CardContent>
       </Card>
-
-      <ConfirmDialog
-        open={confirmOpen}
-        onOpenChange={setConfirmOpen}
-        title="Delete this special?"
-        description="This cannot be undone. Performer links and any uploaded sheet music will also be removed."
-        confirmLabel="Delete"
-        variant="destructive"
-        loading={deleteMutation.isPending}
-        onConfirm={() => deleteMutation.mutate()}
-      />
     </div>
   )
 }

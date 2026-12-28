@@ -1,8 +1,8 @@
-import {ConfirmDialog} from '@/components/confirm-dialog'
 import {LyricResultView} from '@/components/sermons/lyric-result-view'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {PageSpinner} from '@/components/ui/spinner'
 import {Tabs, TabsContent, TabsList, TabsTrigger} from '@/components/ui/tabs'
 import {quotesQueries} from '@/lib/queries/quotes'
@@ -34,7 +34,6 @@ export function QuoteSearchDetailPage() {
   const {id} = routeApi.useParams()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [deleteOpen, setDeleteOpen] = useState(false)
   const [tab, setTab] = useState<'quotes' | 'lyrics'>('quotes')
 
   const {data, isLoading} = useQuery(quotesQueries.search(id))
@@ -95,9 +94,15 @@ export function QuoteSearchDetailPage() {
         <Button variant="ghost" size="sm" onClick={() => navigate({to: '/sermons/searches'})}>
           <ArrowLeft className="h-4 w-4 mr-1" /> Back
         </Button>
-        <Button variant="ghost" size="sm" onClick={() => setDeleteOpen(true)}>
+        <ConfirmButton
+          variant="ghost"
+          size="sm"
+          disabled={deleteMutation.isPending}
+          armedLabel="Delete search?"
+          onConfirm={() => deleteMutation.mutate()}
+        >
           <Trash2 className="h-4 w-4 mr-1 text-destructive" /> Delete
-        </Button>
+        </ConfirmButton>
       </div>
 
       <div className="text-sm text-muted-foreground px-1">
@@ -217,17 +222,6 @@ export function QuoteSearchDetailPage() {
           )}
         </TabsContent>
       </Tabs>
-
-      <ConfirmDialog
-        open={deleteOpen}
-        onOpenChange={setDeleteOpen}
-        title="Delete search?"
-        description={`This will permanently remove the saved search for "${data.topic}".`}
-        confirmLabel="Delete"
-        variant="destructive"
-        loading={deleteMutation.isPending}
-        onConfirm={() => deleteMutation.mutate()}
-      />
     </div>
   )
 }

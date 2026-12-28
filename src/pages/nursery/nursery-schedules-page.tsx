@@ -1,8 +1,8 @@
-import {ConfirmDialog} from '@/components/confirm-dialog'
 import {PageHeader} from '@/components/page-header'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Label} from '@/components/ui/label'
@@ -10,7 +10,6 @@ import {SearchInput} from '@/components/ui/search-input'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {PageSpinner} from '@/components/ui/spinner'
 import {useTablePaging} from '@/hooks/use-table-paging'
-import type {NurserySchedule} from '@/lib/nursery-api'
 import {deleteNurserySchedule, generateNurserySchedule} from '@/lib/nursery-api'
 import {nurseryKeys} from '@/lib/nursery-query-keys'
 import {nurseryQueries} from '@/lib/queries/nursery'
@@ -47,7 +46,6 @@ function getDefaultMonth(): {month: number; year: number} {
 export function NurserySchedulesPage() {
   const navigate = useNavigate({from: '/nursery/'})
   const queryClient = useQueryClient()
-  const [deleteTarget, setDeleteTarget] = useState<NurserySchedule | null>(null)
   const [search, setSearch] = useState('')
   const [debouncedSearch] = useDebouncedValue(search, {wait: 250})
   const {setPage, paging} = useTablePaging('nursery-schedules', 25)
@@ -82,7 +80,6 @@ export function NurserySchedulesPage() {
     mutationFn: (id: number) => deleteNurserySchedule(id),
     onSuccess: () => {
       queryClient.invalidateQueries({queryKey: nurseryKeys.schedules})
-      setDeleteTarget(null)
       toast.success('Schedule deleted')
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : 'Failed to delete'),
@@ -148,16 +145,14 @@ export function NurserySchedulesPage() {
       cell: ({row}) => {
         const schedule = row.original
         return (
-          <Button
+          <ConfirmButton
             variant="ghost"
             size="icon"
-            onClick={(e) => {
-              e.stopPropagation()
-              setDeleteTarget(schedule)
-            }}
+            armedLabel="Delete?"
+            onConfirm={() => deleteMutation.mutate(schedule.id)}
           >
             <Trash2 className="h-4 w-4" />
-          </Button>
+          </ConfirmButton>
         )
       },
     }),
@@ -263,17 +258,6 @@ export function NurserySchedulesPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      <ConfirmDialog
-        open={!!deleteTarget}
-        onOpenChange={(v) => !v && setDeleteTarget(null)}
-        title="Delete Schedule"
-        description={`Delete the ${deleteTarget ? `${MONTH_NAMES[deleteTarget.month - 1]} ${deleteTarget.year}` : ''} schedule?`}
-        confirmLabel="Delete"
-        variant="destructive"
-        onConfirm={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}
-        loading={deleteMutation.isPending}
-      />
     </div>
   )
 }

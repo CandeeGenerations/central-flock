@@ -1,8 +1,8 @@
-import {ConfirmDialog} from '@/components/confirm-dialog'
 import {useAppForm} from '@/components/form/app-form'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from '@/components/ui/select'
 import {InlineSpinner} from '@/components/ui/spinner'
 import {PRAYER_REQUEST_TEMPLATE_WARNING, usePrayerRequest} from '@/hooks/use-prayer-request'
@@ -93,8 +93,6 @@ function TemplateEditor({id, template}: {id: number | null; template: Template |
   })
   const content = useSelector(form.store, (s) => s.values.content)
   const customVariables = useSelector(form.store, (s) => s.values.customVariables)
-
-  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false)
 
   const deleteMutation = useMutation({
     mutationFn: () => deleteTemplates([Number(id)]),
@@ -295,10 +293,17 @@ function TemplateEditor({id, template}: {id: number | null; template: Template |
           {/* Bottom actions */}
           <div className="flex items-center justify-between">
             {isEdit ? (
-              <Button type="button" variant="destructive" size="sm" onClick={() => setConfirmDeleteOpen(true)}>
+              <ConfirmButton
+                variant="destructive"
+                size="sm"
+                disabled={deleteMutation.isPending}
+                armedLabel="Delete template?"
+                warning={id === prayerRequest.templateId ? PRAYER_REQUEST_TEMPLATE_WARNING : undefined}
+                onConfirm={() => deleteMutation.mutate()}
+              >
                 <Trash2 className="h-4 w-4 mr-1.5" />
                 Delete
-              </Button>
+              </ConfirmButton>
             ) : (
               <div />
             )}
@@ -372,21 +377,6 @@ function TemplateEditor({id, template}: {id: number | null; template: Template |
           </div>
         </div>
       </div>
-
-      <ConfirmDialog
-        open={confirmDeleteOpen}
-        onOpenChange={setConfirmDeleteOpen}
-        title="Delete Template"
-        description={
-          id === prayerRequest.templateId
-            ? `Are you sure you want to delete this template? This action cannot be undone. ${PRAYER_REQUEST_TEMPLATE_WARNING}`
-            : 'Are you sure you want to delete this template? This action cannot be undone.'
-        }
-        confirmLabel="Delete"
-        variant="destructive"
-        loading={deleteMutation.isPending}
-        onConfirm={() => deleteMutation.mutate()}
-      />
     </form>
   )
 }

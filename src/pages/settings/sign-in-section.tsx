@@ -1,6 +1,7 @@
 import {useAppForm} from '@/components/form/app-form'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent, CardHeader, CardTitle} from '@/components/ui/card'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {InlineSpinner} from '@/components/ui/spinner'
 import {signInQueries} from '@/lib/queries/sign-in'
@@ -27,8 +28,6 @@ export function SignInSettingsSection() {
   const queryClient = useQueryClient()
   const {data, isLoading} = useQuery(signInQueries.overview())
   const [renaming, setRenaming] = useState<PasskeySummary | null>(null)
-  const [removing, setRemoving] = useState<PasskeySummary | null>(null)
-  const [confirmSignOut, setConfirmSignOut] = useState(false)
   const supported = typeof window !== 'undefined' && browserSupportsWebAuthn()
   const signInOn = data?.signInOn ?? false
 
@@ -57,7 +56,6 @@ export function SignInSettingsSection() {
   const remove = useMutation({
     mutationFn: (id: string) => removePasskey(id),
     onSuccess: () => {
-      setRemoving(null)
       toast.success('Passkey removed. Every other device has been signed out.')
       refresh()
     },
@@ -118,10 +116,17 @@ export function SignInSettingsSection() {
                   <Pencil className="h-4 w-4 mr-1" />
                   Rename
                 </Button>
-                <Button variant="outline" size="sm" onClick={() => setRemoving(passkey)}>
+                <ConfirmButton
+                  variant="outline"
+                  size="sm"
+                  disabled={remove.isPending}
+                  armedLabel="Remove passkey?"
+                  warning="It stops working on every device that syncs it, and every other device is signed out. You stay signed in here."
+                  onConfirm={() => remove.mutate(passkey.id)}
+                >
                   <Trash2 className="h-4 w-4 mr-1" />
                   Remove
-                </Button>
+                </ConfirmButton>
               </div>
             </div>
           ))}
@@ -137,10 +142,16 @@ export function SignInSettingsSection() {
             A sign-in lasts 7 days on each device. Signing out everywhere ends every one of them, this device&rsquo;s
             included; each needs a passkey or a code to get back in.
           </p>
-          <Button variant="outline" onClick={() => setConfirmSignOut(true)} disabled={!signInOn}>
+          <ConfirmButton
+            variant="outline"
+            disabled={!signInOn || signOutAll.isPending}
+            armedLabel="Sign out every device?"
+            warning="This device too. Sign back in with a passkey or an emailed code."
+            onConfirm={() => signOutAll.mutate()}
+          >
             <LogOut className="h-4 w-4 mr-2" />
             Sign out everywhere
-          </Button>
+          </ConfirmButton>
         </CardContent>
       </Card>
 
@@ -150,49 +161,6 @@ export function SignInSettingsSection() {
         onCancel={() => setRenaming(null)}
         onSave={(name) => renaming && rename.mutate({id: renaming.id, name})}
       />
-
-      <Dialog open={!!removing} onOpenChange={(open) => !open && setRemoving(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Remove “{removing?.name}”?</DialogTitle>
-            <DialogDescription>
-              It stops working on every device that syncs it, and every other device is signed out. You stay signed in
-              here.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setRemoving(null)}>
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() => removing && remove.mutate(removing.id)}
-              disabled={remove.isPending}
-            >
-              {remove.isPending ? 'Removing…' : 'Remove'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={confirmSignOut} onOpenChange={setConfirmSignOut}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Sign out everywhere?</DialogTitle>
-            <DialogDescription>
-              Every device is signed out, this one included. Sign back in with a passkey or an emailed code.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmSignOut(false)}>
-              Cancel
-            </Button>
-            <Button variant="destructive" onClick={() => signOutAll.mutate()} disabled={signOutAll.isPending}>
-              Sign out everywhere
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }

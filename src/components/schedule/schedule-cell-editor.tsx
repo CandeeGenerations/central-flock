@@ -1,5 +1,6 @@
 import {PerformerMultiPicker} from '@/components/specials/performer-multi-picker'
 import {Button} from '@/components/ui/button'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
@@ -242,16 +243,17 @@ export function ScheduleCellEditor({date, serviceTimeId, cell, scheduleId, onClo
         <div className="flex items-center gap-1">
           {cell && (
             <>
-              <Button
+              <ConfirmButton
                 variant="ghost"
                 size="sm"
-                onClick={() => deleteMutation.mutate()}
+                armedLabel="Clear cell?"
+                onConfirm={() => deleteMutation.mutate()}
                 disabled={deleteMutation.isPending}
                 title="Clear cell"
               >
                 <Trash2 className="mr-1 h-4 w-4" />
                 Clear
-              </Button>
+              </ConfirmButton>
               <Button
                 variant="ghost"
                 size="sm"

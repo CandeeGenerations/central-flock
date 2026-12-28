@@ -1,5 +1,4 @@
 import {AIProgress} from '@/components/ai-progress'
-import {ConfirmDialog} from '@/components/confirm-dialog'
 import {PassageSourceBadge, PassageWarningBadge} from '@/components/devotions/passage-badges'
 import {useAppForm} from '@/components/form/app-form'
 import {PageHeader} from '@/components/page-header'
@@ -52,7 +51,6 @@ export function DevotionPassagesPage() {
   const [tableSort, setTableSort] = usePersistedState<TableSort>('passages.sort', null)
   const {setPage, paging} = useTablePaging('devotion-passages', 25)
   const [generateOpen, setGenerateOpen] = useState(false)
-  const [clearOpen, setClearOpen] = useState(false)
 
   const {data: allPassages = [], isLoading} = useQuery(devotionsQueries.passagesPool(filter))
 
@@ -109,7 +107,6 @@ export function DevotionPassagesPage() {
     mutationFn: clearUnusedPoolPassages,
     onSuccess: ({deleted}) => {
       queryClient.invalidateQueries({queryKey: queryKeys.passagesPool()})
-      setClearOpen(false)
       setPage(1)
       toast.success(deleted === 1 ? 'Cleared 1 passage' : `Cleared ${deleted} passages`)
     },
@@ -136,18 +133,18 @@ export function DevotionPassagesPage() {
           </span>
         }
         primary={{label: 'Generate', icon: Sparkles, onClick: () => setGenerateOpen(true)}}
-        secondary={[{label: 'Clear Unused', icon: Trash2, onClick: () => setClearOpen(true)}]}
-      />
-
-      <ConfirmDialog
-        open={clearOpen}
-        onOpenChange={setClearOpen}
-        title="Clear Unused Passages"
-        description="Deletes every available passage that has not been recorded yet. Recorded passages and any already used on a devotion are kept."
-        confirmLabel="Clear"
-        variant="destructive"
-        onConfirm={() => clearUnusedMutation.mutate()}
-        loading={clearUnusedMutation.isPending}
+        secondary={[
+          {
+            label: 'Clear Unused',
+            icon: Trash2,
+            disabled: clearUnusedMutation.isPending,
+            onClick: () => clearUnusedMutation.mutate(),
+            confirm: {
+              armedLabel: 'Clear unused passages?',
+              warning: 'Recorded passages and any already used on a devotion are kept.',
+            },
+          },
+        ]}
       />
 
       <Dialog open={generateOpen} onOpenChange={(open) => !genState.isRunning && setGenerateOpen(open)}>

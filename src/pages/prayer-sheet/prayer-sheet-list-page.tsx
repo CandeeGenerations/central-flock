@@ -1,9 +1,9 @@
-import {ConfirmDialog} from '@/components/confirm-dialog'
 import {PageHeader} from '@/components/page-header'
 import {PRAYER_SHEET_COLORS} from '@/components/prayer-sheet/color-swatches'
 import {PhotoImportDialog} from '@/components/prayer-sheet/photo-import-dialog'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {DatePicker} from '@/components/ui/date-time-picker'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
@@ -56,7 +56,6 @@ export function PrayerSheetListPage() {
     setCreateOpenManual(next)
     if (!next && wantsNew) await navigate({search: (prev) => ({...prev, new: undefined}), replace: true})
   }
-  const [deleteTarget, setDeleteTarget] = useState<{id: number; latestDate: string | null} | null>(null)
   const [importOpenManual, setImportOpenManual] = useState(false)
 
   // The command palette lands here with ?import=1; derived so the dialog opens on the first render.
@@ -90,7 +89,6 @@ export function PrayerSheetListPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({queryKey: queryKeys.prayerSheetEditionsAll})
       queryClient.invalidateQueries({queryKey: queryKeys.prayerSheetEditionYears})
-      setDeleteTarget(null)
       toast.success('Edition deleted')
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : 'Failed to delete'),
@@ -152,17 +150,16 @@ export function PrayerSheetListPage() {
       cell: ({row}) => {
         const edition = row.original
         return (
-          <Button
+          <ConfirmButton
             variant="ghost"
             size="icon"
             aria-label="Delete edition"
-            onClick={(e) => {
-              e.stopPropagation()
-              setDeleteTarget({id: edition.id, latestDate: edition.latestDate})
-            }}
+            armedLabel="Delete edition?"
+            warning="Its Sundays, entries and imported photo go with it."
+            onConfirm={() => remove.mutate(edition.id)}
           >
             <Trash2 className="h-4 w-4" />
-          </Button>
+          </ConfirmButton>
         )
       },
     }),
@@ -214,17 +211,6 @@ export function PrayerSheetListPage() {
       </Card>
 
       <PhotoImportDialog open={importOpen} onOpenChange={setImportOpen} />
-
-      <ConfirmDialog
-        open={!!deleteTarget}
-        onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title={`Delete the ${formatDate(deleteTarget?.latestDate ?? null)} edition?`}
-        description="Its Sundays, entries, and imported photo are deleted. This can't be undone."
-        confirmLabel="Delete"
-        variant="destructive"
-        loading={remove.isPending}
-        onConfirm={() => deleteTarget && remove.mutate(deleteTarget.id)}
-      />
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent>

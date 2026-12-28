@@ -1,8 +1,8 @@
-import {ConfirmDialog} from '@/components/confirm-dialog'
 import {PageHeader} from '@/components/page-header'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {
   DropdownMenu,
@@ -31,7 +31,7 @@ import {useDebouncedValue} from '@tanstack/react-pacer'
 import {keepPreviousData, useMutation, useQuery, useQueryClient} from '@tanstack/react-query'
 import {useNavigate} from '@tanstack/react-router'
 import {EllipsisVertical, Plus, Trash2} from 'lucide-react'
-import {useEffect, useState} from 'react'
+import {useEffect} from 'react'
 import {toast} from 'sonner'
 
 const PAGE_SIZES: PageSize[] = [10, 25, 50, 'all']
@@ -129,15 +129,16 @@ function devotionalColumns(onDelete: (devotional: GwendolynDevotional) => void) 
       cell: ({row}) => (
         <div className="flex items-center gap-1">
           <CopyMenu devotional={row.original} />
-          <Button
+          <ConfirmButton
             variant="ghost"
             size="icon-xs"
             aria-label="Delete"
             className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-            onClick={() => onDelete(row.original)}
+            armedLabel="Delete?"
+            onConfirm={() => onDelete(row.original)}
           >
             <Trash2 className="h-4 w-4" />
-          </Button>
+          </ConfirmButton>
         </div>
       ),
     }),
@@ -151,7 +152,6 @@ export function GwendolynListPage() {
   const [statusFilter, setStatusFilter] = usePersistedState('gwend-list-status', 'all')
   const [page, setPage] = usePersistedState('gwend-list-page', 1)
   const [size, setSize] = usePersistedState<PageSize>('gwend-list-size', 25)
-  const [deleteId, setDeleteId] = useState<number | null>(null)
 
   const [debouncedSearch] = useDebouncedValue(search, {wait: 300})
 
@@ -166,7 +166,6 @@ export function GwendolynListPage() {
     onSuccess: () => {
       qc.invalidateQueries({queryKey: queryKeys.gwendolynDevotions()})
       toast.success('Deleted')
-      setDeleteId(null)
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : 'Delete failed'),
   })
@@ -181,7 +180,7 @@ export function GwendolynListPage() {
     if (data && page > lastPage) setPage(lastPage)
   }, [data, page, lastPage, setPage])
 
-  const columns = devotionalColumns((d) => setDeleteId(d.id))
+  const columns = devotionalColumns((d) => deleteMutation.mutate(d.id))
 
   return (
     <div className="p-4 md:p-6 max-w-6xl space-y-4">
@@ -247,16 +246,6 @@ export function GwendolynListPage() {
           </Card>
         </>
       )}
-
-      <ConfirmDialog
-        open={deleteId !== null}
-        onOpenChange={(open) => !open && setDeleteId(null)}
-        title="Delete devotional?"
-        description="This action cannot be undone."
-        confirmLabel="Delete"
-        onConfirm={() => deleteId !== null && deleteMutation.mutate(deleteId)}
-        loading={deleteMutation.isPending}
-      />
     </div>
   )
 }

@@ -1,4 +1,3 @@
-import {ConfirmDialog} from '@/components/confirm-dialog'
 import {PageHeader} from '@/components/page-header'
 import {RsvpAddPersonDialog} from '@/components/rsvp/rsvp-add-person-dialog'
 import {RsvpEntryEditModal} from '@/components/rsvp/rsvp-entry-edit-modal'
@@ -6,6 +5,7 @@ import {RsvpListEditDialog} from '@/components/rsvp/rsvp-list-edit-dialog'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
 import {Checkbox} from '@/components/ui/checkbox'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {MultiSelect} from '@/components/ui/multi-select'
 import {SearchInput} from '@/components/ui/search-input'
@@ -59,8 +59,6 @@ export function RsvpDetailPage() {
   const [editingEntry, setEditingEntry] = useState<RsvpEntry | null>(null)
   const [editListOpen, setEditListOpen] = useState(false)
   const [addPersonOpen, setAddPersonOpen] = useState(false)
-  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
-  const [removeConfirmOpen, setRemoveConfirmOpen] = useState(false)
 
   const {data: list, isLoading} = useQuery({
     ...rsvpQueries.detail(listId),
@@ -406,10 +404,16 @@ export function RsvpDetailPage() {
               <Pencil className="h-4 w-4 mr-2" />
               Edit
             </Button>
-            <Button variant="destructive" onClick={() => setDeleteConfirmOpen(true)}>
+            <ConfirmButton
+              variant="destructive"
+              disabled={deleteListMutation.isPending}
+              armedLabel="Delete list?"
+              warning="All of its entries are deleted with it."
+              onConfirm={() => deleteListMutation.mutate()}
+            >
               <Trash2 className="h-4 w-4 mr-2" />
               Delete
-            </Button>
+            </ConfirmButton>
           </>
         }
       />
@@ -487,10 +491,15 @@ export function RsvpDetailPage() {
                 ))}
               </SelectContent>
             </Select>
-            <Button variant="outline" size="sm" onClick={() => setRemoveConfirmOpen(true)}>
+            <ConfirmButton
+              variant="outline"
+              size="sm"
+              armedLabel={`Remove ${selectedIds.size}?`}
+              onConfirm={removeSelected}
+            >
               <X className="h-4 w-4 mr-1" />
               Remove
-            </Button>
+            </ConfirmButton>
             <Button variant="ghost" size="sm" onClick={() => setSelectedIds(new Set())}>
               Clear selection
             </Button>
@@ -518,28 +527,6 @@ export function RsvpDetailPage() {
         }}
         entry={editingEntry}
         listId={listId}
-      />
-      <ConfirmDialog
-        open={deleteConfirmOpen}
-        onOpenChange={setDeleteConfirmOpen}
-        title="Delete RSVP list?"
-        description={`This will permanently delete "${list.name}" and all of its entries. This cannot be undone.`}
-        variant="destructive"
-        confirmLabel="Delete"
-        loading={deleteListMutation.isPending}
-        onConfirm={() => deleteListMutation.mutate()}
-      />
-      <ConfirmDialog
-        open={removeConfirmOpen}
-        onOpenChange={setRemoveConfirmOpen}
-        title={`Remove ${selectedIds.size} from list?`}
-        description="They will be removed from this RSVP list. The people themselves are not deleted."
-        variant="destructive"
-        confirmLabel="Remove"
-        onConfirm={() => {
-          removeSelected()
-          setRemoveConfirmOpen(false)
-        }}
       />
     </div>
   )

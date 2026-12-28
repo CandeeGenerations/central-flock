@@ -22,6 +22,7 @@ its message points back here. CLAUDE.md links each file under "Key Patterns".
 | [db-collections.md](./db-collections.md)         | TanStack DB collections for list pages edited in place.                   |
 | [ui-components.md](./ui-components.md)           | Shared UI components instead of hand-rolled HTML. Partly lint-enforced.   |
 | [modern-web.md](./modern-web.md)                 | Current web platform features; the legacy scan in `pnpm lint`.            |
+| [confirmations.md](./confirmations.md)           | Confirm Buttons (press twice) and the few Confirm Dialogs. Lint-enforced. |
 
 These files came with the TanStack phases ([plans/tanstack-migration.md](../../plans/tanstack-migration.md),
 decision 25).

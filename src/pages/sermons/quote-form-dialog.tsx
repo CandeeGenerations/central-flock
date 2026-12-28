@@ -1,6 +1,6 @@
-import {ConfirmDialog} from '@/components/confirm-dialog'
 import {useAppForm} from '@/components/form/app-form'
 import {Button} from '@/components/ui/button'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Label} from '@/components/ui/label'
 import {ScrollArea} from '@/components/ui/scroll-area'
@@ -16,7 +16,6 @@ import {
 import {useSelector} from '@tanstack/react-form'
 import {useMutation, useQueryClient} from '@tanstack/react-query'
 import {Sparkles} from 'lucide-react'
-import {useState} from 'react'
 import {toast} from 'sonner'
 import {z} from 'zod'
 
@@ -77,8 +76,7 @@ function QuoteFormDialogInner({open, onOpenChange, quote}: QuoteFormDialogProps)
     },
   })
   const quoteText = useSelector(form.store, (s) => s.values.quoteText)
-
-  const [aiConfirmOpen, setAiConfirmOpen] = useState(false)
+  const tagsRaw = useSelector(form.store, (s) => s.values.tagsRaw)
 
   const aiMutation = useMutation({
     mutationFn: () => aiTagQuote(form.getFieldValue('quoteText')),
@@ -89,14 +87,6 @@ function QuoteFormDialogInner({open, onOpenChange, quote}: QuoteFormDialogProps)
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : 'AI tagging failed'),
   })
-
-  const requestAiTags = () => {
-    if (form.getFieldValue('tagsRaw').trim().length > 0) {
-      setAiConfirmOpen(true)
-    } else {
-      aiMutation.mutate()
-    }
-  }
 
   return (
     <>
@@ -152,17 +142,19 @@ function QuoteFormDialogInner({open, onOpenChange, quote}: QuoteFormDialogProps)
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="qf-tags">Tags</Label>
-                  <Button
-                    type="button"
+                  <ConfirmButton
                     variant="ghost"
                     size="sm"
                     className="h-6 px-2 text-xs"
                     disabled={aiMutation.isPending || !quoteText.trim()}
-                    onClick={requestAiTags}
+                    skipConfirm={!tagsRaw.trim()}
+                    armedLabel="Overwrite tags?"
+                    warning="AI tags replace the summary and the tags already here."
+                    onConfirm={() => aiMutation.mutate()}
                   >
                     <Sparkles className="h-3 w-3 mr-1" />
                     {aiMutation.isPending ? 'Generating…' : 'AI Tags'}
-                  </Button>
+                  </ConfirmButton>
                 </div>
                 <form.AppField name="tagsRaw">
                   {(f) => <f.TextField id="qf-tags" placeholder="Comma-separated: Faith, Prayer, Wisdom" />}
@@ -180,16 +172,6 @@ function QuoteFormDialogInner({open, onOpenChange, quote}: QuoteFormDialogProps)
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <ConfirmDialog
-        open={aiConfirmOpen}
-        onOpenChange={setAiConfirmOpen}
-        title="Overwrite existing tags?"
-        description="This quote already has tags. Applying AI tags will replace the summary and overwrite them."
-        confirmLabel="Generate & Overwrite"
-        variant="destructive"
-        loading={aiMutation.isPending}
-        onConfirm={() => aiMutation.mutate()}
-      />
     </>
   )
 }

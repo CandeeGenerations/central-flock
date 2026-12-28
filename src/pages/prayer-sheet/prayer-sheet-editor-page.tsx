@@ -1,4 +1,3 @@
-import {useConfirm} from '@/components/confirm-dialog'
 import {ColorSwatches} from '@/components/prayer-sheet/color-swatches'
 import {
   HALF_SHEET_HEIGHT,
@@ -7,6 +6,7 @@ import {
   PrayerSheetFront,
 } from '@/components/prayer-sheet/prayer-sheet-preview'
 import {Button} from '@/components/ui/button'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {DatePicker} from '@/components/ui/date-time-picker'
 import {Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle} from '@/components/ui/dialog'
 import {Input} from '@/components/ui/input'
@@ -212,7 +212,6 @@ function FitSheet({children}: {children: React.ReactNode}) {
 const BAR = 'flex h-14 shrink-0 items-center gap-2 border-b bg-background px-4'
 
 export function PrayerSheetEditorPage() {
-  const {confirm, dialog: confirmDialog} = useConfirm()
   const {id} = routeApi.useParams()
   const editionId = Number(id)
   const queryClient = useQueryClient()
@@ -381,7 +380,6 @@ export function PrayerSheetEditorPage() {
     // padding and cancel it with a matching negative margin so this full-height editor leaves no
     // empty band. On a phone the editor pads its own scroll instead so the last entry clears the tab bar.
     <div className="-mb-48 flex h-[calc(100%+12rem)] overflow-hidden md:-mb-8 md:h-[calc(100%+2rem)]">
-      {confirmDialog}
       {/* ── Left: editor ── */}
       <div
         className={cn(
@@ -479,20 +477,15 @@ export function PrayerSheetEditorPage() {
                   >
                     <ArrowDownAZ className="h-3.5 w-3.5" /> A–Z
                   </Button>
-                  <Button
+                  <ConfirmButton
                     variant="ghost"
                     size="xs"
                     className="text-muted-foreground hover:text-destructive"
-                    onClick={() => {
-                      confirm({
-                        title: `Remove ${formatSundayHeading(sunday.sundayDate)}?`,
-                        confirmLabel: 'Remove',
-                        onConfirm: () => removeSunday.mutate(sunday.id),
-                      })
-                    }}
+                    armedLabel="Remove Sunday?"
+                    onConfirm={() => removeSunday.mutate(sunday.id)}
                   >
                     Remove
-                  </Button>
+                  </ConfirmButton>
                 </div>
               </div>
               <EntryList

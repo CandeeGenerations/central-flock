@@ -1,6 +1,7 @@
 import {NameDialog} from '@/components/form/name-dialog'
 import {Button} from '@/components/ui/button'
 import {Card} from '@/components/ui/card'
+import {ConfirmButton} from '@/components/ui/confirm-button'
 import {DataTable, dataTableColumns} from '@/components/ui/data-table'
 import {PageSpinner} from '@/components/ui/spinner'
 import {
@@ -147,15 +148,16 @@ export function FillAmericaHouseholdsSection() {
             <Button variant="ghost" size="icon" onClick={() => setEditing(d)}>
               <Pencil className="h-4 w-4" />
             </Button>
-            <Button
+            <ConfirmButton
               variant="ghost"
               size="icon"
               disabled={d.campaignCount > 0}
               title={d.campaignCount > 0 ? 'Retire instead — it is on a campaign roster' : 'Delete'}
-              onClick={() => deleteMutation.mutate(d.id)}
+              armedLabel="Delete?"
+              onConfirm={() => deleteMutation.mutate(d.id)}
             >
               <Trash2 className="h-4 w-4" />
-            </Button>
+            </ConfirmButton>
           </div>
         )
       },

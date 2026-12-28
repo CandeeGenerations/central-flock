@@ -813,7 +813,7 @@ export function seedDatabase(db: Db, today = new Date()): void {
     )
     // Week 1 and 2 tracts per household; null is a blank cell (not reported).
     const faHouseholds: {name: string; size: number; contacts: number[]; tracts: (number | null)[]}[] = [
-      {name: 'Archers', size: 4, contacts: [0, 10], tracts: [120, 95]},
+      {name: 'Archers', size: 4, contacts: [0, 10, 20], tracts: [120, 95]},
       {name: 'Bakers', size: 3, contacts: [1, 11], tracts: [80, null]},
       {name: 'Carters', size: 2, contacts: [2], tracts: [null, null]},
       {name: 'Dawsons', size: 5, contacts: [3, 13], tracts: [150, 0]},

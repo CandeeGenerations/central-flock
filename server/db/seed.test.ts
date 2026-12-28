@@ -39,7 +39,7 @@ describe('seedDatabase', () => {
     expect(count('bot_activity')).toBe(60)
     expect(count('calendar_print_events')).toBe(6)
     expect(count('fill_america_households')).toBe(6)
-    expect(count('fill_america_household_contacts')).toBe(8)
+    expect(count('fill_america_household_contacts')).toBe(9)
     conn.close()
   })
 

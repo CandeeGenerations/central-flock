@@ -145,6 +145,7 @@ describe('skipReportedRecipients', () => {
     expect(rows.every((x) => x.status === 'skipped' && x.errorMessage === 'Reported before it sent')).toBe(true)
     const msg = db.select().from(schema.messages).where(eq(schema.messages.id, r.messageId)).get()!
     expect(msg.skippedCount).toBe(2)
+    expect(msg.totalRecipients).toBe(0)
   })
 
   it('leaves a recipient whose household is still blank', () => {

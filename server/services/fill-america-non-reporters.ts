@@ -173,7 +173,11 @@ export function skipReportedRecipients(messageId: number): number {
       )
       .run()
     tx.update(schema.messages)
-      .set({skippedCount: sql`skipped_count + ${reported.length}`})
+      // Out of the total too, as a skip at creation is: totalRecipients counts only who'll be texted.
+      .set({
+        skippedCount: sql`skipped_count + ${reported.length}`,
+        totalRecipients: sql`total_recipients - ${reported.length}`,
+      })
       .where(eq(schema.messages.id, messageId))
       .run()
   })

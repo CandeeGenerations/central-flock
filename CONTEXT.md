@@ -928,6 +928,21 @@ messages and birthdays and anniversaries. A service drops off once it has starte
 the other features store and owns no data of its own.
 _Avoid_: This Week (the church week runs Sunday to Saturday; this does not), Agenda, Upcoming.
 
+### Confirmations
+
+**Confirm Button**:
+A button that asks before acting by arming on the first tap: its label changes to name the
+consequence ("Delete?", "Replace passage?") and only a second tap acts. The default way to ask
+before any destructive or overwriting action.
+_Avoid_: Confirm modal, Double-check, Are-you-sure dialog.
+
+**Confirm Dialog**:
+A modal kept only where asking means showing something the button can't: a review before acting
+(Send to N recipients, Clear empty households), or a consequence that takes a sentence to explain
+(removing a Shepherd's Assistant, clearing Calendar Print's inline schedule selections). The
+leave-page prompt for unsaved changes is one too.
+_Avoid_: Confirm modal (ambiguous), Popup.
+
 ## Relationships
 
 - A fair day has one or two **Slots**; a **Signup** is created against exactly one **Slot**
@@ -1009,6 +1024,8 @@ _Avoid_: This Week (the church week runs Sunday to Saturday; this does not), Age
 
 ## Flagged ambiguities
 
+- "confirm modal" was used for both the new double-tap button and the dialog it replaces — resolved:
+  the double-tap button is a **Confirm Button**, the modal is a **Confirm Dialog**.
 - "shifts" was used for both stored rows and the merged person-facing unit — resolved: rows are
   **Signups**, the merged unit is a **Shift**. The roster count and `minSignupsForBold` deliberately
   keep counting **Signups**; their labels say "signups" so the two numbers don't get conflated.

@@ -5,6 +5,7 @@ import path from 'path'
 import {db, schema} from '../db/index.js'
 import {HttpError} from '../lib/http-error.js'
 import {uploadPath, uploadUrl, urlToDiskPath} from '../lib/uploads.js'
+import {describeTouched, recordDevotionChange} from './devotion-history.js'
 import {parseDevotionImage} from './devotion-ocr.js'
 import {nextGuestNumber} from './devotion-records.js'
 import {type ValidatableDevotion, validateParsedDevotions} from './devotion-scan-validation.js'
@@ -220,7 +221,7 @@ export interface ParsedImportDevotion {
  * POST /api/devotions/import-parsed: insert or update each reviewed devotion by number, then mark
  * the pool passages they used. A row that fails is listed in `errors`; the rest still import.
  */
-export function importParsedDevotions(input: unknown) {
+function importParsedDevotionsUnrecorded(input: unknown) {
   if (!input || !Array.isArray(input)) throw new HttpError(400, 'devotions array is required')
   const devotions = input as ParsedImportDevotion[]
 
@@ -380,4 +381,13 @@ export function enrichParsedDevotions(input: unknown) {
   }
 
   return results
+}
+
+/** POST /api/devotions/import-parsed, as one History Change. */
+export function importParsedDevotions(input: unknown) {
+  return recordDevotionChange(
+    (_, t) => (t.length === 1 ? describeTouched(t) : `Imported a scanned schedule (${t.length} devotions)`),
+    {ids: 'all'},
+    () => importParsedDevotionsUnrecorded(input),
+  )
 }

@@ -5,6 +5,7 @@ import {parseReference, referenceKeys} from '../lib/bible-reference.js'
 import {HttpError} from '../lib/http-error.js'
 import {isPlannedDate, plannedDateOf} from '../lib/planned-date.js'
 import {type GeneratedPassage, generateDevotionPassage} from './devotion-generation.js'
+import {recordDevotionChange} from './devotion-history.js'
 import {type PassageWarning, checkPassageRepeats, parseWarnings} from './passage-bots.js'
 
 // The passage pool: AI-generated devotion passages waiting to be assigned to a devotion. Served by
@@ -128,7 +129,7 @@ export function listPoolPassages(query: {used?: unknown; limit?: unknown}) {
  * POST /api/devotions/pool/assign: put a pool passage on a devotion (title, reference, talking
  * points, subcode, its notes appended), unlinking any passage the devotion had.
  */
-export function assignPoolPassage(passageId: number, devotionId: number) {
+function assignPoolPassageUnrecorded(passageId: number, devotionId: number) {
   const passage = db.select().from(schema.generatedPassages).where(eq(schema.generatedPassages.id, passageId)).get()
   if (!passage) throw new HttpError(404, 'Passage not found')
 
@@ -324,4 +325,13 @@ export function deletePoolPassage(id: number): {success: true} {
 
   db.delete(schema.generatedPassages).where(eq(schema.generatedPassages.id, passage.id)).run()
   return {success: true}
+}
+
+/** POST /api/devotions/pool/assign, as one History Change (the Passage Pool itself has none). */
+export function assignPoolPassage(passageId: number, devotionId: number) {
+  return recordDevotionChange(
+    (_, t) => `Gave a Passage to #${t[0].after!.number}`,
+    {ids: [devotionId]},
+    () => assignPoolPassageUnrecorded(passageId, devotionId),
+  )
 }

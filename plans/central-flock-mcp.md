@@ -287,7 +287,9 @@ calendar.
     `set_passage_subcodes` (no History, decision 33).
 37. **Bots edit devotions, with a full Devotion History** (decided 2026-12-29): undo, redo and
     Restore to here for every devotion write, from the app or a Bot, like Special Music's (decision
-    31). Bots change only subcode, Scripture, title, talking points and notes. A second PR.
+    31). Bots change only subcode, Scripture, title, talking points and notes, in a new
+    `devotions:edit` Area (`update_devotions`); `get_devotions` reads them under `devotions:read`.
+    A second PR.
 
 ## Open
 

@@ -1,5 +1,6 @@
 import {AIProgress} from '@/components/ai-progress'
 import {ConfirmDialog} from '@/components/confirm-dialog'
+import {DevotionHistoryControls} from '@/components/devotions/history-controls'
 import {useAppForm} from '@/components/form/app-form'
 import {PageHeader} from '@/components/page-header'
 import {TalkingPointsPresenter} from '@/components/talking-points-presenter'
@@ -781,6 +782,7 @@ export function DevotionDetailPage() {
       <PageHeader
         title={isNew ? 'New Devotion' : `Devotion #${String(devotion?.number ?? id).padStart(3, '0')}`}
         onBack={() => navigate({to: '/devotions'})}
+        actions={isNew ? undefined : <DevotionHistoryControls />}
         badges={
           !isNew && devotion ? (
             <a

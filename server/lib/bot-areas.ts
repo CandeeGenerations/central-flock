@@ -14,6 +14,11 @@ export const BOT_AREAS = {
     description:
       'Add Passages to the Passage Pool, each checked against every earlier use of its verses, and set the day each is planned for and its subcode',
   },
+  'devotions:edit': {
+    label: 'Devotions — edit',
+    description:
+      'Change a devotion’s subcode, Scripture, title, talking points and notes (each one undoable in History)',
+  },
   'nursery:read': {label: 'Nursery', description: 'Read the nursery schedule'},
   'calendar:read': {
     label: 'Calendar',

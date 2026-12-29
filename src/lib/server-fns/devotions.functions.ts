@@ -1,5 +1,7 @@
 import {createServerFn} from '@tanstack/react-start'
 
+import {pageInput} from './validate'
+
 // Devotions' server functions (docs/conventions/server-functions.md), one per /api/devotions call the
 // app makes. The login check and error handling come from the global middleware in src/start.ts; a
 // service's HttpError keeps its status and message. Server code is imported inside each handler: the
@@ -427,3 +429,21 @@ export const createBackfillDevotionsFn = createServerFn({method: 'POST'})
     const {createBackfillDevotions} = await import('../../../server/services/devotion-backfill')
     return createBackfillDevotions(data.rows)
   })
+
+// --- Devotion History (plans/central-flock-mcp.md decision 37) -----------------------------------
+
+export const getDevotionHistoryFn = createServerFn({method: 'GET'})
+  .validator(pageInput)
+  .handler(async ({data}) => (await import('../../../server/services/devotion-history')).listDevotionHistory(data))
+
+export const undoDevotionChangeFn = createServerFn({method: 'POST'}).handler(async () =>
+  (await import('../../../server/services/devotion-history')).undoDevotionChange(),
+)
+
+export const redoDevotionChangeFn = createServerFn({method: 'POST'}).handler(async () =>
+  (await import('../../../server/services/devotion-history')).redoDevotionChange(),
+)
+
+export const restoreDevotionsFn = createServerFn({method: 'POST'})
+  .validator(async (data: {id: number}) => (await import('../../../server/start/server-fn-input')).idInput(data))
+  .handler(async ({data}) => (await import('../../../server/services/devotion-history')).restoreDevotionsTo(data.id))

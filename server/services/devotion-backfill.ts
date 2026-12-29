@@ -6,6 +6,7 @@ import {fetchYoutubeTranscript} from '../lib/mac-bridge.js'
 import {fetchChannelSearchPage, fetchWatchPage} from '../lib/youtube-public.js'
 import {suggestDevotionReference} from './bible-verses.js'
 import {buildDevotionAudit} from './devotion-chain.js'
+import {describeTouched, recordDevotionChange} from './devotion-history.js'
 import {createDevotion} from './devotion-records.js'
 
 // Backfilling missing devotions (the audit's missing numbers) from their YouTube uploads. Every
@@ -250,7 +251,10 @@ export type BackfillRow = {
 }
 
 /** Adds the reviewed rows as finished devotions (every step done: they're already published). */
-export function createBackfillDevotions(rows: unknown): {created: number[]; failed: {number: number; error: string}[]} {
+function createBackfillDevotionsUnrecorded(rows: unknown): {
+  created: number[]
+  failed: {number: number; error: string}[]
+} {
   if (!Array.isArray(rows) || rows.length === 0) throw new HttpError(400, 'rows are required')
 
   const created: number[] = []
@@ -283,4 +287,13 @@ export function createBackfillDevotions(rows: unknown): {created: number[]; fail
     }
   }
   return {created, failed}
+}
+
+/** The Backfill page's adds, as one History Change. */
+export function createBackfillDevotions(rows: unknown): {created: number[]; failed: {number: number; error: string}[]} {
+  return recordDevotionChange(
+    (r, t) => (t.length === 1 ? describeTouched(t) : `Backfilled ${r.created.length} devotions`),
+    {ids: 'all'},
+    () => createBackfillDevotionsUnrecorded(rows),
+  )
 }

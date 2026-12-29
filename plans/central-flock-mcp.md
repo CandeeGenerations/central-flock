@@ -280,6 +280,15 @@ calendar.
     5. Special Music tools: read, switch, replace.
     6. Release 2: Grok adds Passages (decisions 7–11, 15).
 
+36. **Bots review draft devotion schedules and set Passage subcodes** (decided 2026-12-29). The
+    Devotions Area reads the drafts saved on the Scan page (`list_devotion_schedule_drafts`,
+    `get_devotion_schedule_draft`, with the Scan page's date and numbering issues); reading only, Tyler
+    imports. The add-Passages Area takes a `subcode` on `add_passages` and gets
+    `set_passage_subcodes` (no History, decision 33).
+37. **Bots edit devotions, with a full Devotion History** (decided 2026-12-29): undo, redo and
+    Restore to here for every devotion write, from the app or a Bot, like Special Music's (decision
+    31). Bots change only subcode, Scripture, title, talking points and notes. A second PR.
+
 ## Open
 
-Nothing open for the expansion. Ready to build PR 1.
+Nothing open for the expansion.

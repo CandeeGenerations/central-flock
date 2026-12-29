@@ -397,6 +397,44 @@ export function seedDatabase(db: Db, today = new Date()): void {
       ])
       .run()
 
+    // A draft devotion schedule (a scanned sheet saved on the Scan page, not imported), for the Saved
+    // Drafts list and the Bots' get_devotion_schedule_draft. #1029 should be #1028, so its review has
+    // a numbering issue to show.
+    const draftStart = new Date(today.getTime() + 4 * 86400_000)
+    const draftDay = (i: number) => new Date(draftStart.getTime() + i * 86400_000)
+    tx.insert(schema.scanDrafts)
+      .values({
+        month: draftStart.toLocaleString('en-US', {month: 'long'}),
+        year: draftStart.getFullYear(),
+        data: JSON.stringify({
+          devotions: [
+            {number: 1025, devotionType: 'original', songName: 'Seed Song', subcode: 'G'},
+            {number: 1026, devotionType: 'revisit', referencedDevotions: [1001], bibleReference: refs[1]},
+            {
+              number: 1027,
+              devotionType: 'guest',
+              guestSpeaker: 'Tyler',
+              subcode: '24',
+              generatedTitle: 'The Shepherd Who Stays',
+              generatedBibleReference: 'John 10:11-14',
+              generatedTalkingPoints: '- A hireling runs from the wolf\n- Jesus stays when danger comes',
+            },
+            {number: 1029, devotionType: 'favorite', bibleReference: refs[3]},
+          ].map((d, i) => ({
+            date: isoDate(draftDay(i)),
+            dayOfWeek: draftDay(i).toLocaleString('en-US', {weekday: 'short'}).toUpperCase(),
+            subcode: null,
+            guestSpeaker: null,
+            guestNumber: null,
+            referencedDevotions: [],
+            bibleReference: null,
+            songName: null,
+            ...d,
+          })),
+        }),
+      })
+      .run()
+
     // --- Nursery: workers and this month's schedule ------------------------------------------
     const nurseryPeople = groupDefs[2].members
     const workers = nurseryPeople.map((p) =>

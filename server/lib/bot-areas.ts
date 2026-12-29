@@ -6,12 +6,13 @@
 export const BOT_AREAS = {
   'devotions:read': {
     label: 'Devotions',
-    description: 'Read the Scripture used in past devotions and the Passage Pool, and check new references',
+    description:
+      'Read the Scripture used in past devotions and the Passage Pool, check new references, and review draft devotion schedules',
   },
   'devotions:write': {
     label: 'Devotions — add Passages',
     description:
-      'Add Passages to the Passage Pool, each checked against every earlier use of its verses, and set the day each is planned for',
+      'Add Passages to the Passage Pool, each checked against every earlier use of its verses, and set the day each is planned for and its subcode',
   },
   'nursery:read': {label: 'Nursery', description: 'Read the nursery schedule'},
   'calendar:read': {

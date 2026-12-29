@@ -255,6 +255,29 @@ describe('planned dates', () => {
   })
 })
 
+describe('subcodes', () => {
+  it('adds a Passage with its subcode, then sets and clears it', async () => {
+    const {results} = await bots.addPassagesForBot(ORIGIN, [passage({reference: 'Psalm 11:1', subcode: ' 24 '})])
+    expect(results[0]).toMatchObject({ok: true, subcode: '24'})
+    const id = results[0].ok ? results[0].id : 0
+    expect(bots.setSubcodesForBot([{passageId: id, subcode: 'G-16'}]).results[0]).toMatchObject({
+      ok: true,
+      subcode: 'G-16',
+    })
+    expect(pool.listPoolPassages({}).find((p) => p.id === id)!.subcode).toBe('G-16')
+    bots.setSubcodesForBot([{passageId: id, subcode: ''}])
+    expect(pool.listPoolPassages({}).find((p) => p.id === id)!.subcode).toBeNull()
+    expect(bots.setSubcodesForBot([{passageId: 999, subcode: '1'}]).results[0].ok).toBe(false)
+  })
+
+  it('refuses a Passage already given to a devotion', async () => {
+    const {results} = await bots.addPassagesForBot(ORIGIN, [passage({reference: 'Psalm 12:1'})])
+    const id = results[0].ok ? results[0].id : 0
+    db.update(schema.generatedPassages).set({used: true}).run()
+    expect(bots.setSubcodesForBot([{passageId: id, subcode: '1'}]).results[0]).toMatchObject({ok: false})
+  })
+})
+
 describe('wordOverlapVerdict', () => {
   it('calls different points different', () => {
     expect(

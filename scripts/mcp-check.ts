@@ -233,6 +233,11 @@ async function main() {
       const [r] = set.results as {ok: boolean; plannedDate: string | null}[]
       if (!r.ok || r.plannedDate !== '2099-01-02') throw new Error('set_passage_planned_dates did not set it')
     }
+    if (has('set_passage_subcodes')) {
+      const set = await call('set_passage_subcodes', {passages: [{passageId: results[0].id, subcode: 'mcp-check'}]})
+      const [r] = set.results as {ok: boolean; subcode: string | null}[]
+      if (!r.ok || r.subcode !== 'mcp-check') throw new Error('set_passage_subcodes did not set it')
+    }
   }
   await client.close()
 

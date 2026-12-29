@@ -34,6 +34,7 @@ export interface DevotionUse {
   speaker: string | null
   title: string | null
   reference: string
+  subcode: string | null
 }
 
 export interface PoolUse {
@@ -46,6 +47,7 @@ export interface PoolUse {
   recorded: boolean
   /** The day it was written for (YYYY-MM-DD), if any. */
   plannedDate: string | null
+  subcode: string | null
 }
 
 export type ScriptureUse = DevotionUse | PoolUse
@@ -78,6 +80,7 @@ function loadUses(filters: HistoryFilters = {}): StoredUse[] {
         speaker: row.guestSpeaker,
         title: row.title,
         reference: row.bibleReference!.trim(),
+        subcode: row.subcode?.trim() || null,
       },
       talkingPoints: row.talkingPoints,
     }))
@@ -99,6 +102,7 @@ function loadUses(filters: HistoryFilters = {}): StoredUse[] {
               state: row.used || row.devotionId ? 'used' : 'available',
               recorded: row.recorded,
               plannedDate: plannedDateOf(row),
+              subcode: row.subcode?.trim() || null,
             },
             talkingPoints: row.talkingPoints,
           }))

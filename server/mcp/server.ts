@@ -9,6 +9,7 @@ import {MAX_CHECK_REFERENCES, checkScriptureReferences, scriptureHistory} from '
 import {CALENDAR_TOOLS} from './calendar-tools.js'
 import {PASSAGE_TOOLS} from './passage-tools.js'
 import {PRAYER_TOOLS} from './prayer-tools.js'
+import {SCHEDULE_DRAFT_TOOLS} from './schedule-draft-tools.js'
 import {SPECIAL_MUSIC_TOOLS} from './special-music-tools.js'
 import {type Tool, compactJson, json, toolContext} from './tool.js'
 
@@ -80,6 +81,7 @@ const TOOLS: Tool[] = [
         async ({references}) => json(checkScriptureReferences(references)),
       ),
   },
+  ...SCHEDULE_DRAFT_TOOLS,
   {
     name: 'get_nursery_day',
     area: 'nursery:read',

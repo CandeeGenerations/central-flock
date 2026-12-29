@@ -23,6 +23,8 @@ export interface PassageInput {
   notes?: string | null
   /** YYYY-MM-DD: the day it was written for. Without one, a "Planned for …" line in the notes counts. */
   plannedDate?: string | null
+  /** The code that ties it to a series, e.g. "24" or "G-16"; it goes on the devotion it is given to. */
+  subcode?: string | null
 }
 
 /** An earlier use whose talking points the new ones repeat. */
@@ -46,6 +48,7 @@ export type PassageResult =
       reference: string
       title: string
       plannedDate: string | null
+      subcode: string | null
       warnings: PassageWarning[]
       link: string
     }
@@ -59,6 +62,8 @@ function brokenBecause(input: PassageInput): string | null {
   const points = input.talkingPoints.map((p) => p.trim()).filter(Boolean)
   if (points.length < 3 || points.length > 4) return `It needs 3 or 4 talking points, not ${points.length}.`
   if (input.plannedDate && !isPlannedDate(input.plannedDate)) return 'Its planned date is not a YYYY-MM-DD day.'
+  if ((input.subcode?.trim().length ?? 0) > MAX_SUBCODE_LENGTH)
+    return `Its subcode is longer than ${MAX_SUBCODE_LENGTH} characters.`
   return null
 }
 
@@ -218,6 +223,7 @@ export async function addPassagesForBot(origin: string, inputs: PassageInput[]):
       .join('\n')
     const warnings = await warningsFor(check, talkingPoints)
     const plannedDate = input.plannedDate || plannedDateFromNotes(input.notes)
+    const subcode = input.subcode?.trim() || null
     const row = db
       .insert(schema.generatedPassages)
       .values({
@@ -226,6 +232,7 @@ export async function addPassagesForBot(origin: string, inputs: PassageInput[]):
         talkingPoints,
         notes: input.notes?.trim() || null,
         plannedDate,
+        subcode,
         source: 'grok',
         warnings: JSON.stringify(warnings),
       })
@@ -237,6 +244,7 @@ export async function addPassagesForBot(origin: string, inputs: PassageInput[]):
       reference: check.canonical,
       title,
       plannedDate,
+      subcode,
       warnings,
       link: `${origin}${passagePath(row.id)}`,
     })
@@ -274,6 +282,37 @@ export function setPlannedDatesForBot(inputs: {passageId: number; plannedDate: s
       .where(eq(schema.generatedPassages.id, passageId))
       .run()
     results.push({ok: true, id: passageId, title: row.title, plannedDate: plannedDate || null})
+  }
+  return {results}
+}
+
+// ── Subcodes ─────────────────────────────────────────────────────────────────
+
+export const MAX_SUBCODE_LENGTH = 40
+
+export type SubcodeResult =
+  {ok: true; id: number; title: string; subcode: string | null} | {ok: false; id: number; problem: string}
+
+/** Sets or clears the subcode of Passages still in the pool, in order. */
+export function setSubcodesForBot(inputs: {passageId: number; subcode: string | null}[]): {results: SubcodeResult[]} {
+  const results: SubcodeResult[] = []
+  for (const {passageId, subcode: raw} of inputs.slice(0, MAX_PASSAGES_PER_CALL)) {
+    const row = db.select().from(schema.generatedPassages).where(eq(schema.generatedPassages.id, passageId)).get()
+    if (!row) {
+      results.push({ok: false, id: passageId, problem: 'There is no Passage with this id.'})
+      continue
+    }
+    if (row.used || row.devotionId) {
+      results.push({ok: false, id: passageId, problem: 'It has already been given to a devotion.'})
+      continue
+    }
+    const subcode = raw?.trim() || null
+    if (subcode && subcode.length > MAX_SUBCODE_LENGTH) {
+      results.push({ok: false, id: passageId, problem: `A subcode is at most ${MAX_SUBCODE_LENGTH} characters.`})
+      continue
+    }
+    db.update(schema.generatedPassages).set({subcode}).where(eq(schema.generatedPassages.id, passageId)).run()
+    results.push({ok: true, id: passageId, title: row.title, subcode})
   }
   return {results}
 }

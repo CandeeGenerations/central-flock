@@ -1,7 +1,14 @@
 import {z} from 'zod'
 
 import {isPlannedDate} from '../lib/planned-date.js'
-import {MAX_PASSAGES_PER_CALL, addPassagesForBot, passagePath, setPlannedDatesForBot} from '../services/passage-bots.js'
+import {
+  MAX_PASSAGES_PER_CALL,
+  MAX_SUBCODE_LENGTH,
+  addPassagesForBot,
+  passagePath,
+  setPlannedDatesForBot,
+  setSubcodesForBot,
+} from '../services/passage-bots.js'
 import {type Tool, json} from './tool.js'
 
 // The Devotions — add Passages Area (plans/central-flock-mcp.md decisions 7–11 and 15): a Bot adds the
@@ -25,8 +32,9 @@ export const PASSAGE_TOOLS: Tool[] = [
             'added, with a warning naming that use; rewrite the points if you can. Refused, while the ' +
             "rest still go in: a reference that can't be read or isn't in the AKJV, no title, or not 3–4 " +
             'talking points. References are saved in canonical form. Give each its plannedDate (the day it ' +
-            "was written for): scanning a devotion schedule puts it on that day's devotion first. " +
-            'Answers each Passage in order: its id, reference, planned date, warnings and link, or the problem.',
+            "was written for): scanning a devotion schedule puts it on that day's devotion first. A subcode " +
+            '(e.g. "24" or "G-16") goes onto the devotion the Passage is given to. ' +
+            'Answers each Passage in order: its id, reference, planned date, subcode, warnings and link, or the problem.',
           inputSchema: {
             passages: z
               .array(
@@ -43,6 +51,11 @@ export const PASSAGE_TOOLS: Tool[] = [
                       'The day it was written for (YYYY-MM-DD). Without one, a "Planned for Tue Jan 19, 2027" ' +
                         'line in the notes counts.',
                     ),
+                  subcode: z
+                    .string()
+                    .max(MAX_SUBCODE_LENGTH)
+                    .optional()
+                    .describe('Optional subcode, e.g. "24" or "G-16"; it goes onto the devotion it is given to.'),
                 }),
               )
               .min(1)
@@ -101,6 +114,50 @@ export const PASSAGE_TOOLS: Tool[] = [
             context.recordChange(
               'set_passage_planned_dates',
               r.plannedDate ? `Planned “${r.title}” for ${r.plannedDate}` : `Cleared the planned date of “${r.title}”`,
+              passagePath(r.id),
+            )
+          }
+          return json(result)
+        },
+      ),
+  },
+  {
+    name: 'set_passage_subcodes',
+    area: 'devotions:write',
+    register: (server, context) =>
+      server.registerTool(
+        'set_passage_subcodes',
+        {
+          title: 'Set the subcode of Passages',
+          description:
+            `Sets or clears the subcode (e.g. "24" or "G-16") of up to ${MAX_PASSAGES_PER_CALL} Passages still in ` +
+            'the Passage Pool. When a Passage is given to a devotion, its subcode goes onto that devotion. Find ' +
+            "ids and current subcodes with get_scripture_history (the pool's passageId and subcode). A Passage " +
+            'already given to a devotion is refused, while the rest still change. Answers each in order: its ' +
+            'id, title and subcode, or the problem.',
+          inputSchema: {
+            passages: z
+              .array(
+                z.object({
+                  passageId: z.number().int().describe('The Pool Passage id.'),
+                  subcode: z
+                    .string()
+                    .max(MAX_SUBCODE_LENGTH)
+                    .nullable()
+                    .describe('The subcode, or null (or "") to clear it.'),
+                }),
+              )
+              .min(1)
+              .max(MAX_PASSAGES_PER_CALL),
+          },
+        },
+        async ({passages}) => {
+          const result = setSubcodesForBot(passages)
+          for (const r of result.results) {
+            if (!r.ok) continue
+            context.recordChange(
+              'set_passage_subcodes',
+              r.subcode ? `Set the subcode of “${r.title}” to ${r.subcode}` : `Cleared the subcode of “${r.title}”`,
               passagePath(r.id),
             )
           }

@@ -1,5 +1,6 @@
 import {
   checkDevotionSwap,
+  devotionHistoryApi,
   fetchBackfillCandidates,
   fetchChainAudit,
   fetchChainRepairPlan,
@@ -18,7 +19,7 @@ import {
   fetchTylerPrevious,
 } from '@/lib/devotion-api'
 import {queryKeys} from '@/lib/query-keys'
-import {queryOptions} from '@tanstack/react-query'
+import {infiniteQueryOptions, queryOptions} from '@tanstack/react-query'
 
 // One queryOptions factory per Devotions query (docs/conventions/data-loading.md). Spread it into
 // useQuery and add screen-specific options there: useQuery({...devotionsQueries.detail(id), enabled}).
@@ -48,6 +49,15 @@ export interface DevotionListFilters {
 export type PassagePoolFilter = 'all' | 'available' | 'used'
 
 export const devotionsQueries = {
+  /** The Devotion History, a page at a time (the shared History slide-over). */
+  history: () =>
+    infiniteQueryOptions({
+      queryKey: queryKeys.devotionHistory,
+      queryFn: ({pageParam}) => devotionHistoryApi.history(pageParam),
+      initialPageParam: undefined as number | undefined,
+      getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    }),
+
   /** One page of the Devotions table. */
   list: (f: DevotionListFilters) =>
     queryOptions({

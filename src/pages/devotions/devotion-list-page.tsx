@@ -1,4 +1,5 @@
 import {DevotionSwapDialog} from '@/components/devotions/devotion-swap-dialog'
+import {DevotionHistoryControls} from '@/components/devotions/history-controls'
 import {Badge} from '@/components/ui/badge'
 import {Button} from '@/components/ui/button'
 import {Card, CardContent} from '@/components/ui/card'
@@ -318,7 +319,8 @@ export function DevotionListPage() {
     <div className="p-4 md:p-6 space-y-4">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-2xl font-bold">Devotions</h2>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
+          <DevotionHistoryControls />
           <Button variant="outline" asChild>
             <Link to="/devotions/scan">
               <Camera className="h-4 w-4 mr-2" />

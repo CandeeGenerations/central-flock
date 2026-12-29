@@ -1,3 +1,4 @@
+import type {HistoryPage} from '@/lib/api'
 import {
   analyzeBibleVersesFn,
   applyChainRepairsFn,
@@ -19,6 +20,7 @@ import {
   getChainRepairPlanFn,
   getDevotionAuditFn,
   getDevotionById,
+  getDevotionHistoryFn,
   getDevotionMonthsFn,
   getDevotionStatsFn,
   getDevotionsByNumbersFn,
@@ -41,9 +43,12 @@ import {
   lookupBackfillVideoFn,
   parseScanImageFn,
   pullPassagesForScanFn,
+  redoDevotionChangeFn,
+  restoreDevotionsFn,
   suggestBackfillReferenceFn,
   swapDevotionsFn,
   toggleDevotionFieldFn,
+  undoDevotionChangeFn,
   updateChainIgnoresFn,
   updateDevotionFn,
   updatePoolPassageFn,
@@ -757,4 +762,21 @@ export function enrichParsedDevotions<T>(devotions: unknown[]) {
 /** Import the reviewed rows of a scan. */
 export function importParsedDevotions(devotions: unknown[]) {
   return importParsedDevotionsFn({data: {devotions}})
+}
+
+// Devotion History (plans/central-flock-mcp.md decision 37), read a page at a time through the shared
+// History slide-over.
+export const devotionHistoryApi = {
+  history(cursor?: number): Promise<HistoryPage> {
+    return getDevotionHistoryFn({data: {cursor}})
+  },
+  undo() {
+    return undoDevotionChangeFn()
+  },
+  redo() {
+    return redoDevotionChangeFn()
+  },
+  restore(id: number) {
+    return restoreDevotionsFn({data: {id}})
+  },
 }

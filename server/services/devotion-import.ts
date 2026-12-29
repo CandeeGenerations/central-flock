@@ -1,6 +1,7 @@
 import {eq} from 'drizzle-orm'
 
 import {db, schema} from '../db/index.js'
+import {recordDevotionChange} from './devotion-history.js'
 
 interface ParsedDevotion {
   date: string
@@ -231,7 +232,7 @@ export function parseSheetRows(rows: unknown[][], year: number, month: number): 
   return {devotions, warnings}
 }
 
-export function importDevotions(devotions: ParsedDevotion[]): {inserted: number; skipped: number; errors: string[]} {
+function importDevotionsUnrecorded(devotions: ParsedDevotion[]): {inserted: number; skipped: number; errors: string[]} {
   let inserted = 0
   let skipped = 0
   const errors: string[] = []
@@ -263,4 +264,13 @@ export function importDevotions(devotions: ParsedDevotion[]): {inserted: number;
   }
 
   return {inserted, skipped, errors}
+}
+
+/** A workbook import, as one History Change. */
+export function importDevotions(devotions: ParsedDevotion[]): {inserted: number; skipped: number; errors: string[]} {
+  return recordDevotionChange(
+    (_, t) => `Imported a workbook (${t.length} devotions)`,
+    {ids: 'all'},
+    () => importDevotionsUnrecorded(devotions),
+  )
 }

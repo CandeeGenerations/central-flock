@@ -239,6 +239,20 @@ async function main() {
       if (!r.ok || r.subcode !== 'mcp-check') throw new Error('set_passage_subcodes did not set it')
     }
   }
+  // Devotions — edit: set the newest devotion's subcode and put it back (two Changes in its History).
+  if (has('update_devotions') && has('get_devotions')) {
+    const today = new Date().toISOString().slice(0, 10)
+    const {devotions} = (await call('get_devotions', {from: '2000-01-01', to: today})) as {
+      devotions: {number: number; subcode: string | null}[]
+    }
+    const last = devotions.at(-1)
+    if (!last) console.log('– no devotions; skipped the devotion round trip')
+    else {
+      const set = await call('update_devotions', {devotions: [{number: last.number, subcode: 'mcp-check'}]})
+      if (!(set.results as {ok: boolean}[])[0].ok) throw new Error('update_devotions did not edit it')
+      await call('update_devotions', {devotions: [{number: last.number, subcode: last.subcode}]})
+    }
+  }
   await client.close()
 
   // Refresh: a new pair, and the old refresh token is spent.

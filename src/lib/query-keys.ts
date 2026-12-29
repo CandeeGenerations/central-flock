@@ -84,6 +84,8 @@ export const queryKeys = {
   },
   // Devotions. Kept on the keys the screens used before the factories (src/lib/queries/devotions.ts).
   devotions: ['devotions'] as const,
+  /** Devotion History; under 'devotions' so every devotion write refreshes it. */
+  devotionHistory: ['devotions', 'history'] as const,
   /** One devotion; with no id, the prefix of every devotion detail. */
   devotion: (id?: string | number) => {
     if (id !== undefined) return ['devotion', String(id)] as const

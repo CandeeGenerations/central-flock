@@ -1,5 +1,5 @@
 import {sql} from 'drizzle-orm'
-import {integer, sqliteTable, text} from 'drizzle-orm/sqlite-core'
+import {blob, integer, sqliteTable, text} from 'drizzle-orm/sqlite-core'
 
 export const gwendolynDevotions = sqliteTable('gwendolyn_devotions', {
   id: integer('id').primaryKey({autoIncrement: true}),
@@ -90,4 +90,17 @@ export const generatedPassages = sqliteTable('generated_passages', {
   // What the add tool found when the Passage was added (decisions 7 and 9): JSON PassageWarning[].
   // Scan auto-fill skips a Passage with any, so it is only ever used by choosing it.
   warnings: text('warnings').default('[]').notNull(),
+})
+
+// Devotion History (plans/central-flock-mcp.md decision 37): one linear timeline of Changes for every
+// devotion, like Special Music's. A Change stores the before-and-after rows of only the devotions it
+// touched, gzipped JSON; see server/services/devotion-history.ts.
+export const devotionChanges = sqliteTable('devotion_changes', {
+  id: integer('id').primaryKey({autoIncrement: true}),
+  description: text('description').notNull(),
+  rows: blob('rows', {mode: 'buffer'}).notNull(),
+  undone: integer('undone', {mode: 'boolean'}).notNull().default(false),
+  createdAt: text('created_at')
+    .default(sql`(datetime('now'))`)
+    .notNull(),
 })

@@ -8,6 +8,7 @@ import {isUniqueConstraintError} from '../lib/route-helpers.js'
 import {readWorkbookFromBuffer, sheetNames, sheetRows} from '../lib/xlsx-rows.js'
 import {findBibleVerses} from './bible-verses.js'
 import {annotateChainAuditStatus, computeRevisitsWithChainIssues} from './devotion-chain.js'
+import {describeTouched, recordDevotionChange} from './devotion-history.js'
 import {importDevotions, parseSheetRows} from './devotion-import.js'
 
 // Devotions: the list, one devotion, create/update/delete, swaps, imports and the YouTube verse
@@ -290,7 +291,7 @@ export function getNextDevotionNumber(): {next: number} {
 export type DevotionBody = Record<string, any>
 
 /** POST /api/devotions. A taken number is a 409. */
-export function createDevotion(body: DevotionBody): DevotionRow {
+function createDevotionUnrecorded(body: DevotionBody): DevotionRow {
   try {
     return db
       .insert(schema.devotions)
@@ -328,7 +329,7 @@ export function createDevotion(body: DevotionBody): DevotionRow {
 }
 
 /** PUT /api/devotions/:id: only the fields present in the body change. */
-export function updateDevotion(id: number, body: DevotionBody): DevotionRow {
+function updateDevotionUnrecorded(id: number, body: DevotionBody): DevotionRow {
   const result = db
     .update(schema.devotions)
     .set({
@@ -364,7 +365,7 @@ export function updateDevotion(id: number, body: DevotionBody): DevotionRow {
 }
 
 /** DELETE /api/devotions/:id */
-export function deleteDevotion(id: number): {success: true} {
+function deleteDevotionUnrecorded(id: number): {success: true} {
   const result = db.delete(schema.devotions).where(eq(schema.devotions.id, id)).returning().get()
   if (!result) throw new HttpError(404, 'Devotion not found')
   return {success: true}
@@ -374,7 +375,7 @@ export const TOGGLE_FIELDS = ['produced', 'rendered', 'youtube', 'facebookInstag
 type ToggleField = (typeof TOGGLE_FIELDS)[number]
 
 /** PATCH /api/devotions/:id/toggle/:field: flip one of the pipeline checkboxes or the flag. */
-export function toggleDevotionField(id: number, fieldName: string): DevotionRow {
+function toggleDevotionFieldUnrecorded(id: number, fieldName: string): DevotionRow {
   const field = fieldName as ToggleField
   if (!TOGGLE_FIELDS.includes(field)) {
     throw new HttpError(400, `Invalid field: ${field}. Must be one of: ${TOGGLE_FIELDS.join(', ')}`)
@@ -465,7 +466,7 @@ export function checkDevotionSwap(
 }
 
 /** POST /api/devotions/:id/swap {targetId}: swap content and passage links between two devotions. */
-export function swapDevotions(id: number, targetId: number): {a: DevotionRow; b: DevotionRow} {
+function swapDevotionsUnrecorded(id: number, targetId: number): {a: DevotionRow; b: DevotionRow} {
   if (!Number.isInteger(id) || !Number.isInteger(targetId)) throw new HttpError(400, 'id and targetId required')
   if (id === targetId) throw new HttpError(400, 'cannot swap a devotion with itself')
   const a = db.select().from(schema.devotions).where(eq(schema.devotions.id, id)).get()
@@ -509,7 +510,7 @@ export function swapDevotions(id: number, targetId: number): {a: DevotionRow; b:
  * Write a Tyler devotion's YouTube description with its timestamps. POST /api/devotions/timestamps
  * (src/routes/api/devotions.timestamps.ts), which the devotion script on the Mac calls with X-API-Key.
  */
-export function addDevotionTimestamps(body: {number?: unknown; timestamp?: unknown}): DevotionRow {
+function addDevotionTimestampsUnrecorded(body: {number?: unknown; timestamp?: unknown}): DevotionRow {
   const {number, timestamp} = body
   if (!number || !timestamp) throw new HttpError(400, 'number and timestamp are required')
 
@@ -650,7 +651,7 @@ export interface GuideEntry {
 }
 
 /** POST /api/devotions/import-guide: titles and descriptions from the publishing guide JSON. */
-export function importPublishingGuide(entries: unknown): {updated: number; notFound: number; total: number} {
+function importPublishingGuideUnrecorded(entries: unknown): {updated: number; notFound: number; total: number} {
   if (!entries || !Array.isArray(entries)) throw new HttpError(400, 'entries array is required')
 
   let updated = 0
@@ -675,4 +676,72 @@ export function importPublishingGuide(entries: unknown): {updated: number; notFo
   }
 
   return {updated, notFound, total: entries.length}
+}
+
+/** POST /api/devotions, as one History Change. */
+export function createDevotion(body: DevotionBody): DevotionRow {
+  return recordDevotionChange(
+    (_, t) => describeTouched(t),
+    {created: (r) => [r.id]},
+    () => createDevotionUnrecorded(body),
+  )
+}
+
+/** PUT /api/devotions/:id, as one History Change. */
+export function updateDevotion(id: number, body: DevotionBody): DevotionRow {
+  return recordDevotionChange(
+    (_, t) => describeTouched(t),
+    {ids: [id]},
+    () => updateDevotionUnrecorded(id, body),
+  )
+}
+
+/** DELETE /api/devotions/:id, as one History Change. */
+export function deleteDevotion(id: number): {success: true} {
+  return recordDevotionChange(
+    (_, t) => describeTouched(t),
+    {ids: [id]},
+    () => deleteDevotionUnrecorded(id),
+  )
+}
+
+/** PATCH /api/devotions/:id/toggle/:field, as one History Change. */
+export function toggleDevotionField(id: number, fieldName: string): DevotionRow {
+  return recordDevotionChange(
+    (_, t) => describeTouched(t),
+    {ids: [id]},
+    () => toggleDevotionFieldUnrecorded(id, fieldName),
+  )
+}
+
+/** Swap two devotions' content, as one History Change. */
+export function swapDevotions(id: number, targetId: number): {a: DevotionRow; b: DevotionRow} {
+  return recordDevotionChange(
+    (r) => `Swapped #${r.a.number} and #${r.b.number}`,
+    {ids: [id, targetId]},
+    () => swapDevotionsUnrecorded(id, targetId),
+  )
+}
+
+/** POST /api/devotions/timestamps, as one History Change. */
+export function addDevotionTimestamps(body: {number?: unknown; timestamp?: unknown}): DevotionRow {
+  const found = db
+    .select({id: schema.devotions.id})
+    .from(schema.devotions)
+    .where(eq(schema.devotions.number, Number(body.number)))
+    .get()
+  return recordDevotionChange(
+    (r) => `Added timestamps to #${r.number}`,
+    {ids: found ? [found.id] : []},
+    () => addDevotionTimestampsUnrecorded(body),
+  )
+}
+
+/** POST /api/devotions/import-guide, as one History Change. */
+export function importPublishingGuide(entries: unknown): {updated: number; notFound: number; total: number} {
+  return recordDevotionChange(
+    (_, t) => (t.length === 1 ? describeTouched(t) : `Imported the publishing guide (${t.length} devotions)`),
+    {ids: 'all'},
+    () => importPublishingGuideUnrecorded(entries),
+  )
 }

@@ -13,7 +13,9 @@ describe('toolsFor', () => {
       'check_scripture_references',
       'list_devotion_schedule_drafts',
       'get_devotion_schedule_draft',
+      'get_devotions',
     ])
+    expect(toolsFor(['devotions:edit'])).toEqual(['update_devotions'])
     expect(toolsFor(['calendar:read'])).toEqual(['get_calendar_events', 'lookup_calendar_events'])
     expect(toolsFor(['calendar:write'])).toEqual([
       'create_calendar_event',

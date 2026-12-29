@@ -343,6 +343,16 @@ export function seedDatabase(db: Db, today = new Date()): void {
         })
         .run()
     }
+    // Devotion History (plans/central-flock-mcp.md decision 37): one Bot edit of Ed's #993, so the
+    // History slide-over has an entry to undo.
+    const edited = tx.select().from(schema.devotions).where(eq(schema.devotions.number, 993)).get()!
+    tx.update(schema.devotions).set({notes: 'Re-air of #991'}).where(eq(schema.devotions.id, edited.id)).run()
+    tx.insert(schema.devotionChanges)
+      .values({
+        description: 'Edited #993: notes (by Grok)',
+        rows: gzipSync(JSON.stringify([{id: edited.id, before: edited, after: {...edited, notes: 'Re-air of #991'}}])),
+      })
+      .run()
     tx.insert(schema.generatedPassages)
       .values(
         [

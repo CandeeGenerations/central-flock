@@ -7,6 +7,7 @@ import type {BotGrant} from '../services/bots.js'
 import {isIsoDate, loadNurseryDay, nextSunday} from '../services/nursery-day.js'
 import {MAX_CHECK_REFERENCES, checkScriptureReferences, scriptureHistory} from '../services/scripture-history.js'
 import {CALENDAR_TOOLS} from './calendar-tools.js'
+import {DEVOTION_TOOLS} from './devotion-tools.js'
 import {PASSAGE_TOOLS} from './passage-tools.js'
 import {PRAYER_TOOLS} from './prayer-tools.js'
 import {SCHEDULE_DRAFT_TOOLS} from './schedule-draft-tools.js'
@@ -82,6 +83,7 @@ const TOOLS: Tool[] = [
       ),
   },
   ...SCHEDULE_DRAFT_TOOLS,
+  ...DEVOTION_TOOLS,
   {
     name: 'get_nursery_day',
     area: 'nursery:read',
@@ -130,7 +132,7 @@ export function buildMcpServer(grant: BotGrant, origin = ''): McpServer {
       instructions:
         'Central Flock is a church management app. These tools read its data, and some change it; none ' +
         'sends texts or messages. You see only the areas you were approved for. Every change you make ' +
-        'is listed in your activity in Central Flock, and calendar changes can be undone in its History. ' +
+        'is listed in your activity in Central Flock, and calendar, Special Music and devotion changes can be undone in its History. ' +
         'Prayer chains are only ever Drafts: hand Tyler the link so he can review one and press Send.',
     },
   )

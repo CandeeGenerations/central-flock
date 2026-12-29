@@ -3,6 +3,7 @@ import {asc, eq, inArray, sql} from 'drizzle-orm'
 import {db, schema} from '../db/index.js'
 import {parseReference, referenceKeys} from '../lib/bible-reference.js'
 import {HttpError} from '../lib/http-error.js'
+import {describeTouched, recordDevotionChange} from './devotion-history.js'
 
 // Revisit chains and the data-quality audit for Devotions. A revisit's `referencedDevotions` is a
 // JSON list of earlier devotion numbers, nearest parent first and its root original last; its
@@ -679,7 +680,7 @@ export function auditGuestReairs(all: GuestAuditRow[]) {
  * Mark guest devotionals as re-airs of earlier ones by the same speaker: each gets the earlier one
  * and that one's own re-air chain. Runs in one transaction; a bad link fails the whole batch.
  */
-export function linkGuestReairs(links: {id: number; number: number}[]): {linked: number} {
+function linkGuestReairsUnrecorded(links: {id: number; number: number}[]): {linked: number} {
   if (links.length === 0) throw new HttpError(400, 'Nothing to link')
   return db.transaction((tx) => {
     const rows = links.map(({id, number}) => {
@@ -832,7 +833,7 @@ export function chainInsertTargets(body: {numbers?: unknown; number?: unknown}):
  * Insert devotion numbers into a revisit's chain, and cascade the insert into any ancestor revisit
  * whose date is AFTER the target's date (POST /:id/chain-insert).
  */
-export function insertIntoChain(
+function insertIntoChainUnrecorded(
   id: number,
   body: {numbers?: unknown; number?: unknown},
 ): {updated: number; currentChain: number[]} {
@@ -994,7 +995,7 @@ export function extendChainToRoot(
  * Heal a chain flagged `root-is-revisit` by the audit: extend it down through any terminal-revisit
  * tail until it lands at an original (POST /:id/chain-fix-root).
  */
-export function fixChainRoot(id: number): {oldChain: number[]; newChain: number[]; resolved: boolean} {
+function fixChainRootUnrecorded(id: number): {oldChain: number[]; newChain: number[]; resolved: boolean} {
   const current = getDevotionOr404(id)
   if (current.devotionType !== 'revisit') throw new HttpError(400, 'Only revisits can have a chain')
 
@@ -1024,7 +1025,7 @@ function positiveNumbers(value: unknown): number[] {
 }
 
 /** Add and/or remove numbers from a devotion's chain ignores (POST /:id/chain-ignore). */
-export function updateChainIgnores(id: number, body: {add?: unknown; remove?: unknown}): {ignored: number[]} {
+function updateChainIgnoresUnrecorded(id: number, body: {add?: unknown; remove?: unknown}): {ignored: number[]} {
   const add = positiveNumbers(body?.add)
   const remove = positiveNumbers(body?.remove)
   if (add.length === 0 && remove.length === 0) throw new HttpError(400, 'Provide add and/or remove arrays')
@@ -1281,7 +1282,7 @@ export function chainHoldsTogether(
  * chain changed since the plan was made is `stale`, so a stale page can't undo someone's edit; one that
  * leans on a fix that wasn't written is `blocked` (see chainHoldsTogether).
  */
-export function applyChainRepairs(repairs: {id: number; oldChain: number[]; newChain: number[]}[]): {
+function applyChainRepairsUnrecorded(repairs: {id: number; oldChain: number[]; newChain: number[]}[]): {
   applied: number[]
   stale: number[]
   blocked: number[]
@@ -1321,4 +1322,56 @@ export function applyChainRepairs(repairs: {id: number; oldChain: number[]; newC
     }
   })
   return {applied, stale, blocked}
+}
+
+/** Link guest re-airs, as one History Change. */
+export function linkGuestReairs(links: {id: number; number: number}[]): {linked: number} {
+  return recordDevotionChange(
+    (_, t) => describeTouched(t, 'Linked re-airs on'),
+    {ids: links.map((l) => l.id)},
+    () => linkGuestReairsUnrecorded(links),
+  )
+}
+
+/** Insert into a revisit's chain, as one History Change. */
+export function insertIntoChain(
+  id: number,
+  body: {numbers?: unknown; number?: unknown},
+): {updated: number; currentChain: number[]} {
+  return recordDevotionChange(
+    (_, t) => describeTouched(t, 'Changed the revisit chains of'),
+    {ids: 'all'},
+    () => insertIntoChainUnrecorded(id, body),
+  )
+}
+
+/** Extend a revisit's chain to its root, as one History Change. */
+export function fixChainRoot(id: number): {oldChain: number[]; newChain: number[]; resolved: boolean} {
+  return recordDevotionChange(
+    (_, t) => describeTouched(t),
+    {ids: [id]},
+    () => fixChainRootUnrecorded(id),
+  )
+}
+
+/** Change a devotion's chain ignores, as one History Change. */
+export function updateChainIgnores(id: number, body: {add?: unknown; remove?: unknown}): {ignored: number[]} {
+  return recordDevotionChange(
+    (_, t) => describeTouched(t),
+    {ids: [id]},
+    () => updateChainIgnoresUnrecorded(id, body),
+  )
+}
+
+/** Apply chain repairs, as one History Change. */
+export function applyChainRepairs(repairs: {id: number; oldChain: number[]; newChain: number[]}[]): {
+  applied: number[]
+  stale: number[]
+  blocked: number[]
+} {
+  return recordDevotionChange(
+    (_, t) => describeTouched(t, 'Repaired the revisit chains of'),
+    {ids: repairs.map((r) => r.id)},
+    () => applyChainRepairsUnrecorded(repairs),
+  )
 }

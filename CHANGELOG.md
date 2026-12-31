@@ -4,6 +4,12 @@ Each release lists the `feat`, `fix`, `perf` and `revert` commits that reached `
 before. The Release workflow (`.github/workflows/release.yaml`) writes these entries; see
 RUNBOOK.md → Releasing.
 
+## [1.13.2](https://github.com/CandeeGenerations/central-flock/compare/v1.13.1...v1.13.2) (2026-12-31)
+
+### Bug Fixes
+
+* devotion copy descriptions show the right number and the script command is back ([99328aa](https://github.com/CandeeGenerations/central-flock/commit/99328aa95138382aa716c7a72099dc109bddd005)), references [#000](https://github.com/CandeeGenerations/central-flock/issues/000)
+
 ## [1.13.1](https://github.com/CandeeGenerations/central-flock/compare/v1.13.0...v1.13.1) (2026-12-27)
 
 ### Bug Fixes

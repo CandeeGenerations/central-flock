@@ -426,6 +426,8 @@ export function DevotionDetailPage() {
     },
   })
   const form = useSelector(devForm.store, (s) => s.values)
+  // The form keeps the number as typed text; this is it as a number (null while empty).
+  const formNumber = form.number.trim() === '' ? null : Number(form.number)
   const update = (patch: Partial<DevotionForm>) => {
     for (const [key, value] of Object.entries(patch) as [keyof DevotionForm, never][]) {
       devForm.setFieldValue(key, value)
@@ -697,7 +699,7 @@ export function DevotionDetailPage() {
   const songDevotion = {
     ...emptyForm,
     ...form,
-    number: typeof form.number === 'number' ? form.number : 0,
+    number: formNumber ?? 0,
     id: 0,
     createdAt: '',
     updatedAt: '',
@@ -725,7 +727,7 @@ export function DevotionDetailPage() {
 
   const automationCommands = (() => {
     const cmds: {label: string; value: string; key: string}[] = []
-    const num = typeof form.number === 'number' ? form.number : null
+    const num = formNumber
     const verse = form.bibleReference.trim()
     if (!num) return cmds
 
@@ -1135,7 +1137,7 @@ export function DevotionDetailPage() {
                         const inChain = isRevisit && chainNumbers.includes(d.number)
                         const today = new Date().toISOString().slice(0, 10)
                         const isPastRevisit = d.devotionType === 'revisit' && d.date <= today
-                        const currentNumber = typeof form.number === 'number' ? form.number : 0
+                        const currentNumber = formNumber ?? 0
                         const isEarlier = d.number < currentNumber
                         const isIgnored = chainAudit?.ignored.includes(d.number) ?? false
                         const currentOriginal = chainNumbers.length > 0 ? chainNumbers[chainNumbers.length - 1] : null
@@ -1409,7 +1411,7 @@ export function DevotionDetailPage() {
       <TalkingPointsPresenter
         open={presenterOpen}
         onClose={() => setPresenterOpen(false)}
-        title={form.title || (typeof form.number === 'number' ? `#${String(form.number).padStart(3, '0')}` : undefined)}
+        title={form.title || (formNumber != null ? `#${String(formNumber).padStart(3, '0')}` : undefined)}
         subcode={form.subcode}
         reference={form.bibleReference}
         content={form.talkingPoints}

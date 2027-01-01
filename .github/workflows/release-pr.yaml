@@ -31,7 +31,7 @@ jobs:
             echo "staging has nothing main lacks."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/create-github-app-token@v2
+      - uses: actions/create-github-app-token@v3
         if: steps.check.outputs.skip != 'true'
         id: app
         with:
